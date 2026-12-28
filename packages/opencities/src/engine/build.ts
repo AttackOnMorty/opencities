@@ -16,6 +16,7 @@ import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { type Model, modelGeometry } from "./models.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
+import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
 import type { Gate } from "./gates.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
@@ -70,6 +71,8 @@ export type SceneData = {
   /** Landmarks redrawn from a laser scan. */
   tapers?: Taper[];
   beams?: Beam3[];
+  /** Runways, taxiways and aprons drawn on the ground. */
+  airfield?: Airfield;
   /** Buildings with their true walls and roofs, which take the place of their blocks. */
   models?: Model[];
   /** Where the blocks they replaced stood in the list, so every other block keeps its facade. */
@@ -488,6 +491,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     for (const [index, model] of m) step(() => modelGeometry([model], known, [index], true), { PAINT: 1, MODEL: 1 }, index);
     return steps;
   };
+
+  if (data.airfield?.length) { scene.add(airfield(data.airfield, ground, sun)); await rest(); }
 
   // Stadiums: an open bowl, a field and floodlights.
   if (data.stadiums.length) {
