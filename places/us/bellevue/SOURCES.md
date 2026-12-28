@@ -5,7 +5,7 @@
 - **Plan, roofs, tower steps and mast:** the public laser scan WA_KingCo_1_2021 of the US Geological Survey's 3D Elevation Program (public domain).
 - **Height:** https://churchofjesuschristtemples.org/seattle-washington-temple/, looked at December 28, 2026.
 - **Fountain, flower beds, lawns, hedges, walks and steps:** OpenStreetMap contributors, ODbL.
-- **Panels, windows, canopy, name stone, planting and colors:** these photos on Wikimedia Commons, looked at December 28, 2026. None is copied into the map.
+- **The front, the tower, the canopy, the name stone, the planting and the colors:** these photos on Wikimedia Commons, looked at December 28, 2026. None is copied into the map.
 
 | Photo | By | License | Used for |
 | --- | --- | --- | --- |
@@ -17,4 +17,4 @@
 | https://commons.wikimedia.org/wiki/File:Temple_of_The_Church_of_Jesus_Christ_of_Latter-Day_Saints_-_Bellevue,_Washington,_USA.jpg | Outdoorchronicle | CC BY-SA 4.0 | The front and the canopy's piers |
 | https://commons.wikimedia.org/wiki/File:Seattle_Temple.jpg | Antipus | CC BY-SA 2.0 | The steps of the tower |
 
-The sides and the back were compared with the photos on https://churchofjesuschristtemples.org/seattle-washington-temple/photographs/, looked at December 28, 2026.
+The sides, the back and its inscription follow the photos at https://churchofjesuschristtemples.org/seattle-washington-temple/photographs/, looked at December 28, 2026. They have no open license, so they were only looked at, and none is copied into the map.

@@ -85,7 +85,7 @@ for (const s of [1, -1]) k.hedge([[-60.4, 1 + s * 7.4], [-60.4, 1 + s * 11]], { 
   flat(STONE, x, y, 0.62, 5.2, -0.6, 2.75); flat(CAP, x, y, 0.78, 5.36, 2.75, 2.9); for (let i = 0; i < 26; i++) flat(CAP, x - 0.34, y - 2.5 + i * 0.2, 0.06, 0.1, 2.64, 2.75); flat("stone #8c867c", x - 0.42, y, 0.3, 5.2, 0.62, 0.78);
   // People read it from the street, to the west, so the letters run from north to south.
   const put = (base) => (u, z) => [x - 0.335, y - u, g + base + z];
-  bold(k, "gold #8a6c35", "THE CHURCH OF JESUS CHRIST", 0.2, put(2.14)); bold(k, "gold #8a6c35", "OF LATTER-DAY SAINTS", 0.2, put(1.8)); bold(k, "gold #8a6c35", "SEATTLE WASHINGTON TEMPLE", 0.15, put(1.3), { gap: 0.09 });
+  for (const [words, high, z] of [["SEATTLE TEMPLE", 0.3, 2.08], ["THE CHURCH OF JESUS CHRIST", 0.2, 1.72], ["OF", 0.17, 1.42], ["LATTER-DAY SAINTS", 0.2, 1.08]]) bold(k, "gold #8a6c35", words, high, put(z));
   drift([[-92.7, y - 4.6], [-91.2, y - 4.4], [-91.2, y + 4.4], [-92.7, y + 4.6]], [PINK, WHITE, PURPLE], { step: 0.5, edge: 0.15 });
 }
 // Steps at the street and in the north garden.

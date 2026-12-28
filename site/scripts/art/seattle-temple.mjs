@@ -2,6 +2,7 @@
 // Plan, roofs, tower steps and mast come from the public 2021 laser scan of King County. The rhythm of the panels, the ribs, the canopy and the entrance follow photos on Wikimedia Commons:
 //   "SeattleTempleFront" by Rjgalindo (public domain), "Seattle Mormon Temple 01" and "02" by Joe Mabel (CC BY-SA 3.0), "Seattle Temple in Bellevue" by Kpsudeep (CC BY-SA 4.0),
 //   "Temple of The Church of Jesus Christ of Latter-Day Saints - Bellevue" by Outdoorchronicle (CC BY-SA 4.0) and "Seattle Temple" by Antipus (CC BY-SA 2.0).
+// The sides, the back and its inscription follow the photos at https://churchofjesuschristtemples.org/seattle-washington-temple/photographs/, which were only looked at.
 //   node site/scripts/art/seattle-temple.mjs OUT.glb
 import { kit, rect } from "./temple-kit.mjs";
 import { outward } from "./south-jordan-parts.mjs";
@@ -186,8 +187,6 @@ k.lathe("metal #c2bfb6", ...C, [[0.27, 53.3], [0.38, 53.42], [0.38, 53.6], [0.26
   const d = k.wall(DARK, [-22.2, YC + 4.7], [-22.2, YC - 4.7], DOOR, 7); panes(d, 0, d.long, DOOR, 7, [], 0); for (let i = 0; i <= 8; i++) { const u = (d.long * i) / 8; d.block(BRONZE, u - 0.06, u + 0.06, DOOR, 6.95, 0.12, { back: 0 }); if (i < 8) { d.block(BRONZE, u, u + d.long / 8, 6.2, 6.3, 0.12, { back: 0 }); d.block("gold #b59a5e", u + (i % 2 ? 0.16 : d.long / 8 - 0.2), u + (i % 2 ? 0.2 : d.long / 8 - 0.16), DOOR + 0.8, DOOR + 1.8, 0.2, { back: 0.05 }); } }
   d.block("lamp #e8cf9f", 1.2, d.long - 1.2, 6.4, 6.6, 0.03, { back: 0 });
 }
-// The cornerstone.
-{ const w = k.wall(WALL, [PX0, 20.6], [PX0, YC + 4.7], LOW, LIP); w.block(TRIM, 0.4, 2.2, DOOR + 0.5, DOOR + 1.6, 0.03); bold(k, "gold #a98f55", "ERECTED", 0.17, (u, v) => w.p(1.3 + u, DOOR + 1.12 + v, 0.05)); bold(k, "gold #a98f55", "1978-1980", 0.17, (u, v) => w.p(1.3 + u, DOOR + 0.78 + v, 0.05)); }
 
 const up = levelOf() - DOOR; for (const list of k.s.sets.values()) for (let i = 1; i < list.length; i += 3) list[i] += up;
 k.save(out);
