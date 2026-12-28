@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { askMerge, backToPull, bare, cleanUp, diffCommand, gently, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, mustGently, newCode, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, tested, watch } from "../scripts/pull-request.mjs";
+import { askMerge, backToPull, bare, cleanUp, diffCommand, failed, gently, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, mustGently, newCode, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, tested, watch } from "../scripts/pull-request.mjs";
 import { ownRuns, ranOn } from "../scripts/auto-merge.mjs";
 import { mergeOnMain, thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
@@ -157,6 +157,11 @@ test("of several merges with one title, the one that landed is found", async () 
     await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", title, "second");
     assert.equal(await mergeOf(next, "main", cwd, 31), await at());
     assert.equal(await mergeOf(head, "main", cwd, 31), landed);
+    // A merge that only has the title, because main had the work already, doesn't count.
+    await git("checkout", "-q", "-b", "third"); const plain = await save("more work");
+    await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", "Work from several people", "third"); const real = await at();
+    await git("checkout", "-q", "-b", "extra"); await save("something else"); await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", "Merge pull request #32 from ann/work", "extra");
+    assert.equal(await mergeOf(plain, "main", cwd, 32), real);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 test("a merge without checks of its own takes those of the next commit on main that was tested", async () => {
@@ -177,9 +182,14 @@ test("a merge without checks of its own takes those of the next commit on main t
     assert.deepEqual((await asked({ [tip]: { ...none, checks: fail, tested: true } })).a.checks, fail);
     assert.equal((await asked({ [tip]: null })).a, null);
     assert.deepEqual((await asked({})).a, none);
+    // A failure of its own stays, also when a later commit passed and while the rest still runs.
+    const broken = { ...none, failed: true }; r = await asked({ [middle]: broken, [tip]: { checks: pass, deploy: null, tested: true } });
+    assert.deepEqual(r.a, broken); assert.deepEqual(r.seen, [middle]);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
   assert.equal(tested(answer(check("tests", "QUEUED"))), true);
   for (const no of [undefined, answer(), answer(check("compose", "COMPLETED", "SUCCESS"), status("SUCCESS", "tests"))]) assert.equal(tested(no), false);
+  assert.equal(failed(answer(check("build", "COMPLETED", "FAILURE"), check("places", "QUEUED"))), true);
+  assert.equal(failed(answer(check("build", "COMPLETED", "SUCCESS"), check("bundle", "COMPLETED", "SKIPPED"), check("places", "QUEUED"))), false);
 });
 test("thanks find the merge on the main repository's main, also in a fork's copy", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "thank-main-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };

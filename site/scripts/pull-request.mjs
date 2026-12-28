@@ -77,10 +77,10 @@ export async function mergeOf(head, main, cwd, number) {
   const merges = (await must("git", ["log", "--merges", "--topo-order", "--reverse", "--ancestry-path", "--format=%H%x09%P%x09%s", main, `^${head}`], { cwd })).split("\n").filter(Boolean)
     .map((l) => { const [sha, parents, ...title] = l.split("\t"); return { sha, parents: parents.split(" "), title: title.join("\t") }; });
   const said = number ? merges.filter((m) => new RegExp(`^Merge pull request #${number}(?: from |: )`).test(m.title)) : [];
-  let found = said.shift();
-  // Somebody can merge on their own computer, and then merge that merge into a newer main. The last of them is the one that landed.
-  for (const later of said) if (await brought(later, found.sha)) found = later;
-  if (found) return found.sha;
+  let found;
+  // A title alone isn't enough: the merge has to bring `head` in too. Somebody can merge on their own computer, and then merge that merge into a newer main. The last of them is the one that landed.
+  for (const m of said) if (await brought(m, found ?? head)) found = m.sha;
+  if (found) return found;
   for (const m of merges) if (await brought(m, head)) return m.sha;
   return null;
 }
@@ -179,15 +179,17 @@ export function stateOf(answer) {
 }
 /** Whether the project's own checks ran on that commit, or still do. Other jobs run there too, such as the one for trains. */
 export const tested = (answer) => (answer?.data?.repository?.object?.statusCheckRollup?.contexts?.nodes ?? []).some((n) => n.__typename === "CheckRun" && n.name === "tests");
+/** Whether a check on that commit failed, also while others still run. */
+export const failed = (answer) => (answer?.data?.repository?.object?.statusCheckRollup?.contexts?.nodes ?? []).some((n) => n.__typename === "CheckRun" && n.status === "COMPLETED" && !/^(success|skipped|neutral)$/i.test(n.conclusion ?? ""));
 /** Asks GitHub once. Null means that it refused, or couldn't be reached. */
 export async function askGitHub(commit, cwd) {
   const [owner, name] = REPO.split("/"), r = await run("gh", ["api", "graphql", "-f", `query=${QUESTION}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-f", `sha=${commit}`], { cwd });
-  try { const a = JSON.parse(r.said); return r.ok ? { ...stateOf(a), tested: tested(a) } : null; } catch { return null; }
+  try { const a = JSON.parse(r.said); return r.ok ? { ...stateOf(a), tested: tested(a), failed: failed(a) } : null; } catch { return null; }
 }
-/** Asks about a merge on main. GitHub only checks the newest commit of a push, so a merge in the middle of a train, or on somebody's side line, never gets checks of its own. Then the first later commit on main that was tested speaks for it, because it has the merge in it, and `from` names it. */
+/** Asks about a merge on main. GitHub only checks the newest commit of a push, so a merge in the middle of a train, or on somebody's side line, never gets checks of its own. Then the first later commit on main that was tested speaks for it, because it has the merge in it, and `from` names it. A failure of the merge's own always counts. */
 export async function askMerge(merge, main, cwd, ask = askGitHub) {
   const own = await ask(merge, cwd);
-  if (!own || own.tested) return own;
+  if (!own || own.tested || own.failed) return own;
   const list = async (...a) => (await must("git", ["rev-list", ...a, main, `^${merge}`], { cwd })).split("\n").filter(Boolean), after = new Set(await list("--ancestry-path"));
   for (const c of (await list("--first-parent")).filter((c) => after.has(c)).reverse().slice(0, 10)) {
     const a = await ask(c, cwd);
