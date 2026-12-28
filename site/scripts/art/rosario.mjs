@@ -105,3 +105,7 @@ facts.w318264532 = { ...facts.w318264532, name: "Monumento Nacional a la Bandera
 writeFileSync(file, JSON.stringify(facts));
 
 drawGrounds(folder, save, "rosario-grounds.json", "Rosario");
+
+// `npm run new` puts back the map's own count of people, so the one of the 2022 census goes in again.
+const about = join(folder, "place.json"), people = 1348725;
+writeFileSync(about, readFileSync(about, "utf8").replace(/"population": \d+/, `"population": ${people}`).replace(/"populationSource": "[^"]*"/, '"populationSource": "https://www.argentina.gob.ar/pais/poblacion/centros"').replace(/has about [\d,]+ people/, `has about ${people.toLocaleString("en-US")} people`));
