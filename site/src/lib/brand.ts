@@ -1,0 +1,46 @@
+import type { Blossoms } from "opencities/engine";
+import { countryNames } from "./countries.ts";
+
+export const NAME = "OpenCities";
+/** The people who run it, named equally on the About and Privacy pages. */
+export const BUILDERS: { name: string; photo: string; linkedin: string; /** Their other pages, only ones they list themselves on GitHub or their own site. */ github: string; x?: string; youtube?: string; website?: string }[] = [
+  { name: "William Zhu", photo: "/brand/builders/william-zhu.webp", linkedin: "https://www.linkedin.com/in/william-wei-zhu/", github: "https://github.com/william-wei-zhu", x: "https://x.com/WilliamZhu3541", youtube: "https://www.youtube.com/channel/UCfMZjG2MKviY-Y70d6SRx9w", website: "https://williamzhu.ai" },
+  { name: "Boxuan Zhou", photo: "/brand/builders/boxuan-zhou.webp", linkedin: "https://www.linkedin.com/in/boxuan-zhou", github: "https://github.com/zhou-boxuan" },
+  { name: "Ben Young", photo: "/brand/builders/ben-young.webp", linkedin: "https://www.linkedin.com/in/obenyoung/", github: "https://github.com/Grimnoth", website: "https://benyoung.ai" },
+  { name: "Rafael Kovashikawa", photo: "/brand/builders/rafael-kovashikawa.webp", linkedin: "https://www.linkedin.com/in/rkovashikawa/", github: "https://github.com/kovashikawa", x: "https://x.com/rafaelkov", website: "https://kovashikawa.com/about/" },
+];
+const [a, b, c, d] = BUILDERS;
+/** Their names and links, for a sentence with `<a>{a}</a>`, `<b>{b}</b>`, `<c>{c}</c>` and `<d>{d}</d>`. */
+export const PEOPLE = { values: { a: a.name, b: b.name, c: c.name, d: d.name }, links: { a: a.linkedin, b: b.linkedin, c: c.linkedin, d: d.linkedin } };
+export const TAGLINE = "Build our cities in 3D, together.";
+export const SITE = "https://opencities.dev";
+export const REPO = "https://github.com/william-wei-zhu/opencities";
+/** Our own pages elsewhere, for the footer, link previews and posts. */
+export const X_NAME = "@Open_Cities";
+export const X_PAGE = "https://x.com/Open_Cities";
+export const LINKEDIN_PAGE = "https://www.linkedin.com/company/open-cities-oss";
+/** What every shared link shows on X: a large picture, and whose page it is. */
+export const ON_X = { card: "summary_large_image", site: X_NAME } as const;
+/** For people who build their own things on our cities. See docs/package.md. */
+export const PACKAGE = "https://www.npmjs.com/package/opencities";
+export type Listed = { /** The days its cherry trees flower, for the button that brings them out. */ blossoms?: Blossoms; id: string; name: string; region: string | null; /** Only for finding it. Never shown. */ country: string; kind: "city" | "park"; center: [number, number]; buildings: number | null; edits: number; /** Buildings someone can already go into. */ insides?: string[]; picture?: boolean; /** The day it was added. Older places have none. */ added?: string; /** The moment it went live, for places of the last two days. */ joined?: string; /** What other languages call it. */ names?: Record<string, { name: string; region?: string | null }>; /** Its usual name, when `name` is in another language. */ english?: string; /** Its region on the map, when `region` is in another language. */ state?: string | null };
+/** The place with its name and region in a language, or as they are on the map. */
+export const placeIn = (p: Listed, language: string): Listed => { const n = p.names?.[language]; return n ? { ...p, name: n.name, region: n.region ?? p.region, english: p.name, state: p.region } : p; };
+/** Countries of their own to many people, though the map files them as regions. */
+const NATIONS = ["England", "Scotland", "Wales", "Northern Ireland"];
+/** A place's state or province, or nothing when it has none or shares its name. Never its country, so the map takes no side on whose a place is. */
+export const where = (p: Listed) => { const state = p.state ?? p.region; return !p.region || !state || state === p.country || NATIONS.includes(state) || state === (p.english ?? p.name) || p.region === p.name ? "" : p.region; };
+/** "Boston, Massachusetts", or "Hong Kong" alone. */
+export const fullName = (p: Listed) => [p.name, where(p)].filter(Boolean).join(", ");
+/** Letters only, without accents, so "sao paulo" finds São Paulo. */
+export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const words = new WeakMap<Listed, string>();
+/** The country behind a place, in every language. Hong Kong and Jerusalem are found by both of their names. */
+const countryOf = (p: Listed) => { const code = p.id.split("/")[0]; return [p.country, ...countryNames(code), ...(code === "hk" ? countryNames("cn") : []), ...(p.id === "il/jerusalem" ? [...countryNames("ps"), ...countryNames("ps", "short")] : [])].join(" "); };
+const textOf = (p: Listed) => { let t = words.get(p); if (!t) words.set(p, (t = plain(`${p.name} ${p.english ?? ""} ${p.region ?? ""} ${p.state ?? ""} ${countryOf(p)} ${p.kind === "park" ? "park" : ""} ${Object.values(p.names ?? {}).map((n) => `${n.name} ${n.region ?? ""}`).join(" ")}`))); return t; };
+/** Places that match what was typed, names that start with it first. */
+export const search = (places: Listed[], query: string) => {
+  const q = plain(query);
+  if (!q) return places;
+  return places.filter((p) => q.split(" ").every((w) => ` ${textOf(p)}`.includes(` ${w}`))).sort((a, b) => Number(plain(b.name).startsWith(q)) - Number(plain(a.name).startsWith(q)));
+};

@@ -1,0 +1,14 @@
+# Lessons from Kasaragod
+
+- **One map can hold a town and a fort 12 km away.** The center lies between them, with a reach of 10 km. The coast has fifteen times the trees that one map can draw, so `groves` keeps them full around the sights.
+- **An outline can be the cliff instead of the wall.** OpenStreetMap's outline of Bekal Fort follows the edge of the headland on the sea side, up to 40 m outside the wall. The mapped path along the wall and the angles in two panoramas gave the wall's true line.
+- **People walk up a leaning wall.** On the site any slope can be climbed, also a fort's wall that leans by a few degrees. Keep the lowest 1.3 m of a wall upright, on both sides.
+- **A gate's height counts from the ground at the model's own spot,** not from the ground in the gate. On a slope, add the difference. Bekal Fort's gate is 10 m lower than its middle.
+- **Measure a round building by its edges.** Madhur Temple isn't on any map. The angle between the left and right edge of each roof, and people of known height beside it, gave its width and height. The gap between the houses around it gave its spot.
+- **`mapped` in `greenery` takes one outline.** Two areas fit in it when a line runs from one to the other and back.
+- **Private homes.** Many houses here are named after a family. Their map ids are in `private` in `place.json`, so the names stay out on every rebuild.
+- **Copyright.** India's exception for buildings in public places names pictures, not 3D models. The two forts and Madhur Temple are old. The lighthouse is from 1984 and the mosque was remodeled in recent years, so both are simple shapes.
+- **Automatic outlines take a fort's walls for houses.** Microsoft and Google had five false houses on the walls and the gate of Bekal Fort. `FORT` in the city's file keeps their outlines out of the fort.
+- **Walk the way in with photos beside you.** Bekal Fort's arch is in its front, and behind it the way turns twice around great blocks of masonry. The map's footpath shows the same turns.
+- **Lower the ground only near the sea.** A limit on how steeply the shore may rise must fade out inland. Without that, every hill on this map ended at 50 m, and the real ones reach 128 m. Compare a few inland points with the source heights after each build.
+- **Land cover may need two squares.** ESA WorldCover is cut at 75° east, right through this map. With one square, the eastern half has no woods or farmland, so `cover` lists both.
