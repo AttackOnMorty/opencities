@@ -139,6 +139,15 @@ For now, the site also keeps its own copy of every map file, in case something g
 
 **How it works:** when `MAPS_URL` is set, `site/scripts/maps.mjs` sends each place's large files (squares, photos, trees, `street.json`, `furniture.json`, `signs.json`, `road-facts.json` and `scene.json`) to R2 as the site is built. They go in a folder named after what is in them, so only places that changed are sent. The place's `place.json` then says where they are, in `files`. The small files that the site's own pages read stay on the site. Forks and local copies need none of this.
 
+**Only places that changed are made again.** `site/scripts/kept.mjs` keeps one saved result for each place on R2, under `kept/`, with a fingerprint of everything it was made from: the place's own files, the contributed buildings of the maps it touches, the shared code that makes places, and the versions of Node's engine and sharp.
+
+- **The next version reuses it** when the fingerprint is the same. A change to that shared code makes every place again.
+- **When in doubt, a place is made again,** as when a result is damaged or R2 doesn't answer. Without `MAPS_URL`, as on your computer, every place is always made.
+- **Every version for the live site also makes three unchanged places again** and compares them. If one comes out differently, no saved result is used for that version.
+- **`site/scripts/place.mjs` makes a place,** and may read only that place's folder and what it is handed. Anything else would be missing from the fingerprint, and the site could show an old map.
+- **GitHub's checks of a pull request and of a merge train read the saved results too,** and never write any. They build with the same version of Node as Vercel, because another one makes another fingerprint. The checks of `main` make every place, so a change that breaks an untouched place still shows.
+- **To make everything again,** set `FRESH=1` in Vercel for one version.
+
 **How it was set up,** and how to do the same for a copy of your own:
 
 1. Make a bucket, and give it a custom domain such as `maps.opencities.dev`.

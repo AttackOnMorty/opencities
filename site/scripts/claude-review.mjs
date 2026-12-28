@@ -35,6 +35,20 @@ export function rulesFor(kind, page) {
 const theirs = (s) => s.split(/\r\n|[\n\r\v\f\x1c-\x1e\u0085\u2028\u2029]/).map((line) => `| ${line.replace(/<(?=\W*pull_request)/gi, "&lt;")}`).join("\n");
 /** Only this script writes these two in a data file. A file that has one itself goes to a person. */
 const NOTE = /[\u27e6\u27e7]/;
+/** Whether an object in a valid data file has the same key twice, also when one is written as a code. JSON.parse keeps only the last one, so nobody would see the first. */
+function twice(json) {
+  const open = [];
+  for (const [text, colon] of json.matchAll(/"[^"\\]*(?:\\.[^"\\]*)*"(\s*:)?|[{}[\]]/g)) {
+    if (text === "{" || text === "[") open.push(new Set());
+    else if (text === "}" || text === "]") open.pop();
+    else if (colon) {
+      const key = JSON.parse(text.slice(0, -colon.length)), keys = open.at(-1);
+      if (keys.has(key)) return true;
+      keys.add(key);
+    }
+  }
+  return false;
+}
 const numbers = (v) => (Array.isArray(v) ? v.every(numbers) : typeof v === "number");
 /** A data file without its long lists of numbers, such as outlines, which `npm run check` tests. Every word, height and color stays, and parts that are then the same are written once. */
 export function shorter(json) {
@@ -49,7 +63,9 @@ export function shorter(json) {
     for (const x of v) { const text = JSON.stringify(short(x)); seen.set(text, (seen.get(text) ?? 0) + 1); }
     return [...seen].map(([text, times]) => (times > 1 ? { "⟦times⟧": times, "⟦each⟧": JSON.parse(text) } : JSON.parse(text)));
   };
-  return JSON.stringify(short(JSON.parse(json)));
+  const all = JSON.parse(json);
+  if (twice(json)) throw new Error("It has the same key twice");
+  return JSON.stringify(short(all));
 }
 /** What Claude reads of a file, after a note of ours where it needs one. GitHub leaves out the changes of a large one, and then `whole` is the new version of all of it. Undefined when there is nothing to read. */
 function shown({ filename, patch, changes, whole }) {
@@ -86,12 +102,13 @@ const SCHEMA = {
   },
 };
 /** A pending check is either still being read, which this says, or waits for a person. */
-export const READING = "Claude is reading it";
+export const READING = "Claude is reading it", UNSURE = "Claude isn't sure, so a person decides";
 /** What GitHub shows. Only a clear pass counts as one: a doubt, or a file that Claude couldn't read, goes to a person. A doubt shows as waiting, because nothing has failed. */
 export function resultOf(answer, unread) {
   if (answer.verdict === "stop") return { state: "failure", says: "Claude found something to change" };
-  if (answer.verdict !== "pass") return { state: "pending", says: "Claude isn't sure, so a person decides" };
+  // Before a doubt: a person may overrule a doubt, but only about what Claude read.
   if (unread.length) return { state: "error", says: `Claude couldn't read ${unread.length} large files, so a person decides` };
+  if (answer.verdict !== "pass") return { state: "pending", says: UNSURE };
   return { state: "success", says: "Claude found nothing to stop it" };
 }
 

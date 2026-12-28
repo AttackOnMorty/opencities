@@ -7,6 +7,8 @@ import { readExtract, wholeWater } from "./extract.mjs";
 // What only some cities ask for is looked up here, so a new option never touches the long lines below.
 import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, lawnsIn, mostTreesIn, raisesRails, squareBlocks, stonesIn, stonyGraves, treePlacementIn } from "./records.mjs";
 import { floodedIn, roofedIn } from "./records.mjs";
+import { curbsTreesIn } from "./records.mjs";
+import { keepOffRoads } from "./curbs.mjs";
 import { comparesKinds, trueFloorsIn } from "./records.mjs";
 import { surfacePassages, typicalRoofIn } from "./records.mjs";
 import { countsFromSea } from "./records.mjs";
@@ -503,8 +505,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Every road's height, worked out from what it crosses.
   const up = groundFrom(hills);
   const lines = [...models, ...pathsAlong(center, hills?.low)], surveyedRoads = roadSurveyIn(center, p, hills?.low ?? 0);
-  const seen = raised ? Object.assign((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : raised(x, y, expected)), { sure: raised.sure }) : undefined;
-  const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, told: heightsAlong(lines, p), seen, surveyed: surveyedRoads });
+  const seen = raised ? Object.assign((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : raised(x, y, expected)), { sure: raised.sure, doubt: raised.doubt, every: raised.every }) : undefined;
+  const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), shown: twice(groundFrom(hills, true)), built: twice(withinAny([...found, ...blocks].map((b) => b.ring))), wet: twice(wetAt), known, told: heightsAlong(lines, p), seen, surveyed: surveyedRoads });
   toMiddle(solved.V, models, p);
   const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(lines, p) });
   // Paths come first in the list.
@@ -652,6 +654,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     spread(woods, 7, kind === "park" ? 19 : 12, 45000);
     if (kind !== "park") spread(green, 22, 9, 9000);
   }
+  if (curbsTreesIn(center)) trees = keepOffRoads(trees, roads, decks, [...found, ...blocks]);
   const list = new Int16Array(trees.length * 3);
   const palms = palmsIn(center);
   if (palms) trees = trees.map(([x, y, t, shape], i) => { const q = p.from([x, y]); return [x, y, t, shape || (roll(i, 9) < palms(q.lat, q.lon) ? PALM : shape)]; });

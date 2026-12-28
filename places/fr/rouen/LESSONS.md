@@ -28,3 +28,12 @@
 - **The yellow cranes have different reaches.** The two portals are nearly 40 m apart along the quay. The tops of the jibs and the rotation axes are offset from the footprint centres. Read them separately in the point cloud and leave the passage through each portal open.
 - **Read the two arms of the Seine separately.** The axis turns sharply at the upstream end of Pont Corneille's first deck. A straight line between banks missed the island road by tens of metres. On Pont Mathilde the island section bends gradually, with a steel span at either end.
 - **Check the quay below the road.** At the north end of Pont Boieldieu the smoothed ground raises the lower road. Allowing 0.6 m there restored clearance at all 98 crossings in the road builder. Rerun the roads command after changing a bridge profile.
+
+## Old town and port
+
+- **Check the outline as well as the name.** The Rouen museum name on way 1110002039 belongs to a cycle shelter. The large civic building facing square Verdrel is way 64181527. Its two covered courts are visible both in the surface grid and on the aerial photo. Two small buildings named after Hangar 107 are cycle shelters as well.
+- **Read the donjon across the centre.** The 30 m height from the map misses most of the conical roof. Profiles in two directions put the eaves near 26–27 m and the roof tip at 40.7 m. The projecting timber gallery is wider than the stone cylinder.
+- **Keep opposite street fronts distinct.** Rue du Gros-Horloge changes direction beside the pavilion. Fit each frontage to its own two corners and check the view from both sides of the arch. The houses option keeps the separate outlines available for picking after the first export.
+
+- **Check the railways against the decks.** Rive-Droite has four platforms below the road and car park. Cut only the open stretches, otherwise the street or station entrance sinks. Keep the track elevation low into the tunnels. At Eauplet and Jeanne d’Arc use the model’s own deck samples and lateral offsets for the train paths. Stop the automatic ballast where the model takes over.
+- **Anchor floating landings out in the water.** A point on a gangway samples the sloping bank. Check that the model origin reads the same height as the river before laying out the deck and boats.

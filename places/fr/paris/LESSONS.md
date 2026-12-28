@@ -10,3 +10,10 @@
 - **A scan from above sees the metro, not the path below it.** On the Pont de Bir-Hakeim that path stood 7 m too high. `npm run roads` now gives a bridge that the map calls `covered` the height of the roads beside it.
 - **Bare ground shows the railway cuttings.** Streets over the tracks of the Gare du Nord and the Gare Saint-Lazare dipped into them, because their bridges looked no higher than the street. `bridges` in the city's file gives every bridge the height that the scan saw.
 - **Finer ground belongs under the streets only.** Each finer square costs 128 triangles when the city opens. Asking how far the wide squares miss the scan under a street, not over the whole square, took them from 2,005 to 886. The quays look the same, with 5.2% of their road steeper than 5% instead of 4.5%. Choosing by the whole square needed 1,102 squares and left more of it steep.
+
+## Les Invalides
+
+- **Turn the scan to the building's own axes first.** With the heights and the aerial photo on one grid in meters, every wing became a rectangle with an eaves and a ridge. `site/scripts/art/invalides-hotel.mjs` lists them in `WINGS`.
+- **The scan can show a building site.** A cover stood over the northeast wing, up to 6 m above its real roof. The aerial photo shows the roof itself, so compare the two.
+- **The scan misses thin spires.** It sees nothing of the dome above 94 m, but the cross is at 107 m.
+- **Look for a building's parts under other map ids.** The dome, the soldiers' church and the Hôtel are three buildings on the map, so each has its own model and page.

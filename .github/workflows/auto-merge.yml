@@ -76,6 +76,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TRAINS: ${{ vars.TRAINS }}
           TRAIN_MINUTES: ${{ vars.TRAIN_MINUTES }}
+          TAKE_BACK_APP: ${{ vars.TAKE_BACK_APP }} # While main fails, only this app's pull request may mend it
+          TAKE_BACK: ${{ vars.TAKE_BACK }} # Only while it is on
   check: # The only job that runs anything from a pull request, so it must NEVER get a secret, save a cache or give an output
     name: ${{ matrix.part }} of ${{ needs.compose.outputs.cars }} # Later trains read the answer from this name
     needs: compose
@@ -87,13 +89,16 @@ jobs:
         include:
           - part: places
             minutes: 25
+            node: 22
             run: npm run check && npm run neighbors
           - part: tests
             minutes: 15
+            node: 22
             run: npm test
           - part: build
             minutes: 30
-            run: npm run build && npm run typecheck -w site
+            node: 26
+            run: MAPS_URL=https://maps.opencities.dev npm run build && npm run typecheck -w site # That address is public. It only reads the places that Vercel made
     steps:
       - uses: actions/checkout@v4
         with:
@@ -114,10 +119,11 @@ jobs:
       - name: Install
         run: |
           echo "::stop-commands::$(openssl rand -hex 16)"
-          docker run --name train -d --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -e ONLY=changed -e "BASE=$BASE" -v "$RUNNER_TEMP/train:/train" -w /train node:22 sleep infinity
+          docker run --name train -d --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -e ONLY=changed -e "BASE=$BASE" -v "$RUNNER_TEMP/train:/train" -w /train "node:$NODE" sleep infinity
           docker exec train npm ci
         env:
           BASE: ${{ fromJSON(needs.compose.outputs.train).base }}
+          NODE: ${{ matrix.node }}
       - name: Check the train # train.mjs looks for this name. Whatever fails before it says nothing about the pull requests
         run: |
           echo "::stop-commands::$(openssl rand -hex 16)"
@@ -153,6 +159,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TRAIN: ${{ needs.compose.outputs.train }}
+          TAKE_BACK_APP: ${{ vars.TAKE_BACK_APP }}
+          TAKE_BACK: ${{ vars.TAKE_BACK }}
   land: # Puts it on main with one push
     needs: [compose, check]
     if: "!cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && vars.AUTO_MERGE == 'on' && vars.TRAINS == 'land'"
@@ -185,3 +193,5 @@ jobs:
           TRAINS: ${{ vars.TRAINS }}
           TRAIN_MINUTES: ${{ vars.TRAIN_MINUTES }}
           TRAIN: ${{ needs.compose.outputs.train }}
+          TAKE_BACK_APP: ${{ vars.TAKE_BACK_APP }}
+          TAKE_BACK: ${{ vars.TAKE_BACK }}
