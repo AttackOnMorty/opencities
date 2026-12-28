@@ -106,7 +106,7 @@
     "guessed": 44160,
     "sections": 82,
     "bridges": 4,
-    "trees": 60073,
+    "trees": 60050,
     "mappedTrees": 73,
     "canopy": 429008
   },
@@ -204,13 +204,13 @@
     {
       "name": "OpenStreetMap contributors; OpenGeoHub, GEDTM30 v1.2 (CC BY 4.0)",
       "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/way/104721494",
+      "url": "https://www.openstreetmap.org/way/104721492",
       "used": "Shape of Varkala Cliff"
     },
     {
       "name": "OpenStreetMap contributors; OpenGeoHub, GEDTM30 v1.2 (CC BY 4.0)",
       "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/way/104721492",
+      "url": "https://www.openstreetmap.org/way/104721494",
       "used": "Shape of Varkala Cliff"
     },
     {

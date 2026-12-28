@@ -105,6 +105,23 @@ function niche(e, n, y, r, facing, back = NIGHT) {
 }
 niche(28.2, 23.5, 3.55, 1.55, "north");
 
+// The red steps climb from the road to the north gate, between two sloping walls. A photo shows the steps, the walls and the gate, but not how high they climb: that is the drop of the map's own ground from the gate to the road, and about 60 steps are counted in the photo.
+{
+  const e0 = 26.3, e1 = 30.1, n0 = 28.6, n1 = 54, drop = 15, STEPS = 60, down = (k) => [n0 + ((n1 - n0) * k) / STEPS, (-drop * k) / STEPS];
+  box(PLINTH, e0, e1, 23, n0, -1.5, 0.02);
+  for (let k = 0; k < STEPS; k++) {
+    const [n, y] = down(k), [far, low] = down(k + 1), m = k % 2 ? "stone #9a4a3a" : "stone #a85443";
+    face(m, at(e0, n, y), at(e0, n, low), at(e1, n, low), at(e1, n, y));
+    face(m, at(e0, n, low), at(e0, far, low), at(e1, far, low), at(e1, n, low));
+  }
+  for (const [a, b] of [[e0 - 0.4, e0], [e1, e1 + 0.4]]) {
+    const top = [at(a, n0, 0.95), at(b, n0, 0.95), at(b, n1, 0.95 - drop), at(a, n1, 0.95 - drop)], foot = [at(a, n0, -4), at(b, n0, -4), at(b, n1, -4 - drop), at(a, n1, -4 - drop)];
+    face(CORAL, top[0], top[3], top[2], top[1]);
+    face(CREAM, top[1], top[2], foot[2], foot[1]); face(CREAM, top[3], top[0], foot[0], foot[3]); face(CREAM, top[2], top[3], foot[3], foot[2]);
+    box(CREAM, a, b, 24.1, n0, -2, 0.95); box(CREAM, a - 0.15, b + 0.15, n1 - 0.3, n1 + 0.4, -drop - 2, 1.6 - drop); box(CORAL, a - 0.25, b + 0.25, n1 - 0.4, n1 + 0.5, 1.6 - drop, 1.85 - drop);
+  }
+}
+
 // The halls around the open court: granite walls, a cream band and a low tiled roof on both sides of a ridge.
 const OUT = [-20.8, 7, -21, 0], IN = [-15.6, 1.9, -16.6, -4];
 {
