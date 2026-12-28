@@ -30,4 +30,20 @@ test("the wall of a taller neighbor isn't taken for a steep roof", () => {
   assert.ok(parts.every((p) => p.rise < 10));
 });
 
+test("a single slope is never as steep as a wall", () => {
+  const parts = roofParts([[0, 0], [8, 0], [8, 8], [0, 8]], scan([[0, 0, 8, 8]], (x) => 4 + x * 1.2));
+  assert.ok(parts.every((p) => p.kind !== 4 || p.rise < 4.5));
+});
+
+test("a house in a row has no slope toward its neighbor", () => {
+  const box = [[0, 0], [9, 0], [9, 9], [0, 9]], tip = scan([[0, 0, 9, 9]], (x, y) => 5 + 4 * (1 - Math.max(Math.abs(x - 4.5), Math.abs(y - 4.5)) / 4.5));
+  assert.equal(roofParts(box, tip)[0].kind, 1); assert.ok(roofParts(box, tip, { hips: false }).every((p) => p.kind !== 1));
+});
+
+test("a small roof that the scan can't read keeps its measured ridge", () => {
+  const box = [[0, 0], [8, 0], [8, 6], [0, 6]], rough = scan([[0, 0, 8, 6]], (x, y) => 6 + 5 * Math.abs(Math.sin(x * 12.9 + y * 78.2)));
+  const [p] = roofParts(box, rough, { typical: true, hips: false, most: 1 }); assert.equal(p.kind, 3); near(p.eaves + p.rise, 11, 0.6);
+  assert.equal(roofParts(box, rough, { hips: false, most: 1 })[0].kind, 0);
+});
+
 test("too few measured spots give no roof", () => assert.equal(roofParts([[0, 0], [9, 0], [9, 9]], [[1, 1, 5]]), null));

@@ -3,6 +3,8 @@
 import { area, tidy } from "./geo.mjs";
 
 const GABLE = 3, HIP = 1, SLOPE = 4, { abs, max, min, hypot, atan2, cos, sin, PI } = Math;
+/** The steepest single slope, as rise over run. A steeper one is a house on two levels or the wall of its neighbor, and would leave a tall wall without windows. */
+const SHED = 0.6;
 /** The best heights for a roof whose shape is known: `on` is 0 at the gutter and 1 at the ridge. Chimneys and dormers count little, because the worst tenth is left out. */
 function level(spots, on) {
   let use = spots.map((q) => [on(q), q[2]]), e = 0, r = 0;
@@ -24,7 +26,7 @@ function frame(ring) {
   return { along, across, l: reach(along), w: reach(across), reach };
 }
 /** The one roof that comes closest to the scan. */
-function best(ring, spots) {
+function best(ring, spots, { typical, hips }) {
   const { along, across, l, w, reach } = frame(ring), dot = (q, u) => q[0] * u[0] + q[1] * u[1], half = ([a, b]) => (b - a) / 2 || 1, mid = ([a, b]) => (a + b) / 2;
   const tent = (u, [a, b]) => (q) => 1 - abs(dot(q, u) - (a + b) / 2) / ((b - a) / 2 || 1), all = [];
   const sorted = spots.map((q) => q[2]).sort((a, b) => a - b), flat = sorted[sorted.length >> 1], add = (kind, turn, on, run, handicap = 1) => { const f = level(spots, on); if (f.rise < run * 1.6) all.push({ kind, turn, ...f, score: f.off * handicap }); };
@@ -32,14 +34,17 @@ function best(ring, spots) {
   add(GABLE, 0, tent(across, w), half(w)); add(GABLE, 1, tent(along, l), half(l), 1.04);
   // The viewer draws a ridge along a long house, and a point over a square one.
   const L = half(l), W = half(w), ridge = L > W * 1.4 ? L - W : 0;
-  add(HIP, 0, (q) => { const u = abs(dot(q, along) - mid(l)), v = abs(dot(q, across) - mid(w)); return ridge ? max(0, 1 - max(v, u - ridge) / W) : max(0, 1 - max(v / W, u / L)); }, half(w), 1.02);
+  if (hips) add(HIP, 0, (q) => { const u = abs(dot(q, along) - mid(l)), v = abs(dot(q, across) - mid(w)); return ridge ? max(0, 1 - max(v, u - ridge) / W) : max(0, 1 - max(v / W, u / L)); }, half(w), 1.02);
   // One slope: the plane through all spots says which way it leans.
   let sx = 0, sy = 0, sh = 0, xx = 0, yy = 0, xy = 0, xh = 0, yh = 0; const n = spots.length;
   for (const [x, y, h] of spots) { sx += x; sy += y; sh += h; } sx /= n; sy /= n; sh /= n;
   for (const [x, y, h] of spots) { const a = x - sx, b = y - sy, c = h - sh; xx += a * a; yy += b * b; xy += a * b; xh += a * c; yh += b * c; }
-  const det = xx * yy - xy * xy; if (det > 1e-6) { const gx = (xh * yy - yh * xy) / det, gy = (yh * xx - xh * xy) / det, g = hypot(gx, gy); if (g > 0.12) { const down = [-gx / g, -gy / g], [low, high] = reach(down); add(SLOPE, ((atan2(down[0], down[1]) * 180) / PI + 360) % 360, (q) => (high - dot(q, down)) / (high - low || 1), high - low, 1.2); } }
+  const det = xx * yy - xy * xy; if (det > 1e-6) { const gx = (xh * yy - yh * xy) / det, gy = (yh * xx - xh * xy) / det, g = hypot(gx, gy); if (g > 0.12) { const down = [-gx / g, -gy / g], [low, high] = reach(down); if (g < SHED && g * (high - low) < 4.5) add(SLOPE, ((atan2(down[0], down[1]) * 180) / PI + 360) % 360, (q) => (high - dot(q, down)) / (high - low || 1), high - low, 1.2); } }
   const [f] = all.sort((a, b) => a.score - b.score), plain = { kind: 0, turn: 0, eaves: flat, rise: 0, off: sorted.reduce((s, h) => s + min(3, abs(h - flat)), 0) / n };
-  return !f || f.rise < 0.7 || f.off > plain.off * 0.85 ? { ...plain, score: plain.off } : f;
+  if (f && f.rise >= 0.7 && f.off <= plain.off * 0.85) return f;
+  // Dormers and chimneys can hide the slopes of a small house. Its ridge is still the measured one, under a typical pitch.
+  if (typical && plain.off > 0.9 && area(ring) < 200) { const top = sorted[Math.floor(n * 0.9)], rise = min(half(w) * 0.8, top - sorted[Math.floor(n * 0.1)]); if (rise >= 0.7) return { kind: hips && full(ring) < 0.75 ? HIP : GABLE, turn: 0, eaves: top - rise, rise, off: plain.off, score: plain.off }; }
+  return { ...plain, score: plain.off };
 }
 /** The two parts of an outline on both sides of a line. */
 function part(ring, u, at) {
@@ -49,13 +54,14 @@ function part(ring, u, at) {
 const full = (ring) => { const { l, w } = frame(ring); return area(ring) / ((l[1] - l[0]) * (w[1] - w[0]) || 1); };
 /**
  * The parts of a roof as { ring, kind, turn, eaves, rise }, in meters. `ring` is an outline without its repeated last corner, and `spots` holds [east, north, height] inside it.
- * An outline is cut only where the scan then fits clearly better, and never into slivers.
+ * An outline is cut only where the scan then fits clearly better, and never into slivers. With `typical`, a small house whose slopes the scan can't tell gets a usual pitch under its measured ridge.
+ * Without `hips`, for a house in a row, no roof slopes toward a neighbor. The parts of a cut house never do either.
  */
-export function roofParts(ring, spots, { most = 6, good = 0.5 } = {}) {
+export function roofParts(ring, spots, { most = 6, good = 0.5, typical = false, hips = true } = {}) {
   const whole = tidy(ring); if (!whole || spots.length < 12) return null;
   // A few hundred spots say as much about a large hall as all of them.
   if (spots.length > 500) { const step = spots.length / 400; spots = Array.from({ length: 400 }, (_, i) => spots[Math.floor(i * step)]); }
-  const parts = [{ ring: whole, spots, ...best(whole, spots) }];
+  const parts = [{ ring: whole, spots, ...best(whole, spots, { typical, hips }) }];
   while (parts.length < most) {
     let gain = 0, chosen = null;
     for (const p of parts) {
@@ -69,7 +75,7 @@ export function roofParts(ring, spots, { most = 6, good = 0.5 } = {}) {
           if (s < a + 2.5 || s > b - 2.5) continue;
           const one = [], two = []; own.forEach((v, i) => (v < s ? one : two).push(p.spots[i])); if (one.length < 14 || two.length < 14) continue;
           const [x, y] = part(p.ring, u, s); if (!x || !y || area(x) < 12 || area(y) < 12) continue;
-          const f = best(x, one), g = best(y, two), sum = f.off * one.length + g.off * two.length; if (!top || sum < top.sum) top = { sum, out: [{ ring: x, spots: one, ...f }, { ring: y, spots: two, ...g }] };
+          const f = best(x, one, { typical }), g = best(y, two, { typical }), sum = f.off * one.length + g.off * two.length; if (!top || sum < top.sum) top = { sum, out: [{ ring: x, spots: one, ...f }, { ring: y, spots: two, ...g }] };
         }
       }
       if (!top || top.sum > cost * need) { p.done = true; continue; }
