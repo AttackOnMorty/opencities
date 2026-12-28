@@ -27,6 +27,19 @@ test("blocks far over the memory limit get plainer outlines, and sheds that stan
   assert.equal(out[1].ring, own);
 });
 
+test("a plainer outline never crosses itself", () => {
+  const turn = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  /** The first two walls that cross, or null. */
+  const cut = (r) => { for (let i = 0; i < r.length; i++) for (let j = i + 2; j < r.length; j++) { if (!i && j === r.length - 1) continue; const [a, b, c, d] = [r[i], r[i + 1], r[j], r[(j + 1) % r.length]]; if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) return [i, j]; } return null; };
+  let seed = 7; const any = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // Winding outlines, like those of joined houses: spots in any order, untangled until no walls cross.
+  const winding = () => { const r = Array.from({ length: 8 + Math.floor(any() * 10) }, () => [Math.round(any() * 160), Math.round(any() * 160)]); for (let n = 0, x; n < 300 && (x = cut(r)); n++) r.splice(x[0] + 1, x[1] - x[0], ...r.slice(x[0] + 1, x[1] + 1).reverse()); return r; };
+  const rings = Array.from({ length: 3000 }, winding).filter((r) => Math.abs(area(r)) > cordoba.lighter.least && !cut(r));
+  const out = lighter(rings.map((ring) => ({ ring, height: 5, houses: 4 })), cordoba.lighter);
+  assert.ok(rings.length > 2000 && out.some((b, i) => b.ring.length < rings[i].length));
+  assert.equal(out.filter((b) => cut(b.ring)).length, 0);
+});
+
 const place = (f) => JSON.parse(readFileSync(new URL(`../../../places/ar/cordoba/${f}`, import.meta.url), "utf8")), center = place("place.json").center;
 const grounds = groundsOf("cordoba-grounds.json", "Córdoba", center);
 
