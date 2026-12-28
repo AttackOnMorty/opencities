@@ -91,3 +91,15 @@ export function mergeHouses(houses, lines, h, wanted, up = null, square = false)
   for (const [k, list] of groups) split(list, k);
   return out;
 }
+
+/** The same blocks with fewer corners, for a city that would take too much graphics memory. An outline may stray another `stray` meters, as long as it keeps about the same ground, and a block smaller than `least` square meters goes. Houses that keep their true walls have a `from` and stay as they are. */
+export function lighter(blocks, { stray, least }) {
+  return blocks.flatMap((b) => {
+    if (b.from) return [b];
+    if (Math.abs(area(b.ring)) < least) return [];
+    const r = b.ring, far = r.reduce((f, p, i) => (Math.hypot(p[0] - r[0][0], p[1] - r[0][1]) > Math.hypot(r[f][0] - r[0][0], r[f][1] - r[0][1]) ? i : f), 0);
+    if (r.length < 6) return [b];
+    const ring = [...simplify(r.slice(0, far + 1), stray * 2).slice(0, -1), ...simplify([...r.slice(far), r[0]], stray * 2).slice(0, -1)];
+    return [ring.length > 3 && Math.abs(area(ring) / area(r) - 1) < 0.25 ? { ...b, ring } : b];
+  });
+}
