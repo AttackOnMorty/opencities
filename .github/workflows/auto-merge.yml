@@ -119,7 +119,8 @@ jobs:
       - name: Install
         run: |
           echo "::stop-commands::$(openssl rand -hex 16)"
-          docker run --name train -d --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -e ONLY=changed -e "BASE=$BASE" -v "$RUNNER_TEMP/train:/train" -w /train "node:$NODE" sleep infinity
+          # --init clears away programs that have stopped. Without it they count as still running, and tests that stop a browser fail.
+          docker run --name train -d --init --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp -e CI=true -e ONLY=changed -e "BASE=$BASE" -v "$RUNNER_TEMP/train:/train" -w /train "node:$NODE" sleep infinity
           docker exec train npm ci
         env:
           BASE: ${{ fromJSON(needs.compose.outputs.train).base }}
