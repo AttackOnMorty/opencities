@@ -127,77 +127,11 @@
     "rise": -0.35
   },
   "landmarks": [
-    {
-      "id": "w199758828",
-      "name": "Sapporo TV Tower",
-      "names": {
-        "zh": "札幌电视塔",
-        "es": "Torre de televisión de Sapporo",
-        "fr": "Tour de télévision de Sapporo",
-        "ja": "さっぽろテレビ塔",
-        "de": "Fernsehturm Sapporo",
-        "pt": "Torre de Televisão de Sapporo",
-        "it": "Torre televisiva di Sapporo",
-        "ko": "삿포로 TV타워",
-        "pl": "Sapporo TV Tower",
-        "ru": "Телевизионная башня Саппоро",
-        "he": "מגדל הטלוויזיה של סאפורו",
-        "id": "Menara TV Sapporo",
-        "tr": "Sapporo Televizyon Kulesi",
-        "th": "ซัปโปะโระทีวีทาวเวอร์"
-      }
-    },
-    {
-      "id": "w36331476",
-      "name": "Former Hokkaido Government Office",
-      "names": {
-        "zh": "北海道厅旧本厅舍",
-        "fr": "Anciens bureaux du gouvernement de Hokkaidō",
-        "ja": "北海道庁旧本庁舎",
-        "it": "Vecchio Palazzo del Governo di Hokkaidō",
-        "ko": "홋카이도청 구 본청사",
-        "th": "ศาลาว่าการเก่าฮกไกโด"
-      }
-    },
-    {
-      "id": "w263954220",
-      "name": "Hokkaido Shrine",
-      "wikidata": "Q710826",
-      "names": {
-        "zh": "北海道神宫",
-        "es": "Santuario de Hokkaidō",
-        "fr": "Hokkaidō-jingū",
-        "ja": "北海道神宮",
-        "de": "Hokkaidō-jingū",
-        "ko": "홋카이도 신궁",
-        "ru": "Хоккайдо-дзингу",
-        "he": "מקדש הוקאידו",
-        "id": "Kuil Agung Hokkaido",
-        "th": "ศาลเจ้าฮกไกโด"
-      }
-    },
-    {
-      "id": "w219728956",
-      "name": "Sapporo Beer Museum",
-      "names": {
-        "zh": "札幌啤酒博物館",
-        "fr": "Musée de la bière de Sapporo",
-        "ja": "サッポロビール博物館",
-        "ko": "삿포로 맥주 박물관",
-        "ru": "Музей пива в Саппоро",
-        "id": "Museum Bir Sapporo",
-        "tr": "Sapporo Bira Müzesi",
-        "th": "พิพิธภัณฑ์เบียร์ซัปโปโระ"
-      }
-    },
-    {
-      "id": "w481384876",
-      "name": "JR Tower",
-      "names": {
-        "zh": "JR塔廣場",
-        "ja": "JRタワースクエア"
-      }
-    }
+    {"id":"w199758828","name":"Sapporo TV Tower","names":{"zh":"札幌电视塔","es":"Torre de televisión de Sapporo","fr":"Tour de télévision de Sapporo","ja":"さっぽろテレビ塔","de":"Fernsehturm Sapporo","pt":"Torre de Televisão de Sapporo","it":"Torre televisiva di Sapporo","ko":"삿포로 TV타워","pl":"Sapporo TV Tower","ru":"Телевизионная башня Саппоро","he":"מגדל הטלוויזיה של סאפורו","id":"Menara TV Sapporo","tr":"Sapporo Televizyon Kulesi","th":"ซัปโปะโระทีวีทาวเวอร์"}},
+    {"id":"w36331476","name":"Former Hokkaido Government Office","names":{"zh":"北海道厅旧本厅舍","fr":"Anciens bureaux du gouvernement de Hokkaidō","ja":"北海道庁旧本庁舎","it":"Vecchio Palazzo del Governo di Hokkaidō","ko":"홋카이도청 구 본청사","th":"ศาลาว่าการเก่าฮกไกโด"}},
+    {"id":"w263954220","name":"Hokkaido Shrine","wikidata":"Q710826","names":{"zh":"北海道神宫","es":"Santuario de Hokkaidō","fr":"Hokkaidō-jingū","ja":"北海道神宮","de":"Hokkaidō-jingū","ko":"홋카이도 신궁","ru":"Хоккайдо-дзингу","he":"מקדש הוקאידו","id":"Kuil Agung Hokkaido","th":"ศาลเจ้าฮกไกโด"}},
+    {"id":"w219728956","name":"Sapporo Beer Museum","names":{"zh":"札幌啤酒博物館","fr":"Musée de la bière de Sapporo","ja":"サッポロビール博物館","ko":"삿포로 맥주 박물관","ru":"Музей пива в Саппоро","id":"Museum Bir Sapporo","tr":"Sapporo Bira Müzesi","th":"พิพิธภัณฑ์เบียร์ซัปโปโระ"}},
+    {"id":"w481384876","name":"JR Tower","names":{"zh":"JR塔廣場","ja":"JRタワースクエア"}}
   ],
   "sources": [
     {
