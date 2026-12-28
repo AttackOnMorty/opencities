@@ -4,7 +4,7 @@ import { box, grow, lift, sides } from "./masonry.mjs";
 import { mix, round } from "./tools.mjs";
 
 const { PI, cos, sin, max, min, abs } = Math;
-const BRICK = "brick #9c4a38", DEEP = "brick #83392b", STONE = "stone #cbc3b2", BASE = "ashlar #9f998c", ROOF = "metal #7f979b", RIDGE = "metal #6a8084", GRAY = "slate #6f777c", GLASS = "glass #3d474b", SASH = "paint #d9d6ca", DOOR = "paint #54392c";
+const BRICK = "brick #9c4a38", DEEP = "brick #83392b", STONE = "stone #cbc3b2", BASE = "ashlar #9f998c", ROOF = "metal #878f8b", RIDGE = "metal #6f7874", GRAY = "slate #6f777c", GLASS = "glass #3d474b", SASH = "paint #d9d6ca", DOOR = "paint #54392c";
 export const BEER_MUSEUM = [43.0715, 141.369];
 
 /** u runs to the northeast, across the long hall, and v to the northwest, along it. Meters from BEER_MUSEUM. */

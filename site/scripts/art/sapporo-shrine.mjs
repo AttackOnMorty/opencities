@@ -3,7 +3,7 @@ import { put } from "./japan-halls.mjs";
 import { solid } from "./osaka-kit.mjs";
 import { mix, plus, rect } from "./tools.mjs";
 
-const ROOF = "copper #6f8a7d", RIDGE = "copper #58726a", UNDER = "paint #7d5f42", WOOD = "paint #97734d", DARK = "paint #4c3a2b", WHITE = "paint #ebe6d8", STONE = "stone #b3aea2", GOLD = "gold #c9a14a", SCREEN = "paint #d9cfb8";
+const ROOF = "copper #868e89", RIDGE = "copper #646f6a", UNDER = "paint #7d5f42", WOOD = "paint #97734d", DARK = "paint #4c3a2b", WHITE = "paint #ebe6d8", STONE = "stone #b3aea2", GOLD = "gold #c9a14a", SCREEN = "paint #d9cfb8";
 export const SHRINE = [43.0544, 141.3077];
 
 /** A straight gabled roof with its ridge along x. `logs` lie across the ridge, and `horns` cross at its ends. */
