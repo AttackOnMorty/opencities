@@ -44,6 +44,8 @@ export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
+/** Squares whose 3D model has its own benches and bins, as outlines of [latitude, longitude], so roaming doesn't add them again. */
+export const furnishedIn = (center) => cityAt(center)?.furnished ?? [];
 /** Whether lawns that the map draws as a relation, with gaps for roads and buildings, are read too. */
 export const lawnsIn = (center) => Boolean(cityAt(center)?.lawns);
 

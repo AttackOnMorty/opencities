@@ -218,6 +218,12 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia-kunstmann.mjs",
       "used": "Shape of Museo de la Cerveza"
+    },
+    {
+      "name": "luisns",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia-plaza.mjs",
+      "used": "Shape of Plaza de la República and its bandstand"
     }
   ]
 }
