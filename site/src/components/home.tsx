@@ -10,7 +10,8 @@ import { fullName, type Listed, where } from "@/lib/brand";
 import { Divider, WIDTH } from "./divider";
 import { Footer, Header } from "./header";
 import { ContributePanel, PickedPanel, UsePanel } from "./panels";
-import { Contributors, Explorers } from "./explorers";
+import { Explorers } from "./explorers";
+import { BuiltBy, MakersPanel } from "./makers";
 import type { Here, Target } from "./finds";
 import { Search } from "./search";
 import { addressIn, localeOf, pathOf, readAddress } from "@/lib/language";
@@ -39,7 +40,7 @@ const beside = () => matchMedia("(min-width: 64rem)").matches;
 export function Home({ places: all, id, page, building, touring, onGo }: { places: Listed[]; id: string; page?: Page; building?: string; /** A link asked for the tour, so it starts right away. */ touring?: boolean; onGo: (id: string, to?: To) => void }) {
   const { t, count, language } = useText(), said = useRef("");
   const places = usePlaces(all);
-  const [picked, setPicked] = useState<Picked | null>(null), exploring = page === "explore", world = page === "contribute", away = exploring || world, panel = page === "contribute" ? "add" : page === "use" ? "use" : picked ? "picked" : "home";
+  const [picked, setPicked] = useState<Picked | null>(null), [crew, setCrew] = useState<string | null>(null), exploring = page === "explore", world = page === "contribute", away = exploring || world, panel = page === "contribute" ? "add" : page === "use" ? "use" : picked ? "picked" : crew === id ? "makers" : "home";
   // What someone searched for stays out of the address. A crafted link could otherwise put words into the prompt people copy.
   const [subject, setSubject] = useState("");
   const [load, setLoad] = useState<{ id: string; state: "loading" | "ready" | "failed" | "no3d"; tileError: boolean }>({ id, state: "loading", tileError: false });
@@ -350,7 +351,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   }, [area, walk, places]);
 
   /** Opens a page, or the city itself. */
-  const show = useCallback((to?: Page) => { city.current?.select(null); side.current?.scrollTo(0, 0); onGo(id, { page: to }); }, [id, onGo]);
+  const show = useCallback((to?: Page) => { setCrew(null); city.current?.select(null); side.current?.scrollTo(0, 0); onGo(id, { page: to }); }, [id, onGo]);
+  /** Shows who built this place. */
+  const thank = useCallback(() => { show(); setCrew(id); }, [show, id]);
   const go = useCallback((p: Listed) => {
     if (p.id === id) return show();
     setPicked(null); had.current = null;
@@ -401,7 +404,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     onGo(to.place, { building: to.kind === "page" ? to.id : undefined });
   }, [id, away, onGo]);
   // A shop's page belongs to its city.
-  useEffect(() => { seek.current++; setFound(null); }, [id]);
+  useEffect(() => { seek.current++; setFound(null); setCrew(null); }, [id]);
   // What someone searched for waits until its city is on the screen, and until they have landed there.
   useEffect(() => {
     const to = sought.current;
@@ -422,7 +425,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       )}
       <div className="relative flex min-h-0 flex-1 flex-row rtl:flex-row-reverse" style={{ "--side": `${width}px`, "--panel": HEIGHTS[height], "--map": full || tucked || photo ? "0px" : HEIGHTS[height === "tall" ? "open" : height] } as React.CSSProperties}>
         <div hidden={!sided} inert={boarding && walk === "walk" && !reading} className={`z-10 flex-col bg-page max-lg:absolute max-lg:z-35 max-lg:overflow-hidden max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-(--panel) max-lg:border-t max-lg:border-line max-lg:transition-[height] max-lg:duration-250 motion-reduce:transition-none lg:w-(--side) lg:flex-none lg:border-r lg:border-line ${!sided ? "" : open || reading ? "flex" : "flex lg:hidden"}`}>
-        <Handle title={panel === "home" ? t("tagline") : panel === "picked" ? (picked?.type === "business" ? picked.business.name : picked?.type === "sight" ? picked.sight.name : picked?.edit?.name ?? picked?.facts.name ?? t(picked?.site ? "site" : "unnamed")) : panel === "add" ? t("contribute") : t("use")} height={height} onHeight={settle} />
+        <Handle title={panel === "home" ? t("tagline") : panel === "picked" ? (picked?.type === "business" ? picked.business.name : picked?.type === "sight" ? picked.sight.name : picked?.edit?.name ?? picked?.facts.name ?? t(picked?.site ? "site" : "unnamed")) : panel === "add" ? t("contribute") : panel === "makers" ? t("makers.title", { place: place.name }) : t("use")} height={height} onHeight={settle} />
         <main ref={side} className={`min-h-0 flex-1 overflow-y-auto ${height === "closed" ? "max-lg:invisible" : ""} px-4 pt-1 pb-4 [scrollbar-width:thin] sm:px-5 sm:pb-5 lg:pt-5`}>
           <div className={`@container mx-auto grid max-w-xl gap-4 max-sm:gap-3 ${panel === "home" ? "lg:min-h-full lg:grid-rows-[auto_1fr_auto] lg:gap-6" : ""}`}>
             {panel !== "home" && <button onClick={() => show()} className="-my-1 -ms-2 min-h-11 justify-self-start rounded-lg px-2 font-medium text-link">{reading ? `✕ ${t("walk.close")}` : <><Back /> {t("back", { place: place.name })}</>}</button>}
@@ -440,14 +443,15 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                     <Half icon="M8 6.5 2.5 12 8 17.5M16 6.5l5.5 5.5-5.5 5.5M13.5 4.5l-3 15" color="bg-[#1d6b4c] text-white" onClick={() => show("use")}>{t("home.use")}</Half>
                   </div>
                   <Explorers />
-                  <Contributors />
+                  <BuiltBy place={place} onOpen={thank} />
                   <Weekly />
                 </div>
               </>
             )}
             {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} />}
             {panel === "use" && <UsePanel place={place} />}
-            {panel === "picked" && picked && <PickedPanel picked={picked} place={place}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
+            {panel === "makers" && <MakersPanel key={id} place={place} onAdd={() => add("")} />}
+            {panel === "picked" && picked && <PickedPanel picked={picked} place={place} onMakers={walk === "walk" ? undefined : thank}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
             {panel === "home" && <Footer />}
           </div>
         </main>

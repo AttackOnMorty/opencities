@@ -11,6 +11,7 @@ import WORDS from "@/i18n/en.json";
 import { Copy, CopyLine, Share } from "./copy";
 import { Hours, useOpen } from "./hours";
 import { Exa, useFound } from "./more";
+import { ModelBy } from "./makers";
 import { KINDS } from "./walk";
 import { Challenge } from "./challenge";
 import { Claims, useClaims } from "./claims";
@@ -47,7 +48,7 @@ const SERVER = `${SITE}/api/mcp`, Connect = () => {
 const ORDER = ["year", "height", "floors", "renovated", "material"], HIDDEN = ["architect", "style"], FACTS = new Set([...ORDER, "use", "address", "elevation"]), SOME = 5;
 const words = (s: string) => s.replaceAll("_", " ");
 
-export function PickedPanel({ picked, place, children }: { picked: Picked; place: Listed; /** How the tour is going, on the page of a landmark. */ children?: React.ReactNode }) {
+export function PickedPanel({ picked, place, onMakers, children }: { picked: Picked; place: Listed; /** Opens the list of everyone who built the place. */ onMakers?: () => void; /** How the tour is going, on the page of a landmark. */ children?: React.ReactNode }) {
   const text = useText(), { t } = text;
   if (picked.type === "business") {
     const b = picked.business;
@@ -61,7 +62,7 @@ export function PickedPanel({ picked, place, children }: { picked: Picked; place
   }
   if (picked.type === "sight") return <Fragment key={picked.id}>{children}<Wild picked={picked} place={place} /></Fragment>;
   if (picked.site) return <Site key={picked.id} picked={picked} place={place} />;
-  return <Fragment key={picked.id}>{children}<Building picked={picked} place={place} /></Fragment>;
+  return <Fragment key={picked.id}>{children}<Building picked={picked} place={place} onMakers={onMakers} /></Fragment>;
 }
 
 type Row = { k: string; v: string; from?: { source: string; checked: string } };
@@ -129,7 +130,7 @@ function Site({ picked: { facts, edit, id, at }, place }: { picked: Extract<Pick
 const PUBLIC = /^(museum|gallery|library|church|cathedral|basilica|chapel|mosque|temple|synagogue|shrine|place_of_worship|train_station|townhall|theatre|arts_centre)$/;
 
 /** What Exa finds, the key facts, what is inside and where to go next. What isn't known is left out. */
-function Building({ picked: { facts: f, edit, id, at }, place }: { picked: Extract<Picked, { type: "building" }>; place: Listed }) {
+function Building({ picked: { facts: f, edit, id, at }, place, onMakers }: { picked: Extract<Picked, { type: "building" }>; place: Listed; onMakers?: () => void }) {
   const text = useText(), { t, language } = text, [about, setAbout] = useState<About | null>(null), [all, setAll] = useState(false), open = useOpen(), found = useFound(place.id, id, Boolean(about && (f.name || about.address)));
   useEffect(() => { let here = true; void aboutBuilding(place.id, id).then((a) => { if (here) setAbout(a); }); return () => { here = false; }; }, [place.id, id]);
   const a = about ?? {}, given = edit?.facts ?? {}, named = edit?.name ?? f.name, name = named ?? a.address ?? t("unnamed");
@@ -158,6 +159,7 @@ function Building({ picked: { facts: f, edit, id, at }, place }: { picked: Extra
         {under && <p className="text-muted first-letter:uppercase">{under}</p>}
         {about && !under && !edit && found !== "busy" && !said && !rows.length && <p className="text-muted">{t("known.0")}</p>}
       </div>
+      <ModelBy place={place} id={id} onOpen={onMakers} />
       <Exa found={found} />
       {rows.length > 0 && (
         <Known rows={rows} />
