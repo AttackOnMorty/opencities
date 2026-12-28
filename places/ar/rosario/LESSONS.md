@@ -13,3 +13,4 @@ To rebuild, download [the map of the whole country](https://download.geofabrik.d
 - **The long building beside the pitch of Estadio Gabino Sosa** is drawn as a stand. The map only calls it a building.
 - **The population is corrected by hand in `place.json`.** OpenStreetMap says 1,029,619 for the city. The [2022 census](https://www.argentina.gob.ar/pais/poblacion/centros) gives 1,348,725 for the wider area.
 - **Look for homes with a person's name after every build.** One building is in `private` in `place.json`.
+- **The longest freeze comes and goes, in Paris too.** On one Mac, three runs by turns with nothing changed gave 57 to 72 ms here and 64 to 85 ms in Paris. In slower spells it was 258 to 357 ms here and 78 to 345 ms in Paris. Leaving out hills, green ground or bridges didn't cure it. Measure Paris beside it, and at more than one moment.
