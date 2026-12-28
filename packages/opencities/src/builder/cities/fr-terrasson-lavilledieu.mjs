@@ -67,6 +67,9 @@ function partsOf(b, cells, up, { n, half }) {
   return { lines, spots: cells.filter((k) => up[k] >= 15).map((k) => [(k % n) + 0.5 - half, half - Math.floor(k / n) - 0.5, up[k] / 10]) };
 }
 
+/** Whether a measured roof reaches more than 6 m over its gutter in the national map, which only a church's does. */
+const over = (b, was, top) => was.eaves > 0 && !solemn(b.tags) && top > was.eaves + 6;
+
 /** Every roof's gutter, ridge and shape from the laser scan, on walls of what the national map says. Heights count from the average ground under the whole house, as the viewer's do, because the houses here stand on a steep slope. */
 async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}) {
   const { half } = around(box), all = await once(center, half, say), { ground, top, plant, photo, n } = all, { to } = project(center), up = new Int16Array(n * n).fill(EMPTY), known = new Map(), said = new Set(buildings.filter((b) => b.tags?.height));
@@ -87,7 +90,7 @@ async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}
     }
   }
   const fitted = lowered(buildings, fitRoofs(buildings, { up, n, half, center, drawn, say, paint: () => "", whose: "laser scan", stepped: true }));
-  let measured = 0, shaped = 0;
+  let measured = 0, shaped = 0, leafy = 0;
   for (const b of buildings) {
     const was = known.get(b), ring = linesOf(b, "outer")[0]?.filter(Boolean).map(to);
     if (!ring) continue;
@@ -96,6 +99,7 @@ async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}
     const color = (part) => paintOf(part, photo, was.roof ?? was.likely), walls = WALLS[was.wall], found = (seen || b.official?.rise) && partsOf(b, cells, up, all);
     // The outline in meters, without its repeated last corner.
     const parts = found && found.spots.length > cells.length * 0.5 && roofParts(ring.slice(0, -1).map(([x, y]) => [x / 2, y / 2]), found.spots);
+    if (parts && over(b, was, Math.max(...parts.map((q) => q.eaves + q.rise)))) { leafy++; delete b.tags.height; b.official = was; continue; }
     if (parts && parts.some((q) => q.rise)) {
       const own = parts.map((q) => ({ eaves: Math.max(2, q.eaves), rise: q.rise || 0.02, shape: q.kind, across: q.turn, lowered: true, color: q.rise ? color(q.spots.map(([x, y]) => Math.floor(half - y) * n + Math.floor(x + half))) : "", ...(walls && { walls }), roof: "flat", likely: null, church: false }));
       delete b.tags.height; measured++; shaped++;
@@ -103,11 +107,13 @@ async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}
       continue;
     }
     const o = b.official;
+    // A point far above the national map's gutter is a tree that the scan took for a roof, so that map's height counts there.
+    if (over(b, was, o?.rise ? o.eaves + o.rise : seen ? parseFloat(b.tags.height) : 0)) { leafy++; delete b.tags.height; b.official = was; continue; }
     if (o?.rise) { measured++; o.color = color(cells); if (walls) o.walls = walls; }
     // The scan saw a level roof, so the typical slope that goes with its material is left out.
     else if (seen) { measured++; b.official = { ...o, roof: "flat", likely: null }; }
   }
-  say(`The laser scan measured ${measured} of ${buildings.length} mapped buildings, and the slopes of ${shaped} roofs.`);
+  say(`The laser scan measured ${measured} of ${buildings.length} mapped buildings, and the slopes of ${shaped} roofs. ${leafy} more stand under trees, so they keep the national map's height.`);
   return fitted;
 }
 /** Bare ground at 1 m around a spot, for the walls and terraces: meters above the sea, by meters east and north of the spot. */

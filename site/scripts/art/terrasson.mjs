@@ -202,7 +202,7 @@ const draw = {
 
   /** A small dark church with a wall for its two bells, and the old wing that joins it on the north. */
   async villedieu() {
-    const at = [45.136785, 1.273908], k = masonry(), { s } = k, Y = levels(at), foot = Y(3), WALL = "ashlar #94836a", TRIM = "stone #a99a80", GRAY = "slate #5a5c5e";
+    const at = [45.136785, 1.273908], k = masonry(), { s } = k, Y = levels(at), foot = Y(3), WALL = "ashlar #8b7f6c", TRIM = "stone #a99a80", GRAY = "slate #5a5c5e";
     const walls = (b, top) => { const f = sides(b); f.forEach((g) => k.pane(WALL, g, -g.long / 2, g.long / 2, foot, Y(top), 0)); return f; }, over = (b, by = 0.35) => [b[0][0] - by, b[1][0] + by, b[0][1] - by, b[2][1] + by];
     const nave = box(-12.4, 5.6, -1.2, 6.1), N = walls(nave, 11.7); hip(k, GRAY, WALL, over(nave, 0.3), Y(11.7), Y(15.6), 0, 0, 2.3); for (const u of [-4, 3]) lancet(k, N[0], u, 0.7, Y(7.2), Y(9.7), { trim: TRIM, bars: 0 }); lancet(k, N[2], 4.5, 0.7, Y(9), Y(11), { trim: TRIM, bars: 0 });
     const choir = box(5.6, 10.3, -2.1, 5.1), C = walls(choir, 10.2); hip(k, GRAY, WALL, over(choir, 0.25), Y(10.2), Y(12.7), 0, 0, 1.6); lancet(k, C[0], 0, 0.7, Y(6.4), Y(8.8), { trim: TRIM, bars: 0 });

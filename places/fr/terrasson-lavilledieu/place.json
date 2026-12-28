@@ -107,7 +107,7 @@
     "recorded": 6076,
     "floors": 1,
     "guessed": 325,
-    "sections": 8253,
+    "sections": 8181,
     "bridges": 18,
     "trees": 54637,
     "mappedTrees": 54637
@@ -124,6 +124,13 @@
     "distance": 340,
     "rise": 0.25,
     "lookUp": 0
+  },
+  "walk": {
+    "at": [
+      45.1289,
+      1.30446
+    ],
+    "facing": 145
   },
   "landmarks": [
     {
@@ -338,12 +345,5 @@
       "url": "https://geoservices.ign.fr/bdortho",
       "used": "Aerial photos, and where trees stand in parks"
     }
-  ],
-  "walk": {
-    "at": [
-      45.1289,
-      1.30446
-    ],
-    "facing": 145
-  }
+  ]
 }
