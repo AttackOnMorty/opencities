@@ -123,7 +123,7 @@ The order matters: when two of them pull against each other, the higher one wins
   - **Before you merge, check that it is still assigned to you.**
 - **Shared code, copyright and names** have rules of their own, in "What you can decide yourself" below.
 - **Read every line of code before you run or merge it.** Whatever is on `main` runs when the site is built, and that build can read the site's secrets.
-- **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. If a merge breaks something, revert it on `main`, and the site goes back.
+- **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. After each push to `main`, a job makes a small copy of it on the branch `slim`, and Vercel builds the site from that, so never push to `slim` by hand. [docs/shared-map.md](shared-map.md#storage-and-hosting) says how. If a merge breaks something, revert it on `main`, and the site goes back.
 
 GitHub can't tell these kinds of change apart, so it lets everyone in this table push to `main`. Keeping to this is up to us.
 
@@ -295,7 +295,7 @@ First `npm run review -- 31 --train` prepares everything to read, as the usual r
 
 - **It runs while the repository variable `RELEASE` is `on`.** Otherwise it only says in the summary of its run what it would do. `site/scripts/release.mjs` has the rules, and `node site/scripts/release.mjs` shows the same on your computer
 - **It only goes forward,** to a version that is on `main` and whose own checks there passed. A check that was stopped or gave no answer isn't a pass. Never push to `release` by hand
-- **It builds nothing yet.** Vercel would build the site again for every move, even for a version that it built for `main`, so `site/vercel.json` turns builds of `release` off until the live site follows it. To make it move less often, set the repository variable `RELEASE_MINUTES` to the least number of minutes between two moves. With it set, nothing moves until GitHub's list of pushes shows the last move. Without it, or with `0`, nothing waits
+- **It builds nothing yet.** Vercel builds the live site from `slim`, a small copy of the newest `main`, and would build it again for every move of `release`. So `site/vercel.json` turns builds of `release` off until the live site follows it. To make it move less often, set the repository variable `RELEASE_MINUTES` to the least number of minutes between two moves. With it set, nothing moves until GitHub's list of pushes shows the last move. Without it, or with `0`, nothing waits
 - **When a version fails,** `release` stays where it is until a newer one passes. If nothing passes for an hour, the job opens an issue that names the first version that failed. Fix or revert that one on `main`, unless the job [does it by itself](#when-a-change-breaks-main). The issue closes by itself once `release` has moved. A check that somebody stopped blames no version: start it again
 - **Speed is only advice for now.** The summary says what the benchmark machine measured, and whether it would have held the version back
 
