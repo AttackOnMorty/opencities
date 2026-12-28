@@ -120,3 +120,37 @@ The [Oregon Lidar Consortium Metro 2019 survey](https://www.fisheries.noaa.gov/i
 - At 10th and Couch, [Cacophony, 2008](https://commons.wikimedia.org/wiki/File:PortlandStreetcarAtPowells.jpg), CC BY 3.0, shows the mass along 10th. The Couch side is less visible. Window spacing, materials and rooftop equipment are approximate.
 
 References checked December 27–28, 2026. All geometry is original. No photographic textures, cover designs, names on the façades or logos are included.
+
+# Pittock Mansion
+
+This refines [zhou-boxuan’s eight sections](https://github.com/william-wei-zhu/opencities/blob/43d5d7edeae26f33fb85776eabebeb764878ffe6/places/us/portland/buildings/w73908289.json). The building keeps the original author, all four shape links and the estimated 18.2 m height from the central section. [Way 73908289](https://www.openstreetmap.org/way/73908289) is the existing footprint, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. The mansion and open park use separate models. References checked December 28, 2026.
+
+## Measurements
+
+The [Oregon Lidar Consortium Metro 2019 survey](https://www.fisheries.noaa.gov/inport/item/71982) is available as [public-domain USGS 3DEP points](https://s3-us-west-2.amazonaws.com/usgs-lidar-public/OR_OLCMetro_2019/ept.json). Fit planes to the two pairs of opposing roof faces, then fit the steeper pavilion independently in the diagonal frame. The wing axes are about 19.68° and 109.68° clockwise from north. The lawn faces roughly 64.7°. The origin is 2,986 m west and 580 m north of the map center. Heights below are metres NAVD88 before the terrain adjustment.
+
+| Feature | Survey estimate |
+| --- | --- |
+| Common eaves | 293.22 |
+| Wing ridges | 299.44 and 299.45, about 1.11 m rise per metre |
+| Pavilion | Ridge 300.86, lawn slope about 1.37 m per metre |
+| Round roofs | Cones fitted to 224 and 195 returns, extrapolated tips 297.27 and 297.29 |
+| Chimney caps | Center 301.67, inner wing pair about 300.5, outer pair about 299.3 |
+| Music room balcony and veranda | 289.21 and 284.84 |
+| Ground | About 284.15 in the court, 283.8 to the north and 281.7 on the lower service side |
+
+The coarse map surface at the anchor is 282.8 m. Subtract 283.45 m from the survey heights to seat the house 0.65 m lower as a unit. Vary exposed foundations, the drive and the foot of the fan steps to meet the rendered slope. The original estimate is consistent with the center cap above that working grade.
+
+## Architecture
+
+The [National Register nomination, section 7](https://npgallery.nps.gov/GetAsset/57b6f9b1-8cf7-44b7-982b-82f8e9a22ccf/#page=2) describes the intersecting hips, terra-cotta tile, conical roofs, transoms, stone pediments, cornice and engaged columns. It lists four chimneys. Five stacks are visible in the later survey, including two smaller ones at the outer ends. The model follows the scan and the north and south photographs below.
+
+The museum’s [house guide](https://pittockmansion.org/wp-content/uploads/2020/10/pittockmansion_scavengerhunt_download.pdf) identifies the 1914 house, Tenino sandstone, Greek key and entrances. Its [visitor map](https://pittockmansion.org/wp-content/uploads/2025/04/visitor-map-1.pdf) helps distinguish the carriage entrance from the stair hall doors and shows the order of openings, projecting bays, service porch, balcony and veranda stairs. [Preservation Artisans Guild](https://www.preservationartisans.org/2019/01/22/portlands-pittock-mansion/) also identifies the stone. The [Oregon Historical Society catalogue, Mss 3024](https://archiveswest.orbiscascade.org/ark:80444/xv54208) describes Edward T. Foulkes’ 32 sheets from 1913–14. The catalogue does not display the plates. No construction dimensions were taken from them.
+
+## Photographs on Wikimedia Commons
+
+- [Geremia, north wing](https://commons.wikimedia.org/wiki/File:Pittock_Mansion_(north_side).jpg), public domain, shows the open carriage porch and dormers. [Cacophony, west side](https://commons.wikimedia.org/wiki/File:PittockBack.jpg), CC BY-SA 3.0, shows the two north wing stacks and stair bay. [Chrismiceli, lawn side](https://commons.wikimedia.org/wiki/File:Rear_of_Pittock_Mansion.jpeg), CC0 1.0, shows the central composition.
+- Another Believer, CC BY-SA 4.0, [2017 view 1](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_2017_-_1.jpg), [view 2](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_2017_-_2.jpg) and [view 4](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_2017_-_4.jpg), show the wings, split stairs and outer south stack. The same photographer’s March 2012 images, CC BY-SA 3.0, show the [turret and low openings](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland_-_March_2012.JPG), [music room and steps](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland,_March_2012.JPG) and [court glazing and roof vent](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland,_Oregon_-_2012_March.JPG).
+- Gary Halvorson, Oregon State Archives, CC BY 4.0, [stair hall](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland_-_DPLA_-_32066374751664ab833c83df712bee7d.jpg), [lawn](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland_-_DPLA_-_a7cc243ab18e36e4d4c28655ab40735c.jpg), [arched doors](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland_-_DPLA_-_555f87bfcfa259a3dee70c8c70b8576b.jpg), [gallery](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland_-_DPLA_-_bd20be41716e170575816dc92744acea.jpg), [copper oculi](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland_-_DPLA_-_3f1601729ee1f54e1966d1e48d6536d0.jpg) and [entrance grille and lamps](https://commons.wikimedia.org/wiki/File:Pittock_Mansion,_Portland_-_DPLA_-_e495b4578a46f03f24426c91f24d1646.jpg).
+
+The distant outline uses the same measured roof planes, cones and chimneys as the close house. The bands of low returns beside the veranda and court, checked against the lawn and stair hall views, guide the planting beside the foundations. Bed edges, shrub sizes and spacing are approximate. The roof returns constrain the main dimensions. Wall setbacks, dormer cheeks, window reveals, grilles, stone courses, mouldings, balusters, service-side details, step profiles, finishes and light levels are estimates. The geometry and repeating surface patterns are original. No photos or plan images are embedded.

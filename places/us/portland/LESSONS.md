@@ -31,3 +31,15 @@ Keep the four map IDs. The shop covers the whole block, but the first tour stop 
 Check the door from both directions in Walk. A solid building section for the steps can block the path under the canopy. Open geometry draws the treads and handrails. Three floor strips carry the walker up to the landing from the low side and along the incline from the high side. The strips have rounded ends, so check the approaches a little off center as well.
 
 After rebuilding Portland’s scene, run `node site/scripts/art/portland-powells.mjs places/us/portland` from the repository root. If either entrance outline moves, refit its local coordinates first. The script checks both rings before writing.
+
+# Pittock Mansion
+
+Fit each pair of wing planes before estimating the diagonal ridge. Isolate the returns projecting above those planes to find the dormers and stacks. Use the radius at several heights for the conical roofs. Trees near the service end also produce high returns, so check for a cap and a shaft in photographs.
+
+The carriage porch has a room over it. Keep its drive outside the solid house outline and include the supporting piers separately. Check the landing and stair toe against the triangles of the hill, since the ground height used to place a model can differ from the visible surface.
+
+Run `node site/scripts/art/portland-pittock-mansion.mjs places/us/portland modeselektr` from the repository root. An optional last argument writes the GLB for inspection. If the map center or ground changes, refit the local origin and datum first.
+
+Pass a separate plain GLB to the landmark builder. The measured hips, cones, chimneys and porch carry the silhouette across the valley. A generic reduction preserved thousands of triangles of trim that were invisible from there. Check the six pick outlines and their heights again because the builder derives their tops from the light mesh.
+
+The view when arriving from town can put one turret behind the other. The bearing of 234° for this stop looks across the lawn at both towers, a little off the 244.7° centerline to show the carriage wing.
