@@ -1,0 +1,5 @@
+# Sources for Chiang Mai
+
+These parts of the map come from other sources than the rest of the city data. See [DATA-LICENSE.md](../../../DATA-LICENSE.md).
+
+- **Chiang Mai:** Sala Dham at Chiang Mai University is a 3D model by [aich](https://aich.live), shared under the ODbL. Its place and outline are [OpenStreetMap's](https://www.openstreetmap.org/way/311213404). Its front, roofs, windows, bridge and colors were scaled by eye against the 20 m front from these photos on Wikimedia Commons, which are not part of the map: [CEphoto, Uwe Aranas](https://commons.wikimedia.org/wiki/File:Chiang_Mai_Thailand_Chiang-Mai-University_Dharma-Hall-01.jpg) (CC BY-SA 4.0), [Sry85](https://commons.wikimedia.org/wiki/File:Hor_Thum_at_CMU.JPG) (CC BY 3.0), [::::=UT=::::](https://commons.wikimedia.org/wiki/File:%E0%B8%A8%E0%B8%B2%E0%B8%A5%E0%B8%B2%E0%B8%98%E0%B8%A3%E0%B8%A3%E0%B8%A1_%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B9%80%E0%B8%8A%E0%B8%B5%E0%B8%A2%E0%B8%87%E0%B9%83%E0%B8%AB%E0%B8%A1%E0%B9%88_,_Sala_Dram_@_Chiangmai_University_-_panoramio.jpg) (CC BY-SA 3.0). It is not made or endorsed by the university.
