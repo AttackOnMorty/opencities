@@ -74,6 +74,8 @@ const over = (b, was, top) => was.eaves > 0 && !solemn(b.tags) && top > was.eave
 async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}) {
   const { half } = around(box), all = await once(center, half, say), { ground, top, plant, photo, n } = all, { to } = project(center), up = new Int16Array(n * n).fill(EMPTY), known = new Map(), said = new Set(buildings.filter((b) => b.tags?.height));
   await addFrance(buildings, center, box);
+  // The record says what a wall is built of. Brick stands under plaster here, so no house is painted red.
+  for (const { official: o } of buildings) if (o?.wall === "brick") o.wall = null;
   for (let k = 0; k < up.length; k++) if (ground[k] !== EMPTY && top[k] !== EMPTY) up[k] = Math.max(0, top[k] - ground[k]);
   for (const b of buildings) {
     known.set(b, { ...b.official });
@@ -121,7 +123,7 @@ async function fine(center, half) {
   const wide = Math.ceil(half), { ground, n } = await once(center, wide, () => {});
   return (x, y) => { const c = Math.floor(x + wide), r = Math.floor(wide - y), v = c < 0 || r < 0 || c >= n || r >= n ? EMPTY : ground[r * n + c]; return v === EMPTY ? undefined : v / 10; };
 }
-const WALLS = { brick: "#a2684f", wood: "#8a7458" };
+const WALLS = { wood: "#8a7458" };
 
 export default {
   // Terrasson-Lavilledieu. The old town climbs a steep hillside over the Vézère, and the laser scan has its bare ground, its roofs and its trees. A height every 16 m keeps the quays above the river, and wide water is leveled.
