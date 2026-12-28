@@ -1,0 +1,150 @@
+{
+  "id": "fr/terrasson-lavilledieu",
+  "name": "Terrasson-Lavilledieu",
+  "region": "Nouvelle-Aquitaine",
+  "country": "France",
+  "names": {
+    "zh": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "新阿基坦大区"
+    },
+    "es": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nueva Aquitania"
+    },
+    "fr": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "ja": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "ヌーヴェル＝アキテーヌ地域圏"
+    },
+    "de": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Neu-Aquitanien"
+    },
+    "pt": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "it": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nuova Aquitania"
+    },
+    "ko": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "누벨아키텐"
+    },
+    "hi": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "pl": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nowa Akwitania"
+    },
+    "ru": {
+      "name": "Террассон-Лавильдьё",
+      "region": "Новая Аквитания"
+    },
+    "he": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "fi": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Uusi-Akvitania"
+    },
+    "ar": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "آكيتين الجديدة"
+    },
+    "id": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "tr": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "vi": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "ne": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "th": {
+      "name": "Terrasson-Lavilledieu",
+      "region": "Nouvelle-Aquitaine"
+    }
+  },
+  "kind": "city",
+  "center": [
+    45.1285,
+    1.3
+  ],
+  "reach": 3500,
+  "population": 6261,
+  "populationSource": "https://www.openstreetmap.org/relation/1851800",
+  "qualifies": "Terrasson-Lavilledieu has about 6,261 people.",
+  "osm": "relation/1851800",
+  "wikidata": "Q627200",
+  "style": "terrasson-lavilledieu",
+  "maintainers": [
+    "armandParser"
+  ],
+  "photos": [
+    700,
+    1610,
+    3675
+  ],
+  "counts": {
+    "mapped": 6402,
+    "drawn": 6402,
+    "recorded": 6076,
+    "floors": 1,
+    "guessed": 325,
+    "sections": 4031,
+    "bridges": 16,
+    "trees": 54641,
+    "mappedTrees": 54641
+  },
+  "relief": 202,
+  "built": "2026-12-28",
+  "added": "2026-12-28",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "IGN, LiDAR HD",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://www.data.gouv.fr/datasets/mnt-lidar-hd",
+      "used": "Ground heights"
+    },
+    {
+      "name": "IGN, LiDAR HD",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "used": "Heights, shapes and colors of roofs"
+    },
+    {
+      "name": "IGN, LiDAR HD",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "used": "Positions and heights of trees"
+    },
+    {
+      "name": "IGN, BD ORTHO",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/bdortho",
+      "used": "Aerial photos, and where trees stand in parks"
+    }
+  ]
+}
