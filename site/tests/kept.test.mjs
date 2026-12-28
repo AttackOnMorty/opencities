@@ -82,7 +82,7 @@ test("when R2 is down, everything is made without asking it for every place", ()
 });
 
 test("a fingerprint changes with every file, name and thing handed in, and with nothing else", () => {
-  const dir = mkdtempSync(join(tmpdir(), "finger-")), of = (...rest) => fingerprintOf(dir, ...rest);
+  const dir = mkdtempSync(join(tmpdir(), "finger-")), of = (...rest) => fingerprintOf(dir, {}, ...rest);
   try {
     mkdirSync(join(dir, "buildings"));
     writeFileSync(join(dir, "place.json"), "{}"); writeFileSync(join(dir, "buildings/w1.json"), "a");
