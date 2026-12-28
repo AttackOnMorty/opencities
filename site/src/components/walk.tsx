@@ -127,7 +127,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
   /** How they are seen: from behind, through their eyes, or circled for a picture. */
   const [view, setView] = useState<View>("behind"), viewNow = useRef(view), photo = view === "orbit";
   viewNow.current = view;
-  /** Inside a building. `room` moves them there, and `door` is the one they are near in the city. */
+  /** Inside a building. `room` moves them there, and `door` is the building they are close to in the city. */
   const [floating, setFloating] = useState(false), [indoors, setIndoors] = useState(false), room = useRef<Awaited<ReturnType<CityView["enter"]>>>(null);
   const [door, setDoor] = useState<ReturnType<CityView["door"]>>(null), [entering, setEntering] = useState<"idle" | "loading" | "failed">("idle");
   /** Whoever the keys and fingers move: the person inside, or the one in the city. */
@@ -513,7 +513,6 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
           <option value="">{t("walk.name.none")}</option>
           {names.map((x, n) => <option key={x} value={n}>{x}</option>)}
         </select>
-        <span className="mt-1 w-full text-[13px]">{t("walk.name.note")}</span>
       </label>
       <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 rounded-b-xl bg-[#0a0a0a] px-4 pt-3 pb-4">
       {LIVE && !dressing && <div>

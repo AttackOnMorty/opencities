@@ -148,6 +148,15 @@ For now, the site also keeps its own copy of every map file, in case something g
 - **GitHub's checks of a pull request and of a merge train read the saved results too,** and never write any. They build with the same version of Node as Vercel, because another one makes another fingerprint. The checks of `main` make every place, so a change that breaks an untouched place still shows.
 - **To make everything again,** set `FRESH=1` in Vercel for one version.
 
+**Vercel builds the live site from a slim copy.** Downloading the project took more than half of a build in December 2026, and `scene.json`, the photos and `trees.bin` are 70% of it. GitHub keeps every file on `main`, so contributors notice nothing. While the repository variable `SLIM` is `on`, a job moves the branch `slim` after every push to `main`, beside the checks: the same version without those files, and with `slim.json`, which lists them by git's own code for what is in each.
+
+- **`site/scripts/slim.mjs` makes it** from git's lists, without downloading a map.
+- **A place that didn't change needs none of them.** R2 keeps its saved result and, under `sent/`, the address of its large files. `site/scripts/bring.mjs` gets the files of every other place from GitHub, where git checks each one.
+- **To go back to `main`,** make it the production branch in Vercel again, take `"main": false` out of `site/vercel.json`, and set `SLIM` to `off`.
+- **If `slim` stands still,** the live site does too. Look at the runs of "Slim copy" on GitHub, and start it again there. It also looks twice an hour.
+- **`/api/version` names the version of `main`,** not the commit on `slim`.
+- **Never push to `slim` by hand.** The next version replaces what is there.
+
 **How it was set up,** and how to do the same for a copy of your own:
 
 1. Make a bucket, and give it a custom domain such as `maps.opencities.dev`.
