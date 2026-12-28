@@ -9,7 +9,7 @@ import { type Key, localeOf, unitsOf } from "@/lib/language";
 import { track } from "@/lib/analytics";
 import { type Close, goLive, type Invited, inviteLink, leaveRoom, LIVE, type Live, type Person, rememberLive, type Rides, roomNow, wantsLive } from "@/lib/live";
 import { EMOJI, OUTFITS, PEOPLE } from "opencities-live/rules";
-import { closes } from "@/lib/roaming";
+import { closes, picked } from "@/lib/roaming";
 import type { Step } from "./guide";
 import { Hours, useOpen } from "./hours";
 import { Back, useText } from "./text";
@@ -365,16 +365,19 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
 
   /** Whatever someone picks, they are on it or flying with it right away. */
   const use = async (next: Way, paint = coat, /** They rode it already. */ still = false) => {
-    const before = [way, coat] as const, turn = ++latest.current;
+    const before = [way, coat] as const;
     setWay(next); setCoat(paint); setHelp(true); setCar(isRide(next) ? "loading" : "idle");
     if (next !== way && !still) track("way chosen", { way: next });
-    try { await me.current?.use(next, paint, CAR); if (turn === latest.current) setCar("idle"); } catch { if (turn === latest.current) { setWay(before[0]); setCoat(before[1]); setCar("failed"); } }
+    const now = await picked(latest, async () => me.current?.use(next, paint, CAR), () => { setWay(before[0]); setCoat(before[1]); });
+    if (now) setCar(now);
   };
 
   const ski = async () => {
-    const turn = ++latest.current;
+    const before = way;
     setWay("walk"); setHelp(true); setCar("loading");
-    try { await me.current?.ski(true); if (turn === latest.current) setCar("idle"); area.current?.focus({ preventScroll: true }); } catch { if (turn === latest.current) setCar("failed"); }
+    // Without the skis, they are still on their ride.
+    const now = await picked(latest, async () => { await me.current?.ski(true); area.current?.focus({ preventScroll: true }); }, () => setWay(before));
+    if (now) setCar(now);
   };
   // The skis come off with the snow.
   useEffect(() => { if (skiing && !canSki) void me.current?.ski(false); }, [skiing, canSki]);

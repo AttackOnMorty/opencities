@@ -110,10 +110,12 @@
     "recorded": 869,
     "floors": 455,
     "guessed": 13875,
-    "sections": 461,
+    "sections": 458,
     "bridges": 514,
-    "trees": 51294,
-    "mappedTrees": 572
+    "trees": 50862,
+    "mappedTrees": 572,
+    "joined": 39717,
+    "blocks": 24938
   },
   "relief": 1225,
   "built": "2026-12-28",
@@ -130,6 +132,12 @@
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
       "used": "Ground heights"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints",
+      "license": "ODbL-1.0",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Building footprints missing from OpenStreetMap"
     },
     {
       "name": "UrbanVoxel",
