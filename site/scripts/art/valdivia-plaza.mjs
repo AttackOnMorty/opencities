@@ -17,7 +17,7 @@ const folder = process.argv[2]?.replace(/\/$/, ""), SOURCE = "https://github.com
 if (!folder) throw new Error("Usage: node site/scripts/art/valdivia-plaza.mjs places/cl/valdivia");
 const { PI, cos, sin, hypot, atan2, floor, ceil, min, max, abs, round } = Math, rad = (d) => (d * PI) / 180;
 const json = (f) => JSON.parse(readFileSync(`${folder}/${f}`, "utf8")), D = JSON.parse(readFileSync(new URL("valdivia-plaza.json", import.meta.url), "utf8"));
-const place = json("place.json"), { hills } = json("scene.json"), p = project(place.center);
+const place = json("place.json"), { hills, roads } = json("scene.json"), p = project(place.center);
 /** A spot on the map in meters east and north of its center. */
 const spot = ([lat, lon]) => p.to({ lat, lon }).map((v) => v / 2);
 let seed = 7;
@@ -57,12 +57,14 @@ const onGround = (pieces) => squares(pieces, ([x, y]) => [(x + half) / cell, (ha
 
 // ---------------------------------------------------------------- drawing
 /** A model on its own spot. Everything is drawn in meters from the map's center, as east, up from the spot's ground, and south. */
-function model(at) {
-  const [hx, hy] = spot(at), foot = round(10 * smooth([hx * 2, hy * 2])) / 10, s = shape(), pictured = [], soft = [], low = (x, y) => ground(x, y) - foot;
+function model(at, rise = () => 0) {
+  const [hx, hy] = spot(at), foot = round(10 * smooth([hx * 2, hy * 2])) / 10, s = shape(), pictured = [], soft = [], low = (x, y) => ground(x, y) - foot + rise(x, y);
+  // Where the paving rises, it is cut fine enough to follow.
+  const fine = (r) => { const on = r.some(([x, y]) => rise(x, y) > 0) || rise(...r.reduce((n, q) => [n[0] + q[0] / r.length, n[1] + q[1] / r.length], [0, 0])) > 0; return on ? squares([r], (q) => q) : [r]; };
   const m = {
     at, s, low,
     /** Lays a flat shape over the ground. With `uv` it shows a picture. */
-    lay(name, pieces, lift, uv) { for (const r of onGround(uv ? squares(pieces, (q) => uv(q).map((v) => v / 8)) : pieces)) for (let i = 1; i + 1 < r.length; i++) { const t = [r[0], r[i], r[i + 1]]; if (area(t) < 1e-5) continue; const q = t.map(([x, y]) => [x, low(x, y) + lift, -y]); if (uv) pictured.push({ picture: name, q, uv: t.map(uv) }); else s.tri(name, ...q); } },
+    lay(name, pieces, lift, uv) { for (const r of onGround(uv ? squares(pieces, (q) => uv(q).map((v) => v / 8)) : pieces).flatMap(fine)) for (let i = 1; i + 1 < r.length; i++) { const t = [r[0], r[i], r[i + 1]]; if (area(t) < 1e-5) continue; const q = t.map(([x, y]) => [x, low(x, y) + lift, -y]); if (uv) pictured.push({ picture: name, q, uv: t.map(uv) }); else s.tri(name, ...q); } },
     /** A line of paving, `wide` meters across. */
     strip(name, a, b, wide, lift) { const l = hypot(b[0] - a[0], b[1] - a[1]), n = [(-(b[1] - a[1]) / l) * wide / 2, ((b[0] - a[0]) / l) * wide / 2]; m.lay(name, [left([[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]])], lift); },
     /** Something turned on a lathe, given as [radius, height] steps. */
@@ -85,7 +87,7 @@ function model(at) {
 }
 
 // ---------------------------------------------------------------- the plaza
-const PALE = "stone #b9b1a2", RED = "stone #6f423b", WALL = "stone #a39a8a", CREAM = "paint #d8c9a8", SOIL = "plant #5c4a3a", GRASS = "plant #64793f", IRON = "metal #262a2b", POLE = "metal #4a5157", SLAT = "paint #a8432f", GREEN = "paint #1f6b48", GRANITE = "stone #98968f", PATINA = "paint #97a98f";
+const PALE = "stone #b9b1a2", RED = "stone #5e4743", WALL = "stone #a39a8a", CREAM = "paint #d8c9a8", SOIL = "plant #5c4a3a", GRASS = "plant #64793f", IRON = "metal #262a2b", POLE = "metal #4a5157", SLAT = "paint #a8432f", GREEN = "paint #1f6b48", GRANITE = "stone #98968f", PATINA = "paint #97a98f";
 const LEAVES = ["plant #3f5c31", "plant #4b6a35", "plant #567541", "plant #3a5a3c", "plant #6d8447"], BLOOMS = ["plant #dd7f22", "plant #e3a22a", "plant #cf5a24"];
 const outline = left(D.outline.map(spot)), lawns = D.lawns.map((r) => left(r.map(spot))), beds = D.beds.map((r) => left(r.map(spot))), raised = [...lawns, ...beds], trees = D.trees.map(([a, b, genus]) => [...spot([a, b]), genus]);
 // The plaza's long side leans 11 degrees east of north, and so do the slabs.
@@ -127,11 +129,19 @@ function bust(m, at, look) {
   part([[3.08, 0.07, 0.08, 0.01], [3.16, 0.1, 0.12, 0.02], [3.28, 0.115, 0.14, 0.015], [3.38, 0.095, 0.115], [3.44, 0.03, 0.04]]);
 }
 
+/** People who roam see a sidewalk along every street, 19 cm above the map's ground, and it reaches into the plaza. The paving rises over it there, and slopes back down. */
+const nearby = roads.filter(([w]) => w >= 5).flatMap(([w, ...q]) => { const out = []; for (let i = 0; i + 3 < q.length; i += 2) { const [a, b, c, d] = q.slice(i, i + 4).map((v) => v / 2); if (min(hypot(a - CORE[0], b - CORE[1]), hypot(c - CORE[0], d - CORE[1])) < 250) out.push([a, b, c, d, w / 2 + (w >= 9 ? 7 : 4)]); } return out; });
+function over(x, y) {
+  let up = 0;
+  for (const [a, b, c, d, reach] of nearby) { const l = hypot(c - a, d - b) || 1, t = max(0, min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / (l * l))), far = hypot(x - a - (c - a) * t, y - b - (d - b) * t) - reach; up = max(up, min(1, (3 - far) / 2)); }
+  return 0.17 * up;
+}
 async function plaza() {
-  const m = model([-39.81419, -73.24589]), pave = await slabs(), [hx, hy] = CORE, uv = ([x, y]) => [((x - hx) * wide[0] + (y - hy) * wide[1]) / 4, ((x - hx) * long[0] + (y - hy) * long[1]) / 4];
+  const m = model([-39.81419, -73.24589], over), pave = await slabs(), [hx, hy] = CORE, uv = ([x, y]) => [((x - hx) * wide[0] + (y - hy) * wide[1]) / 4, ((x - hx) * long[0] + (y - hy) * long[1]) / 4];
   m.lay(pave, triangles(outline, raised.filter((r) => r.every((q) => within(q, outline) && edge(q, outline).far > 0.05)).map((r) => r.toReversed())), 0.05, uv);
   // Red pavers: along the curb, around the bandstand, from it to the busts and out to the paths, and a square around each bust.
   const rim = inset(outline, 0.45); outline.forEach((a, i) => { const j = (i + 1) % outline.length; m.lay(RED, [left([a, outline[j], rim[j], rim[i]])], 0.07); });
+  outline.forEach((a, i) => { const b = outline[(i + 1) % outline.length], n = ceil(hypot(b[0] - a[0], b[1] - a[1])), at = (k, u) => { const [x, y] = a.map((v, j) => mix(v, b[j], k / n)); return [x, m.low(x, y) - (u ? 0 : 0.35) + 0.07, -y]; }; for (let k = 0; k < n; k++) m.s.quad(PALE, at(k, 0), at(k + 1, 0), at(k + 1, 1), at(k, 1)); });
   const N = 48, on = (r, i) => [CORE[0] + r * cos((i / N) * 2 * PI), CORE[1] + r * sin((i / N) * 2 * PI)];
   for (let i = 0; i < N; i++) m.lay(RED, [left([on(7.3, i), on(7.9, i), on(7.9, i + 1), on(7.3, i + 1)])], 0.07);
   const busts = D.busts.map(spot), toward = (a, b, d) => { const l = hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + ((b[0] - a[0]) / l) * d, a[1] + ((b[1] - a[1]) / l) * d]; };
