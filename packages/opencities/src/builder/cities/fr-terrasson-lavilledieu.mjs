@@ -93,16 +93,22 @@ async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}
   }
   const fitted = lowered(buildings, fitRoofs(buildings, { up, n, half, center, drawn, say, paint: () => "", whose: "laser scan", stepped: true }));
   let measured = 0, shaped = 0, leafy = 0;
+  // Houses in a row share corners on the map.
+  const spot = (q) => `${q.lat},${q.lon}`, corners = new Map(), cornersOf = (b) => new Set((linesOf(b, "outer")[0] ?? []).filter(Boolean).map(spot));
+  for (const b of buildings) for (const c of cornersOf(b)) corners.set(c, (corners.get(c) ?? 0) + 1);
   for (const b of buildings) {
     const was = known.get(b), ring = linesOf(b, "outer")[0]?.filter(Boolean).map(to);
     if (!ring) continue;
     const cells = [], seen = b.tags?.height && !said.has(b);
     cellsIn(ring, all, (k) => cells.push(k));
+    const row = [...cornersOf(b)].filter((c) => corners.get(c) > 1).length > 1;
     const color = (part) => paintOf(part, photo, was.roof ?? was.likely), walls = WALLS[was.wall], found = (seen || b.official?.rise) && partsOf(b, cells, up, all);
     // The outline in meters, without its repeated last corner.
-    const parts = found && found.spots.length > cells.length * 0.5 && roofParts(ring.slice(0, -1).map(([x, y]) => [x / 2, y / 2]), found.spots);
+    const parts = found && found.spots.length > cells.length * 0.5 && roofParts(ring.slice(0, -1).map(([x, y]) => [x / 2, y / 2]), found.spots, { typical: true, hips: !row });
+    // The builder takes a tall section of less than 45 m² for a chimney without windows. Here it is a narrow house.
+    const slim = parts && cells.length < 45 && Math.max(...parts.map((q) => q.eaves)) >= 5;
     if (parts && over(b, was, Math.max(...parts.map((q) => q.eaves + q.rise)))) { leafy++; delete b.tags.height; b.official = was; continue; }
-    if (parts && parts.some((q) => q.rise)) {
+    if (parts && (slim || parts.some((q) => q.rise))) {
       const own = parts.map((q) => ({ eaves: Math.max(2, q.eaves), rise: q.rise || 0.02, shape: q.kind, across: q.turn, lowered: true, color: q.rise ? color(q.spots.map(([x, y]) => Math.floor(half - y) * n + Math.floor(x + half))) : "", ...(walls && { walls }), roof: "flat", likely: null, church: false }));
       delete b.tags.height; measured++; shaped++;
       b.official = parts.length === 1 ? own[0] : { ...own[0], rise: undefined, eaves: Math.max(...own.map((q) => q.eaves)), pieces: parts.map((q, i) => ({ ...own[i], holes: [], ring: [...q.ring, q.ring[0]] })) };
@@ -111,6 +117,8 @@ async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}
     const o = b.official;
     // A point far above the national map's gutter is a tree that the scan took for a roof, so that map's height counts there.
     if (over(b, was, o?.rise ? o.eaves + o.rise : seen ? parseFloat(b.tags.height) : 0)) { leafy++; delete b.tags.height; b.official = was; continue; }
+    // `fitRoofs` calls any roof that it can't read a mansard, which this town hardly has.
+    if (o?.rise && o.shape === 5 && !solemn(b.tags) && !linesOf(b, "inner").length && cells.length < 400) { const top = o.eaves + o.rise; o.shape = row ? 3 : 1; o.rise = Math.min(o.rise, Math.sqrt(cells.length) * 0.4); o.eaves = top - o.rise; }
     if (o?.rise) { measured++; o.color = color(cells); if (walls) o.walls = walls; }
     // The scan saw a level roof, so the typical slope that goes with its material is left out.
     else if (seen) { measured++; b.official = { ...o, roof: "flat", likely: null }; }
@@ -127,7 +135,8 @@ const WALLS = { wood: "#8a7458" };
 
 export default {
   // Terrasson-Lavilledieu. The old town climbs a steep hillside over the Vézère, and the laser scan has its bare ground, its roofs and its trees. A height every 16 m keeps the quays above the river, and wide water is leveled.
-  box: [45.09, 1.245, 45.167, 1.355], ground: franceGround, groundSource: LIDAR, whole: true, calm: true, step: 16, roofs,
+  // `mountains` draws the limestone under the church as bare rock, where the photo is only a smear, and the hills past the map's edge. `closerPhoto` keeps the ground of the old town sharp.
+  box: [45.09, 1.245, 45.167, 1.355], ground: franceGround, groundSource: LIDAR, whole: true, calm: true, mountains: true, step: 16, closerPhoto: [3072, 1536], roofs,
   // The quays, the rock under the old town, its ramparts and the terraces of the gardens.
   finer: { spots: [[45.1273, 1.3048, 300], [45.1248, 1.3022, 210], [45.1279, 1.3124, 75]], read: fine },
   source: { ...LASER, used: "Heights, shapes and colors of roofs" },
