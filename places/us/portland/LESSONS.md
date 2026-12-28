@@ -43,3 +43,11 @@ Run `node site/scripts/art/portland-pittock-mansion.mjs places/us/portland modes
 Pass a separate plain GLB to the landmark builder. The measured hips, cones, chimneys and porch carry the silhouette across the valley. A generic reduction preserved thousands of triangles of trim that were invisible from there. Check the six pick outlines and their heights again because the builder derives their tops from the light mesh.
 
 The view when arriving from town can put one turret behind the other. The bearing of 234° for this stop looks across the lawn at both towers, a little off the 244.7° centerline to show the carriage wing.
+
+## Pittock grounds
+
+Run `node site/scripts/art/portland-pittock-grounds.mjs` from the repository root after the mansion, with Python 3, NumPy and Shapely 2.1 available. The adjacent survey JSON keeps the fitted elevations and local path lines. Retain the original 282.8 m house anchor. Refit the samples before using a different city center, grid or house datum.
+
+Cut the paving against every terrain triangle it crosses. A wide strip with only its outside edges sampled can disappear in the middle of a bend. Test the walking line through the porch opening and both ways across the fan steps. The rounded end of a high floor strip can project across the final risers. Continue each curved strip down to the toe to remove that drop.
+
+Inspect the small file from the lawn bench and at the viewing rail. Reducing a mass of flower heads and the slender steel furniture together can remove the bench legs. Thin the flowers first and retain the painted frame faces. Moving only misplaced trees within their existing slots also keeps the rest of the city's variations stable.
