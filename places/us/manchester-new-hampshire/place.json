@@ -135,29 +135,11 @@
     "facing": 262
   },
   "landmarks": [
-    {
-      "id": "w1018343017",
-      "name": "Manchester City Hall"
-    },
-    {
-      "id": "w1021407142",
-      "name": "SEE Science Center"
-    },
-    {
-      "id": "w1014925046",
-      "name": "Currier Museum of Art",
-      "wikidata": "Q3007727"
-    },
-    {
-      "id": "w1046220602",
-      "name": "SNHU Arena",
-      "wikidata": "Q1568947"
-    },
-    {
-      "id": "w244606750",
-      "name": "Weston Observatory",
-      "wikidata": "Q7989459"
-    }
+    {"id":"w1018343017","name":"Manchester City Hall","names":{"fr":"Hôtel de ville de Manchester"}},
+    {"id":"w1021407142","name":"SEE Science Center"},
+    {"id":"w1014925046","name":"Currier Museum of Art","wikidata":"Q3007727","names":{"es":"Currier Museum of Art","fr":"Currier Museum of Art","ja":"キュリア美術館","de":"Currier Museum of Art","pt":"Currier Museum of Art","it":"Currier Museum of Art","pl":"Currier Museum of Art","tr":"Currier Museum of Art"}},
+    {"id":"w1046220602","name":"SNHU Arena","wikidata":"Q1568947","names":{"es":"SNHU Arena","fr":"SNHU Arena","ja":"SNHUアリーナ","de":"SNHU Arena","pt":"SNHU Arena","ko":"SNHU 아레나","fi":"SNHU Arena"}},
+    {"id":"w244606750","name":"Weston Observatory","wikidata":"Q7989459","names":{}}
   ],
   "sources": [
     {
