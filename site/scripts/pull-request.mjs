@@ -15,7 +15,7 @@ export const run = (command, args, { cwd, env } = {}) => new Promise((done) => {
   p.stdout.on("data", (d) => { said += d; });
   for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out += d; });
   p.on("error", (e) => done({ ok: false, out: e.message, said: "" }));
-  p.on("close", (code) => done({ ok: code === 0, out: out.trim(), said: said.trim() }));
+  p.on("close", (code) => done({ ok: code === 0, code, out: out.trim(), said: said.trim() }));
 });
 /** The same, for a command that has to work. */
 export async function must(...a) { const r = await run(...a); if (!r.ok) throw new Error(`${a[0]} ${a[1].join(" ")}\n${r.out}`); return r.said; }
