@@ -1,15 +1,37 @@
+import { readFileSync } from "node:fs";
+import { middle } from "../geo.mjs";
 import { addTops, openTops, withTops } from "../openbuildings.mjs";
 import { overturePieces } from "../overture.mjs";
 import { unmapped } from "../rio.mjs";
 
 const lineOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((q) => [q.lon, q.lat]);
 
+// Overture pieces have no OSM id. Match the mean of the source corners before
+// rounding or joining, so a change of map centre or file order doesn't move a fix.
+function checkedHouses(houses) {
+  const fixes = JSON.parse(readFileSync(new URL("./pk-islamabad-houses.json", import.meta.url), "utf8"));
+  const omit = new Set(fixes.omit.map(String)), separate = new Set(fixes.separate.map(String));
+  return houses.filter((house) => {
+    const key = middle(house.ring).map((x) => +x.toFixed(6)).join();
+    // The source house can be clear of a street even though a joined block isn't.
+    if (separate.has(key)) house.own = true;
+    return !omit.has(key);
+  });
+}
+
 /** OpenStreetMap leaves large parts of Islamabad unmapped; Overture fills the gaps and Google's 2023 satellite heights fill missing heights. */
 async function roofs(buildings, box, { say }) {
   const pieces = unmapped(await overturePieces(box, say), buildings.map(lineOf).filter((l) => l.length > 3));
   say("Reading building heights from Google's Open Buildings 2.5D Temporal...");
   const at = await openTops({ manifest: "39_EPSG_32643_2023_06_30.json", zone: 43 }, box);
-  return { added: addTops(buildings, at), houses: withTops(pieces, at) };
+  const added = addTops(buildings, at);
+  // The satellite grid picked up the adjacent ISE and Ufone towers and
+  // The Centaurus. Keep the previous estimates, never override surveyed data.
+  const lower = new Map([[1596766752, 15.5], [1596766503, 26.5]]);
+  for (const b of buildings) {
+    if (b.type === "way" && lower.has(b.id) && b.middle === "rough" && Number(b.tags.height) > 90) b.tags.height = String(lower.get(b.id));
+  }
+  return { added, houses: checkedHouses(withTops(pieces, at)) };
 }
 
 // Islamabad: lush post-monsoon satellite greenery fills unmapped gardens, green sectors, Shakarparian Forest, and the Margalla Hills foothills.
