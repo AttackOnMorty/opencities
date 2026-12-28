@@ -1624,7 +1624,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       return smallMap(canvas, data, streaming ? walls : walls(), (b) => ({ name: edits.buildings[b]?.name ?? facts[b]?.name, known: Boolean(facts[b]?.wikidata) }), place.reach, {
         at: who.at, facing: who.facing,
         // Whoever shares a ride with this person is where they are, so they need no dot.
-        others: () => (person === who && !gone() ? who.everybody().filter((o) => !o.mine) : []),
+        others: () => (person === who && !gone() ? who.everybody().filter((o) => !o.mine).map((o) => (who.named ? o : { ...o, name: "" })) : []),
         visit(id) { if (person === who && !gone()) onPerson?.(id); },
         leave(x, z, city) { if (person === who && !gone()) onLeave?.([place.center[0] - z / 111320, place.center[1] + x / (111320 * Math.cos((place.center[0] * Math.PI) / 180))], city); },
         go(x, z) {

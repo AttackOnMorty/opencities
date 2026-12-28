@@ -253,3 +253,6 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
   }
   return added ? { added, source: city.source } : null;
 }
+
+/** Whether trees that stand in a lane move to the curb, for a city whose trees are the tops of crowns that a laser scan found. */
+export const curbsTreesIn = (center) => Boolean(cityAt(center)?.trees?.curb);

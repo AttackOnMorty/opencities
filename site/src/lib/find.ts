@@ -1,4 +1,4 @@
-import { type Listed, plain } from "./brand.ts";
+import { type Listed, plain, search } from "./brand.ts";
 
 /** A shop as the search knows it: its name, its kind, and every spot in the city with that name. */
 export type ShopRow = { name: string; kind: string; spots: [lat: number, lon: number][] };
@@ -96,3 +96,5 @@ export function closest(spots: [number, number][], [lat, lon]: [number, number])
 const cities = new WeakMap<Listed[], Entry<Listed>[]>();
 /** Places whose name is almost what was typed, for when no place fits. Only their own names count, because "main" is one letter from a country somewhere. */
 export const nearPlaces = (places: Listed[], query: string) => { let list = cities.get(places); if (!list) cities.set(places, (list = places.map((p) => entry(p, [p.name, p.english])))); return find(list, query).found; };
+/** The places to show for a search: those that fit as typed, or else the ones that almost do. */
+export const destinations = (places: Listed[], query: string): { cards: Listed[]; exact: boolean } => { const fit = search(places, query); return fit.length ? { cards: fit, exact: true } : { cards: nearPlaces(places, query), exact: false }; };

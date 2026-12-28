@@ -102,7 +102,7 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
   const still = () => view === "orbit";
   /** The light on everybody, what this person says, and the other people here, once there are any. */
   const lamp = lampOf(city.light), bubble = bubbleOf(), label = labelOf(), head = new THREE.Vector3();
-  let others: ReturnType<typeof othersOf> | null = null;
+  let others: ReturnType<typeof othersOf> | null = null, named = true;
   let drive = driveOf(world);
   const say = () => tell({ driving, hovering: pack, skiing: Boolean(skis), high, diving });
   /** Skis, while someone wears them. Their code loads the first time. */
@@ -514,7 +514,7 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
     /** Tells someone each time driving or hovering starts or stops. */
     watch(f: (d: Doing) => void) { tell = f; say(); },
     /** Another person is here, or has moved. `car` is the file of the car. */
-    meet(id: string, who: string, step: Other, car: string, name = "") { if (!closed()) (others ??= othersOf({ scene: city.scene, light: city.light, renderer, ground: world.ground, folder, car })).set(id, who, step, name); },
+    meet(id: string, who: string, step: Other, car: string, name = "") { if (!closed()) (others ??= othersOf({ scene: city.scene, light: city.light, renderer, ground: world.ground, folder, car, named: () => named })).set(id, who, step, name); },
     /** They left. Without an id, everybody did. */
     part(id?: string) { if (id === undefined) others?.clear(); else others?.remove(id); },
     /** Someone got on another person's ride, or on this person's with `ME`, or off with null. */
@@ -545,6 +545,9 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
     },
     /** A name over this person. */
     name: label.name,
+    /** Whether names show on this screen, over everybody here and on the map. It changes nothing for others. */
+    names(show: boolean) { named = show; },
+    get named() { return named; },
     /** An emoji over someone's head, or over this person's own. */
     say(emoji: string, id?: string) { if (id === undefined) bubble.say(emoji); else others?.say(id, emoji); },
     /** The shop whose sign is at a spot on the screen, from -1 to 1 each way. */
@@ -850,7 +853,7 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
       trim.follow(camera, contact);
       others?.step(dt, at, camera, coupe ? 1.7 : 1, mine, guest);
       head.set(at.x, at.y + Math.max(aboveHead(now), skis?.ball ? skis.ball.radius * 2 + 0.4 : 0), at.z);
-      head.y += label.step(head, eye, away > 1.5, fits(camera));
+      head.y += label.step(head, eye, named && away > 1.5, fits(camera));
       bubble.step(dt, head, eye);
       return aim;
     },
