@@ -17,6 +17,7 @@ import type { Time } from "./light.ts";
 import { apart, blocksOf, holds, pick, seenOf, shell, type Solid, solidsOf } from "./pick.ts";
 import { prepare as prepareFor } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
+import { tilesOf } from "./house-roofs.ts";
 import { lookOf } from "./styles.ts";
 import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/street-stream.ts";
 import type { explorer, Passing, StreetLoading } from "./explore/index.ts";
@@ -184,7 +185,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   // Whoever closes the map early never waits for these.
   void editsHere.catch(() => {});
   void prefetched?.catch(() => {});
-  const place = await placeAsked, files = place.files ?? folder, tiles = lookOf(place).tiles;
+  const place = await placeAsked, files = place.files ?? folder, tiles = tilesOf(lookOf(place));
   const sightsHere = place.kind === "park" ? get<{ sights: Record<string, Sight> }>("sights.json", { sights: {} }).catch(() => ({ sights: {} })) : { sights: {} };
   const available = streamBuildings === false ? undefined : place.squares;
   const plan = available?.stream && !validPlan(available) ? undefined : available, within = `squares/${plan?.made}`;

@@ -3,6 +3,7 @@ import { cornersOf } from "./corners.ts";
 import { CONTRIBUTED } from "./data.ts";
 import { bayOf, facadeOf, pairs, rollOf } from "./facades.ts";
 import { footing, type Ground } from "./hills.ts";
+import { houseRoof, type TilePalette } from "./house-roofs.ts";
 import { FACADE, type Look } from "./shaders.ts";
 
 /** One real section of a building, as OpenStreetMap or a contributor describes it. Heights are half meters. */
@@ -45,7 +46,8 @@ export function partFacade(part: Part, height: number, style?: Look) {
 }
 
 /** Gives small, simple, low buildings a pitched tile roof. Typical of the place, not recorded for each building. `numbers` holds each building's number, which picks its roof, and comes back for the buildings that stay flat. */
-export function pitched(buildings: [id: string | 0, height: number, ...ring: number[]][], tiles: string[], numbers = buildings.map((_, i) => i)) {
+export function pitched(buildings: [id: string | 0, height: number, ...ring: number[]][], palette: TilePalette, numbers = buildings.map((_, i) => i)) {
+  const tiles = Array.isArray(palette) ? palette : palette.colors;
   const flat: typeof buildings = [], kept: number[] = [], tiled: Part[] = [];
   buildings.forEach((b, nth) => {
     const index = numbers[nth], [id, height, ...outline] = b, ring = pairs(outline), area = Math.abs(THREE.ShapeUtils.area(ring));
@@ -56,6 +58,12 @@ export function pitched(buildings: [id: string | 0, height: number, ...ring: num
     // A ridge only fits an outline close to a rectangle.
     if (height > 20 || area > 1100 || narrow > 26 || area < l * w * 0.78 || rollOf(index, 7) > 0.85) return void (flat.push(b), kept.push(index));
     const rise = Math.round(Math.min(3.4, narrow * 0.2) * 2);
+    const own = !Array.isArray(palette) && houseRoof(id, index, height, area, l, w, along.angle(), palette.clay);
+    if (own) {
+      // Never higher than the usual roof would make the same house.
+      const low = Math.min(own.rise, rise);
+      return void tiled.push([height + low, 0, ROOF[own.roof], low, own.turn, 0, "", own.color, 100_000 + index, id, ...outline]);
+    }
     tiled.push([height + rise, 0, ROOF.point, rise, 0, 0, "", tiles[Math.floor(rollOf(index, 8) * tiles.length)], 100_000 + index, id, ...outline]);
   });
   return { flat, tiled, numbers: kept };
