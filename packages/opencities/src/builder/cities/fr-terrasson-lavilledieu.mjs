@@ -2,7 +2,9 @@ import sharp from "sharp";
 import { addFrance, franceGround, lambert93, LIDAR } from "../france.mjs";
 import { inside, METERS, project } from "../geo.mjs";
 import { getBytes } from "../net.mjs";
-import { fitRoofs, linesOf, shapeOf } from "../prague.mjs";
+import { roofParts } from "../gables.mjs";
+import { fitRoofs, linesOf } from "../prague.mjs";
+import { solemn } from "../sections.mjs";
 import { around, EMPTY, lowered, roughness, treesIn } from "../scotland.mjs";
 
 const WIDE = 2000, SERVICE = "https://data.geopf.fr/wms-r";
@@ -58,14 +60,11 @@ function paintOf(cells, photo, known) {
   return known === "zinc" && light > 150 ? METAL : pick(SLATES, 70, 200);
 }
 
-/** The low tiled roofs of the newer houses rise about a meter, which `shapeOf` takes for a flat one. Where most of a roof slopes, it is read again with its heights stretched. */
-function gentleRoof(ring, cells, up, { n, half }) {
-  const mine = new Set(cells), core = cells.filter((k) => up[k] >= 20 && [1, -1, n, -n].every((s) => mine.has(k + s) && up[k + s] >= 20)), STRETCH = 2.5;
-  if (core.length < 15) return null;
-  const sloped = core.filter((k) => { const by = Math.hypot(up[k + 1] - up[k - 1], up[k + n] - up[k - n]) / 2; return by > 1.5 && by < 15; }).length;
-  if (sloped < core.length * 0.6) return null;
-  const roof = shapeOf(ring.slice(0, -1), core.map((k) => [((k % n) + 0.5 - half) * 2, (half - Math.floor(k / n) - 0.5) * 2, up[k] * STRETCH])), rise = roof.rise / STRETCH, top = (roof.eaves + roof.rise) / STRETCH;
-  return rise > 0.6 && !roof.raised ? { eaves: top - rise, rise, shape: roof.kind, across: roof.across } : null;
+/** A house's roof in parts, each with its own slopes, or null where the scan saw too little of it. A clean flat roof stays one part. */
+function partsOf(b, cells, up, { n, half }) {
+  const lines = linesOf(b, "outer");
+  if (lines.length !== 1 || linesOf(b, "inner").length || solemn(b.tags)) return null;
+  return { lines, spots: cells.filter((k) => up[k] >= 15).map((k) => [(k % n) + 0.5 - half, half - Math.floor(k / n) - 0.5, up[k] / 10]) };
 }
 
 /** Every roof's gutter, ridge and shape from the laser scan, on walls of what the national map says. Heights count from the average ground under the whole house, as the viewer's do, because the houses here stand on a steep slope. */
@@ -88,19 +87,27 @@ async function roofs(buildings, box, { center, drawn = [], say = () => {} } = {}
     }
   }
   const fitted = lowered(buildings, fitRoofs(buildings, { up, n, half, center, drawn, say, paint: () => "", whose: "laser scan", stepped: true }));
-  let measured = 0, gentle = 0;
+  let measured = 0, shaped = 0;
   for (const b of buildings) {
     const was = known.get(b), ring = linesOf(b, "outer")[0]?.filter(Boolean).map(to);
     if (!ring) continue;
-    const cells = [];
+    const cells = [], seen = b.tags?.height && !said.has(b);
     cellsIn(ring, all, (k) => cells.push(k));
-    if (!b.official?.rise && b.tags?.height && !said.has(b)) { const roof = gentleRoof(ring, cells, up, all); if (roof) { gentle++; b.official = { ...b.official, ...roof, church: false, lowered: true }; delete b.tags.height; } }
+    const color = (part) => paintOf(part, photo, was.roof ?? was.likely), walls = WALLS[was.wall], found = (seen || b.official?.rise) && partsOf(b, cells, up, all);
+    // The outline in meters, without its repeated last corner.
+    const parts = found && found.spots.length > cells.length * 0.5 && roofParts(ring.slice(0, -1).map(([x, y]) => [x / 2, y / 2]), found.spots);
+    if (parts && parts.some((q) => q.rise)) {
+      const own = parts.map((q) => ({ eaves: Math.max(2, q.eaves), rise: q.rise || 0.02, shape: q.kind, across: q.turn, lowered: true, color: q.rise ? color(q.spots.map(([x, y]) => Math.floor(half - y) * n + Math.floor(x + half))) : "", ...(walls && { walls }), roof: "flat", likely: null, church: false }));
+      delete b.tags.height; measured++; shaped++;
+      b.official = parts.length === 1 ? own[0] : { ...own[0], rise: undefined, eaves: Math.max(...own.map((q) => q.eaves)), pieces: parts.map((q, i) => ({ ...own[i], holes: [], ring: [...q.ring, q.ring[0]] })) };
+      continue;
+    }
     const o = b.official;
-    if (o?.rise) { measured++; o.color = paintOf(cells, photo, was.roof ?? was.likely); if (WALLS[was.wall]) o.walls = WALLS[was.wall]; }
+    if (o?.rise) { measured++; o.color = color(cells); if (walls) o.walls = walls; }
     // The scan saw a level roof, so the typical slope that goes with its material is left out.
-    else if (o && b.tags?.height) { measured++; b.official = { ...o, roof: "flat", likely: null }; }
+    else if (seen) { measured++; b.official = { ...o, roof: "flat", likely: null }; }
   }
-  say(`The laser scan measured ${measured} of ${buildings.length} mapped buildings, ${gentle} of them with a gentle slope.`);
+  say(`The laser scan measured ${measured} of ${buildings.length} mapped buildings, and the slopes of ${shaped} roofs.`);
   return fitted;
 }
 /** Bare ground at 1 m around a spot, for the walls and terraces: meters above the sea, by meters east and north of the spot. */

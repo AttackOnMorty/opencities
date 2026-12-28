@@ -1,0 +1,82 @@
+// Finds how a roof stands on every part of a house, from a laser scan: two slopes, four slopes, one slope or none. A house with wings is cut where that explains the measured heights best.
+// `fitRoofs` in prague.mjs gives one roof to a whole outline. This is for old towns of steep small roofs, where that would be a flat lid over an L-shaped house.
+import { area, tidy } from "./geo.mjs";
+
+const GABLE = 3, HIP = 1, SLOPE = 4, { abs, max, min, hypot, atan2, cos, sin, PI } = Math;
+/** The best heights for a roof whose shape is known: `on` is 0 at the gutter and 1 at the ridge. Chimneys and dormers count little, because the worst tenth is left out. */
+function level(spots, on) {
+  let use = spots.map((q) => [on(q), q[2]]), e = 0, r = 0;
+  for (let again = 0; again < 2; again++) {
+    let x = 0, y = 0, xx = 0, xy = 0; const n = use.length;
+    for (const [a, h] of use) { x += a; y += h; xx += a * a; xy += a * h; }
+    r = max(0, (n * xy - x * y) / (n * xx - x * x || 1)); e = (y - r * x) / n;
+    if (!again) use = use.map((q) => [...q, abs(e + r * q[0] - q[1])]).sort((a, b) => a[2] - b[2]).slice(0, Math.ceil(n * 0.9));
+  }
+  return { eaves: e, rise: r, off: use.reduce((s, [a, h]) => s + abs(e + r * a - h), 0) / use.length };
+}
+/** The way the longest wall runs, which the viewer's ridges follow too, and how far the outline reaches along and across it. */
+function frame(ring) {
+  let long = 0, d = [1, 0];
+  ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length], l = hypot(b[0] - a[0], b[1] - a[1]); if (l > long) [long, d] = [l, [(b[0] - a[0]) / l, (b[1] - a[1]) / l]]; });
+  const reach = (u) => { const at = ring.map((p) => p[0] * u[0] + p[1] * u[1]); return [min(...at), max(...at)]; };
+  let [along, across] = [d, [-d[1], d[0]]];
+  if (reach(across)[1] - reach(across)[0] > reach(along)[1] - reach(along)[0]) [along, across] = [across, along];
+  return { along, across, l: reach(along), w: reach(across), reach };
+}
+/** The one roof that comes closest to the scan. */
+function best(ring, spots) {
+  const { along, across, l, w, reach } = frame(ring), dot = (q, u) => q[0] * u[0] + q[1] * u[1], half = ([a, b]) => (b - a) / 2 || 1, mid = ([a, b]) => (a + b) / 2;
+  const tent = (u, [a, b]) => (q) => 1 - abs(dot(q, u) - (a + b) / 2) / ((b - a) / 2 || 1), all = [];
+  const sorted = spots.map((q) => q[2]).sort((a, b) => a - b), flat = sorted[sorted.length >> 1], add = (kind, turn, on, run, handicap = 1) => { const f = level(spots, on); if (f.rise < run * 1.6) all.push({ kind, turn, ...f, score: f.off * handicap }); };
+  // Even the steepest slates stand at less than 60 degrees. Anything steeper is the wall of a taller house beside this one.
+  add(GABLE, 0, tent(across, w), half(w)); add(GABLE, 1, tent(along, l), half(l), 1.04);
+  // The viewer draws a ridge along a long house, and a point over a square one.
+  const L = half(l), W = half(w), ridge = L > W * 1.4 ? L - W : 0;
+  add(HIP, 0, (q) => { const u = abs(dot(q, along) - mid(l)), v = abs(dot(q, across) - mid(w)); return ridge ? max(0, 1 - max(v, u - ridge) / W) : max(0, 1 - max(v / W, u / L)); }, half(w), 1.02);
+  // One slope: the plane through all spots says which way it leans.
+  let sx = 0, sy = 0, sh = 0, xx = 0, yy = 0, xy = 0, xh = 0, yh = 0; const n = spots.length;
+  for (const [x, y, h] of spots) { sx += x; sy += y; sh += h; } sx /= n; sy /= n; sh /= n;
+  for (const [x, y, h] of spots) { const a = x - sx, b = y - sy, c = h - sh; xx += a * a; yy += b * b; xy += a * b; xh += a * c; yh += b * c; }
+  const det = xx * yy - xy * xy; if (det > 1e-6) { const gx = (xh * yy - yh * xy) / det, gy = (yh * xx - xh * xy) / det, g = hypot(gx, gy); if (g > 0.12) { const down = [-gx / g, -gy / g], [low, high] = reach(down); add(SLOPE, ((atan2(down[0], down[1]) * 180) / PI + 360) % 360, (q) => (high - dot(q, down)) / (high - low || 1), high - low, 1.2); } }
+  const [f] = all.sort((a, b) => a.score - b.score), plain = { kind: 0, turn: 0, eaves: flat, rise: 0, off: sorted.reduce((s, h) => s + min(3, abs(h - flat)), 0) / n };
+  return !f || f.rise < 0.7 || f.off > plain.off * 0.85 ? { ...plain, score: plain.off } : f;
+}
+/** The two parts of an outline on both sides of a line. */
+function part(ring, u, at) {
+  const cut = (s) => tidy(ring.flatMap((a, i) => { const b = ring[(i + 1) % ring.length], p = (a[0] * u[0] + a[1] * u[1] - at) * s, q = (b[0] * u[0] + b[1] * u[1] - at) * s, out = p >= 0 ? [a] : []; if (p * q < 0) { const t = p / (p - q); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return out; }));
+  return [cut(-1), cut(1)];
+}
+const full = (ring) => { const { l, w } = frame(ring); return area(ring) / ((l[1] - l[0]) * (w[1] - w[0]) || 1); };
+/**
+ * The parts of a roof as { ring, kind, turn, eaves, rise }, in meters. `ring` is an outline without its repeated last corner, and `spots` holds [east, north, height] inside it.
+ * An outline is cut only where the scan then fits clearly better, and never into slivers.
+ */
+export function roofParts(ring, spots, { most = 6, good = 0.5 } = {}) {
+  const whole = tidy(ring); if (!whole || spots.length < 12) return null;
+  // A few hundred spots say as much about a large hall as all of them.
+  if (spots.length > 500) { const step = spots.length / 400; spots = Array.from({ length: 400 }, (_, i) => spots[Math.floor(i * step)]); }
+  const parts = [{ ring: whole, spots, ...best(whole, spots) }];
+  while (parts.length < most) {
+    let gain = 0, chosen = null;
+    for (const p of parts) {
+      if (p.done || p.spots.length < 40) continue;
+      // An outline that fills little of its box, such as an L, is worth a cut even where one roof fits fairly well.
+      const cost = p.off * p.spots.length, need = full(p.ring) < 0.8 ? 0.85 : 0.6; if (p.off < good && full(p.ring) > 0.8) { p.done = true; continue; }
+      const { along, across, l, w } = frame(p.ring); let top = null;
+      for (const [u, [a, b]] of [[along, l], [across, w]]) {
+        const own = p.spots.map((q) => q[0] * u[0] + q[1] * u[1]), stops = new Set(); for (const q of p.ring) stops.add(Math.round((q[0] * u[0] + q[1] * u[1]) * 2) / 2); for (let s = a + 3; s <= b - 3; s += max(1, (b - a) / 24)) stops.add(Math.round(s * 2) / 2);
+        for (const s of stops) {
+          if (s < a + 2.5 || s > b - 2.5) continue;
+          const one = [], two = []; own.forEach((v, i) => (v < s ? one : two).push(p.spots[i])); if (one.length < 14 || two.length < 14) continue;
+          const [x, y] = part(p.ring, u, s); if (!x || !y || area(x) < 12 || area(y) < 12) continue;
+          const f = best(x, one), g = best(y, two), sum = f.off * one.length + g.off * two.length; if (!top || sum < top.sum) top = { sum, out: [{ ring: x, spots: one, ...f }, { ring: y, spots: two, ...g }] };
+        }
+      }
+      if (!top || top.sum > cost * need) { p.done = true; continue; }
+      if (cost - top.sum > gain) [gain, chosen] = [cost - top.sum, [p, top.out]];
+    }
+    if (!chosen) break;
+    parts.splice(parts.indexOf(chosen[0]), 1, ...chosen[1]);
+  }
+  return parts;
+}
