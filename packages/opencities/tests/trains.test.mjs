@@ -120,3 +120,11 @@ test("no posts stand under a railway bridge that has a model of its own", () => 
   const net = [way(1, rail, [[-900, 0, 1], [-100, 0, 2]]), way(2, { ...rail, bridge: "yes" }, [[-100, 0, 2], [100, 0, 3]]), way(3, rail, [[100, 0, 3], [900, 0, 4]])], kinds = (models) => new Set(layRails([net, [], [], [], []], { center, reach }, scene(), () => {}, { models }).tracks.map((t) => t[0]));
   assert.ok(kinds([]).has(2)); assert.ok(!kinds([{ road: { along: [[0, -100 / M, 9], [0, 100 / M, 9]] } }]).has(2));
 });
+test("a bridge that ends in a hillside comes down far enough to go in under it", () => {
+  // Low ground in the west, and a hill 12 m high from x = 120 on.
+  const across = 51, half = 1500, up = Array.from({ length: across * across }, (_, i) => ((i % across) * 60 - half >= 120 ? 120 : 0)), steps = up.map((v, i) => v - (up[i - 1] ?? 0));
+  const rails = lay([way(1, { ...rail, bridge: "yes", layer: "1" }, [[-900, 0], [-300, 0], [70, 0, 7]]), way(2, { ...rail, tunnel: "yes" }, [[70, 0, 7], [140, 0], [700, 0]])], [], [], { hills: { half, across, low: 0, steps }, roads: [[14, 40, -400, 40, 400]] });
+  const [mouth] = rails.tracks.flatMap((t) => lineOf(t, 1)).filter((p) => p.x > 60);
+  assert.ok(mouth && mouth.y < 3.5, `the tracks reach the hill ${mouth?.y} m up`);
+  assert.ok(highest(rails) > 5.5, "and still clear the road before it");
+});
