@@ -6,6 +6,8 @@
   "home.contribute": "Kontribusi",
   "home.use": "Gunakan",
   "home.explorers": "orang telah menjelajahi Kota Terbuka",
+  "makers.total_one": "<b>{count} orang</b> telah berkontribusi di Kota Terbuka",
+  "makers.total_other": "<b>{count} orang</b> telah berkontribusi di Kota Terbuka",
   "makers.built_one": "<b>{count} orang</b> membangun {place} dalam 3D",
   "makers.built_other": "<b>{count} orang</b> membangun {place} dalam 3D",
   "makers.model": "Model 3D oleh <b>{user}</b>",

@@ -23,21 +23,40 @@ function useMakers(id: string) {
   return got?.id === id ? got.makers : undefined;
 }
 
+let everyone: number | undefined;
+/** How many people have contributed to OpenCities. Undefined until it is known, and 0 if it can't be reached. */
+function useTotal() {
+  const [total, setTotal] = useState(everyone);
+  useEffect(() => {
+    if (everyone) return;
+    let here = true;
+    fetch("/api/contributors").then((r) => (r.ok ? r.json() : null)).then((a: { total?: number } | null) => { everyone = a?.total || undefined; }).catch(() => {}).finally(() => { if (here) setTotal(everyone ?? 0); });
+    return () => { here = false; };
+  }, []);
+  return total;
+}
+
 const Face = ({ user, size, className = "" }: { user: string; size: number; className?: string }) => <Image src={`https://github.com/${user}.png`} alt="" width={size} height={size} style={{ width: size, height: size }} className={`shrink-0 rounded-full bg-white object-cover ${className}`} />;
 /** The words of a language file with their `<b>` parts in bold. */
 const Bold = ({ text }: { text: string }) => <>{text.split(/<b>(.*?)<\/b>/).map((part, i) => (i % 2 ? <b key={i} className="font-semibold"><bdi>{part}</bdi></b> : part))}</>;
 const ROW = "group flex w-full items-center gap-3 rounded-lg bg-[#d5e6f4] px-3 text-start leading-tight text-black", Go = () => <svg className="size-4.5 shrink-0 transition-transform group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5" /></svg>;
 
-/** How many people built this place, with their faces. It leads to all of them. */
+/** How many people have contributed, and under it how many built this place, with their faces. It leads to those who built it. */
 export function BuiltBy({ place, onOpen }: { place: Listed; onOpen: () => void }) {
-  const { count, language } = useText(), makers = useMakers(place.id);
+  const { count, language } = useText(), makers = useMakers(place.id), total = useTotal();
   // The row keeps its room, so nothing below it moves when the names arrive.
-  if (makers === undefined) return <div aria-hidden className="min-h-12 rounded-lg bg-[#d5e6f4]" />;
+  if (makers === undefined || total === undefined) return <div aria-hidden className="min-h-16 rounded-lg bg-[#d5e6f4]" />;
   if (!makers?.people.length) return null;
+  const built = count("makers.built", makers.people.length, { place: placeIn(place, language).name });
   return (
-    <button onClick={onOpen} className={`${ROW} min-h-12 py-1.5 text-[15px] hover:brightness-105`}>
-      <span className="flex shrink-0 -space-x-2.5 rtl:space-x-reverse">{makers.people.slice(0, 5).map(({ user }, i) => <Face key={user} user={user} size={34} className={`border-2 border-[#d5e6f4] ${i > 2 ? "max-sm:hidden" : ""}`} />)}</span>
-      <span className="min-w-0 flex-1"><Bold text={count("makers.built", makers.people.length, { place: placeIn(place, language).name })} /></span>
+    <button onClick={onOpen} className={`${ROW} min-h-16 py-2 text-[15px] hover:brightness-105`}>
+      <span className="grid min-w-0 flex-1 gap-1">
+        {total > 0 && <span><Bold text={count("makers.total", total)} /></span>}
+        <span className="flex items-center gap-2">
+          <span className="flex shrink-0 -space-x-2 rtl:space-x-reverse">{makers.people.slice(0, 4).map(({ user }, i) => <Face key={user} user={user} size={26} className={`border-2 border-[#d5e6f4] ${i > 2 ? "max-sm:hidden" : ""}`} />)}</span>
+          <span className="min-w-0 flex-1">{total > 0 ? built.replace(/<\/?b>/g, "") : <Bold text={built} />}</span>
+        </span>
+      </span>
       <Go />
     </button>
   );
@@ -71,8 +90,8 @@ export function MakersPanel({ place, onAdd }: { place: Listed; onAdd: () => void
         ))}
       </ul>}
       {makers && <Pages page={page} count={pagesIn(makers.people.length)} onPage={(to) => { setPage(to); top.current?.scrollIntoView(); }} />}
+      <Link href="/contributors" className="group flex min-h-16 items-center justify-between gap-3 rounded-lg bg-[#f3c56b] px-4 text-xl font-semibold text-black hover:brightness-105">{t("people.all")}<Go /></Link>
       <button onClick={onAdd} className="min-h-12 rounded-lg bg-[#0b5cad] px-4 text-lg font-semibold text-white hover:brightness-110">{t("makers.add")}</button>
-      <Link href="/contributors" className="flex min-h-11 items-center justify-self-start font-medium text-link underline">{t("people.all")}</Link>
     </>
   );
 }

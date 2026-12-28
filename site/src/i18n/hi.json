@@ -6,6 +6,8 @@
   "home.contribute": "योगदान दें",
   "home.use": "इस्तेमाल करें",
   "home.explorers": "लोग ओपन सिटीज़ देख चुके हैं",
+  "makers.total_one": "<b>{count} व्यक्ति</b> ने ओपन सिटीज़ में योगदान दिया है",
+  "makers.total_other": "<b>{count} लोगों</b> ने ओपन सिटीज़ में योगदान दिया है",
   "makers.built_one": "<b>{count} व्यक्ति</b> ने {place} को 3D में बनाया है",
   "makers.built_other": "<b>{count} लोगों</b> ने {place} को 3D में बनाया है",
   "makers.model": "3D मॉडल: <b>{user}</b>",
