@@ -6,6 +6,8 @@
   "home.contribute": "参与贡献",
   "home.use": "拿去使用",
   "home.explorers": "人探索过开放城市",
+  "makers.total_one": "<b>{count} 人</b>为开放城市做出了贡献",
+  "makers.total_other": "<b>{count} 人</b>为开放城市做出了贡献",
   "makers.built_one": "<b>{count} 人</b>用 3D 建造了{place}",
   "makers.built_other": "<b>{count} 人</b>用 3D 建造了{place}",
   "makers.model": "3D 模型作者：<b>{user}</b>",

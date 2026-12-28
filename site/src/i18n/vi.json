@@ -6,6 +6,8 @@
   "home.contribute": "Đóng góp",
   "home.use": "Sử dụng",
   "home.explorers": "người đã khám phá Thành phố Mở",
+  "makers.total_one": "<b>{count} người</b> đã đóng góp cho Thành phố Mở",
+  "makers.total_other": "<b>{count} người</b> đã đóng góp cho Thành phố Mở",
   "makers.built_one": "<b>{count} người</b> đã dựng {place} bằng 3D",
   "makers.built_other": "<b>{count} người</b> đã dựng {place} bằng 3D",
   "makers.model": "Mô hình 3D của <b>{user}</b>",

@@ -6,6 +6,8 @@
   "home.contribute": "参加する",
   "home.use": "使う",
   "home.explorers": "人がオープンシティーズを探索しました",
+  "makers.total_one": "<b>{count}人</b>がオープンシティーズに参加しました",
+  "makers.total_other": "<b>{count}人</b>がオープンシティーズに参加しました",
   "makers.built_one": "<b>{count}人</b>が{place}を3Dでつくりました",
   "makers.built_other": "<b>{count}人</b>が{place}を3Dでつくりました",
   "makers.model": "3Dモデル：<b>{user}</b>",

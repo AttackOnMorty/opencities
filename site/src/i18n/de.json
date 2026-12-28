@@ -6,6 +6,8 @@
   "home.contribute": "Mitmachen",
   "home.use": "Nutzen",
   "home.explorers": "Menschen haben „Offene Städte“ erkundet",
+  "makers.total_one": "<b>{count} Person</b> hat zu „Offene Städte“ beigetragen",
+  "makers.total_other": "<b>{count} Menschen</b> haben zu „Offene Städte“ beigetragen",
   "makers.built_one": "<b>{count} Person</b> hat {place} in 3D gebaut",
   "makers.built_other": "<b>{count} Menschen</b> haben {place} in 3D gebaut",
   "makers.model": "3D-Modell von <b>{user}</b>",

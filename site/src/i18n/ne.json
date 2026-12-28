@@ -6,6 +6,8 @@
   "home.contribute": "योगदान दिनुहोस्",
   "home.use": "प्रयोग गर्नुहोस्",
   "home.explorers": "जनाले ओपन सिटिज घुमिसके",
+  "makers.total_one": "<b>{count} जनाले</b> ओपन सिटिजमा योगदान दिएका छन्",
+  "makers.total_other": "<b>{count} जनाले</b> ओपन सिटिजमा योगदान दिएका छन्",
   "makers.built_one": "<b>{count} जनाले</b> {place} लाई 3D मा बनाएका छन्",
   "makers.built_other": "<b>{count} जनाले</b> {place} लाई 3D मा बनाएका छन्",
   "makers.model": "3D मोडेल: <b>{user}</b>",

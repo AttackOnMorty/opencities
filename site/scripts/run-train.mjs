@@ -7,6 +7,7 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { TRAIN, OWNER, ask, askAll, broken, forTrain, label, mergers, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
+import { textBetween } from "./only-text.mjs";
 import { thank } from "./thank.mjs";
 import { blame, fullFor, mends, noteOf, standing } from "./take-back.mjs";
 import { alsoChanged, confirm, git, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
@@ -123,7 +124,7 @@ async function compose(cwd) {
   for (const [number, why] of out) say(`- #${number} stays out of this train: ${why}`);
   if (!train) return say("Nothing is left, so no train leaves.");
   say(`A train of ${train.cars.length} leaves from ${train.base.slice(0, 12)} as ${train.tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}`);
-  give({ train: JSON.stringify(train), cars: nameOf(train.cars) });
+  give({ train: JSON.stringify(train), cars: nameOf(train.cars), text: await textBetween(cwd, train.base, train.tip) });
 }
 
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before each push. One that no longer holds stops all of it, because what is left was never checked without it.

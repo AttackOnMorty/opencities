@@ -6,6 +6,8 @@
   "home.contribute": "기여하기",
   "home.use": "사용하기",
   "home.explorers": "명이 오픈시티즈를 둘러봤습니다",
+  "makers.total_one": "<b>{count}명</b>이 오픈시티즈에 기여했습니다",
+  "makers.total_other": "<b>{count}명</b>이 오픈시티즈에 기여했습니다",
   "makers.built_one": "{place} 3D 지도를 <b>{count}명</b>이 만들었습니다",
   "makers.built_other": "{place} 3D 지도를 <b>{count}명</b>이 만들었습니다",
   "makers.model": "3D 모델: <b>{user}</b>",
