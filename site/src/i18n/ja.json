@@ -405,6 +405,7 @@
   "about.review": "誰が確認するか",
   "about.review.text": "すべての変更は、形式、位置、サイズ、出典の自動チェックを受けます。その後、人がGitHubで確認します。1つの場所だけの小さな変更は、チェックに通るとすぐに公開されます。",
   "about.builders": "コアメンバー",
+  "about.reviewers": "レビュアー",
   "about.feedback.text": "アイデアや気になる点があれば、LinkedInで私たちの誰にでもお知らせください。",
   "about.licenses": "ライセンス",
   "about.licenses.text": "コードはMITライセンスです。OpenStreetMapから作った街のデータはODbLです。ほかのオープンライセンスのデータを含む場所もあり、すべて<a>データライセンスのページ</a>に載せています。地球儀にはNASAのBlue Marbleの画像を使っています。パブリックドメインです。",
