@@ -87,9 +87,9 @@
     -60.6315
   ],
   "reach": 12000,
-  "population": 1029619,
-  "populationSource": "https://www.openstreetmap.org/relation/3594027",
-  "qualifies": "Rosario has about 1,029,619 people.",
+  "population": 1348725,
+  "populationSource": "https://www.argentina.gob.ar/pais/poblacion/centros",
+  "qualifies": "Rosario has about 1,348,725 people.",
   "osm": "relation/3594027",
   "wikidata": "Q52535",
   "style": "rosario",
