@@ -222,15 +222,17 @@ Review several places from one contributor together, and put them live at once. 
 
 William decided this on December 27, 2026: single buildings, and small features that touch only one place, go in by themselves once GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub does it while the repository variable `AUTO_MERGE` is `on`.
 
-**They go in together, at most once an hour** (William, December 27, 2026). Every push to `main` builds the site, and builds cost money, so all that are ready share one push. The same goes by hand: collect approved pull requests that only add or change a single building, and push them together once an hour. The job looks every 20 minutes and whenever `main` changes, but it does nothing until an hour has passed since its last batch.
+**They go in together, at most once an hour** (William, December 27, 2026). Every push to `main` builds the site, and builds cost money, so all that are ready share one push. The same goes by hand: collect approved pull requests that only add or change a single building, and push them together once an hour. The job looks every 20 minutes, whenever `main` changes and whenever checks or a review finish, but it does nothing until an hour has passed since its last batch. The same limit holds for [merge trains](#merge-trains), where a variable can change it.
 
 **It goes in by itself** when all of this is true:
 
 - It changes only files in `buildings/`, `bridges/` and `businesses/`, `postboxes.json`, `SOURCES.md` or `LESSONS.md`, at most 40, in one place that is already live
-- All three checks and Claude's review passed on its newest version, and it joins `main` cleanly
+- All three checks and Claude's review passed on its newest version, and it joins `main` cleanly. Another run of the same check that failed or isn't finished holds it back, and checks that ran for another pull request don't count. Neither do checks from before it was opened, checks from when it or another pull request of the same branch was meant for another branch than `main`, or a yes from Claude while two reviews of it overlapped. Ask for [a new review](#claude-reads-every-pull-request) then
+- `main` hasn't changed, moved or renamed a file that it changes since it last took in `main`, not even for a while. Taking in the newest `main` clears this
+- Joining it to `main` changes only files that GitHub lists for it, and deletes none
 - It isn't a draft. Somebody's first contribution goes in like everyone else's (William, December 27, 2026)
 - Nothing in it links to a closed map or site, has a phone number or an email address, or says that it is a private home
-- No reviewer has commented on it
+- No reviewer has commented on it, and it has at most 100 comments, so that the job can read them all
 
 **Everything else waits for a person:** new places, detailed 3D models, a place's map and facts, and all code. To hold one back, comment on it or add the label `hold`.
 
@@ -239,6 +241,34 @@ William decided this on December 27, 2026: single buildings, and small features 
 - **When somebody reports that something is wrong,** revert that one merge on `main`. Every pull request in a batch has its own merge commit, so the others stay. Then add the label `taken-back`, and tell the contributor kindly what to change
 - **Two taken back among the last ten** stop the job, until somebody has improved the rules
 - **The job thanks everyone right after the merge,** with a link to their certificate, before the change is live. The comment says that the links work soon, usually within the hour. When posting fails, a later round does it. It never thanks twice, and never for a change that was taken back. For every other merge, `npm run finish` or `npm run thank -- NUMBER` thanks people once it is live
+
+## Merge trains
+
+A merge train joins every small change that is ready, checks them together, and puts them on `main` with one push. It leaves with whatever is ready, even a single one. `site/scripts/train.mjs` holds the rules, and `site/scripts/run-train.mjs` runs them in three jobs of `.github/workflows/auto-merge.yml`:
+
+1. **Compose** joins them on the newest `main`, one merge commit each. It waits while the checks on `main` itself fail
+2. **Check** builds the same train again and runs the same three checks as a pull request, except whose name is in `by`, because each pull request's own checks have said that. It is the only job that runs anything from a pull request, so it has no secrets
+3. **Land** asks GitHub again about every one of them, then pushes. If a check, a review, a label or a comment changed meanwhile, nothing lands, and the next train leaves without that one. It never forces, and it pushes only when `main` is still where it was while it asked
+
+**The repository variable `TRAINS` decides what they do.** `land` lets them update `main`, `off` stops them, and without it they only report in the summary of each run what they would have landed. Until trains land, small changes still go in as described above, without a train. `AUTO_MERGE` stops both. To try one, start "Merge small changes" by hand on GitHub: until trains land, that never pushes anything.
+
+- **When `main` moves during the checks,** the same pull requests join the new `main` and still land, if they fit and every rule still holds (Andy, December 28, 2026). That exact mix is then checked on `main` afterwards, not before, just as when the job merged without trains. A bad mix could be live until somebody fixes it. When one of the train's files changed on `main` too, or would come out differently than it was checked, nothing lands, and the next train checks the two edits together
+- **While the checks on `main` fail,** no train leaves or lands. The newest clear answer counts, because the newest commit is usually still being checked
+- **At most one train an hour lands,** which is the owner's limit from above. The repository variable `TRAIN_MINUTES` changes it, and `0` means no wait. Set it to `0` once the live site follows a release branch, because then landing no longer builds the site
+- **When a train fails,** the others go on together, and the failed one is tried again by halves. Only one that fails alone twice within a day stays out, until it has a new commit or that day is over. A check that stopped or gave no answer never counts against anyone. When `main` itself breaks twice in a day before its own checks say so, a good one can stay out by mistake until that day is over
+- **One that conflicts** stays out of this train, and the others go on
+- **A train never changes `.github/`.** A person merges that
+- **Every landed pull request gets a comment** that says a train landed it, and the label `merged-by-itself`. The rules above for changes that were taken back stay the same
+
+## The release branch
+
+`release` is the newest version of `main` whose checks passed: its "last known good" version. Everything lands on `main`, and a job moves `release` forward after the checks. [Chromium](https://chromium.googlesource.com/infra/infra/+/main/infra/services/lkgr_finder/__main__.py) keeps such a branch, and [Mozilla](https://wiki.mozilla.org/Tree_Rules) and [Google](https://abseil.io/resources/swe-book/html/ch23.html) work in a similar way. **The live site doesn't follow it yet,** so for now it changes nothing for visitors.
+
+- **It runs while the repository variable `RELEASE` is `on`.** Otherwise it only says in the summary of its run what it would do. `site/scripts/release.mjs` has the rules, and `node site/scripts/release.mjs` shows the same on your computer
+- **It only goes forward,** to a version that is on `main` and whose own checks there passed. A check that was stopped or gave no answer isn't a pass. Never push to `release` by hand
+- **It builds nothing yet.** Vercel would build the site again for every move, even for a version that it built for `main`, so `site/vercel.json` turns builds of `release` off until the live site follows it. To make it move less often, set the repository variable `RELEASE_MINUTES` to the least number of minutes between two moves. With it set, nothing moves until GitHub's list of pushes shows the last move. Without it, or with `0`, nothing waits
+- **When a version fails,** `release` stays where it is until a newer one passes. If nothing passes for an hour, the job opens an issue that names the first version that failed. Fix or revert that one on `main`. The issue closes by itself once `release` has moved. A check that somebody stopped blames no version: start it again
+- **Speed is only advice for now.** The summary says what the benchmark machine measured, and whether it would have held the version back
 
 ## Claude reads every pull request
 

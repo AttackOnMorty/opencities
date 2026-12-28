@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, nameOf, nextTrain, readTrain } from "../scripts/train.mjs";
+import { joinMain } from "../scripts/auto-merge.mjs";
+import { land, mainSays, ours } from "../scripts/run-train.mjs";
 
 const at = 1_798_000_000, git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "protocol.file.allow=always", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 /** Two repositories: `far` is GitHub's, and `here` is the job's. `pull` makes a pull request from the first commit. */
@@ -23,8 +25,8 @@ async function repo(work) {
 test("they are joined one by one, and one that doesn't fit stays out", () => repo(async ({ here, far, base, pull }) => {
   const cars = [pull(1, { b: "2\n" }), pull(2, { a: "3\n" }), pull(3, { a: "4\n" }), pull(4, { c: "5\n" }), pull(5, { ".github/workflows/x.yml": "x" }), pull(6, { b: "2\n", d: "" })];
   assert.equal((await fetchCars(here, cars)).size, 0);
-  const { train, out, files } = await joinCars(here, { base, cars, at });
-  assert.deepEqual([train.cars.map((c) => c.number), [...out.keys()], files.sort()], [[1, 2, 4, 6], [3, 5], ["a", "b", "c", "d"]]);
+  const { train, out, changed } = await joinCars(here, { base, cars, at }), files = (m) => [...new Set([...m.values()].flat().map((c) => c.path))].sort();
+  assert.deepEqual([train.cars.map((c) => c.number), [...out.keys()], files(changed)], [[1, 2, 4, 6], [3, 5], ["a", "b", "c", "d"]]);
   assert.match(out.get(3), /cleanly/); assert.match(out.get(5), /\.github/);
   const log = git(here, "log", "--first-parent", "--format=%P|%B|%ct", `${base}..${train.tip}`);
   assert.equal(log.split("\n")[0].split("|")[0].split(" ")[1], cars[5].sha);
@@ -32,7 +34,7 @@ test("they are joined one by one, and one that doesn't fit stays out", () => rep
   assert.equal(git(here, "status", "--porcelain"), "");
   assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], base);
   assert.deepEqual((await joinCars(here, { base, cars, at })).train, train);
-  assert.deepEqual((await confirm(here, readTrain(JSON.stringify(train)))).sort(), files);
+  assert.deepEqual(files(await confirm(here, readTrain(JSON.stringify(train)))), files(changed));
 }));
 test("a change never follows a file that main has moved", () => repo(async ({ here, make, pull }) => {
   const car = pull(1, { a: "1\n2\n" });
@@ -40,6 +42,20 @@ test("a change never follows a file that main has moved", () => repo(async ({ he
   await fetchCars(here, [car]);
   const { train, out } = await joinCars(here, { base: git(make, "rev-parse", "HEAD"), cars: [car], at });
   assert.deepEqual([train, [...out.keys()]], [null, [1]]);
+  assert.match((await joinMain(here, [car], () => null)).out.get(1), /cleanly/);
+}));
+test("a pull request never undoes something on main that it doesn't list", () => repo(async ({ here, make, base, onMain }) => {
+  // Two of them share a change that each took back, and main made the same change for good.
+  const save = (files) => { for (const [f, text] of Object.entries(files)) writeFileSync(join(make, f), text); git(make, "add", "."); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
+  git(make, "checkout", "-q", "--detach", base); const shared = save({ a: "2\n" });
+  const cars = [[1, "b"], [2, "c"]].map(([number, f]) => { git(make, "checkout", "-q", "--detach", shared); const sha = save({ a: "1\n", [f]: "x" }); git(make, "push", "-q", "origin", `${sha}:refs/pull/${number}/head`); return { number, sha, title: "x", from: "ann/b" }; });
+  const main = onMain({ a: "2\n", z: "" }); await fetchCars(here, cars);
+  const { train, out } = await joinCars(here, { base: main, cars, at });
+  assert.deepEqual(train.cars.map((c) => c.number), [1]); assert.match(out.get(2), /also change a,/);
+  assert.equal(git(here, "show", `${train.tip}:a`), "2");
+  const batch = await joinMain(here, cars, () => null);
+  assert.deepEqual([[...batch.merged.keys()], [...batch.out.keys()]], [[1], [2]]);
+  assert.equal(git(make, "ls-remote", "origin", "refs/heads/main").split("\t")[0], batch.merged.get(1));
 }));
 test("only the very same train counts", () => repo(async ({ here, base, pull }) => {
   const cars = [pull(1, { b: "2\n" }), pull(2, { c: "3\n" })];
@@ -133,6 +149,156 @@ test("what earlier trains did is read from their checks", () => {
   assert.deepEqual(historyOf([{ checks: [{ name: "merge", conclusion: "SUCCESS", steps: [] }] }, { checks: [] }]), []);
 });
 
+/** A checked train of two buildings in two places, ready to land. */
+const checked = (work) => repo(async (r) => {
+  const cars = [r.pull(1, { "places/us/one/buildings/w1.json": "{}" }), r.pull(2, { "places/us/two/buildings/w2.json": "{}" })];
+  await fetchCars(r.here, cars);
+  const { train } = await joinCars(r.here, { base: r.base, cars, at }), said = [], main = () => git(r.here, "ls-remote", r.far, "refs/heads/main").split("\t")[0];
+  await work({ ...r, train, main, said, go: (more) => land(r.here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l), ...more }) });
+});
+test("a train that only reports pushes nothing", () => checked(async ({ base, main, said, go }) => {
+  assert.equal(await go({ go: false }), null);
+  assert.equal(main(), base);
+  assert.match(said.at(-1), /would land now.*#1, #2.*nothing was pushed/);
+}));
+test("a train lands with one push, exactly as it was checked", () => checked(async ({ here, train, main, go }) => {
+  const merged = await go();
+  assert.equal(main(), train.tip);
+  assert.deepEqual([...merged.keys()], [1, 2]);
+  for (const c of train.cars) assert.equal(git(here, "rev-parse", `${merged.get(c.number)}^2`), c.sha);
+  assert.equal(await go(), null);
+  assert.equal(main(), train.tip);
+}));
+test("nothing lands when one of them has to wait, or when the train isn't the same", () => checked(async ({ here, base, train, main, said, go }) => {
+  assert.equal(await go({ stops: () => "the checks on main itself fail" }), null);
+  assert.match(said.at(-1), /main itself fail/);
+  assert.equal(await go({ why: (c) => c.number === 2 ? "it has the label hold" : null }), null);
+  assert.match(said.at(-1), /#2 has to wait because it has the label hold/);
+  await assert.rejects(land(here, { ...train, tip: base }, { go: true, why: () => null, stops: () => null }));
+  assert.equal(main(), base);
+}));
+test("when main moved, the same ones join the newest main, and nothing is forced", () => checked(async ({ here, main, onMain, train, said, go }) => {
+  const moved = onMain({ "package.json": "{}" }), merged = await go();
+  assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), moved);
+  assert.equal(main(), merged.get(2));
+  assert.deepEqual(train.cars.map((c) => git(here, "rev-parse", `${merged.get(c.number)}^2`)), train.cars.map((c) => c.sha));
+  assert.match(said.at(-1), /checks on main will say/);
+}));
+/** Two edits of one file, far enough apart that git joins them. */
+const twice = (r) => {
+  const lines = (first, last) => `${first}\n${"x\n".repeat(12)}${last}\n`, start = r.onMain({ s: lines("1", "1") });
+  const from = (first, last, n) => { git(r.make, "checkout", "-q", "--detach", start); writeFileSync(join(r.make, "s"), lines(first, last)); git(r.make, "commit", "-qam", "x"); const sha = git(r.make, "rev-parse", "HEAD"); git(r.make, "push", "-qf", "origin", `${sha}:refs/pull/${n}/head`); return { number: n, sha, title: "x", from: "ann/b" }; };
+  return { start, one: from("2", "1", 1), two: from("1", "2", 2), other: () => r.onMain({ s: lines("1", "2") }) };
+};
+test("two edits of one file never land together unless they were checked together", () => repo(async (r) => {
+  const { start, one, two, other } = twice(r), main = () => git(r.here, "ls-remote", r.far, "refs/heads/main").split("\t")[0], said = [];
+  await fetchCars(r.here, [one, two]);
+  // Within one train they are checked together.
+  assert.equal((await joinCars(r.here, { base: start, cars: [one, two], at })).train.cars.length, 2);
+  const { train } = await joinCars(r.here, { base: start, cars: [one], at }), moved = other();
+  assert.equal(await land(r.here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l) }), null);
+  assert.match(said.at(-1), /s changed there too/);
+  assert.match((await joinMain(r.here, [one], () => null)).out.get(1), /changed on main too/);
+  assert.equal(main(), moved);
+}));
+test("today's batch takes only one of two edits of one file", () => repo(async (r) => {
+  const { one, two } = twice(r), { merged, out } = await joinMain(r.here, [one, two], () => null);
+  assert.deepEqual([[...merged.keys()], [...out.keys()]], [[1], [2]]);
+}));
+test("one that changes more than GitHub lists never holds the others up", () => repo(async ({ here, base, pull }) => {
+  const { train, out } = await makeTrain(here, { base, history: [], at, ready: [{ ...pull(1, { b: "2\n", c: "2\n" }), files: ["b"] }, { ...pull(2, { d: "2\n" }), files: ["d"] }] });
+  assert.deepEqual([train.cars.map((c) => c.number), "files" in train.cars[0]], [[2], false]);
+  assert.match(out.get(1), /also change c/);
+}));
+test("one that changes more than it lists doesn't keep out one that shares that file", () => repo(async ({ here, base, pull }) => {
+  const { train, out } = await makeTrain(here, { base, history: [], at, ready: [{ ...pull(1, { b: "2\n", c: "2\n" }), files: ["b"] }, { ...pull(2, { c: "3\n" }), files: ["c"] }] });
+  assert.deepEqual([train.cars.map((c) => c.number), [...out.keys()]], [[2], [1]]);
+}));
+test("a file that main had and took back is compared too when main moved", () => repo(async ({ here, far, make, base, onMain }) => {
+  // The first check had `a` from main already, so its train didn't change it.
+  const save = (files) => { for (const [f, text] of Object.entries(files)) writeFileSync(join(make, f), text); git(make, "add", "."); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
+  const checkedOn = onMain({ a: "2\n" });
+  git(make, "checkout", "-q", "--detach", base); const sha = save({ a: "2\n", b: "x" }); git(make, "push", "-q", "origin", `${sha}:refs/pull/1/head`);
+  const car = { number: 1, sha, title: "x", from: "ann/b" }; await fetchCars(here, [car]);
+  const { train, changed } = await joinCars(here, { base: checkedOn, cars: [car], at }), said = [];
+  assert.deepEqual(changed.get(1).map((c) => c.path), ["b"]);
+  const moved = onMain({ a: "1\n" });
+  assert.equal(await land(here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l) }), null);
+  assert.match(said.at(-1), /a changed there too/);
+  assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], moved);
+}));
+test("a file that comes out differently on the new main never lands unchecked", () => repo(async ({ here, far, make, base, onMain }) => {
+  const lines = (top, low) => `${top}\n${"-\n".repeat(8)}${low}\n`;
+  const save = (text) => { writeFileSync(join(make, "s"), text); git(make, "add", "."); git(make, "commit", "-qm", "its own"); return git(make, "rev-parse", "HEAD"); };
+  // Main and the pull request both raise the top, and then the pull request takes that back and raises the foot.
+  const start = onMain({ s: lines(10, 0) }), checkedOn = onMain({ s: lines(20, 0) });
+  git(make, "checkout", "-q", "--detach", start); const early = save(lines(20, 0)), sha = save(lines(10, 15));
+  git(make, "push", "-q", "origin", `${sha}:refs/pull/1/head`);
+  const car = { number: 1, sha, title: "x", from: "ann/b" }; await fetchCars(here, [car]);
+  const { train } = await joinCars(here, { base: checkedOn, cars: [car], at }), said = [];
+  assert.equal(git(here, "show", `${train.tip}:s`), lines(20, 15).trim());
+  // Then main takes in that early version, which leaves the file as it is there.
+  git(make, "checkout", "-q", "--detach", checkedOn); git(make, "merge", "-q", "--no-ff", "-m", "early", early); git(make, "push", "-q", "origin", "HEAD:main");
+  const moved = git(make, "rev-parse", "HEAD");
+  assert.equal(git(make, "diff", "--name-only", checkedOn, moved), "");
+  assert.equal(await land(here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l) }), null);
+  assert.match(said.at(-1), /s changed there too/);
+  assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], moved);
+}));
+test("today's batch leaves out a file that main changed and took back", () => repo(async (r) => {
+  // Its checks could have run on the version in between.
+  const { one, other, start } = twice(r); other(); const back = r.onMain({ s: git(r.here, "show", `${start}:s`) + "\n" });
+  assert.equal(git(r.here, "diff", "--name-only", start, back), "");
+  assert.match((await joinMain(r.here, [one], () => null)).out.get(1), /s changed on main too/);
+}));
+test("when one no longer fits the newest main, nothing lands", () => checked(async ({ main, onMain, said, go }) => {
+  const moved = onMain({ "places/us/two/buildings/w2.json": "[]" });
+  assert.equal(await go(), null);
+  assert.equal(main(), moved);
+  assert.match(said.at(-1), /#2 stays out because it doesn't join/);
+}));
+test("when main moves right before the push, everything is asked again", () => checked(async ({ here, main, onMain, go }) => {
+  let asked = 0, moved;
+  const merged = await go({ why: () => { if (++asked === 1) moved = onMain({ "docs/a.md": "x" }); return null; } });
+  assert.equal(asked, 4);
+  assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), moved);
+  assert.equal(main(), merged.get(2));
+}));
+test("a train gives up when main keeps moving", () => checked(async ({ main, onMain, said, go }) => {
+  let n = 0, moved;
+  assert.equal(await go({ why: (c) => { if (c.number === 1) moved = onMain({ [`docs/${++n}.md`]: "x" }); return null; } }), null);
+  assert.equal(main(), moved);
+  assert.match(said.at(-1), /kept moving/);
+}));
+test("only runs of main's own workflow tell what earlier trains did", () => {
+  const run = (event, name) => ({ checkSuite: { branch: name && { name }, workflowRun: { event } } });
+  assert.deepEqual([run("push", "main"), run("schedule", "main"), run("pull_request", "main"), run("push", "other"), run("workflow_run", null), {}].map(ours), [true, true, false, false, false, false]);
+});
+test("a push that lost its answer still counts, and one that GitHub refuses is an error", () => checked(async ({ far, base, main, train, go }) => {
+  writeFileSync(join(far, "hooks/pre-receive"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  await assert.rejects(go(), /push didn't work/);
+  assert.equal(main(), base);
+  // This one updates main itself and then says no.
+  writeFileSync(join(far, "hooks/pre-receive"), `#!/bin/sh\nunset GIT_QUARANTINE_PATH\nread old new ref\necho $new > "$GIT_DIR/refs/heads/main"\nmkdir -p "$GIT_DIR/objects/pack"\ncp -R "$GIT_OBJECT_DIRECTORY"/. "$GIT_DIR/objects/"\nexit 1\n`, { mode: 0o755 });
+  assert.deepEqual([...(await go()).keys()], [1, 2]);
+  assert.equal(main(), train.tip);
+}));
+test("when main moves to something inside the train, the push stops", () => checked(async ({ here, far, main, train, said, go }) => {
+  const inside = git(here, "rev-parse", `${train.tip}^1`);
+  let asked = 0;
+  // Git alone would push here, because this version of main is already part of the train.
+  const merged = await go({ why: () => { if (++asked === 1) git(here, "push", "-q", far, `${inside}:refs/heads/main`); return null; } });
+  assert.equal(merged, null);
+  assert.equal(main(), inside);
+  assert.match(said.at(-1), /main moved, and #1 stays out/);
+}));
+test("no answer about main is never a pass", () => {
+  let n = 9;
+  const of = (conclusion, event = "push", head_branch = "main") => ({ conclusion, event, head_branch, run_number: n-- });
+  assert.equal(mainSays([of(null), of("cancelled"), of("failure"), of("success")].reverse()), "failure");
+  assert.equal(mainSays([of(null), of("success"), of("failure")]), "success");
+  assert.equal(mainSays([of("success", "pull_request"), of("success", "push", "other"), of("skipped")]), undefined);
+});
 test("ten that passed but keep missing their landing let the others go first", () => {
   const many = Array.from({ length: 11 }, (_, i) => ({ number: i + 1, sha: String(i).padStart(40, "a") })), before = [{ cars: many.slice(0, 10).map(keyOf), result: "passed", at: 0 }];
   assert.equal(nextTrain(many, before).cars[0].number, 11);

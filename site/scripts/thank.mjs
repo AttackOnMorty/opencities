@@ -55,12 +55,12 @@ export const wordsFor = async (user, number, commit, cwd, head, soon) => thanksO
 /** Whether somebody already sent this person their certificate, or these same words. */
 export const thanked = (comments, user, number, words) => comments.some((c) => c.body.trim() === words || (c.author?.login !== user && new RegExp(`${certificateOf(user, number)}(?!\\d)`, "i").test(c.body)));
 
-/** Posts a comment, unless it is there already. `head` is the pull request's newest commit, `own` is a text that somebody wrote for it instead of the usual words, `me` is who posts, and `soon` says that it isn't live yet. */
-export async function thank({ number, user, commit, head, cwd, own, me, soon }) {
+/** Posts a comment, unless it is there already. `head` is the pull request's newest commit, `own` is a text that somebody wrote for it instead of the usual words, `me` is who posts, `soon` says that it isn't live yet, and `note` is a line for the end. */
+export async function thank({ number, user, commit, head, cwd, own, me, soon, note }) {
   me ??= await must("gh", ["api", "user", "--jq", ".login"], { cwd });
   if (me === user && !own) return "✓ your own pull request, so nobody to thank";
-  const words = own ?? (await wordsFor(user, number, commit, cwd, head, soon)), { comments } = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
-  if (own ? comments.some((c) => c.author?.login === me && c.body.trim() === own) : thanked(comments, user, number, words)) return "✓ already thanked";
+  const words = own ?? [await wordsFor(user, number, commit, cwd, head, soon), ...(note ? [note] : [])].join("\n\n"), { comments } = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
+  if (own ? comments.some((c) => c.author?.login === me && c.body.trim().startsWith(own)) : thanked(comments, user, number, words)) return "✓ already thanked";
   return `✓ thanked: ${await must("gh", ["pr", "comment", number, "-R", REPO, "--body", words], { cwd })}`;
 }
 
