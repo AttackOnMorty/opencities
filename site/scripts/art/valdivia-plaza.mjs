@@ -1,7 +1,7 @@
 // The Plaza de la República in Valdivia, in code: its paving, planters, benches, lamps, bins, fountains and busts, and the bandstand in the middle.
 // node site/scripts/art/valdivia-plaza.mjs places/cl/valdivia
 // Everything stands where OpenStreetMap maps it (valdivia-plaza.json). Shapes and colors come from openly licensed photos, listed in places/cl/valdivia/SOURCES.md, and sizes are estimated from them.
-// The paving follows the map's ground, so run this again when that changes. The trees are the map's own.
+// The paving follows the map's ground, so run this again when that changes. The trees are the map's own, and only the lindens without a height get one here.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { ShapeUtils, Vector2 } from "three";
@@ -85,7 +85,7 @@ function model(at) {
 }
 
 // ---------------------------------------------------------------- the plaza
-const PALE = "stone #b9b1a2", RED = "stone #8d5149", WALL = "stone #a39a8a", CREAM = "paint #d8c9a8", SOIL = "plant #5c4a3a", GRASS = "plant #64793f", IRON = "metal #262a2b", POLE = "metal #4a5157", SLAT = "paint #a8432f", GREEN = "paint #1f6b48", GRANITE = "stone #98968f", PATINA = "paint #97a98f";
+const PALE = "stone #b9b1a2", RED = "stone #6f423b", WALL = "stone #a39a8a", CREAM = "paint #d8c9a8", SOIL = "plant #5c4a3a", GRASS = "plant #64793f", IRON = "metal #262a2b", POLE = "metal #4a5157", SLAT = "paint #a8432f", GREEN = "paint #1f6b48", GRANITE = "stone #98968f", PATINA = "paint #97a98f";
 const LEAVES = ["plant #3f5c31", "plant #4b6a35", "plant #567541", "plant #3a5a3c", "plant #6d8447"], BLOOMS = ["plant #dd7f22", "plant #e3a22a", "plant #cf5a24"];
 const outline = left(D.outline.map(spot)), lawns = D.lawns.map((r) => left(r.map(spot))), beds = D.beds.map((r) => left(r.map(spot))), raised = [...lawns, ...beds], trees = D.trees.map(([a, b, genus]) => [...spot([a, b]), genus]);
 // The plaza's long side leans 11 degrees east of north, and so do the slabs.
@@ -187,7 +187,7 @@ async function plaza() {
 // ---------------------------------------------------------------- the bandstand
 /** Eight sides on a stone base, iron columns in pairs with brackets, a lace edge, and a blue-green roof of scales with an onion and a spire. */
 function glorieta() {
-  const m = model([-39.814188, -73.24583]), { s } = m, [x, y] = CORE, base = m.low(x, y), roof = "copper #22809a", rib = "paint #1b6d85", iron = "paint #ebeae4", stone = "stone #a7a294", deck = 1;
+  const m = model([-39.814188, -73.24583]), { s } = m, [x, y] = CORE, base = m.low(x, y), roof = "slate #22809a", rib = "paint #1b6d85", iron = "paint #ebeae4", stone = "stone #a7a294", deck = 1;
   // The sides follow the plaza, and the steps are on the west one, toward the cathedral.
   const WEST = PI - LEAN, spotAt = (i, r, u) => { const a = WEST + ((i - 0.5) / 8) * 2 * PI; return [x + r * cos(a), base + u, -(y + r * sin(a))]; }, ring = (r, u) => Array.from({ length: 8 }, (_, i) => spotAt(i, r, u)), on = (i, r, t, u) => { const a = spotAt(i, r, u), b = spotAt(i + 1, r, u); return a.map((v, k) => mix(v, b[k], t)); };
   s.skin(stone, [ring(4.75, -0.6), ring(4.75, deck - 0.12)], { cap: false }); s.skin("stone #b5b0a3", [ring(4.75, deck - 0.12), ring(4.85, deck - 0.12), ring(4.85, deck)]);
@@ -232,3 +232,15 @@ for (const { make, ...o } of ALL) {
   saveModel(folder, made); writeFileSync(`${folder}/scene.json`, JSON.stringify(addToScene(scene, made, place.center)));
   console.log(`${o.name}: ${s.kind.length} triangles drawn, ${count} kept in ${ceil(full.length / 1024)} KB, on a phone ${smallFaces} in ${ceil(small.length / 1024)} KB, from far away ${faces.reduce((n, f) => n + (f.length - 2) / 3, 0)}.`);
 }
+
+// ---------------------------------------------------------------- the lindens
+// Most lindens on OpenStreetMap have the width of their crown but no height, and the map drew grown trees 6 m high. The ten measured ones are about as high as wide up to 7 m, and 12 to 13 m high when wider.
+const TILIA = D.trees.filter(([, , kind]) => kind === "Tilia"), file = readFileSync(`${folder}/trees.bin`), list = new Int16Array(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
+let grown = 0;
+for (const [lat, lon, , high, wide] of TILIA) {
+  if (high || !wide) continue;
+  const [x, y] = p.to({ lat, lon }).map(round);
+  for (let i = 0; i < list.length; i += 3) if (abs(list[i] - x) < 2 && abs(list[i + 1] - y) < 2) { list[i + 2] = floor(list[i + 2] / 1000) * 1000 + (wide > 7 ? 120 : wide * 10); grown++; break; }
+}
+writeFileSync(`${folder}/trees.bin`, Buffer.from(list.buffer));
+console.log(`${grown} lindens got a height from the width of their crown.`);
