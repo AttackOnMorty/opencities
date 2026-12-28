@@ -113,7 +113,7 @@ if (pr.state === "OPEN") {
 
 await must("git", [...fetchMain, `refs/pull/${number}/head`], top);
 // A squashed pull request has no such commit, and then GitHub's answer is right.
-const commit = (await mergeOf(pr.headRefOid, base, root)) ?? pr.mergeCommit?.oid;
+const commit = (await mergeOf(pr.headRefOid, base, root, number)) ?? pr.mergeCommit?.oid;
 if (!commit) stop("GitHub doesn't name the merge yet. Run this again in a minute.");
 const files = (await must("git", ["diff", "--name-only", "-z", `${commit}^1`, commit], top)).split("\0"), places = [...new Set(files.map((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1]).filter(Boolean))];
 /** Asks our own site again until there is an answer, or the time is up. Never use it for GitHub: `watch` asks that far less often. */

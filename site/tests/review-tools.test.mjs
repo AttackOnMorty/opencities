@@ -121,6 +121,21 @@ test("the merge on main is found, also when main moved after the review", async 
     assert.equal(await mergeOf(head, "main", cwd), merge);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+test("the merge is found when somebody else's push moved it off main's first line", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "merge-side-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };
+  try {
+    await git("init", "-q", "-b", "main"); await save("start");
+    await git("checkout", "-q", "-b", "work"); const head = await save("their work");
+    await git("checkout", "-q", "-b", "other", "main"); await save("another city");
+    await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", "Merge pull request #31 from ann/work", "work"); const merge = await git("rev-parse", "HEAD");
+    // The other reviewer takes main into their own merge and pushes that, so its first parent is their work and ours is the second.
+    await git("checkout", "-q", "other"); await git("merge", "-q", "--no-ff", "-m", "Bring another city up to date with main", "main");
+    await git("checkout", "-q", "main"); await git("merge", "-q", "--ff-only", "other");
+    await save("Merge pull request #31 from a later commit that only says so");
+    assert.equal(await mergeOf(head, "main", cwd, 31), merge);
+    assert.notEqual(await mergeOf(head, "main", cwd, 3), merge, "#3 is not #31");
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
 test("thanks find the merge on the main repository's main, also in a fork's copy", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "thank-main-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };
   try {

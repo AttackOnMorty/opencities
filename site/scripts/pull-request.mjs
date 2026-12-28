@@ -67,8 +67,14 @@ export async function newCode(cwd, reviewed, main) {
 /** The same, for one that has to work. */
 export const mustGently = async (cwd, what, ...a) => { const r = await gently(cwd, what, ...a); if (!r.ok) throw new Error(`git ${what} stopped in ${cwd}, maybe so as not to overwrite a file that git ignores. Move it, then run this again.\n${r.out}`); return r.said; };
 
-/** The commit on main that brought in `head`. When main moved after a review, GitHub can name the merge of main into the branch instead, which never deploys. */
-export async function mergeOf(head, main, cwd) {
+/** The commit on main that brought in `head`. When main moved after a review, GitHub can name the merge of main into the branch instead, which never deploys.
+ *  With `number` it looks for the oldest merge that says so, anywhere on main: when somebody else joined main into their own work and pushed that, the merge is no longer on main's first line, and a later one there brought in other people's cities too. */
+export async function mergeOf(head, main, cwd, number) {
+  if (number) {
+    const merges = (await must("git", ["log", "--merges", "--topo-order", "--reverse", "--ancestry-path", "--format=%H %s", main, `^${head}`], { cwd })).split("\n");
+    const found = merges.find((l) => l.slice(41).startsWith(`Merge pull request #${number} from `));
+    if (found) return found.slice(0, 40);
+  }
   const list = async (...a) => (await must("git", ["rev-list", ...a, main, `^${head}`], { cwd })).split("\n").filter(Boolean), after = new Set(await list("--ancestry-path"));
   return (await list("--first-parent")).findLast((c) => after.has(c)) ?? null;
 }
