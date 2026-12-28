@@ -6,6 +6,8 @@
   "home.contribute": "Osallistu",
   "home.use": "Käytä",
   "home.explorers": "ihmistä on tutkinut Avoimia kaupunkeja",
+  "makers.total_one": "<b>{count} ihminen</b> on osallistunut Avoimiin kaupunkeihin",
+  "makers.total_other": "<b>{count} ihmistä</b> on osallistunut Avoimiin kaupunkeihin",
   "makers.built_one": "{place} 3D:nä: <b>{count} tekijä</b>",
   "makers.built_other": "{place} 3D:nä: <b>{count} tekijää</b>",
   "makers.model": "3D-malli: <b>{user}</b>",

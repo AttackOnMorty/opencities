@@ -6,6 +6,8 @@
   "home.contribute": "Katkıda bulun",
   "home.use": "Kullan",
   "home.explorers": "kişi Açık Şehirler'i keşfetti",
+  "makers.total_one": "<b>{count} kişi</b> Açık Şehirler'e katkıda bulundu",
+  "makers.total_other": "<b>{count} kişi</b> Açık Şehirler'e katkıda bulundu",
   "makers.built_one": "{place} 3D haritasını <b>{count} kişi</b> yaptı",
   "makers.built_other": "{place} 3D haritasını <b>{count} kişi</b> yaptı",
   "makers.model": "3D model: <b>{user}</b>",

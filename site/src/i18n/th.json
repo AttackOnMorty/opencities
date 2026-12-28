@@ -6,6 +6,8 @@
   "home.contribute": "มีส่วนร่วม",
   "home.use": "นำไปใช้",
   "home.explorers": "คนได้สำรวจโอเพนซิตีแล้ว",
+  "makers.total_one": "<b>{count} คน</b> ร่วมสร้างโอเพนซิตีแล้ว",
+  "makers.total_other": "<b>{count} คน</b> ร่วมสร้างโอเพนซิตีแล้ว",
   "makers.built_one": "<b>{count} คน</b> สร้าง{place}ในแบบ 3D",
   "makers.built_other": "<b>{count} คน</b> สร้าง{place}ในแบบ 3D",
   "makers.model": "โมเดล 3D โดย <b>{user}</b>",
