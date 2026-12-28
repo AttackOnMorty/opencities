@@ -38,6 +38,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_MINUTES: ${{ vars.RELEASE_MINUTES }}
-      # The same version without its largest map files, so Vercel downloads it quickly. The repository variable SLIM turns it on.
-      - if: vars.RELEASE == 'on' && vars.SLIM == 'on'
-        run: node site/scripts/slim.mjs --go
