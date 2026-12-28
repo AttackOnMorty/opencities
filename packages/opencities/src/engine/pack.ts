@@ -105,8 +105,10 @@ export function unpackRows(rows: PackedRows): Rows {
   return rows;
 }
 
-/** Reads squares by name, each from its smallest file. Places made before `-steps` files have `-packed` ones. */
+/** The smallest file of a square, without `.json`. Places made before `-steps` files have `-packed` ones. */
+export const fileOf = (s: Spot) => `${s.key}${s.steps ? "-steps" : s.packed ? "-packed" : ""}`;
+/** Reads squares by name, each from its smallest file. */
 export function squaresFrom(spots: Spot[], get: (name: string) => Promise<PackedRows>) {
-  const names = new Map(spots.map((s) => [s.key, `${s.key}${s.steps ? "-steps" : s.packed ? "-packed" : ""}`]));
+  const names = new Map(spots.map((s) => [s.key, fileOf(s)]));
   return (key: string): Promise<Rows> => get(names.get(key) ?? key).then(unpackRows);
 }
