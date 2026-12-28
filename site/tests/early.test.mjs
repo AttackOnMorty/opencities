@@ -41,6 +41,7 @@ test("connects at once, asks for the ground when the scripts are here, and then 
   assert.equal(links.length, 3);
   scripts[1].heard.error();
   assert.equal(links.length, 4);
+  assert.equal(links[3].onerror, undefined, "without the ground, the squares wait for the viewer");
   links[3].onload();
   assert.deepEqual(links.slice(3).map(({ rel, as, crossOrigin, href }) => ({ rel, as, crossOrigin, href })), ["base", "16_1_1"].map((n) => ({ rel: "preload", as: "fetch", crossOrigin: "anonymous", href: `https://maps.example/x/${n}.json` })));
   assert.equal(open(false, { here: ["/a.js", "/b.js"] }).links.length, 4);

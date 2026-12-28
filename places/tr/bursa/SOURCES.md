@@ -3,6 +3,7 @@
 ## OpenCities map
 
 - Buildings, streets, parks, water and mapped trees © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. The builder used [Geofabrik's Türkiye extract](https://download.geofabrik.de/europe/turkey.html).
+- Additional building outlines from [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), release 2026-12-16.0, ODbL 1.0. All the additional outlines in Bursa came from [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints). The builder estimates their heights.
 - Ground heights from [Mapzen Terrain Tiles hosted by AWS](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). See the linked notices for the contributing datasets.
 
 ## Ulu Cami and Koza Han

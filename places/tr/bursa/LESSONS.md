@@ -2,6 +2,14 @@
 
 The ordinary city covers the central districts. The opening view faces Ulu Cami, with Koza Han to the east. Keep the four rows of five domes aligned to the hall, whose footprint is rotated relative to north. The courtyard mosque inside Koza Han has its own map ID. The two stops are close enough that a visitor can reach both on the same approach.
 
+## Houses
+
+Rebuild with `npm run new -- "Bursa, Turkey" --at "40.191,29.044" --reach 6200 --extract bursa.osm.pbf` using the local Geofabrik extract. The city recipe fills gaps in OpenStreetMap with Overture outlines. The December 2026 release added 39,717 outlines, drawn as 24,938 blocks. Look north from Yeşil Türbe to compare the streets on both sides of the main road.
+
+[OpenStreetMap way 1451372515](https://www.openstreetmap.org/way/1451372515) marks a demolished hotel. One Microsoft outline there would hide the construction site. Check the site when refreshing the map and remove its exclusion in `tr-bursa.mjs` once redevelopment is mapped.
+
+## Landmark models
+
 The tile has no building IDs. In the first primitive of the linked tile 38, these are the zero-based triangle ranges, excluding the end of each range.
 
 | Model | Ranges |
