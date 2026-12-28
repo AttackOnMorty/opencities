@@ -137,8 +137,8 @@ for (const [id, folder] of source) {
     // Pages still open from before a new version read the first file. The second is kept only where it is clearly smaller.
     const less = JSON.stringify(packRows(rows.get(spot.key)));
     if (less.length > text.length - 4000) return [[spot.key, text]];
-    spot.packed = true;
-    return [[spot.key, text], [`${spot.key}-packed`, less]];
+    spot.steps = true;
+    return [[spot.key, text], [`${spot.key}-steps`, less]];
   // Every section of a very detailed building, for people who come close.
   }), ...[...details].map(([id, parts]) => [id, JSON.stringify(parts)]), ...later];
   for (const [name, text] of files) hash.update(name).update(text);
