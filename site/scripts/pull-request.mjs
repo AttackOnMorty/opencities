@@ -186,7 +186,8 @@ export async function askGitHub(commit, cwd) {
   const [owner, name] = REPO.split("/"), r = await run("gh", ["api", "graphql", "-f", `query=${QUESTION}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-f", `sha=${commit}`], { cwd });
   try { const a = JSON.parse(r.said); return r.ok ? { ...stateOf(a), tested: tested(a), failed: failed(a) } : null; } catch { return null; }
 }
-/** Asks about a merge on main. GitHub only checks the newest commit of a push, so a merge in the middle of a train, or on somebody's side line, never gets checks of its own. Then the first later commit on main that was tested speaks for it, because it has the merge in it, and `from` names it. A failure of the merge's own always counts. */
+/** Asks about a merge on main. GitHub only checks the newest commit of a push, so a merge in the middle of a train, or on somebody's side line, never gets checks of its own. Then the first later commit on main that was tested speaks for it, because it has the merge in it, and `from` names it. A failure of the merge's own always counts.
+ * @returns {Promise<{ checks: { name: string, result: string }[] | null, deploy: string | null, tested: boolean, failed: boolean, from?: string } | null>} */
 export async function askMerge(merge, main, cwd, ask = askGitHub) {
   const own = await ask(merge, cwd);
   if (!own || own.tested || own.failed) return own;

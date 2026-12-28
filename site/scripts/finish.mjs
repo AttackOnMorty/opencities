@@ -119,7 +119,10 @@ const files = (await must("git", ["diff", "--name-only", "-z", `${commit}^1`, co
 /** Asks our own site again until there is an answer, or the time is up. Never use it for GitHub: `watch` asks that far less often. */
 const until = async (minutes, ask) => { for (const end = Date.now() + minutes * 60_000; ;) { const a = await ask(); if (a || Date.now() > end) return a; await wait(6); } };
 // GitHub repeats the checks on main while the site deploys. The live site can be built from a later commit than the merge, so the site itself says when the merge is there.
-let state, known = false, from;
+let state, known = false;
+/** The later commit whose checks speak for the merge, when it has none of its own.
+ * @type {string | undefined} */
+let from;
 /** Every question about the live site goes through this, so one answer that names a commit is never forgotten. */
 const askLive = async () => { const now = await isLive(commit, root); known ||= now !== "unknown"; return now; };
 const github = watch(async () => { const a = await askMerge(commit, base, root); from = a?.from; return a && state === "live" ? { ...a, deploy: a.deploy ?? "live" } : a; });
