@@ -2,7 +2,7 @@
  * The A/B tests that run now, each by its flag's key in PostHog. A test shows two versions of something and counts which one works better.
  * With none here, nothing about tests is loaded or sent. How to run one is in docs/ab-tests.md.
  */
-export const RUNNING: readonly string[] = [];
+export const RUNNING: readonly string[] = ["two-identical-versions"];
 
 /** What we use of PostHog's flags. */
 type Flags = { onFeatureFlags: (then: (keys: string[], all: object, about?: { errorsLoading?: boolean }) => void) => unknown; getFeatureFlag: (test: string) => string | boolean | undefined };

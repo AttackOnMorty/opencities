@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type ShopCard, type Shown, type Time } from "opencities/engine";
 import { NearButton, type OnNear, remember } from "./near";
 import { Weekly } from "./weekly";
-import { track } from "@/lib/analytics";
+import { track, versionOf } from "@/lib/analytics";
 import { fullName, type Listed, where } from "@/lib/brand";
 import { HERE } from "@/lib/early";
 import { Divider, WIDTH } from "./divider";
@@ -239,6 +239,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // It starts folded on a phone. Until this runs, the classes below decide by the width, so nothing jumps.
   useEffect(() => setFolded((f) => f ?? !beside()), []);
   const [burst, setBurst] = useState<Burst | null>(null), [cheer, setCheer] = useState<{ text: string; half: boolean; next?: Landmark } | null>(null), [party, setParty] = useState<{ id: string; fresh: boolean } | null>(null);
+  const pointing = guide === "roam" && panel === "home" && !walk && !away && state === "ready" && !party;
+  // The first A/B test has two identical versions, to check that visitors are split and counted right. So the answer changes nothing.
+  useEffect(() => { if (pointing) void versionOf("two-identical-versions"); }, [pointing]);
   aimNow.current = aim;
   const pin = useCallback((c: CityView, to: string | null) => { const stops = c.place.landmarks ?? []; c.tour(stops.map((s) => ({ ...s, name: landmarkIn(s, language) })), seenOf(progress.read(), c.place.id, stops), to); }, [language]);
   const pinNow = useRef(pin);
@@ -537,7 +540,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           </div>
         </div>
       </div>
-      <Spot show={guide === "roam" && panel === "home" && !walk && !away && state === "ready" && !party} target={roam} onSkip={() => setGuide(null)} onAway={() => setGuide("wait")} />
+      <Spot show={pointing} target={roam} onSkip={() => setGuide(null)} onAway={() => setGuide("wait")} />
       {burst && <Confetti burst={burst} />}
       {party && <Celebrate place={places.find((p) => p.id === party.id) ?? place} party={party.fresh} onClose={() => setParty(null)} onExplore={() => { setParty(null); show("explore"); }} />}
       {exploring && <Explore places={places} current={place} here={here} onFind={visit} onPick={go} onNear={near} onAdd={add} onClose={close} />}
