@@ -1660,6 +1660,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       if (resting === on) return;
       resting = on;
       if (on) {
+        close?.park();
         next?.park(keep);
         cancelAnimationFrame(frame); frame = 0;
       } else if (person && !gone()) {
