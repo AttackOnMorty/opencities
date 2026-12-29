@@ -453,7 +453,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       // A typical roof on top is no recorded height.
       if (whole) { const top = mine.reduce((a, m) => (m.top > a.top ? m : a)); if (facts[id] && !top.typical) facts[id].height = Math.round(top.top * 10) / 10; }
     }
-    if (whole || wing) continue;
+    // Beside a model of one wing, the sections left stand for the rest of the building. Without any, its plain block does.
+    if (whole || (wing && mine.length)) continue;
     if (b.pieces.length) { for (const q of b.pieces) parts.push([...(roofRow(q, joined, roll(b.n, 6)) ?? [Math.round(q.official.eaves * 2), 0, 0, 0, 0, 4, STONE, ""]), group, id, ...q.ring.flat()]); continue; }
     const under = b.how ? underside(t, b.height) : 0, row = under ? rowOf(t, ring, b.height, under) : b.row ?? typicalRoof?.(b, p) ?? rowOf(t, ring, b.height);
     // A recorded roof or color is worth drawing even without sections. So is a flat roof, or the viewer would give a small house a typical pitched one.
