@@ -289,7 +289,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
             const size = patchFor(host.small, left, first);
             if (!size) return clear();
             if (blades && blades.size !== size) clear();
-            const close = distance <= 6;
+            const close = distance <= size.radius + 1;
             if (!close && !admitted) return clear();
             if (!blades) {
               blades = lawn(index, place, normal, color, mesh.position, head.step, size, material.uniforms, host.skin.defines);
@@ -436,7 +436,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       }
       // The jump margin can overlap the next lawn. Rank the original surfaces instead.
       if (feet && lawns.length > 1) lawns.sort((a, b) => a.rank(feet) - b.rank(feet));
-      // A jumping walker can still own a resting patch beyond the 6 m start range.
+      // A jumping walker can still own a resting patch beyond the range where one starts.
       const available = left.triangles, overlap = lawns.length > 1;
       for (const patch of lawns) patch.follow(feet, dt, left, left.triangles === available, overlap);
       for (const reserve of resting) reserve(left);
