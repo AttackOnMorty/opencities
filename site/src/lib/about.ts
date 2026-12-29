@@ -18,6 +18,9 @@ export const web = (site?: string) => {
   return link && /^https?:\/\/([\p{L}\p{N}-]+\.)+\p{L}[\p{L}\p{N}-]+\.?(:\d+)?([/?#]\S*)?$/iu.test(link) ? link : undefined;
 };
 
+/** A map id's own page on OpenStreetMap: n is a node, w a way and r a relation. */
+export const mapPage = (id: string) => `https://www.openstreetmap.org/${id[0] === "n" ? "node" : id[0] === "w" ? "way" : "relation"}/${id.slice(1)}`;
+
 const pieces = new Map<string, Promise<Record<string, About>>>();
 export function aboutBuilding(place: Place["id"], id: string): Promise<About> {
   const url = `/places/${place}/about/${pieceOf(id)}.json`;
