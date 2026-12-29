@@ -135,7 +135,7 @@
     {"id":"w98347976","name":"Casa de Gobierno","wikidata":"Q7851196","names":{"zh":"圖庫曼政府宮","es":"Casa de Gobierno"}},
     {"id":"w98348068","name":"San Miguel de Tucumán Cathedral","wikidata":"Q2942789","names":{"es":"Catedral de San Miguel de Tucumán","fr":"Cathédrale de San Miguel de Tucumán","de":"Kathedrale von Tucumán","it":"Cattedrale di Nostra Signora dell'Incarnazione","id":"Katedral San Miguel de Tucumán"}},
     {"id":"w98715290","name":"Basílica de San Francisco","wikidata":"Q5722000","names":{"es":"Basílica de San Francisco"}},
-    {"id":"w97329684","name":"Teatro San Martín","wikidata":"Q6139897","names":{"es":"Teatro San Martín"}}
+    {"id":"w97329684","name":"Teatro San Martín","wikidata":"Q6139897","names":{"es":"Teatro San Martín","de":"Teatro San Martín"}}
   ],
   "private": [
     "w1278125050"
