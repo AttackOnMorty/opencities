@@ -9,3 +9,4 @@
 - **Simple for now:** the Tsurumi Tsubasa Bridge crosses the map's eastern edge, so it is only a raised road. Osanbashi Pier and Mitsuzawa Stadium keep the map's own shapes.
 - **A stadium drawn as a ring lost its hole.** The map has the stands of Yokohama Stadium as one part around the field, and the builder filled it with a blue roof. `yokohama.mjs` draws an open bowl from the same outlines.
 - **Look for loose pieces beside a landmark.** The iron galleries of Red Brick Warehouse 2 are two buildings of their own on the map, so they stood there as white blocks. The model replaces them.
+- **Look at a landmark after dark, from far away too.** The far shape of a tower keeps no lit windows of its own, so the Landmark Tower stood black among lit neighbors. About a third of its strips are `lamp` now, in the same color as the `glass` ones, so nothing changes by day. Thin bars of `neon` are lost from far away: the wheel's rims had to be 0.8 m thick.
