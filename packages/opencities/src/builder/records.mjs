@@ -67,6 +67,9 @@ export const usualHeightsIn = (center) => cityAt(center)?.usual;
 /** More spots, as [lat, lon], around which a wide map keeps its woods full, besides its opening view. */
 export const fullerIn = (center) => cityAt(center)?.fuller ?? [];
 
+/** The widest any road is drawn at a place, in meters, or no limit. Without lanes on the map, a main road is drawn 11 to 13 m wide, with room for four lanes. */
+export const widestIn = (center) => cityAt(center)?.widest ?? Infinity;
+
 /** Local roof estimates for buildings without detailed sections. */
 export const typicalRoofIn = (center) => cityAt(center)?.typicalRoof;
 
