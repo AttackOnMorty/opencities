@@ -53,6 +53,8 @@ rmSync(scratch, { recursive: true });
 // A removed one leaves its slot in `gone`, so every other building keeps its look.
 const scene = read("scene.json"), { center } = read("place.json"), gone = [...(scene.gone ?? [])], left = new Set(gone);
 const half = ([lat, lon]) => [(lon - center[1]) * 2 * METERS * cos((center[0] * PI) / 180), (lat - center[0]) * 2 * METERS];
+// Both towers are white. A block's walls get a color by chance, so these two become sections, which keep their own: `look` is how their windows go.
+const WHITE = "#ebe7de", RIBBON = 2, PUNCHED = 4;
 const FIXES = [
   // A strip 3 m wide behind the west stand of La Ciudadela, taken for a house about 20 m tall.
   { at: half([-26.836222, -65.230482]), near: 8, over: 30, gone: true },
@@ -60,10 +62,10 @@ const FIXES = [
   { at: [-171.8, 6], tall: 14 },
   { at: [-208, 18], tall: 14 },
   // That tower is one building, about 13 floors, but it was four blocks of 54 to 63 m.
-  { at: [-172, -23], tall: 80, ring: [-161, -36, -159, -12, -184, -10, -184, 1, -194, 3, -197, -2, -206, 0, -208, -8, -222, -9, -230, -7, -233, -17, -219, -20, -189, -28, -185, -34] },
+  { at: [-172, -23], tall: 80, look: PUNCHED, ring: [-161, -36, -159, -12, -184, -10, -184, 1, -194, 3, -197, -2, -206, 0, -208, -8, -222, -9, -230, -7, -233, -17, -219, -20, -189, -28, -185, -34] },
   { at: [-187.2, -1.5], gone: true }, { at: [-204, -13.2], gone: true }, { at: [-227.2, -13], gone: true },
   // The white building on the southwest corner of the square is one too, about 11 floors, but it was two blocks of 30 and 41 m.
-  { at: [-137, -154], tall: 74, ring: [-131, -165, -128, -145, -143, -143, -144, -142, -155, -142, -155, -154, -145, -154, -146, -163] },
+  { at: [-137, -154], tall: 74, look: RIBBON, ring: [-131, -165, -128, -145, -143, -143, -144, -142, -155, -142, -155, -154, -145, -154, -146, -163] },
   { at: [-149.5, -148], gone: true },
 ];
 const mean = (flat, k) => flat.reduce((t, n, i) => (i % 2 === k ? t + n : t), 0) / (flat.length / 2);
@@ -72,7 +74,9 @@ scene.buildings = scene.buildings.flatMap((row) => {
   do slot++; while (left.has(slot));
   const [id, tall, ...flat] = row, fix = !id && FIXES.find((f) => tall > (f.over ?? 0) && hypot(mean(flat, 0) - f.at[0], mean(flat, 1) - f.at[1]) < (f.near ?? 0.5));
   if (!fix) return [row];
-  if (fix.gone) { gone.push(slot); return []; }
+  if (fix.gone || fix.look) gone.push(slot);
+  if (fix.look) scene.parts.push([fix.tall, 0, 0, 0, 0, fix.look, WHITE, "", 1 + scene.parts.reduce((n, p) => Math.max(n, p[8]), 0), 0, ...fix.ring]);
+  if (fix.gone || fix.look) return [];
   return [[id, fix.tall, ...(fix.ring ?? flat)]];
 });
 if (gone.length) scene.gone = gone.sort((a, b) => a - b);
