@@ -183,6 +183,12 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/ogden-landmarks.mjs",
       "used": "Shape of Ogden/Weber Municipal Building"
+    },
+    {
+      "name": "Photographers on Wikimedia Commons",
+      "license": "CC BY, CC BY-SA and others, listed for each photo",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/places/us/ogden/SOURCES.md",
+      "used": "Photos that the landmarks and gardens are drawn after"
     }
   ],
   "measured": "2026-12-29",
