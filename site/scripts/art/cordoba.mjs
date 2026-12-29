@@ -138,3 +138,7 @@ facts.w417139372 = { name: "Faro del Bicentenario", use: "tower", wikidata: "Q58
 facts.r13797670 = { ...facts.r13797670, name: "Arco de Córdoba", use: "city_gate", wikidata: "Q5703135" };
 writeFileSync(file, JSON.stringify(facts));
 drawGrounds(folder, save, "cordoba-grounds.json", "Córdoba");
+
+// `npm run new` puts back the map's own count of people, so the one of the 2022 census goes in again.
+const about = join(folder, "place.json"), people = 1505250;
+writeFileSync(about, readFileSync(about, "utf8").replace(/"population": \d+/, `"population": ${people}`).replace(/"populationSource": "[^"]*"/, '"populationSource": "https://www.argentina.gob.ar/pais/poblacion/centros"').replace(/has about [\d,]+ people/, `has about ${people.toLocaleString("en-US")} people`));

@@ -1352,7 +1352,6 @@
 {"id":"n4581976413","name":"El Vergel","kind":"cafe","at":[-31.40445,-64.23418]},
 {"id":"n4601215889","name":"la Raquelita","kind":"cafe","at":[-31.42182,-64.18733],"cuisine":"crepe;coffee_shop;breakfast;burger;pizza;sandwich;local","address":"56 Montevideo"},
 {"id":"n4608808496","name":"Casa de Sonia","kind":"bookmaker","at":[-31.41599,-64.11899],"address":"0001 Cangallo"},
-{"id":"n4617236590","name":"Gestor de Cordoba. Autos. Motos. Gonzalo 3512205097","kind":"car","at":[-31.36443,-64.22657],"address":"4277 José Joaquín Contreras","hours":"24/7"},
 {"id":"n4620633789","name":"FoodLab","kind":"fast_food","at":[-31.41918,-64.1863],"address":"77 Duarte Quirós","hours":"Mo-Sa 12:00-15:00; Mo-Su 19:30-23:30"},
 {"id":"n4620634589","name":"La Vieja Esquina","kind":"restaurant","at":[-31.41701,-64.18895],"address":"Belgrano","hours":"Mo-Sa 11:30-15:00, 19:30-00:00"},
 {"id":"n4639601491","name":"Punto & Banca","kind":"alcohol","at":[-31.42443,-64.19131],"address":"244 Achával Rodríguez","hours":"Mo-Su 10:00-20:00"},
