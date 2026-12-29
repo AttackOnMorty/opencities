@@ -17,8 +17,9 @@ const AT = [7.6254, 100.09105], folder = new URL("../../../places/th/phatthalung
 const FOOT = groundFrom(read("scene.json").hills)(project(read("place.json").center).exact({ lat: AT[0], lon: AT[1] }));
 
 // `u` runs southeast along the rock and `v` southwest, toward the town. Its northwest end is a wall, and its southeast end slopes down like a ramp.
-const LOW = 60, crest = curve([[-78, 236], [-60, 244], [-28, 247.7], [0, 243], [30, 231], [58, 214], [90, 170], [120, 120]]);
-const left = curve([[LOW, -92], [120, -84], [170, -76], [225, -74], [250, -62]]), right = curve([[LOW, 146], [110, 118], [150, 92], [190, 72], [215, 60], [250, 40]]), deep = curve([[LOW, 62], [120, 52], [170, 43], [215, 34], [250, 20]]);
+// The rock goes down to LOW, below the lowest ground around its foot, so no side hangs in the air.
+const LOW = 40, crest = curve([[-78, 236], [-60, 244], [-28, 247.7], [0, 243], [30, 231], [58, 214], [90, 170], [120, 120]]);
+const left = curve([[60, -92], [120, -84], [170, -76], [225, -74], [250, -62]]), right = curve([[60, 146], [110, 118], [150, 92], [190, 72], [215, 60], [250, 40]]), deep = curve([[60, 62], [120, 52], [170, 43], [215, 34], [250, 20]]);
 const C = Math.SQRT1_2;
 function rock(x, y, z) {
   const u = (x + z) * C, v = (z - x) * C;
