@@ -12,6 +12,8 @@ export type Report = {
   /** Which version of the site it was, or empty where nobody knows. */
   version: string;
 };
+/** What people reported in one place: how often each tag was sent, by the map id of the building. */
+export type Reported = Record<string, Partial<Record<Tag, number>>>;
 /** Whether this site has a database to keep reports in. next.config.ts decides it. */
 export const REPORTS = process.env.NEXT_PUBLIC_REPORTS === "1";
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DAY, HOUR } from "../src/lib/limits.ts";
 import { parse, TAGS } from "../src/lib/report.ts";
-import { clean, KEPT, LIMITS, newest, receive } from "../src/lib/reports.ts";
+import { clean, KEPT, LIMITS, newest, receive, reported } from "../src/lib/reports.ts";
 import { linesOf } from "../scripts/reports.mjs";
 
 const places = new Set(["pt/lisbon"]), id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -14,7 +14,7 @@ function base() {
   b.store = {
     async get(path) { return docs.get(path) ?? null; },
     async find(list, field, is, value, limit, most) {
-      const all = [...docs].filter(([k, d]) => k.startsWith(`${list}/`) && (is === "LESS_THAN" ? d[field] < value : d[field] > value)).map(([k, data]) => ({ id: k.split("/")[1], data }));
+      const all = [...docs].filter(([k, d]) => k.startsWith(`${list}/`) && (is === "EQUAL" ? d[field] === value : is === "LESS_THAN" ? d[field] < value : d[field] > value)).map(([k, data]) => ({ id: k.split("/")[1], data }));
       return (most ? all.sort((x, y) => y.data[field] - x.data[field]) : all).slice(0, limit);
     },
     async commit(writes) {
@@ -25,7 +25,8 @@ function base() {
   return b;
 }
 const send = (b, body, { site = "same-origin", from = "1.2.3.4" } = {}) => receive(new Request("https://x.test/api/reports", { method: "POST", headers: { "Sec-Fetch-Site": site, "x-real-ip": from }, body: typeof body === "string" ? body : JSON.stringify(body) }), b, async () => places);
-const nth = (n) => ({ ...report, id: id(n) });
+/** The nth report, each about a building of its own. */
+const nth = (n) => ({ ...report, id: id(n), on: `w${n}` });
 
 test("a report is read only when every part of it makes sense", () => {
   assert.deepEqual(parse({ ...report, note: "hello" }, places), report, "words are left out");
@@ -73,4 +74,20 @@ test("reports go after 180 days", async () => {
 test("maintainers read one line for each building, the most reported first", () => {
   const at = Date.UTC(2026, 11, 29), one = (n, on, tags) => ({ report: { ...nth(n), on, tags }, at });
   assert.deepEqual(linesOf([one(1, "w5", ["name"]), one(2, "w9", ["shape"]), one(3, "w9", ["place", "shape"])], "https://x.test"), ["2  shape x2, place  2026-12-29  https://x.test/lisbon?building=w9", "1  name  2026-12-29  https://x.test/lisbon?building=w5"]);
+});
+test("one connection counts once a day for each building, also when two reports come at once", async () => {
+  const b = base(), more = (n) => ({ ...report, id: id(n) });
+  assert.deepEqual((await Promise.all([send(b, more(1)), send(b, more(2))])).sort(), [202, 409]);
+  assert.equal(await send(b, more(3)), 409); assert.equal(b.list().length, 1);
+  assert.equal(await send(b, more(4), { from: "9.9.9.9" }), 202, "somebody else counts");
+  assert.ok(!JSON.stringify([...b.docs].filter(([k]) => k.startsWith("limits/"))).includes("w123"), "nothing says which building a connection reported");
+  b.clock += DAY; assert.equal(await send(b, more(5)), 202);
+});
+test("a building's page shows how often each tag was sent, until the building is improved", async () => {
+  const b = base(), none = new Map();
+  await send(b, report); await send(b, { ...report, id: id(2), tags: ["shape"] }, { from: "9.9.9.9" }); await send(b, nth(7));
+  assert.deepEqual(await reported(b.store, "pt/lisbon", none), { w123: { shape: 2, name: 1 }, w7: { shape: 1, name: 1 } });
+  assert.deepEqual(await reported(b.store, "pt/porto", none), {});
+  assert.deepEqual(await reported(b.store, "pt/lisbon", new Map([["w123", b.clock + HOUR]])), { w7: { shape: 1, name: 1 } });
+  assert.deepEqual(Object.keys(await reported(b.store, "pt/lisbon", new Map([["w123", b.clock - DAY]]))).sort(), ["w123", "w7"], "a report about the improved building counts");
 });

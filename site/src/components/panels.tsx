@@ -9,7 +9,7 @@ import { type Key, localeOf, pathOf, unitsOf } from "@/lib/language";
 import { contributePrompt, usePrompt } from "@/lib/prompts";
 import WORDS from "@/i18n/en.json";
 import { Copy, CopyLine, Share } from "./copy";
-import { ReportWrong } from "./report";
+import { ReportedHere, ReportWrong, useReported } from "./report";
 import { Hours, useOpen } from "./hours";
 import { Exa, useFound } from "./more";
 import { ModelBy } from "./makers";
@@ -99,7 +99,7 @@ const Known = ({ rows }: { rows: Row[] }) => {
 
 /** The page of a park's peak or waterfall, laid out like a building's. */
 function Wild({ picked: { id, sight: s }, place }: { picked: Extract<Picked, { type: "sight" }>; place: Listed }) {
-  const text = useText(), { t, language } = text, [about, setAbout] = useState<About | null>(null), found = useFound(place.id, id, Boolean(about));
+  const text = useText(), { t, language } = text, [about, setAbout] = useState<About | null>(null), found = useFound(place.id, id, Boolean(about)), reported = useReported(place.id, id);
   useEffect(() => { let here = true; void aboutBuilding(place.id, id).then((a) => { if (here) setAbout(a); }); return () => { here = false; }; }, [place.id, id]);
   const meters = (n: number) => `${new Intl.NumberFormat(localeOf(language)).format(n)} ${unitsOf(language)[0]}`, site = web(about?.website);
   const rows: Row[] = [...(s.height ? [{ k: "height", v: meters(s.height) }] : []), ...(s.elevation ? [{ k: "elevation", v: meters(s.elevation) }] : [])];
@@ -118,7 +118,9 @@ function Wild({ picked: { id, sight: s }, place }: { picked: Extract<Picked, { t
         {site && <Go href={site}>{t("fact.website")}</Go>}
         <Go href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: `${s.name}, ${place.english ?? place.name}` })}`}>{t("link.google")}</Go>
       </p>
-      <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t("improve.sight")} text={contributePrompt(text, { place, building: { id, name: s.name, at: s.at } })}><ReportWrong key={id} place={place.id} on={id} /></Copy>
+      <ReportedHere key={`reported ${id}`} place={place.id} on={id} {...reported} />
+      <ReportWrong key={id} place={place.id} on={id} onSent={reported.add} />
+      <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t(reported.list.length ? "improve.sight.fix" : "improve.sight")} text={contributePrompt(text, { place, building: { id, name: s.name, at: s.at }, reported: reported.list.map(([tag]) => t(`report.${tag}`)) })} />
       <p className="-mt-2 text-[15px] text-muted">{t("paste.building")}</p>
       <p className="text-[15px]"><Out href={`https://www.openstreetmap.org/node/${id.slice(1)}`}>OpenStreetMap</Out></p>
     </>
@@ -147,7 +149,7 @@ const PUBLIC = /^(museum|gallery|library|church|cathedral|basilica|chapel|mosque
 
 /** What Exa finds, the key facts, what is inside and where to go next. What isn't known is left out. */
 function Building({ picked: { facts: f, edit, id, at }, place, onMakers }: { picked: Extract<Picked, { type: "building" }>; place: Listed; onMakers?: () => void }) {
-  const text = useText(), { t, language } = text, [about, setAbout] = useState<About | null>(null), [all, setAll] = useState(false), open = useOpen(), found = useFound(place.id, id, Boolean(about && (f.name || about.address)));
+  const text = useText(), { t, language } = text, [about, setAbout] = useState<About | null>(null), [all, setAll] = useState(false), open = useOpen(), found = useFound(place.id, id, Boolean(about && (f.name || about.address))), reported = useReported(place.id, id);
   useEffect(() => { let here = true; void aboutBuilding(place.id, id).then((a) => { if (here) setAbout(a); }); return () => { here = false; }; }, [place.id, id]);
   const a = about ?? {}, given = edit?.facts ?? {}, named = edit?.name ?? f.name, name = named ?? a.address ?? t("unnamed");
   const use = f.use && f.use !== "yes" ? (`use.${f.use}` in WORDS ? t(`use.${f.use}` as Key) : KINDS.includes(f.use) ? t(`shop.kind.${f.use}` as Key) : words(f.use)) : undefined;
@@ -203,7 +205,9 @@ function Building({ picked: { facts: f, edit, id, at }, place, onMakers }: { pic
         <Go href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: named ? [named, a.address, place.name].filter(Boolean).join(", ") : at.join(",") })}`}>{t("link.google")}</Go>
         {a.record && <Go href={a.record}>{t("link.record")}</Go>}
       </p>
-      <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t("improve")} text={contributePrompt(text, { place, building: { id, name: named, at }, inside: Boolean(named) && PUBLIC.test(f.use ?? "") && !place.insides?.includes(id) })}><ReportWrong key={id} place={place.id} on={id} /></Copy>
+      <ReportedHere key={`reported ${id}`} place={place.id} on={id} {...reported} />
+      <ReportWrong key={id} place={place.id} on={id} onSent={reported.add} />
+      <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t(reported.list.length ? "improve.fix" : "improve")} text={contributePrompt(text, { place, building: { id, name: named, at }, reported: reported.list.map(([tag]) => t(`report.${tag}`)), inside: Boolean(named) && PUBLIC.test(f.use ?? "") && !place.insides?.includes(id) })} />
       <p className="-mt-2 text-[15px] text-muted">{t("paste.building")}</p>
       {edit?.notes && <p>{edit.notes}</p>}
       <p className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">

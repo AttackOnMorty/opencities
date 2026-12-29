@@ -9,7 +9,13 @@ Someone who sees a mistake opens the building, presses "Report what's wrong", ta
 | `reports` | The place, the map id of the building, the tags and the version of the site. Deleted after 180 days, by the same daily job as old city requests |
 | `limits` | How often a connection sent a report, under a code made from its address. It is shared with the [city requests](city-requests.md) and deleted after a day |
 
-One connection can send 10 reports in an hour and 30 in a day, and everybody together 500 in a day. A report that arrives twice counts once.
+One connection can send 10 reports in an hour and 30 in a day, and everybody together 500 in a day. A report that arrives twice counts once, and one connection counts once a day for each building.
+
+## What everyone sees
+
+The page of a building shows which tags were sent and how often. Whoever sees the same mistake taps the tag, which sends the same report. The yellow button then says "Fix this building", and its prompt tells the contributor's agent what was reported, to check first and then fix.
+
+Reports from before the last merged pull request that changed the building's own file are left out, so a fixed building starts clean. A place's answer is up to five minutes old, and one answer serves everybody. Nothing says who sent a report.
 
 ## Where things are
 
@@ -17,7 +23,7 @@ One connection can send 10 reports in an hour and 30 in a day, and everybody tog
 | --- | --- |
 | The button and the tags on the page | `site/src/components/report.tsx` |
 | The list of tags, and how a report is read and checked | `site/src/lib/report.ts` |
-| Taking, listing and deleting reports, and the limits | `site/src/lib/reports.ts` and `site/src/app/api/reports` |
+| Taking, showing, listing and deleting reports, and the limits | `site/src/lib/reports.ts` and `site/src/app/api/reports` |
 | The database and the sign-in at Google | `site/src/lib/database.ts` |
 | The list for maintainers | `site/scripts/reports.mjs` |
 
@@ -27,7 +33,7 @@ One connection can send 10 reports in an hour and 30 in a day, and everybody tog
 - **We don't keep who sent a report,** and nothing about one goes into logs
 - **The browser never talks to the database.** `firestore.rules` refuses everyone
 
-If you change what is stored, change `privacy.report` in every language too.
+If you change what is stored, or what a page shows, change `privacy.report` in every language too.
 
 ## Settings
 
