@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Listed } from "./brand";
 import { apartOf, CITY, CORE, dotFragment, dotRange, dotShape, PARK } from "./dots";
-import { standing, zoomed } from "./pins.ts";
+import { ACROSS, DOWN, squaresNear, standing, zoomed } from "./pins.ts";
 
 const D = Math.PI / 180;
 const at = (lat: number, lon: number, r = 1) => new THREE.Vector3(Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D), Math.cos(lat * D) * Math.cos(lon * D)).multiplyScalar(r);
@@ -16,6 +16,8 @@ const ballFragment = `uniform sampler2D uMap; uniform float uShow; varying vec2 
     float light = 0.26 + 0.7 * smoothstep(-0.35, 1.0, dot(n, normalize(vec3(-0.5, 0.45, 0.75)))), edge = pow(1.0 - max(0.0, n.z), 3.5);
     gl_FragColor = vec4(mix(c * light, vec3(0.42, 0.68, 0.95), edge * 0.55), 1.0);
   }`;
+// A sharp square of the same earth, which appears softly once it has loaded.
+const squareFragment = ballFragment.replace("mix(vec3(0.03, 0.09, 0.17), texture2D(uMap, vUv).rgb, uShow)", "texture2D(uMap, vUv).rgb").replace("edge * 0.55), 1.0)", "edge * 0.55), uShow)");
 const airFragment = "varying vec3 vN; void main() { float a = pow(max(0.0, 0.6 - dot(normalize(vN), vec3(0.0, 0.0, 1.0))), 5.0); gl_FragColor = vec4(0.36, 0.62, 0.95, 1.0) * a * 2.4; }";
 const columnVertex = "attribute vec3 aColor; varying vec3 vC; varying float vH; void main() { vC = aColor; vH = position.y; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }";
 const columnFragment = "varying vec3 vC; varying float vH; void main() { gl_FragColor = vec4(mix(vC * 0.5, min(vec3(1.0), vC * 1.12), smoothstep(0.0, 1.0, vH)), 1.0); }";
@@ -59,6 +61,25 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
   scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: "#cfe8ff", size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.5 })));
   let over = false;
   new THREE.TextureLoader().load(innerWidth < 700 ? "/earth-small.webp" : "/earth.webp", (t) => { if (over) return t.dispose(); t.anisotropy = 8; ball.uniforms.uMap.value = t; ball.uniforms.uShow.value = 1; stir(); });
+
+  /** The sharp squares that are loaded or on their way, by name. The one used last is at the end. */
+  const squares = new Map<string, THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>>();
+  const drop = (name: string) => { const s = squares.get(name)!; squares.delete(name); scene.remove(s); s.geometry.dispose(); s.material.uniforms.uMap.value?.dispose(); s.material.dispose(); };
+  /** Brings the squares in view once the camera is close enough to see the difference, and lets go of the others. */
+  const sharpen = (dt: number) => {
+    if (cam.far < 1.6) for (const [x, y] of squaresNear(cam.lat, cam.lon, ((cam.far - 1) * Math.tan((camera.fov * D) / 2) * Math.max(1, camera.aspect) * 1.2) / D).reverse()) {
+      const name = `${x}-${y}`, had = squares.get(name);
+      if (had) { squares.delete(name); squares.set(name, had); continue; }
+      // It has the same corners as the ball, so the two lie exactly on each other.
+      const square = new THREE.Mesh(new THREE.SphereGeometry(1, 128 / ACROSS, 80 / DOWN, (x * 2 * Math.PI) / ACROSS, (2 * Math.PI) / ACROSS, (y * Math.PI) / DOWN, Math.PI / DOWN).rotateY(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: ballVertex, fragmentShader: squareFragment, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, uniforms: { uMap: { value: null }, uShow: { value: 0 } } }));
+      square.visible = false; square.renderOrder = -1;
+      squares.set(name, square); scene.add(square);
+      // Without it the ground stays as it was, only less sharp.
+      new THREE.TextureLoader().load(`/brand/earth/${name}.webp`, (t) => { if (over || squares.get(name) !== square) return t.dispose(); t.anisotropy = 8; square.material.uniforms.uMap.value = t; square.visible = true; stir(); });
+    }
+    while (squares.size > 8) drop(squares.keys().next().value!);
+    for (const s of squares.values()) { const show = s.material.uniforms.uShow; if (s.visible && show.value < 1) { show.value = still ? 1 : Math.min(1, show.value + dt * 3); stir(); } }
+  };
 
   const n = places.length, index = new Map(places.map((p, i) => [p.id, i])), spots = places.map((p) => at(...p.center)), up = new THREE.Vector3(0, 1, 0), turns = spots.map((s) => new THREE.Quaternion().setFromUnitVectors(up, s));
   const columns = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.72, 1, 1, 6).translate(0, 0.5, 0), new THREE.ShaderMaterial({ vertexShader: columnVertex, fragmentShader: columnFragment }), n), paint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
@@ -129,6 +150,7 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     const f = still ? 1 : 1 - Math.exp(-dt * 4), g = still ? 1 : 1 - Math.exp(-dt * 7);
     cam.lat += (goal.lat - cam.lat) * f; cam.lon += (goal.lon - cam.lon) * f; cam.far = 1 + (cam.far - 1) * ((goal.far - 1) / (cam.far - 1)) ** f;
     camera.position.copy(at(cam.lat, cam.lon, cam.far)); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    sharpen(dt);
     // Columns shrink as the camera comes closer, so they stay the same size on screen.
     grow = Math.min(1, (cam.far - 1) / 3.5);
     if (Math.abs(grow / stoodAt - 1) > 0.12) stand();
@@ -150,7 +172,7 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     // Names, wherever there is room. The one being pointed out comes first.
     const used: [number, number, number][] = [], top = 64;
     let k = 0;
-    // Up close every place in view may have its name, because the ground is only a blur there.
+    // Up close every place in view may have its name, because the ground alone says little there.
     for (const i of new Set([...(lit !== null ? [lit] : []), ...order, ...(grow < 0.3 ? spots.keys() : [])])) {
       if (k >= (width < 700 ? 4 : tags.length)) break;
       if (lit4.getW(i) === 0) continue;
@@ -234,6 +256,7 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
       over = true;
       cancelAnimationFrame(frame); sizes.disconnect(); watch.disconnect();
       ball.uniforms.uMap.value?.dispose();
+      for (const name of [...squares.keys()]) drop(name);
       scene.traverse((o) => { const x = o as THREE.Mesh; x.geometry?.dispose(); (x.material as THREE.Material | undefined)?.dispose(); });
       renderer.dispose(); view.remove(); tags.forEach((t) => t.remove());
     },
