@@ -21,7 +21,7 @@ const cityPlates = new Set([
   "beverly-hills", "santa-fe", "savannah", "toronto", "montreal", "vancouver", "mexico-city", "havana", "san-juan",
   "singapore", "bangkok", "taipei", "shanghai", "beijing", "macau", "mumbai", "jerusalem", "buenos-aires", "rio-de-janeiro",
   "sydney", "wellington", "cape-town", "warsaw", "osaka", "seoul", "sao-paulo", "ottawa", "calgary", "brasilia",
-  "oakland", "redwood-city", "bandung",
+  "oakland", "redwood-city", "bandung", "santiago", "kuala-lumpur", "krakow", "gdansk",
 ]);
 
 export function signPlace(folder, place) {
@@ -116,6 +116,9 @@ function lettering(style, t, country) {
 
 // A bridge or tunnel approach sometimes has the same name without the map tag.
 const approaches = {
+  cl: /^(?:puente|túnel|paso (?:bajo|sobre) nivel|enlace|acceso|salida|ramal) /iu,
+  fi: /(?:silta|tunneli|ramppi|bron|tunneln)$/iu,
+  my: /^(?:jambatan|terowong|susur|jalan layang|lebuh ?raya) | (?:flyover|tunnel|bridge)$/iu,
   fr: /^(?:Pont|Petit-Pont|Entrée|Sortie|Souterrain|Résidence|Rampe|Tunnel) /i,
   pl: /^(?:most|tunel|wiadukt|estakada|łącznica) /iu,
   cz: /^(?:most|tunel|nájezd|sjezd) | (?:most|tunel)$/iu,
