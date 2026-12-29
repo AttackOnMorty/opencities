@@ -142,6 +142,14 @@ const yardRow = (t, ring, top, base) => {
 };
 /** The same number from 0 to 1 every time for one building. */
 const roll = (n, salt) => { const x = Math.sin((n % 100000) * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
+/** Whether an ordinary house gets the typical roof that its city's file names in `clay`. */
+export const takesRoof = (b) => b.clay?.whole && b.height >= (b.clay.low ?? 7) && b.height <= (b.clay.high ?? Infinity) && b.size >= 60 && b.size < 3500 && !ROOFS[b.t["roof:shape"]] && !solemn(b.t);
+/** A typical roof inside the building's height, whether that is recorded or a guess. A city can name the shape and its rise, for houses that stand apart, and a wall color for houses without one. */
+export function typicalRow(b, joined) {
+  const row = rowOf(b.t, b.ring, b.height);
+  row[2] = b.clay.shape ?? 5; row[3] = Math.round((b.clay.rise ?? 2.5) * 2 + roll(b.n, 6) * 2); row[4] = b.clay.shape ? 0 : joined(b); row[6] ||= b.clay.wall ?? ""; row[7] = b.clay.color;
+  return row;
+}
 
 /** Boxes around every park and wood, where trees are looked for. */
 export function parksIn(map, center) {
@@ -359,10 +367,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (b.row && b.typical) b.height = b.row[0] / 2;
   } else if (b.clay && ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
     b.row = rowOf(b.t, b.ring, b.height, 0, b.clay.bare); b.row[7] ||= b.clay.color;
-  } else if (b.clay?.whole && b.height >= (b.clay.low ?? 7) && b.height <= (b.clay.high ?? Infinity) && b.size >= 60 && b.size < 3500 && !ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
-    // A typical tiled roof inside the building's height, whether that is recorded or a guess. A city can name the shape and its rise, for houses that stand apart.
-    b.row = rowOf(b.t, b.ring, b.height); b.row[2] = b.clay.shape ?? 5; b.row[3] = Math.round((b.clay.rise ?? 2.5) * 2 + roll(b.n, 6) * 2); b.row[4] = b.clay.shape ? 0 : joined(b); b.row[7] = b.clay.color;
-  }
+  } else if (takesRoof(b)) b.row = typicalRow(b, joined);
 
   // Where there is room for every house, each keeps its own outline.
   const single = houses.length > 0 && found.length + houses.length <= most;
