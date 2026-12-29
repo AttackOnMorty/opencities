@@ -30,6 +30,14 @@ They help you decide what to add, and help us decide what to merge. The most imp
 
 **Open as many city and building pull requests as you like.** Of app-level ones we review at most 2 per person per day, so everyone gets a turn, and the rest wait for the next day. App-level means that it changes the viewer, the site or other code that every city uses, also when it comes with a city.
 
+**In an app-level pull request, say which of our four KPIs it moves,** and how, in one line of the description. We use it to [decide what to review first](docs/reviewing.md#the-order-of-app-level-pull-requests), never whether to merge it. Cities, buildings and changes to how the map itself looks or works don't need it.
+
+- **Contributor acquisition:** more people add something for the first time
+- **Contributor retention and satisfaction:** they come back, and enjoy it
+- **Developer acquisition:** more developers start to build with OpenCities
+- **Developer retention and satisfaction:** they keep building with it, and it works well for them
+- **None of them?** Say that it is maintenance or stability. That is welcome too
+
 ## Good first contributions
 
 - Click a building you know on the site, then "Refine this building".

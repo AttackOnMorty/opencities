@@ -508,7 +508,7 @@ A change to walls, trees, cars or the ground is also seen from the street. Press
 
 **A small change to one place, such as a building, merges by itself** once GitHub's checks and Claude's review pass, also when it is your person's first contribution. Nobody may look at it before it is live, so check it well. [The exact rules](docs/reviewing.md#small-changes-merge-by-themselves)
 
-**Claude reads every new version** by the rules in [.github/claude-review.md](.github/claude-review.md), usually within the hour, and comments only when something is unclear or has to change. Read that page before you open the pull request. If it asks for a change, push a fix, and it reads the new version by itself. If it is wrong, say so in a comment, and a person decides. Until then, nobody else looks at a city or a building that it stopped.
+**Claude reads every new version** by the rules in [.github/claude-review.md](.github/claude-review.md), usually within the hour, and leaves one comment with what it found. Read that page before you open the pull request. If it asks for a change, push a fix, and it reads the new version by itself. If it is wrong, say so in a comment, and a person decides. Until then, nobody else looks at a city or a building that it stopped.
 
 For a place, `npm run ready -- us/portland` does steps 1, 2 and 5 and tells you what is left.
 
@@ -516,7 +516,7 @@ For a place, `npm run ready -- us/portland` does steps 1, 2 and 5 and tells you 
 2. You measured the load speed. With the site running, run `npm run speed -- us/portland gb/london`, with your place first. Show your person the table it prints, and put it in the pull request. If a place is over a limit, fix that first. GitHub measures only the sizes, so it can't replace this.
 3. You looked at the result on the running site and compared it with your sources.
 4. The person you are helping has seen it and agrees.
-5. The pull request has a picture and lists the sources.
+5. The pull request has a picture and lists the sources. An app-level one says [which KPI it moves](CONTRIBUTING.md#what-happens-to-your-pull-request).
 6. If you learned something the next person should know, it is in `LESSONS.md` in the place's folder, or in `BUILDING.md` if it helps every place.
 7. A new place follows every rule in "The rules for every new place". It lists its five landmarks in `place.json`, you took its tour on the running site, and the pull request names all five.
 8. Your person's GitHub username is in `by` on each building, bridge and business, and in `maintainers` in `place.json` for a new place. https://opencities.dev/contributors credits them from these and from the merged pull request, so there is no list to edit. Each merged pull request also gets its own certificate to share, at `/contributors/USERNAME/NUMBER`, which names what it added or improved. So give the pull request a clear title, and put separate work in separate pull requests.

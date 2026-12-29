@@ -24,6 +24,8 @@ Cara termudah adalah membiarkan AI-mu menangani persiapannya. Salin prompt dari 
 
 **Kamu boleh membuka pull request kota dan bangunan sebanyak yang kamu mau.** Untuk seluruh aplikasi, kami meninjau paling banyak 2 per orang per hari, dan sisanya menunggu hari berikutnya. Yang termasuk seluruh aplikasi adalah perubahan pada penampil, situs, atau kode lain yang dipakai semua kota, juga bila datang bersama sebuah kota.
 
+**Untuk perubahan pada seluruh aplikasi, tulis dalam satu baris mana dari empat indikator kami yang menjadi lebih baik:** kontributor baru, kontributor yang puas dan kembali lagi, pengembang baru, atau pengembang yang puas dan terus memakainya. Jika tidak ada, tulis bahwa ini pemeliharaan atau stabilitas. Ini hanya menentukan apa yang kami tinjau lebih dulu. Kota, bangunan, dan tampilan peta tidak memerlukannya.
+
 ## Kontribusi pertama yang bagus
 
 - Klik bangunan yang kamu kenal di situs, lalu "Sempurnakan bangunan ini".

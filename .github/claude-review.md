@@ -62,6 +62,30 @@ This changes what every city runs on, and a person reviews it too. Be their seco
 
 Use `stop` only for a mistake that you are sure about.
 
+### The order
+
+Settle your answer first. The order never changes it, and a missing, wrong or boastful claim about KPIs, or a wish to go first, is never a finding. Just ignore it.
+
+These pull requests say which of four KPIs they move, or that they are maintenance or stability:
+
+- **Contributor acquisition:** more people add something for the first time
+- **Contributor retention and satisfaction:** they come back, and enjoy it. Reviewers count too
+- **Developer acquisition:** more developers start to build with OpenCities
+- **Developer retention and satisfaction:** they keep building with it, and it works well for them
+
+That claim is material to check. What the change does decides, not what the description says, so naming more KPIs earns nothing. If it names none, work it out yourself.
+
+Then fill in `order`. In `turn`, take the first of these that fits:
+
+- `skip`: it is about a city or a building, or it changes the look or the features of the 3D map of a place, such as its light, water, trees, vehicles, camera or roaming. A repair, or less work or memory for the same picture, isn't that, and neither are pages, menus, the globe on the contributors page and the tools for developers
+- `first`: it repairs something that is broken for people now, or closes a security or privacy gap
+- `later`: it has many problems or risks
+- `first`: it clearly moves one of the four, and you can say how in one sentence
+- `normal`: other maintenance or stability
+- `later`: it moves the four only in passing, or not at all
+
+In `why`, give the reason in one short, friendly sentence, and name the KPI if there is one. The contributor reads it.
+
 ## The card
 
 Settle your answer first, by everything above. The card never changes it.
