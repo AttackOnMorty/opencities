@@ -1341,9 +1341,11 @@ const wet = /* glsl */ `
   /** Whether no building stands between a spot on the ground and a light. The last meters don't count, because a sign hangs on a building of its own, and the picture of rooftops is too coarse to tell its wall from the street. */
   float clearTo(vec3 at, vec3 to) {
     float far = length(to.xz - at.xz);
-    for (int k = 1; k < 8; k++) {
-      if (far * (1.0 - float(k) / 8.0) < 6.0) break;
-      vec3 p = mix(at, to, float(k) / 8.0);
+    // One step for each cell of that picture, so no building is stepped over.
+    for (int k = 1; k < 25; k++) {
+      float gone = float(k) * 4.0;
+      if (gone > far - 6.0) break;
+      vec3 p = mix(at, to, gone / far);
       if (roofAt(p.xz) > p.y + 2.0) return 0.0;
     }
     return 1.0;

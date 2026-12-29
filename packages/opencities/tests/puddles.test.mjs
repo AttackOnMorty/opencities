@@ -86,7 +86,7 @@ test("only glowing marquee boxes contribute their own color", () => {
   near(found[0].x, 13); near(found[0].z, 18); near(found[0].y, 14); near(found[0].color.r, 0.5);
 });
 
-test("phones get none of the night lights, and a wall anywhere on the way hides one", () => {
+test("phones get none of the night lights", () => {
   const wet = (small) => {
     const mirror = mirrorOf(small), names = Object.keys(mirror.uniforms).filter((n) => n.startsWith("uNight"));
     mirror.dispose();
@@ -96,5 +96,22 @@ test("phones get none of the night lights, and a wall anywhere on the way hides 
   assert.deepEqual(wet(true), []);
   // Everything about these lights in the shader sits between the guards that a phone leaves out.
   assert.doesNotMatch(streetFragment.replace(/#ifndef SMALL[\s\S]*?#endif/g, ""), /uNight(Sources|Colors|Count)|reflectedLights|clearTo/);
-  assert.match(streetFragment, /much \* clearTo\(at, source\.xyz\)/);
+});
+
+test("a building on the way hides a light, wherever it stands, but never the one a sign hangs on", () => {
+  // The shader's own lines, run here with small stand-ins for the parts of GLSL they use.
+  const body = streetFragment.match(/float clearTo\(vec3 at, vec3 to\) \{([\s\S]*?)\n  \}\n/)[1]
+    .replace("length(to.xz - at.xz)", "Math.hypot(to.x - at.x, to.z - at.z)").replace(/float\(k\)/g, "k").replace("roofAt(p.xz)", "roofAt(p.x, p.z)").replace(/\b(int|float|vec3) (?=\w+ =)/g, "let ");
+  const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
+  const clear = (from, to, roofs) => new Function("at", "to", "roofAt", "mix", body)(from, to, (x, z) => {
+    // Between the middles of its cells a picture is blended, as the graphics card does.
+    const u = (x + 256) / 4 - 0.5, v = (z + 256) / 4 - 0.5, i = Math.floor(u), j = Math.floor(v), at = (a, b) => roofs[b * 128 + a], fu = u - i, fv = v - j;
+    return (at(i, j) * (1 - fu) + at(i + 1, j) * fu) * (1 - fv) + (at(i, j + 1) * (1 - fu) + at(i + 1, j + 1) * fu) * fv;
+  }, mix);
+  const block = (west, east) => ({ id: "w1", low: 0, high: 20, ring: [[west, -20], [east, -20], [east, 20], [west, 20]].map(([x, y]) => ({ x, y })), box: { min: { x: west, y: 0, z: -20 }, max: { x: east, y: 20, z: 20 } } });
+  const eye = { x: 0, y: 0, z: 0 };
+  for (let west = 8; west <= 60; west += 0.5) assert.equal(clear(eye, { x: 78, y: 6, z: 1 }, rooftops([block(west, west + 9)], 0, 0)), 0, `missed the building at ${west} m`);
+  // It hangs in front of its own wall.
+  for (let wall = 7; wall <= 75; wall += 0.5) assert.equal(clear(eye, { x: wall - 0.14, y: 6, z: 1 }, rooftops([block(wall, wall + 12)], 0, 0)), 1, `hid the sign at ${wall} m`);
+  assert.equal(clear(eye, { x: 60, y: 30, z: 1 }, rooftops([block(40, 50)], 0, 0)), 1);
 });
