@@ -159,6 +159,36 @@
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/way/75161563",
       "used": "Shape of Marché couvert"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/382247139",
+      "used": "Shape of Pont Neuf"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/75149007",
+      "used": "Shape of Théâtre des Lices"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/75176639",
+      "used": "Shape of Le Pontié"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/382889938",
+      "used": "Shape of Fontaine du Vigan"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/1005417626",
+      "used": "Shape of Gare routière"
     }
   ],
   "view": {

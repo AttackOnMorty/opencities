@@ -40,7 +40,7 @@
 "w75148137":{"name":"Résidence Matisse"},
 "w75148235":{"name":"Église Sainte-Madeleine","use":"church","website":"https://albi.catholique.fr/notre-diocese/paroisses/albi-sainte-madeleine-saints-apotres/","wikidata":"Q3585103"},
 "w75148379":{"name":"Garage Laurent Salvan"},
-"w75149007":{"name":"Théâtre","wikidata":"Q3527858"},
+"w75149007":{"name":"Théâtre des Lices","wikidata":"Q3527858"},
 "w75149512":{"name":"Bourse du Travail - Bureau CGT","use":"commercial"},
 "w75149689":{"name":"Les Ninous","use":"childcare"},
 "w75149819":{"name":"Collège Bellevue","year":"1977-03-09","use":"school","website":"https://bellevue-albi.mon-ent-occitanie.fr"},
@@ -341,5 +341,9 @@
 "r7339257":{"name":"Résidence Universitaire","height":7.4,"use":"residential"},
 "r9127431":{"name":"Chambre de Commerce et d'Industrie","use":"government"},
 "w34007318":{"name":"Pont-Vieux"},
-"w34571691":{"name":"Viaduc ferroviaire d'Albi"}
+"w34571691":{"name":"Viaduc ferroviaire d'Albi"},
+"w382247139":{"name":"Pont Neuf"},
+"w75176639":{"name":"Le Pontié"},
+"w382889938":{"name":"Fontaine du Vigan"},
+"w1005417626":{"name":"Gare routière"}
 }
