@@ -3,8 +3,8 @@ import { FRANKFURT, frankfurtBridges, frankfurtGround, frankfurtHouses, frankfur
 import { HVBG } from "../hessen.mjs";
 
 // Frankfurt. One map reaches from the Main to the temple in Friedrichsdorf, 16 km apart, so `joins` turns the smallest houses into blocks instead of leaving them out.
-// Near what people come to see, each roof keeps its slopes. Farther out a house has one simple roof, or the map would not fit in a phone's memory.
-const NEAR = 900, away = (b) => { const q = b.geometry?.[0] ?? b.members?.find((m) => m.geometry)?.geometry?.[0]; return q ? Math.min(...SIGHTS.map(([lat, lon]) => Math.hypot((q.lat - lat) * 111320, (q.lon - lon) * 71400))) : 1e6; };
+// Near the Römer, the towers, the temple and the castle of Bad Homburg, each roof keeps its slopes. Farther out a house has one simple roof, or the map would not fit in a phone's memory.
+const NEAR = 900, LOOK = [0, 1, 4, 5].map((i) => SIGHTS[i]), away = (b) => { const q = b.geometry?.[0] ?? b.members?.find((m) => m.geometry)?.geometry?.[0]; return q ? Math.min(...LOOK.map(([lat, lon]) => Math.hypot((q.lat - lat) * 111320, (q.lon - lon) * 71400))) : 1e6; };
 export default {
   box: FRANKFURT, joins: true, whole: true, hilly: true, mostTrees: 90_000, outlines: frankfurtHouses, ground: frankfurtGround, bridges: frankfurtBridges,
   sections: (houses, buildings) => { addRoofs(houses, buildings.filter((b) => away(b) >= NEAR)); return addRoofs(houses, buildings.filter((b) => away(b) < NEAR)); },

@@ -83,10 +83,10 @@
   },
   "kind": "city",
   "center": [
-    50.1835,
+    50.1845,
     8.662
   ],
-  "reach": 10000,
+  "reach": 9700,
   "population": 756021,
   "populationSource": "https://www.openstreetmap.org/relation/62400",
   "qualifies": "Frankfurt has about 756,021 people.",
@@ -97,9 +97,9 @@
     "tbrecheisen"
   ],
   "photos": [
-    800,
-    1840,
-    10500
+    1940,
+    4462,
+    10185
   ],
   "photoSpots": {
     "near": [
@@ -111,78 +111,23 @@
       8.6765
     ]
   },
+  "most": 39000,
   "counts": {
-    "mapped": 218477,
-    "drawn": 44200,
-    "recorded": 43152,
-    "floors": 257,
-    "guessed": 791,
-    "sections": 43647,
-    "bridges": 1564,
+    "mapped": 206748,
+    "drawn": 39000,
+    "recorded": 38122,
+    "floors": 230,
+    "guessed": 648,
+    "sections": 37140,
+    "bridges": 1549,
     "trees": 90000,
-    "mappedTrees": 105175,
-    "joined": 174277,
-    "blocks": 88585
+    "mappedTrees": 102704,
+    "joined": 167748,
+    "blocks": 82919
   },
-  "relief": 363,
+  "relief": 355,
   "built": "2026-12-29",
   "added": "2026-12-29",
-  "sources": [
-    {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/copyright",
-      "used": "Buildings, streets, water, parks"
-    },
-    {
-      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), terrain model DGM1, edited by OpenCities",
-      "license": "Datenlizenz Deutschland Zero 2.0",
-      "url": "https://hvbg.hessen.de/geoinformation/open-data",
-      "used": "Ground heights"
-    },
-    {
-      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), 3D building models LoD2, edited by OpenCities",
-      "license": "Datenlizenz Deutschland Zero 2.0",
-      "url": "https://hvbg.hessen.de/geoinformation/open-data",
-      "used": "Heights of buildings that the map has no height for, and the shapes of roofs, with their colors from the aerial photo"
-    },
-    {
-      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), surface model DOM1, edited by OpenCities",
-      "license": "Datenlizenz Deutschland Zero 2.0",
-      "url": "https://hvbg.hessen.de/geoinformation/open-data",
-      "used": "Positions and heights of trees, and heights of bridges"
-    },
-    {
-      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), aerial photo DOP20, edited by OpenCities",
-      "license": "Datenlizenz Deutschland Zero 2.0",
-      "url": "https://hvbg.hessen.de/geoinformation/open-data",
-      "used": "Aerial photos"
-    },
-    {
-      "name": "tbrecheisen",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-temple.mjs",
-      "used": "Shape of Frankfurt Temple"
-    },
-    {
-      "name": "tbrecheisen",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-temple-grounds.mjs",
-      "used": "Shape of Frankfurt Temple grounds"
-    },
-    {
-      "name": "tbrecheisen",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-landmarks.mjs",
-      "used": "Shape of Römer"
-    },
-    {
-      "name": "tbrecheisen",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-temple-annex.mjs",
-      "used": "Shape of Frankfurt Temple annex"
-    }
-  ],
   "view": {
     "at": [
       50.1109,
@@ -287,5 +232,61 @@
     "w34212685",
     "w137018646",
     "w58555244"
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), terrain model DGM1, edited by OpenCities",
+      "license": "Datenlizenz Deutschland Zero 2.0",
+      "url": "https://hvbg.hessen.de/geoinformation/open-data",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), 3D building models LoD2, edited by OpenCities",
+      "license": "Datenlizenz Deutschland Zero 2.0",
+      "url": "https://hvbg.hessen.de/geoinformation/open-data",
+      "used": "Heights of buildings that the map has no height for, and the shapes of roofs, with their colors from the aerial photo"
+    },
+    {
+      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), surface model DOM1, edited by OpenCities",
+      "license": "Datenlizenz Deutschland Zero 2.0",
+      "url": "https://hvbg.hessen.de/geoinformation/open-data",
+      "used": "Positions and heights of trees, and heights of bridges"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-temple.mjs",
+      "used": "Shape of Frankfurt Temple"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-temple-grounds.mjs",
+      "used": "Shape of Frankfurt Temple grounds"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-landmarks.mjs",
+      "used": "Shape of Römer"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/frankfurt-temple-annex.mjs",
+      "used": "Shape of Frankfurt Temple annex"
+    },
+    {
+      "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), aerial photo DOP20, edited by OpenCities",
+      "license": "Datenlizenz Deutschland Zero 2.0",
+      "url": "https://hvbg.hessen.de/geoinformation/open-data",
+      "used": "Aerial photos"
+    }
   ]
 }
