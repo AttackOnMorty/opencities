@@ -16,6 +16,14 @@ const node = (id, tags = {}) => ({ type: "node", id, lat: 0, lon: 0, tags: { ame
 const read = (list) => furnitureFrom(list, place).file;
 const many = (n, tags) => Array.from({ length: n }, (_, i) => node(i + 1, tags));
 
+test("a local bearing fills gaps and modeled seats are skipped", () => {
+  const list = [node(1), node(2, { direction: "N" }), node(3)];
+  const rules = { builtIn: new Set(["n3"]), benchFacing: () => 180 };
+  const { file } = furnitureFrom(list, place, rules);
+  assert.deepEqual(file.spots.bench.map(row => row[3]), [180, 0]);
+  assert.equal(read(list).spots.bench.length, 3);
+});
+
 test("keep outdoor public furniture at street level, including a covered seat", () => {
   const skip = [
     ...["yes", "area", "room"].map((indoor) => ({ indoor })),
