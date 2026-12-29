@@ -180,9 +180,9 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     columns.instanceMatrix.needsUpdate = paint.needsUpdate = true;
     renderer.render(scene, camera);
     // Names, wherever there is room. The one being pointed out comes first.
-    const used: [number, number, number][] = [], top = 64;
+    const used: [number, number, number][] = [], top = 96;
     let k = 0;
-    // Up close every place in view may have its name, because the ground alone says little there.
+    // Up close every place in view may have its name, because the ground says little there.
     for (const i of new Set([...(lit !== null ? [lit] : []), ...order, ...(grow < 0.3 ? spots.keys() : [])])) {
       if (k >= (width < 700 ? 4 : tags.length)) break;
       if (lit4.getW(i) === 0) continue;
@@ -222,8 +222,8 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
       const before = fingers.size === 2 ? gap() : 0;
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
       if (before) zoom(before / gap());
-      // Two fingers also move the globe, by the middle between them. On a phone that is the way north and south, because one finger scrolls the page.
-      const dx = (e.clientX - was[0]) / fingers.size, dy = (e.clientY - was[1]) / fingers.size, per = ((goal.far - 1) * 36) / height;
+      // Two fingers also move the globe, by the point between them, so each of them counts for half.
+      const dx = e.clientX - was[0], dy = e.clientY - was[1], per = ((goal.far - 1) * 36) / height / fingers.size;
       moved += Math.abs(dx) + Math.abs(dy); touched = performance.now();
       goal.lon -= (dx * per) / Math.max(0.35, Math.cos(goal.lat * D)); goal.lat = Math.max(-75, Math.min(75, goal.lat + dy * per));
     },
@@ -232,14 +232,15 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     pointerleave: () => { if (hover !== null) stir(); hover = null; },
   };
   for (const [k, f] of Object.entries(on)) view.addEventListener(k, f as EventListener);
-  // The wheel alone scrolls the page, so nobody gets stuck on the globe. With Ctrl or Command it zooms. A trackpad reports a pinch as a wheel with Ctrl, in smaller steps.
-  view.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }, { passive: false });
-  // Safari on a Mac reports a pinch in its own way. On a phone the fingers above do it already.
-  let pinch = 1;
-  view.addEventListener("gesturestart", (e) => { e.preventDefault(); pinch = 1; });
-  view.addEventListener("gesturechange", (e) => { e.preventDefault(); const { scale } = e as Event & { scale: number }; if (!fingers.size) zoom(pinch / scale); pinch = scale; });
-  // One finger may scroll the page, but two are always a pinch.
-  view.addEventListener("touchstart", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // A trackpad reports a pinch as a wheel with Ctrl, in smaller steps.
+  view.addEventListener("wheel", (e) => {
+    const was = goal.far;
+    zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035)));
+    // At its nearest or farthest, the wheel scrolls the page again. A pinch never does, because it would zoom the whole page.
+    if (e.ctrlKey || goal.far !== was) e.preventDefault();
+  }, { passive: false });
+  // One finger may scroll the page, but two always hold the globe.
+  for (const k of ["touchstart", "touchmove"] as const) view.addEventListener(k, (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
   return {
     show(values, say, there, dim) {
