@@ -17,13 +17,21 @@ export const metersOf = (ring) => {
 /** Past this size, in square meters, one tall count of floors can't be right for a whole outline. A hospital's site in Valencia came as one outline with the 16 floors of its tower. */
 const WIDE = 3000;
 
-/** One outline of the survey as a house: its outer ring as [longitude, latitude] corners, and its floors where the survey counted them. Null for any other source. */
+/** One outline of the survey as a house: its outer ring as [longitude, latitude] corners, and its floors where the survey counted them. Null for a building that comes from anywhere else, or only partly from the survey: OpenStreetMap has those already. */
 export function surveyed(r) {
-  if (r.sources?.[0]?.dataset !== SURVEY || r.is_underground) return null;
+  if (!r.sources?.some((s) => s.dataset === SURVEY) || r.sources.some((s) => s.dataset === "OpenStreetMap") || r.is_underground) return null;
   const g = r.geometry, ring = g?.type === "Polygon" ? g.coordinates[0] : g?.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]).sort((a, b) => metersOf(b) - metersOf(a))[0] : null;
   if (!ring || ring.length < 4) return null;
   const floors = Number(r.num_floors);
   return { ring: ring.slice(0, -1), main: true, ...(floors >= 1 && floors <= (metersOf(ring) > WIDE ? 6 : 40) && { floors }) };
+}
+
+/** Whether a part of a file is surely outside a box of [south, west, north, east], by the smallest and largest corners in its statistics. One without statistics isn't, so it is read. */
+export function outside([s, w, n, e], columns) {
+  const stat = (k) => columns.find((c) => c.meta_data.path_in_schema.join(".") === `bbox.${k}`)?.meta_data.statistics, number = (v) => (v === undefined || v === null ? NaN : Number(v));
+  const lo = (k) => number(stat(k)?.min_value ?? stat(k)?.min), hi = (k) => number(stat(k)?.max_value ?? stat(k)?.max);
+  // Nothing is smaller or larger than a missing number.
+  return lo("xmin") > e || hi("xmax") < w || lo("ymin") > n || hi("ymax") < s;
 }
 
 /** The survey's buildings inside a box of [south, west, north, east], from Overture's newest release. */
@@ -42,8 +50,8 @@ export async function spainFloors([s, w, n, e], say) {
     const metadata = await parquetMetadataAsync(file);
     let start = 0;
     for (const g of metadata.row_groups) {
-      const rows = Number(g.num_rows), stat = (k) => g.columns.find((c) => c.meta_data.path_in_schema.join(".") === `bbox.${k}`)?.meta_data.statistics, lo = (k) => Number(stat(k)?.min_value ?? stat(k)?.min), hi = (k) => Number(stat(k)?.max_value ?? stat(k)?.max);
-      if (over(lo("xmin"), lo("ymin"), hi("xmax"), hi("ymax"))) for (const r of await parquetReadObjects({ file, metadata, compressors, rowStart: start, rowEnd: start + rows, columns: ["bbox", "sources", "num_floors", "is_underground", "geometry"] })) {
+      const rows = Number(g.num_rows);
+      if (!outside([s, w, n, e], g.columns)) for (const r of await parquetReadObjects({ file, metadata, compressors, rowStart: start, rowEnd: start + rows, columns: ["bbox", "sources", "num_floors", "is_underground", "geometry"] })) {
         const q = over(r.bbox.xmin, r.bbox.ymin, r.bbox.xmax, r.bbox.ymax) && surveyed(r);
         if (q) out.push(q);
       }
@@ -54,10 +62,11 @@ export async function spainFloors([s, w, n, e], say) {
   return out;
 }
 
-const REACH = 150;
+/** The size in meters of the squares that sort the buildings. A guess looks at its own square and the eight around it, so between 150 and about 420 m far. */
+const SQUARE = 150;
 /** Guesses a building's floors from those around it: the middle count of the nine that are closest in place and size, or null with fewer than four at hand. `known` lists `{ x, y, size, floors }` in meters and square meters. */
 export function floorsAround(known) {
-  const grid = new Map(), cell = (v) => Math.floor(v / REACH);
+  const grid = new Map(), cell = (v) => Math.floor(v / SQUARE);
   for (const q of known) { const k = `${cell(q.x)},${cell(q.y)}`; (grid.get(k) ?? grid.set(k, []).get(k)).push(q); }
   return (x, y, size) => {
     const near = [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => grid.get(`${cell(x) + i},${cell(y) + j}`) ?? [])).map((q) => [Math.hypot(q.x - x, q.y - y) * (1 + Math.abs(Math.log(Math.max(q.size, 5) / Math.max(size, 5)))), q.floors]).sort((a, b) => a[0] - b[0]).slice(0, 9).map(([, f]) => f).sort((a, b) => a - b);
