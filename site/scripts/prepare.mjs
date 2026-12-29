@@ -116,7 +116,7 @@ for (const [id, folder] of here) {
   if (preview && place.id !== id) throw new Error(`Expected Bay preview place ${id}, found ${place.id}`);
   const read = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
   // What each contributed file is called, so a pull request's certificate can name what it changed.
-  for (const kind of ["buildings", "bridges", "businesses", "models"]) if (existsSync(join(folder, kind))) for (const f of readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json"))) { const x = json(join(folder, kind, f)); works[`${place.id}/${kind}/${f.slice(0, -5)}`] = { name: x.name, id: kind === "models" ? x.building : x.id ?? f, size: x.faces?.reduce((n, q) => n + q.length, 0) ?? x.sections?.length ?? 0 }; }
+  for (const kind of ["buildings", "bridges", "businesses", "models"]) if (existsSync(join(folder, kind))) for (const f of readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json"))) { const x = json(join(folder, kind, f)); works[`${place.id}/${kind}/${f.slice(0, -5)}`] = { name: x.name, id: kind === "models" ? x.building : x.id ?? f, size: x.faces?.reduce((n, q) => n + q.length, 0) ?? x.sections?.length ?? 0, by: x.by }; }
   const areaInfo = { id, name: place.name, center: place.center, reach: place.reach, ...(isLink(id) && { link: true, preferred: place.preferred }) };
   if (preview) { areas.push({ ...areaInfo, spots: facts[id].spots }); continue; }
   // A border is sent only where another map is close enough to matter.
@@ -133,7 +133,7 @@ for (const [id, folder] of here) {
   // A landmark's 3D model counts as a building someone shaped. The most detailed one is named on their certificate.
   for (const m of read("models")) { const p = credit(m.by, place.id, "buildings"), sections = m.faces.reduce((n, f) => n + f.length, 0); if (sections > (p.best?.sections ?? 0)) p.best = { id: m.building, name: m.name, sections }; }
   known.push({ id: place.id, name: place.name, center: place.center, wikidata: place.wikidata, walk: place.walk });
-  list.push({ id: place.id, name: place.name, region: place.region, country: place.country, names: place.names, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], blossoms: place.blossoms, buildings: place.counts?.drawn ?? null, edits: new Set(read("buildings").map((b) => b.id)).size + read("businesses").length, ...(existsSync(join(folder, "interiors")) && { insides: read("interiors").map((x) => x.id) }) });
+  list.push({ id: place.id, name: place.name, population: place.population, region: place.region, country: place.country, names: place.names, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], blossoms: place.blossoms, buildings: place.counts?.drawn ?? null, edits: new Set(read("buildings").map((b) => b.id)).size + read("businesses").length, ...(existsSync(join(folder, "interiors")) && { insides: read("interiors").map((x) => x.id) }) });
 }
 const first = ["us/new-york", "us/chicago", "us/san-francisco", "us/washington", "us/scottsdale"], rank = (p) => { const i = first.indexOf(p.id); return i < 0 ? 99 : i; };
 if (!preview) {

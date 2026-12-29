@@ -18,7 +18,8 @@ const MANY = 200;
 export async function bring(root, commit, paths, from = REPO, many = MANY) {
   const missing = paths.filter((p) => !existsSync(join(root, p)));
   if (!missing.length) return 0;
-  const dir = mkdtempSync(join(tmpdir(), "bring-")), git = (args, input) => { const job = run("git", args, { cwd: dir, maxBuffer: 1 << 26, timeout: 1200_000 }); job.child.stdin.end(input ?? ""); return job; };
+  // Git may end before it has read its input. How it ended says whether that was a problem, so writing to it never throws.
+  const dir = mkdtempSync(join(tmpdir(), "bring-")), git = (args, input) => { const job = run("git", args, { cwd: dir, maxBuffer: 1 << 26, timeout: 1200_000 }); job.child.stdin.on("error", () => {}).end(input ?? ""); return job; };
   try {
     await git(["init", "-q"]);
     await git(["remote", "add", "origin", from]);

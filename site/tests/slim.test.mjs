@@ -60,6 +60,16 @@ test("missing files come back as they were, and an error is never hidden", () =>
   assert.equal(readFileSync(join(copy, "places/aa/two/scene.json"), "utf8"), "[2]");
 }));
 
+test("git ending before it has read the list is an ordinary error, not a crash", { skip: process.platform === "win32" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "slim-pipe-")), path = process.env.PATH, many = Array.from({ length: 20_000 }, (_, i) => `places/aa/one/${i}/scene.json`);
+  try {
+    // A git that says yes to everything and reads nothing.
+    writeFileSync(join(dir, "git"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    process.env.PATH = `${dir}:${path}`;
+    await assert.rejects(bring(dir, "0".repeat(40), many, "file:///nowhere"), /GitHub didn't have 20000 map files/);
+  } finally { process.env.PATH = path; rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("a place has the same fingerprint with and without its large files", () => around(async ({ root, thin, copy, first, checkout }) => {
   checkout(slim(thin, first, null));
   const own = "places/aa/one", missing = Object.fromEntries(Object.entries(slimOf(copy).files).filter(([f]) => f.startsWith(`${own}/`)).map(([f, code]) => [f.slice(own.length + 1), code]));
