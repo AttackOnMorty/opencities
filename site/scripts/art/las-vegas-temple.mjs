@@ -9,7 +9,7 @@ import { text } from "./temple-letters.mjs";
 const [out] = process.argv.slice(2), { PI, abs, cos, hypot, max, min, round, sign, sin, sqrt } = Math, TAU = 2 * PI, R2 = Math.SQRT2;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/las-vegas-temple.mjs OUT.glb");
 const k = outward(kit());
-const WALL = "flood #e6ddcf", TRIM = "flood #ece5d9", WHITE = "flood #f4f2ed", JOINT = "paint #b9ae9e", CARVED = "paint #efe8dc", PINK = "stone #b48c7e", ROOF = "copper #3b444d", SEAM = "copper #4a545e", FASCIA = "paint #3d2a23", SOFFIT = "paint #5a3d30", GLASS = "glass #5b7888", GLOW = "lamp #5f7c8b", FRAME = "paint #dfe5e8", RING = "paint #e8e2d2", GOLD = "gold #dcae45", LETTER = "paint #8c6f3f", LOW = -7;
+const WALL = "neon #aaa294", TRIM = "neon #b0aa9d", WHITE = "neon #bbb7b0", JOINT = "paint #c6bcad", CARVED = "paint #efe8dc", PINK = "stone #b48c7e", ROOF = "copper #3b444d", SEAM = "copper #4a545e", FASCIA = "paint #3d2a23", SOFFIT = "paint #5a3d30", GLASS = "glass #5b7888", GLOW = "lamp #5f7c8b", FRAME = "paint #dfe5e8", RING = "paint #e8e2d2", GOLD = "gold #dcae45", LETTER = "paint #8c6f3f", LOW = -7;
 /** Everything is drawn around the middle of the long roof, which lies here from the spot on the map. */
 const MIDDLE = [-0.4, 0.5];
 /** Heights here count from the middle height of the land around the temple in the scan. The map's land at the spot lies this much higher. */
