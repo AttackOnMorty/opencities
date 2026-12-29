@@ -505,16 +505,16 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             <p role="status" className="label">{t("map.tilesFailed")}</p>
             <button type="button" onClick={() => city.current?.retryTiles()} className="min-h-11 rounded-e-lg px-3 text-[15px] font-medium underline">{t("map.retry")}</button>
           </div>}
-          <button hidden={walk === "walk" || photo} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className="absolute top-3 left-3 flex [&[hidden]]:hidden max-w-[calc(100%-5.5rem)] short:max-w-[calc(100%-8.25rem)] items-center gap-2.5 glass rounded-lg px-4 py-2 text-start max-lg:min-h-9 max-lg:gap-1.5 max-lg:px-2.5 max-lg:py-1">
+          {/* Hidden rather than removed, so the tour keeps its place. */}
+          <div hidden={photo}>
+          {/* Both ways into the city stand together under its name, and beside it on a phone held sideways, where they would cover the credits. While someone roams, each button finds its own place. */}
+          <div className={walk === "walk" ? "contents" : "absolute top-3 left-3 flex max-w-[calc(100%-5.5rem)] flex-col items-start gap-2 rtl:items-end landscape:max-lg:flex-row short:max-w-[calc(100%-8.5rem)]"}>
+          <button hidden={walk === "walk"} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className="z-20 flex min-w-0 [&[hidden]]:hidden max-w-full items-center gap-2.5 glass rounded-lg px-4 py-2 text-start max-lg:min-h-9 max-lg:gap-1.5 max-lg:px-2.5 max-lg:py-1">
             <span className="max-lg:hidden"><Ball /></span>
             <span className="min-w-0"><b className="block truncate text-xl leading-tight font-semibold max-lg:text-[15px]">{place.name}</b>{where(place) && <span className="label block truncate max-lg:hidden">{where(place)}</span>}</span>
             <svg className="shrink-0 max-lg:size-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
           </button>
-          {/* Hidden rather than removed, so the tour keeps its place. */}
-          <div hidden={photo}>
-          {/* Both ways into the city stand together under its name. While someone roams, each button finds its own place. */}
-          <div className={walk === "walk" ? "contents" : "absolute top-14 left-3 flex max-w-[calc(100%-5.5rem)] flex-col items-start gap-1.5 rtl:items-end landscape:max-lg:flex-row short:max-w-[calc(100%-8.5rem)] lg:top-22 lg:gap-2"}>
-          {walk !== "walk" && !world && <div ref={roam} className="z-20 max-w-full"><WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} /></div>}
+          {walk !== "walk" && !world && <div ref={roam} className="z-20 max-w-full landscape:max-lg:shrink-0"><WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} /></div>}
           {state === "ready" && !world && !worn && <TourButton key={tour.id} city={city} roaming={walk === "walk"} place={tour.id} stops={tour.stops} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
           </div>
           <JumpHint show={guide === "jump" && walk === "walk" && !worn} onSkip={() => setGuide(null)} />
