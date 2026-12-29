@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addMeasured, ashore, lowerGround, missingFrom, readSheet, sheetsFor, topsFrom, wholeSheet } from "../src/builder/spain.mjs";
+import { addMeasured, ashore, lowerGround, missingFrom, onlyRoofs, readSheet, sheetsFor, topsFrom, wholeSheet } from "../src/builder/spain.mjs";
 
 /** A sheet of whole meters in strips of two rows, as the mapping agency sends it. Its northwest corner is at 234000, 4142000. */
 function sheet(rows, cell = 2.5) {
@@ -189,4 +189,16 @@ test("ground that stands on a forgotten roof comes down to the agency's own mode
   assert.equal(lowerGround(() => 2.6, sea)(...spot(15, 20).reverse()), 2.6, "a quay stays above the sea");
   // Without a sheet there, the agency says nothing and the scan stays.
   assert.equal(lowerGround(() => 21.4, topsFrom([]))(...spot(15, 20).reverse()), 21.4);
+});
+
+test("the agency's ground takes out roofs, not land that was dug or filled between the flights", () => {
+  const box = [36.7, -4.45, 36.72, -4.42], kx = 111320 * Math.cos((36.71 * Math.PI) / 180);
+  /** A square of 200 m on a side, by meters east and north of the southwest corner. */
+  const within = (lat, lon, x, y) => { const [u, v] = [(lon + 4.45) * kx, (lat - 36.7) * 111320]; return u > x && u < x + 200 && v > y && v < y + 200; };
+  const scan = (lat, lon) => (lat < 36.7001 ? null : within(lat, lon, 500, 500) ? 30 : 10), low = (lat, lon) => (lat < 36.7001 ? null : within(lat, lon, 1500, 1200) ? -5 : 10);
+  const ground = onlyRoofs(scan, low, box), at = (x, y) => ground(36.7 + y / 111320, -4.45 + x / kx);
+  assert.equal(at(600, 600), 10, "a roof is taken out");
+  assert.equal(at(1600, 1300), 10, "a pit that only the agency has stays out");
+  assert.equal(at(1000, 1000), 10);
+  assert.equal(at(600, 2), null, "water stays water");
 });

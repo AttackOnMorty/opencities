@@ -97,11 +97,34 @@ export const lowerGround = (scan, own) => (lat, lon) => {
   return z - (z - low) * level * Math.min(1, Math.max(0, z - low - 1));
 };
 
+/** Keeps each patch where `low` lies lower than `scan` only if its edges get flatter with it: that is a roof on a false hill. A patch that gets walls instead is land that was dug or filled between the two flights. */
+export function onlyRoofs(scan, low, [south, west, north, east], step = 15) {
+  const dy = step / 111320, dx = dy / Math.cos((((south + north) / 2) * Math.PI) / 180), wide = Math.ceil((east - west) / dx) + 1, high = Math.ceil((north - south) / dy) + 1;
+  const old = new Float32Array(wide * high).fill(NaN), now = new Float32Array(wide * high).fill(NaN), patch = new Int32Array(wide * high), flatter = [0];
+  for (let k = 0; k < old.length; k++) { const lat = south + Math.floor(k / wide) * dy, lon = west + (k % wide) * dx, z = scan(lat, lon); if (z === null || z === undefined) continue; old[k] = z; now[k] = low(lat, lon) ?? z; }
+  const beside = (k) => [k % wide ? k - 1 : -1, (k + 1) % wide ? k + 1 : -1, k - wide, k + wide < old.length ? k + wide : -1].filter((q) => q >= 0);
+  for (let from = 0; from < old.length; from++) {
+    if (patch[from] || !(old[from] - now[from] > 1)) continue;
+    const id = flatter.length, open = [from]; patch[from] = id; let gain = 0;
+    for (let k; (k = open.pop()) !== undefined; ) for (const q of beside(k)) {
+      if (old[q] - now[q] > 1) { if (!patch[q]) { patch[q] = id; open.push(q); } } else if (now[q] === now[q]) gain += Math.abs(old[k] - old[q]) - Math.abs(now[k] - now[q]);
+    }
+    flatter.push(gain);
+  }
+  return (lat, lon) => {
+    const z = low(lat, lon), a = (lon - west) / dx, b = (lat - south) / dy, i = Math.round(a), j = Math.round(b);
+    if (z === null || z === undefined || i < 0 || j < 0 || i >= wide || j >= high) return z;
+    // The edge of a patch falls between two spots, so the spots around count too, the nearest first.
+    const k = j * wide + i, id = patch[k] || beside(k).map((q) => patch[q]).find(Boolean);
+    return id && flatter[id] <= 0 ? scan(lat, lon) : z;
+  };
+}
+
 /** `spainGround` without the roofs that the agency's own model of the ground doesn't have. */
 export async function spainOpenGround(box, say = () => {}) {
   say(`Reading ${sheetsFor(box).length} sheets of bare ground from Spain's mapping agency...`);
   const [scan, own] = await Promise.all([spainGround(box, say), sheetsOf(box, "https://servicios.idee.es/wcs-inspire/mdt", "Elevacion25830_5")]);
-  return lowerGround(scan, own);
+  return onlyRoofs(scan, lowerGround(scan, own), box);
 }
 
 const ringOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((p) => [p.lon, p.lat]);

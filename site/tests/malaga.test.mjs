@@ -27,7 +27,7 @@ test("the Roman theatre's seats and stage lie above the map's ground", () => {
 test("no roof of a large shed or of the airport is left in the ground", () => {
   const ground = groundFrom(scene.hills, true), { center: [lat, lon] } = JSON.parse(readFileSync(new URL("../../places/es/malaga/place.json", import.meta.url), "utf8"));
   // Each spot with the height of the open ground around it, from the mapping agency's own model.
-  const spots = { "Terminal 2": [36.67502, -4.49223, 11], "Terminal 3": [36.67686, -4.49099, 10], "a shed by the airport": [36.66812, -4.47702, 6], "sheds in the north": [36.69508, -4.48227, 8], "a shed in the west": [36.69521, -4.48888, 8], "a shed in the south": [36.67579, -4.47458, 6] };
+  const spots = { "Terminal 2": [36.67502, -4.49223, 11], "Terminal 3": [36.67686, -4.49099, 10], "a shed by the airport": [36.66812, -4.47702, 6], "sheds in the north": [36.69508, -4.48227, 8], "a shed in the west": [36.69521, -4.48888, 8], "a shed in the south": [36.67579, -4.47458, 6], "the east arm of Terminal 2": [36.67477, -4.48935, 9.5], "a pier of the airport": [36.67437, -4.48765, 9.5], "the pier beside it": [36.67345, -4.48870, 9], "sheds by the ring road": [36.69420, -4.48230, 8] };
   for (const [name, [a, o, up]] of Object.entries(spots)) {
     const at = scene.hills.low + ground([(o - lon) * 222640 * Math.cos((lat * Math.PI) / 180), (a - lat) * 222640]);
     assert.ok(Math.abs(at - up) < 2.5, `under ${name}: ${at.toFixed(1)} m, not ${up} m`);
