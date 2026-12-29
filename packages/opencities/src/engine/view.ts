@@ -814,6 +814,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const flare = sunFlare(renderer, city.pictures.uniforms);
   const draw = (now: number) => {
     frame = 0;
+    if (resized) { resized = false; resize(); }
     // Render once to start streaming, then skip hidden intermediate renders.
     if (!revealed && !releaseDraw && coming && !coming.covered()) {
       return;
@@ -905,7 +906,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   /** Nothing is drawn until the first view is whole. */
   let releaseDraw: (() => void) | undefined
   const firstDraw = new Promise<void>(resolve => {releaseDraw=resolve})
-  let opened = false, resting = false, askedForSurfaces = false;
+  let opened = false, resting = false, resized = false, askedForSurfaces = false;
   const wake = () => { if (!opened || resting || !visible || worn || gone() || frame) return; before = performance.now(); frame = requestAnimationFrame(draw); };
   const nudge = () => { limit(); if (still) wake(); };
 
@@ -1184,7 +1185,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   };
   for (const [name, f] of Object.entries(on)) view.addEventListener(name, f as EventListener);
   view.addEventListener("wheel", (e) => { reveal(); e.preventDefault(); if (vehicle?.frame) return; goal.distance *= Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035)); nudge(); }, { passive: false });
-  const sizes = new ResizeObserver(() => { resize(); wake(); });
+  // A new size wipes the picture. So the old one stays until the next is drawn, or the map would flash black.
+  const sizes = new ResizeObserver(() => { if (opened) { resized = true; wake(); } else resize(); });
   sizes.observe(box);
   const watch = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); else { cancelAnimationFrame(frame); frame = 0; } });
   watch.observe(box);
