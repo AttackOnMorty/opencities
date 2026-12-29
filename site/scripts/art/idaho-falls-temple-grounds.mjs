@@ -14,9 +14,9 @@ const [file, part = "garden"] = process.argv.slice(2), { PI, abs, atan2, cos, fl
 if (!file) throw new Error("Say where to save it: node site/scripts/art/idaho-falls-temple-grounds.mjs OUT.glb");
 const plan = JSON.parse(readFileSync(new URL("idaho-falls-temple-grounds.json", import.meta.url), "utf8"));
 const k = grounds(...IDAHO_FALLS, { land: terraces() }), UP = lift(), Z = (v) => v + UP;
-const LAWN = "dull #55823a", PAVE = "concrete #d5d0c5", BRICK = "dull #8d8580", ASPHALT = "dull #56575b", SOIL = "dull #4a382b", KERB = "concrete #cdc8bd", WHITE = "concrete #dedad1", CAP = "concrete #e8e4dc", GRANITE = "stone #a5a7a6", ROUGH = "stone #979b98", STEPS = "concrete #c4c1b8", STEEL = "metal #c3c7c9", IRON = "metal #202427", WATER = "metal #5f7f8c";
-const GOLD = ["paint #f0a51f", "paint #e8752a", "paint #f6c93a"], PANSY = ["paint #6a4fa3", "paint #f3efe6", "paint #f0c43c", "paint #8b64bd"], ROSE = ["paint #d3476f", "paint #f4e9ea", "paint #c62f45"], MEADOW = ["paint #b8527f", "paint #7a5db0", "paint #f2d04a", "paint #f3efe6"];
-const GREENS = ["paint #3e6334", "paint #4c7439", "paint #5b7f43", "paint #6b8a4a", "paint #45684a"], BOX = "paint #38592f";
+const LAWN = "lawn #55823a", UNDER = "dull #55823a", PAVE = "concrete #d5d0c5", BRICK = "dull #8d8580", ASPHALT = "dull #56575b", SOIL = "dull #4a382b", KERB = "concrete #cdc8bd", WHITE = "concrete #dedad1", CAP = "concrete #e8e4dc", GRANITE = "stone #a5a7a6", ROUGH = "stone #979b98", STEPS = "concrete #c4c1b8", STEEL = "metal #c3c7c9", IRON = "metal #202427", WATER = "metal #5f7f8c";
+const GOLD = ["planting #f0a51f", "planting #e8752a", "planting #f6c93a"], PANSY = ["planting #6a4fa3", "planting #f3efe6", "planting #f0c43c", "planting #8b64bd"], ROSE = ["planting #d3476f", "planting #f4e9ea", "planting #c62f45"], MEADOW = ["planting #b8527f", "planting #7a5db0", "planting #f2d04a", "planting #f3efe6"];
+const GREENS = ["planting #3e6334", "planting #4c7439", "planting #5b7f43", "planting #6b8a4a", "planting #45684a"], BOX = "planting #38592f";
 const ring = (r) => r.map(W), mid = (r) => r.reduce((t, p) => [t[0] + p[0] / r.length, t[1] + p[1] / r.length], [0, 0]), area = (r) => abs(r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
 const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], at = (u, v, z) => [...W([u, v]), z];
 const solid = (m, u0, u1, v0, v1, z0, z1) => k.prism(m, ring(box(u0, u1, v0, v1)), z0, z1, { base: true });
@@ -25,9 +25,9 @@ const depth = (q, r) => min(...r.map((a, j) => { const b = r[(j + 1) % r.length]
 /** Calls `f` for spots spread evenly inside an outline, at least `edge` from its rim. */
 function spread(r, step, edge, f) { const us = r.map((p) => p[0]), vs = r.map((p) => p[1]); let i = 0; for (let u = min(...us) + step / 2; u < max(...us); u += step) for (let v = min(...vs) + (i++ % 2 ? step : step / 2); v < max(...vs); v += step) { const q = [u + (roll(u * 7.3 + v) - 0.5) * step * 0.5, v + (roll(v * 5.1 + u) - 0.5) * step * 0.5]; if (inside(q, r) && depth(q, r) > edge) f(q, roll(u * 3.7 + v * 9.1), roll(u * 1.9 + v * 4.3)); } }
 /** One low plant with a cap of color. */
-function tuft(q, color, r, h) { const p = W(q), g = k.ground(...p), n = 5, t = roll(q[0] * 3 + q[1]) * TAU, R = (s, z) => [Array.from({ length: n }, (_, i) => { const a = t + (i / n) * TAU; return [p[0] + r * s * cos(a), p[1] + r * s * sin(a)]; }), g + z]; k.skin("paint #4a7038", [R(0.75, 0.1), R(0.95, h * 0.62)], { cap: false }); k.skin(color, [R(1, h * 0.58), R(0.8, h), R(0.15, h * 1.12)]); }
+function tuft(q, color, r, h) { const p = W(q), g = k.ground(...p), n = 5, t = roll(q[0] * 3 + q[1]) * TAU, R = (s, z) => [Array.from({ length: n }, (_, i) => { const a = t + (i / n) * TAU; return [p[0] + r * s * cos(a), p[1] + r * s * sin(a)]; }), g + z]; k.skin("planting #4a7038", [R(0.75, 0.1), R(0.95, h * 0.62)], { cap: false }); k.skin(color, [R(1, h * 0.58), R(0.8, h), R(0.15, h * 1.12)]); }
 /** Tall feathery grass. */
-function grass(q, h) { const p = W(q), g = k.ground(...p); for (let i = 0; i < 9; i++) { const a = roll(q[0] + i * 3.3) * TAU, l = h * (0.7 + 0.4 * roll(q[1] + i)), s = 0.3 + 0.35 * roll(i * 7 + q[0]), b = [p[0] + 0.1 * cos(a), p[1] + 0.1 * sin(a), g + 0.05], e = [p[0] + s * l * cos(a), p[1] + s * l * sin(a), g + l], w = [-0.05 * sin(a), 0.05 * cos(a)]; for (const f of [1, -1]) k.tri(i % 3 ? "paint #8f9a55" : "paint #c9b27a", [b[0] - w[0] * f, b[1] - w[1] * f, b[2]], [b[0] + w[0] * f, b[1] + w[1] * f, b[2]], e); } }
+function grass(q, h) { const p = W(q), g = k.ground(...p); for (let i = 0; i < 9; i++) { const a = roll(q[0] + i * 3.3) * TAU, l = h * (0.7 + 0.4 * roll(q[1] + i)), s = 0.3 + 0.35 * roll(i * 7 + q[0]), b = [p[0] + 0.1 * cos(a), p[1] + 0.1 * sin(a), g + 0.05], e = [p[0] + s * l * cos(a), p[1] + s * l * sin(a), g + l], w = [-0.05 * sin(a), 0.05 * cos(a)]; for (const f of [1, -1]) k.tri(i % 3 ? "planting #8f9a55" : "planting #c9b27a", [b[0] - w[0] * f, b[1] - w[1] * f, b[2]], [b[0] + w[0] * f, b[1] + w[1] * f, b[2]], e); } }
 const soil = (r, h = 0.1) => k.area(SOIL, ring(r), h, { cell: 2 });
 const kerb = (r) => { const g = ring(r); k.curb([...g, g[0]], { m: KERB, h: 0.17, thick: 0.14 }); };
 /** Beds full of flowers. */
@@ -72,7 +72,7 @@ function garden() {
   k.area("concrete #bdb9b0", ring(DOCK), 0.04, { cell: 2 }); k.area(PAVE, ring(box(-24.4, 3.8, -36.4, -30.9)), 0.03, { cell: 2 });
   // Lawns, and the green corner between the dock and the walk to the parking lot.
   const lawns = [...plan.lawns, box(15.3, 39.2, 27.6, 56.4), box(66, 71.2, 0.8, 56)];
-  for (const l of lawns) { k.area(LAWN, ring(l), 0.07, { cell: 2 }); k.area(LAWN, ring(l), 0.055, { cell: 3.1 }); }
+  for (const l of lawns) { k.area(LAWN, ring(l), 0.07, { cell: 2 }); k.area(UNDER, ring(l), 0.055, { cell: 3.1 }); }
   k.walk([[34.5, 7], [34.5, 27.2], [40, 27.2]].map(W), 2.2, { m: PAVE, h: 0.1, every: 0 });
   shrubs(box(16, 21.5, 28, 55), MEADOW, { step: 2, tall: 1.2 }); shrubs(box(24.5, 32.5, 30, 41), MEADOW, { step: 2, tall: 1.2 });
 
