@@ -1,5 +1,5 @@
 // The Ogden Utah Temple as a simple shape on purpose: its main steps, the tower and the spire as plain blocks, at the footprint and heights of the public domain USGS 3DEP laser scan of 2018.
-// Its present outside is from 2014, so windows, doors, carving, words and the figure are left out. The spire ends in a plain tip.
+// Its present outside is from 2014, so windows, doors, carving, words and the figure are left out. The spire ends in a plain tip at the height of the whole temple.
 //   node site/scripts/art/ogden-temple.mjs OUT.glb
 import { lift, turned } from "./ogden.mjs";
 import { gon, kit } from "./temple-kit.mjs";
@@ -24,7 +24,7 @@ both(9.2, 11.8, 18.5, 22.1, 21.65); both(9.2, 5.6, 21, 25.7, 25); both(4.1, 11.8
 // The tower: a square, three eight-sided steps and the spire.
 both(3.05, 3.05, 29, 36.5, 36.3);
 const eight = (h, from, top) => k.prism(WALL, gon(0, 0, h * 1.082, 8), from, top); eight(2.7, 36, 38.4); eight(1.95, 38, 43.4); eight(1.35, 43, 44.8);
-k.skin(WALL, [[gon(0, 0, 1.08, 8), 44.7], [gon(0, 0, 0.12, 8), 55.4]]);
+k.skin(WALL, [[gon(0, 0, 1.08, 8), 44.7], [gon(0, 0, 0.17, 8), 54.6], [gon(0, 0, 0.1, 8), 58.5]]);
 
 // Turn it as it stands, and lift it from the scan's zero to the map's.
 for (const p of k.s.sets.values()) for (let i = 0; i < p.length; i += 3) { const [x, y] = turned([p[i], -p[i + 2]]); p[i] = x; p[i + 1] += UP; p[i + 2] = -y; }
