@@ -23,5 +23,5 @@ The Landmark Tower was designed by Hugh Stubbins and Associates with Mitsubishi 
 
 ## Not right yet
 
-- **Ground comes up through 18 roofs,** by 11.3 m at worst. Most are long apartment blocks and schools that step down a hillside, drawn as one flat block.
+- **Ground comes up through 18 roofs,** by 11.3 m at worst. Most are buildings that step down a hillside, drawn as one flat block.
 - **Four raised roads dip into the ground** by 0.7 to 1.7 m.
