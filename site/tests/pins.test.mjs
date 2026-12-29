@@ -19,6 +19,6 @@ test("the places that count most stand, and a lesser neighbor stays a light on t
 test("zooming in and out again leads back, and never into the ground or out of sight", () => {
   assert.equal(zoomed(4.5, 0.5), 2.75);
   assert.ok(Math.abs(zoomed(zoomed(4.5, 0.6), 1 / 0.6) - 4.5) < 1e-9);
-  assert.equal(zoomed(1.4, 0.01), 1.35);
+  assert.equal(zoomed(1.4, 0.01), 1.04);
   assert.equal(zoomed(5, 100), 6);
 });

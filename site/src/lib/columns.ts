@@ -124,13 +124,13 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     const turning = !still && !looking && goal.far > home.far - 0.1 && now - touched > 3000;
     if (turning) goal.lon += dt * 3;
     // The camera flies, or the first lights come on.
-    if (turning || Math.abs(goal.lat - cam.lat) + Math.abs(goal.lon - cam.lon) > 0.01 || Math.abs(goal.far - cam.far) > 0.001 || (!still && now - born < 5000)) stir();
+    if (turning || Math.abs(goal.lat - cam.lat) + Math.abs(goal.lon - cam.lon) > 0.01 * Math.min(1, cam.far - 1) || Math.abs(goal.far - cam.far) > 0.001 * (cam.far - 1) || (!still && now - born < 5000)) stir();
     if (now > busy) return;
     const f = still ? 1 : 1 - Math.exp(-dt * 4), g = still ? 1 : 1 - Math.exp(-dt * 7);
-    cam.lat += (goal.lat - cam.lat) * f; cam.lon += (goal.lon - cam.lon) * f; cam.far += (goal.far - cam.far) * f;
+    cam.lat += (goal.lat - cam.lat) * f; cam.lon += (goal.lon - cam.lon) * f; cam.far = 1 + (cam.far - 1) * ((goal.far - 1) / (cam.far - 1)) ** f;
     camera.position.copy(at(cam.lat, cam.lon, cam.far)); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
     // Columns shrink as the camera comes closer, so they stay the same size on screen.
-    grow = Math.max(0.1, Math.min(1, (cam.far - 1) / 3.5));
+    grow = Math.min(1, (cam.far - 1) / 3.5);
     if (Math.abs(grow / stoodAt - 1) > 0.12) stand();
     const thick = 0.0036 * Math.min(1.7, (cam.far - 1) / 1.9), lit = hover ?? picked;
     let c = 0;
@@ -150,8 +150,10 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     // Names, wherever there is room. The one being pointed out comes first.
     const used: [number, number, number][] = [], top = 64;
     let k = 0;
-    for (const i of new Set([...(lit !== null ? [lit] : []), ...order])) {
+    // Up close every place in view may have its name, because the ground is only a blur there.
+    for (const i of new Set([...(lit !== null ? [lit] : []), ...order, ...(grow < 0.3 ? spots.keys() : [])])) {
       if (k >= (width < 700 ? 4 : tags.length)) break;
+      if (lit4.getW(i) === 0) continue;
       const on = i === lit, { id, name } = places[i], number = on && share[i] > 0 ? says?.(id) : undefined, words = number ? `${name} · ${number}` : name;
       const xy = screen(i), w = words.length * 7.6 + 42;
       if (!xy || xy[0] < w / 2 || xy[0] > width - w / 2 || xy[1] < top || xy[1] > height - 64 || used.some(([a, b, c]) => Math.abs(a - xy[0]) < (c + w) / 2 + 4 && Math.abs(b - xy[1]) < 28)) continue;
