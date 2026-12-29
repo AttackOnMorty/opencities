@@ -7,6 +7,7 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { TRAIN, OWNER, ask, askAll, broken, forTrain, label, mergers, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
+import { textBetween } from "./only-text.mjs";
 import { thank } from "./thank.mjs";
 import { blame, fullFor, mends, noteOf, standing } from "./take-back.mjs";
 import { alsoChanged, confirm, git, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
@@ -123,7 +124,7 @@ async function compose(cwd) {
   for (const [number, why] of out) say(`- #${number} stays out of this train: ${why}`);
   if (!train) return say("Nothing is left, so no train leaves.");
   say(`A train of ${train.cars.length} leaves from ${train.base.slice(0, 12)} as ${train.tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}`);
-  give({ train: JSON.stringify(train), cars: nameOf(train.cars) });
+  give({ train: JSON.stringify(train), cars: nameOf(train.cars), text: await textBetween(cwd, train.base, train.tip) });
 }
 
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before each push. One that no longer holds stops all of it, because what is left was never checked without it.
@@ -131,7 +132,7 @@ async function compose(cwd) {
  *  But when the same file changed on main too, nobody has checked those two edits together, so the next train checks it.
  *  `why` asks about one car, with what joining it changes on main and "Who can merge" as it is on the main that the push goes onto, and `before`, the train up to that car, so a car that a person read waits once an earlier one changed its files.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, why = (c, changed, main, before, alone) => still(c, changed, (n, files) => forTrain(n, () => mergers(main, cwd), files, { main: before, cwd }), alone), warm = async () => {}, stops = mainStops, last = stands, tell = say } = {}) {
+export async function land(cwd, train, { go = false, why = (c, changed, main, before, alone) => still(c, changed, (n, files) => forTrain(n, () => mergers(main, cwd), files, { main: before, cwd }), alone), warm = async (_) => {}, stops = mainStops, last = stands, tell = say } = {}) {
   const first = await confirm(cwd, train);
   const list = train.cars.map((c) => `#${c.number}`).join(", "), later = (reason) => { tell(`Nothing landed: ${reason}. The next train tries again.`); return null; };
   // The files are read first, so that the questions right before the push take a moment.
