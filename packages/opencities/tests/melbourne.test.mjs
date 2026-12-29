@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { awayFrom, fitPieces, photoShare, piecesOf, summer, treeOf } from "../src/builder/melbourne.mjs";
+import { project } from "../src/builder/geo.mjs";
 import { photoKey, PHOTOS } from "../src/builder/ground.mjs";
+import { measuredPaths, roadSurveyIn } from "../src/builder/records.mjs";
 
 const CENTER = [-37.8145, 144.9605], KX = 111320 * Math.cos((CENTER[0] * Math.PI) / 180);
 /** A box from [x0, y0] to [x1, y1] in meters from the center, as [longitude, latitude] corners. */
@@ -87,4 +89,17 @@ test("only Melbourne reads the city's photo", () => {
   assert.equal(photoKey("au", CENTER), "melbourne");
   assert.ok(PHOTOS.melbourne.source.url.startsWith("https://"));
   for (const at of [[-33.8568, 151.2153], [-27.4705, 153.026]]) assert.notEqual(photoKey("au", at), "melbourne");
+});
+test("Princes Bridge runs high over the river, at the height that the city measured", () => {
+  const p = project(CENTER), [x, y] = p.exact({ lat: -37.8193, lon: 144.96822 }).map((v) => v / 2), up = roadSurveyIn(CENTER, p, -5)(52137279, x, y);
+  assert.ok(up > 15 && up < 16.2, `${up}`);
+  assert.equal(roadSurveyIn(CENTER, p, -5)(1, x, y), undefined);
+});
+test("a footbridge without a name on the map is added once, with its measured line", () => {
+  const ways = [];
+  measuredPaths(CENTER, ways);
+  assert.deepEqual(ways.map((w) => w.tags.name).sort(), ["Evan Walker Bridge", "Sandridge Bridge", "Seafarers Bridge"]);
+  assert.ok(ways.every((w) => w.geometry.length > 3 && w.tags.bridge));
+  measuredPaths(CENTER, ways);
+  assert.equal(ways.length, 3);
 });
