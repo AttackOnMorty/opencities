@@ -1,54 +1,54 @@
 {
   "w143753940": {
     "name": "Museo de Archena",
-    "height": 3,
+    "height": 4,
     "use": "museum",
     "wikidata": "Q125904781"
   },
   "w143753941": {
     "name": "Oficina de Turismo",
-    "height": 3,
+    "height": 4,
     "use": "information",
     "website": "https://www.archena.es/archena-turismo"
   },
   "w152105253": {
     "name": "ALDI",
-    "height": 3
+    "height": 4
   },
   "w153469030": {
     "name": "Iglesia de San Juan Bautista",
-    "height": 3,
+    "height": 4,
     "year": "C18",
     "use": "church",
     "website": "https://www.archena.es/ayuntamiento/archivo/blogs/666-la-iglesia-de-san-juan-bautista"
   },
   "w154035823": {
     "name": "Casino",
-    "height": 6,
+    "height": 7.4,
     "use": "cafe"
   },
   "w154035826": {
     "name": "Ermita de Nuestra Señora de la Salud",
-    "height": 3,
+    "height": 4,
     "use": "place_of_worship"
   },
   "w154035856": {
     "name": "Hotel Levante",
-    "height": 12
+    "height": 14.2
   },
   "w154153964": {
     "name": "Centro Cultural",
-    "height": 9,
+    "height": 10.8,
     "use": "community_centre"
   },
   "w154153965": {
     "name": "Centro de la Mujer y Espacio Joven",
-    "height": 6,
+    "height": 7.4,
     "use": "community_centre"
   },
   "w154153970": {
     "name": "Repsol",
-    "height": 3,
+    "height": 4,
     "use": "fuel"
   },
   "w154194151": {
@@ -57,16 +57,16 @@
   },
   "w155197737": {
     "name": "Centro Cívico",
-    "height": 6,
+    "height": 7.4,
     "use": "community_centre"
   },
   "w155572905": {
     "name": "Castillo de Don Mario",
-    "height": 9
+    "height": 10.8
   },
   "w155587203": {
     "name": "Tanatorio",
-    "height": 3
+    "height": 4
   },
   "w155660082": {
     "name": "Iglesia de Nuestra Señora de la Asunción",
@@ -93,7 +93,7 @@
   },
   "w309393411": {
     "name": "Centro Cívico Las Arboledas",
-    "height": 3,
+    "height": 4,
     "use": "community_centre"
   },
   "w310058426": {
@@ -141,57 +141,57 @@
   },
   "w593722547": {
     "name": "Piscina municipal cubierta",
-    "height": 3
+    "height": 4
   },
   "w593722549": {
     "name": "Graderío"
   },
   "w657879100": {
     "name": "Restaurante El Cuco",
-    "height": 6,
+    "height": 7.4,
     "use": "restaurant"
   },
   "w657880867": {
     "name": "Pub Olimpic",
-    "height": 9,
+    "height": 10.8,
     "use": "cafe"
   },
   "w657880869": {
     "name": "Karaoke Aqua Viva",
-    "height": 3,
+    "height": 4,
     "use": "cafe"
   },
   "w657880870": {
     "name": "Bankia la Algaida",
-    "height": 3,
+    "height": 4,
     "use": "bank"
   },
   "w657880872": {
     "name": "Liberia Prensa",
-    "height": 6
+    "height": 7.4
   },
   "w657880873": {
     "name": "Estanco la algaida",
-    "height": 6
+    "height": 7.4
   },
   "w657880875": {
     "name": "Farmacia Trinidad Gomez Carrasco",
-    "height": 6,
+    "height": 7.4,
     "use": "pharmacy"
   },
   "w657880879": {
     "name": "Hijos de Francisco guillen",
-    "height": 9,
+    "height": 10.8,
     "use": "yes"
   },
   "w657880880": {
     "name": "Autoescuela Esperanza",
-    "height": 6,
+    "height": 7.4,
     "use": "driving_school"
   },
   "w1368053253": {
     "name": "Museo del Esparto de Archena",
-    "height": 9,
+    "height": 10.8,
     "use": "museum"
   },
   "w1570906693": {
@@ -208,12 +208,12 @@
   },
   "w1587573445": {
     "name": "McDonald's",
-    "height": 3,
+    "height": 4,
     "use": "fast_food"
   },
   "r2084525": {
     "name": "Instituto Doctor Pedro Guillén",
-    "height": 9,
+    "height": 10.8,
     "use": "college"
   },
   "n5663337589": {

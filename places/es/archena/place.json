@@ -100,9 +100,9 @@
   "counts": {
     "mapped": 504,
     "drawn": 14043,
-    "recorded": 13329,
-    "floors": 2,
-    "guessed": 712,
+    "recorded": 273,
+    "floors": 251,
+    "guessed": 13519,
     "sections": 7,
     "bridges": 65,
     "trees": 12460,
@@ -111,26 +111,15 @@
   "relief": 109,
   "built": "2026-12-29",
   "added": "2026-12-28",
-  "sources": [
-    {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/copyright",
-      "used": "Buildings, streets, water, parks"
-    },
-    {
-      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
-      "license": "Various open licenses",
-      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
-    },
-    {
-      "name": "Dirección General del Catastro (accessed December 29, 2026); Overture Maps Foundation, from Microsoft Global ML Building Footprints",
-      "license": "Cadastre: its INSPIRE license, which allows transformed works that credit it. Overture: ODbL-1.0; CC BY 4.0",
-      "url": "https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
-      "used": "Buildings and floors that OpenStreetMap doesn't have"
-    }
-  ],
+  "view": {
+    "at": [
+      38.1299,
+      -1.3058
+    ],
+    "from": 220,
+    "tilt": 0.55,
+    "turn": 0.4
+  },
   "landmarks": [
     {
       "id": "w154207329",
@@ -168,6 +157,26 @@
           "high": 34
         }
       ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Dirección General del Catastro (accessed December 29, 2026); Overture Maps Foundation, from Microsoft Global ML Building Footprints",
+      "license": "Cadastre: its INSPIRE license, which allows transformed works that credit it. Overture: ODbL-1.0; CC BY 4.0",
+      "url": "https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+      "used": "Buildings and floors that OpenStreetMap doesn't have"
     }
   ]
 }

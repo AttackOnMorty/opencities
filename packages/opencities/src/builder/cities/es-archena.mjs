@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+﻿import { existsSync, readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { getBytes } from "../net.mjs";
 import { overturePieces } from "../overture.mjs";
@@ -13,6 +13,7 @@ const FLOOR = 3; // metres for each floor above ground
 /** One file out of a zip, found through the list at its end. */
 export function unzip(zip, wanted) {
   const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+  if (end < 0) throw new Error("Not a valid zip file (download may have failed or been cut short)");
   for (let i = 0, at = zip.readUInt32LE(end + 16); i < zip.readUInt16LE(end + 10); i++) {
     const packed = zip.readUInt32LE(at + 20), length = zip.readUInt16LE(at + 28), local = zip.readUInt32LE(at + 42);
     const name = zip.toString("latin1", at + 46, at + 46 + length);
@@ -49,7 +50,7 @@ export function partsOf(gml) {
       const v = list.trim().split(/\s+/).map(Number), xy = [];
       for (let i = 0; i + 3 < v.length; i += 2) xy.push([v[i], v[i + 1]]); // the last corner repeats the first
       const area = Math.abs(xy.reduce((sum, [x, y], i) => { const [u, w] = xy[(i + 1) % xy.length]; return sum + (x - xy[0][0]) * (w - xy[0][1]) - (u - xy[0][0]) * (y - xy[0][1]); }, 0)) / 2;
-      if (xy.length >= 3 && area >= 12) out.push({ ring: xy.map(([x, y]) => toLonLat(x, y)), m: floors * FLOOR, main: true, found: "Catastro" });
+      if (xy.length >= 3 && area >= 12) out.push({ ring: xy.map(([x, y]) => toLonLat(x, y)), m: floors * FLOOR, floors, main: true, found: "Catastro" });
     }
   }
   return out;
@@ -59,13 +60,14 @@ async function outlines(box, say) {
   const local = `.cache/${NAME}.zip`;
   const zip = existsSync(local) ? readFileSync(local) : await getBytes(URL_ZIP);
   const parts = partsOf(unzip(zip, ".buildingpart.gml").toString("latin1"));
+  if (parts.length < 1000) throw new Error(`Expected thousands of Cadastre parts in Archena, got ${parts.length}`);
   say(`The Cadastre has ${parts.length} building parts in Archena.`);
   const others = unmapped(await overturePieces(box, say), parts.map((q) => q.ring));
   return [...parts, ...others];
 }
 
 export default {
-  box: [38.07, -1.36, 38.18, -1.23], outlines, houses: unmapped, hilly: true,
+  box: [38.08, -1.33, 38.145, -1.26], floors: FLOOR, outlines, houses: unmapped, hilly: true,
   source: {
     name: "Dirección General del Catastro (accessed December 29, 2026); Overture Maps Foundation, from Microsoft Global ML Building Footprints",
     license: "Cadastre: its INSPIRE license, which allows transformed works that credit it. Overture: ODbL-1.0; CC BY 4.0",
