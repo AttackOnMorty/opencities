@@ -9,8 +9,8 @@ import { type Queue, type QueuePull, type Result, STATES, type Why } from "@/lib
 
 const LINK = "font-medium text-link underline", CARD = "grid gap-3 rounded-xl border border-line bg-surface p-5";
 const MARK: Record<Result, string> = { pass: "✓", fail: "✗", wait: "…", none: "–" };
-const TONE: Record<Result, string> = { pass: "text-[#1d6b4c]", fail: "text-[#b42318]", wait: "text-muted", none: "text-muted" };
-const CLAUDE: Record<QueuePull["claude"], string> = { pass: "text-[#1d6b4c]", fail: "text-[#b42318]", unsure: "text-[#9a6700]", reading: "", none: "" };
+const TONE: Record<Result, string> = { pass: "text-good", fail: "text-bad", wait: "text-muted", none: "text-muted" };
+const CLAUDE: Record<QueuePull["claude"], string> = { pass: "text-good", fail: "text-bad", unsure: "text-unsure", reading: "", none: "" };
 const number = (language: Language, n: number, digits = 0) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: digits }).format(n);
 /** How long before `at`, as "3 days ago" in the visitor's language. Counted from when GitHub was asked, so the server and the browser say the same. */
 function ago(language: Language, from: string, at: string) {
@@ -31,10 +31,10 @@ function WhyIs({ why }: { why: Why }) {
 function Pull({ p, at }: { p: QueuePull; at: string }) {
   const { t, language } = useText();
   return (
-    <li className="grid gap-0.5 border-b border-line py-2 last:border-0">
+    <li className="grid grid-cols-1 gap-0.5 border-b border-line py-2 last:border-0">
       <div className="flex items-baseline gap-x-2">
         <a className={LINK} href={`${REPO}/pull/${p.number}`} target="_blank" rel="noopener noreferrer" dir="ltr">#{p.number}</a>
-        <span className="min-w-0 flex-1 truncate font-medium" dir="auto" title={p.title}>{p.title}</span>
+        <span className="min-w-0 flex-1 truncate font-medium" dir="auto" title={p.title || undefined}>{p.title}</span>
       </div>
       <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-muted">
         <span>{t(`dev.kind.${p.kind}`)} · {ago(language, p.created, at)}{p.author && <> · {user(p.author)}</>}</span>
@@ -66,6 +66,7 @@ export function QueueView({ q }: { q: Queue }) {
   return (
     <>
       <p className="text-base text-muted">{t("dev.read", { when: `\u2068${when(language, q.at)}\u2069` })}</p>
+      {q.more && <p>{t("dev.partial", { count: number(language, q.pulls.length) })}</p>}
       <div className={CARD}>
         <p>{q.main ? <><span className={TONE[q.main.result]}>{MARK[q.main.result]}</span> {t(`dev.main.${q.main.result === "none" ? "wait" : q.main.result}`)} <a className={LINK} href={`${REPO}/commit/${q.main.sha}`} target="_blank" rel="noopener noreferrer" dir="ltr">{q.main.sha.slice(0, 7)}</a></> : t("dev.main.none")}{q.running && <> · {t("dev.main.running")}</>}</p>
         {q.behind !== null && <p>{count("dev.behind", q.behind)}</p>}
@@ -83,7 +84,7 @@ export function QueueView({ q }: { q: Queue }) {
         <ul>{q.merged.map((m) => (
           <li key={m.number} className="flex items-baseline gap-x-2 border-b border-line py-1.5 text-sm last:border-0">
             <a className={LINK} href={`${REPO}/pull/${m.number}`} target="_blank" rel="noopener noreferrer" dir="ltr">#{m.number}</a>
-            <span className="min-w-0 flex-1 truncate" dir="auto" title={m.title}>{m.title}</span>
+            <span className="min-w-0 flex-1 truncate" dir="auto" title={m.title || undefined}>{m.title}</span>
             <span className="shrink-0 text-muted">{ago(language, m.at, q.at)}{m.author && <> · {user(m.author)}</>}</span>
           </li>
         ))}</ul>
@@ -94,5 +95,5 @@ export function QueueView({ q }: { q: Queue }) {
 }
 
 /** The two pages lead to each other, and say when GitHub was asked. */
-export function Other({ to }: { to: "queue" | "metrics" }) { const { language } = useText(); return <p><T k={`dev.see.${to}`} links={{ a: addressIn(language, `/dev/${to}`) }} /></p>; }
+export function Other({ to }: { to: "queue" | "metrics" | "decisions" }) { const { language } = useText(); return <p><T k={`dev.see.${to}`} links={{ a: addressIn(language, `/dev/${to}`) }} /></p>; }
 export function Read({ at }: { at: string }) { const { t, language } = useText(); return <p className="text-base text-muted">{t("dev.read", { when: `\u2068${when(language, at)}\u2069` })}</p>; }
