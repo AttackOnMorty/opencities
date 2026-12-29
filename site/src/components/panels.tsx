@@ -18,6 +18,9 @@ import { Challenge } from "./challenge";
 import { Claims, useClaims } from "./claims";
 import { StillOpen } from "./still-open";
 import { MostWanted } from "./wish";
+import { REPORTS } from "@/lib/report";
+import type { Target } from "./finds";
+import { ReportedList } from "./reported";
 
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="text-[2.5rem] leading-none max-sm:text-[2rem]">{children}</h2>;
 
@@ -30,17 +33,17 @@ const Prompt = ({ title, text }: { title: string; text: string }) => {
     <Copy label={t("copy.prompt")} text={text} />
   </>;
 };
-type ContributeProps = { subject: string; places: Listed[]; /** Chooses a wanted city to build. */ onPick: (name: string) => void; /** The cities still open, once their tab has been opened. */ still: Omit<React.ComponentProps<typeof StillOpen>, "onBuild"> | null; tab: ContributeTab; onTab: (tab: ContributeTab) => void };
-export type ContributeTab = "prompt" | "open";
+type ContributeProps = { subject: string; places: Listed[]; /** Chooses a wanted city to build. */ onPick: (name: string) => void; /** The cities still open, once their tab has been opened. */ still: Omit<React.ComponentProps<typeof StillOpen>, "onBuild"> | null; tab: ContributeTab; onTab: (tab: ContributeTab) => void; /** Goes to a building that visitors reported. */ onOpen: (to: Target) => void };
+export type ContributeTab = "prompt" | "open" | "reported";
 /** The prompt, and beside it the large cities to use it for. Names no city unless someone chose or searched for a missing one, so adding and improving both stay open. */
-export const ContributePanel = ({ subject, places, onPick, still, tab, onTab }: ContributeProps) => {
+export const ContributePanel = ({ subject, places, onPick, still, tab, onTab, onOpen }: ContributeProps) => {
   const text = useText(), { t } = text, claims = useClaims(places), open = tab === "open";
   return <>
-    <H>{subject && !open ? t("build.title", { name: subject }) : t("contribute")}</H>
-    <div role="tablist" className="flex gap-6 border-b border-line">
-      {([["prompt", "copy.title"], ["open", "open.tab"]] as const).map(([k, words]) => <button key={k} role="tab" aria-selected={k === tab} onClick={() => onTab(k)} className={`-mb-px min-h-11 border-b-3 text-lg font-semibold ${k === tab ? "border-[#f3c56b]" : "border-transparent text-muted hover:border-line"}`}>{t(words)}</button>)}
+    <H>{subject && tab === "prompt" ? t("build.title", { name: subject }) : t("contribute")}</H>
+    <div role="tablist" className="flex flex-wrap gap-x-6 border-b border-line max-sm:gap-x-4">
+      {([["prompt", "copy.title"], ["open", "open.tab"], ...(REPORTS ? [["reported", "reported.tab"] as const] : [])] as const).map(([k, words]) => <button key={k} role="tab" aria-selected={k === tab} onClick={() => onTab(k)} className={`-mb-px min-h-11 border-b-3 text-lg font-semibold ${k === tab ? "border-[#f3c56b]" : "border-transparent text-muted hover:border-line"}`}>{t(words)}</button>)}
     </div>
-    {open ? still && <StillOpen {...still} onBuild={onPick} /> : <>
+    {tab === "reported" ? <ReportedList places={places} onOpen={onOpen} /> : open ? still && <StillOpen {...still} onBuild={onPick} /> : <>
       <Challenge places={places} /><MostWanted most={10} onPick={onPick} className="rounded-lg border border-line p-1.5" /><Claims claims={claims} />
       <p className="text-lg">{t("paste")}</p>
       <Copy label={t("copy.prompt")} text={contributePrompt(text, { missing: subject })} />

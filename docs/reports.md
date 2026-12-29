@@ -15,6 +15,8 @@ One connection can send 10 reports in an hour and 30 in a day, and everybody tog
 
 The page of a building shows which tags were sent and how often. Whoever sees the same mistake taps the tag, which sends the same report. The yellow button then says "Fix this building", and its prompt tells the contributor's agent what was reported, to check first and then fix.
 
+The "Reported" tab on Contribute lists the 100 most reported buildings of all places. Each leads to its page.
+
 Reports from before the last merged pull request that changed the building's own file are left out, so a fixed building starts clean. A place's answer is up to five minutes old, and one answer serves everybody. Nothing says who sent a report.
 
 ## Where things are

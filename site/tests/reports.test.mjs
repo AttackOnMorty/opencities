@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DAY, HOUR } from "../src/lib/limits.ts";
 import { parse, TAGS } from "../src/lib/report.ts";
-import { clean, KEPT, LIMITS, newest, receive, reported } from "../src/lib/reports.ts";
+import { clean, KEPT, LIMITS, newest, receive, reported, wrong } from "../src/lib/reports.ts";
 import { linesOf } from "../scripts/reports.mjs";
 
 const places = new Set(["pt/lisbon"]), id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -96,4 +96,10 @@ test("the live server has the files that the reports of a place are made from", 
   const settings = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8"), files = settings.match(/const CREDITS = \[(.*?)\]/s)?.[1] ?? "";
   assert.match(settings, /"\/api\/reports\/\*\*": CREDITS/);
   for (const f of ["index.json", "works.json", "merged.json"]) assert.ok(files.includes(f), f);
+});
+test("the list on Contribute has the most reported building first, and leaves out improved ones", async () => {
+  const b = base();
+  await send(b, nth(7)); await send(b, report); await send(b, { ...report, id: id(2), tags: ["shape"] }, { from: "9.9.9.9" });
+  assert.deepEqual(await wrong(b.store, new Map()), [{ place: "pt/lisbon", on: "w123", n: 2, tags: { shape: 2, name: 1 } }, { place: "pt/lisbon", on: "w7", n: 1, tags: { shape: 1, name: 1 } }]);
+  assert.deepEqual((await wrong(b.store, new Map([["w123", b.clock]]))).map((w) => w.on), ["w7"]);
 });
