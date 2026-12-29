@@ -24,6 +24,18 @@ test("a local bearing fills gaps and modeled seats are skipped", () => {
   assert.equal(read(list).spots.bench.length, 3);
 });
 
+test("local bearings preserve line geometry and accept only finite angles", () => {
+  const values = [NaN, Infinity, -Infinity, "90", -90, 360, 0];
+  const points = values.map((_, i) => node(i + 1));
+  const line = { type: "way", id: 8, tags: { amenity: "bench" },
+    geometry: [{ lat: 0, lon: 0 }, { lat: 0, lon: 0.001 }] };
+  const { file } = furnitureFrom([...points, line], place, {
+    benchFacing: id => id === "w8" ? 90 : values[Number(id.slice(1)) - 1],
+  });
+  assert.deepEqual(file.spots.bench.map(row => row[3]), [null, null, null, null, 270, 0, 0, 180]);
+  assert.deepEqual(JSON.parse(furnitureText(file)), file);
+});
+
 test("keep outdoor public furniture at street level, including a covered seat", () => {
   const skip = [
     ...["yes", "area", "room"].map((indoor) => ({ indoor })),

@@ -12,6 +12,10 @@ function direction(value) {
   return /^\d+(\.\d+)?$/.test(s) && +s < 360 ? +s : null;
 }
 
+function localDirection(value) {
+  return Number.isFinite(value) ? ((value % 360) + 360) % 360 : null;
+}
+
 function outside(t) {
   if (["yes", "room", "area"].includes(t.indoor) || ["indoor", "underground", "roof", "rooftop", "bridge"].includes(t.location)) return false;
   if (["private", "no", "customers", "residents", "permit"].includes(t.access) || (t.tunnel && t.tunnel !== "no")) return false;
@@ -74,7 +78,7 @@ export function furnitureFrom(elements, { center: [lat, lon], reach }, { builtIn
     if (!here(row[1], row[2])) continue;
     if (kind === "bench") {
       if (builtIn?.has(row[0])) continue;
-      row.push(direction(t.direction) ?? benchFacing?.(row[0], t) ?? p.facing ?? null, t.backrest === "yes" ? 1 : t.backrest === "no" ? 0 : null);
+      row.push(direction(t.direction) ?? p.facing ?? localDirection(benchFacing?.(row[0], t)), t.backrest === "yes" ? 1 : t.backrest === "no" ? 0 : null);
     }
     if (kind === "hydrant") tags.set(row[0], t);
     (kind === "hydrant" && !type ? untyped : spots[kind]).push(row);
