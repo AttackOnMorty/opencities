@@ -70,6 +70,9 @@ export function surfacePassages(center, ways) {
   }
 }
 
+/** Streets that the map calls service roads and that this city draws all the same, by name, such as a university's main avenue. */
+export const serviceStreetsIn = (center) => cityAt(center)?.serviceStreets ?? null;
+
 /** The sizes of a sharper photo of the middle of this city, for computers and phones, in pixels. */
 export const closerPhotoIn = (center) => cityAt(center)?.closerPhoto ?? null;
 
