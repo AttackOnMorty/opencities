@@ -58,3 +58,8 @@ test("the Marine Tower's old lamp room isn't left inside its model", () => {
   const { replaces } = JSON.parse(readFileSync(new URL("../../../places/jp/yokohama/models/yokohama-marine-tower.json", import.meta.url)));
   assert.ok(replaces.includes("w319050351"));
 });
+
+test("the shapes drawn in code are credited, also after a new build", () => {
+  const { sources } = JSON.parse(readFileSync(new URL("../../../places/jp/yokohama/place.json", import.meta.url)));
+  assert.equal(sources.filter((s) => s.name === "OpenCities, original landmark shapes").length, 1);
+});

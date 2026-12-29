@@ -235,4 +235,13 @@ for (const [name, { draw, height, ...o }] of Object.entries(MODELS)) {
   mkdirSync(join(FOLDER, "buildings"), { recursive: true });
   writeFileSync(join(FOLDER, "buildings", `${o.building}.json`), `${JSON.stringify({ id: o.building, name: o.name, by: BY, facts: { height: { value, source, checked: CHECKED } } }, null, 2)}\n`);
 }
-if (!keep) rmSync(out, { recursive: true });
+if (!keep) {
+  rmSync(out, { recursive: true });
+  // A new build writes place.json's sources again, without this one.
+  const file = join(FOLDER, "place.json"), place = JSON.parse(readFileSync(file, "utf8")), name = "OpenCities, original landmark shapes";
+  if (!place.sources.some((s) => s.name === name)) {
+    const at = place.sources.findIndex((s) => s.name === BY), own = { name, license: "MIT", url: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/yokohama.mjs", used: "Shapes of Cosmo Clock 21, the Marine Tower and Sankeien's pagoda" };
+    place.sources.splice(at < 0 ? place.sources.length : at, 0, own);
+    writeFileSync(file, `${JSON.stringify(place, null, 2)}\n`);
+  }
+}
