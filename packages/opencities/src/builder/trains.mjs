@@ -200,10 +200,19 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet, measured,
   const hills = [...low];
   while (low.length) { const i = low.pop(); for (const l of nodes[i].links) { const o = links[l].a === i ? links[l].b : links[l].a, v = max(cap[i] + STEEPEST * links[l].long, nodes[o].low, most.get(o) ?? -Infinity); if (links[l].bridge && v < cap[o] - 0.01) { cap[o] = v; low.push(o); } } }
   // Where the height of a bridge is already known and too close to a hill for that slope, the tracks go down from there in one even slope, not in a step. Every hill has its own, because a short bridge can have one at both ends.
+  // The slope follows how far a spot is from the hill and from the known height, so tracks side by side get the same. It leaves the mouths of other tunnels alone.
+  const hill = new Set(hills);
+  const walk = (start) => {
+    const far = new Map([[start, 0]]), todo = [start];
+    while (todo.length) {
+      const i = todo.shift(); if (i !== start && (most.has(i) || hill.has(i))) continue;
+      for (const l of nodes[i].links) { const o = links[l].a === i ? links[l].b : links[l].a, d = far.get(i) + links[l].long; if (links[l].bridge && d < (far.get(o) ?? Infinity) - 0.01) { far.set(o, d); todo.push(o); } }
+    }
+    return far;
+  };
   for (const m of hills) {
-    const from = new Map([[m, null]]), far = new Map([[m, 0]]);
-    for (const i of far.keys()) if (i === m || !most.has(i)) for (const l of nodes[i].links) { const o = links[l].a === i ? links[l].b : links[l].a; if (links[l].bridge && !far.has(o)) { far.set(o, far.get(i) + links[l].long); from.set(o, i); } }
-    for (const [i, d] of far) if (i !== m && most.has(i)) for (let n = from.get(i); n !== null && n !== m; n = from.get(n)) cap[n] = max(cap[n], cap[m] + ((most.get(i) - cap[m]) * far.get(n)) / d);
+    const down = walk(m);
+    for (const i of down.keys()) if (most.has(i)) { const up = walk(i); for (const [n, d] of down) if (up.has(n) && !most.has(n) && !hill.has(n)) cap[n] = max(cap[n], cap[m] + ((most.get(i) - cap[m]) * d) / (d + up.get(n))); }
   }
   nodes.forEach((_, i) => { need[i] = min(need[i], cap[i]); });
   const other = (n, l) => (links[l].a === n ? links[l].b : links[l].a);

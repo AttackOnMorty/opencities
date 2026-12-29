@@ -164,3 +164,16 @@ test("a short bridge between two hills, whose height is known only in the middle
     for (const l of net.links) { const [a, b] = [net.nodes[l.a], net.nodes[l.b]]; if (l.bridge) assert.ok(Math.abs(a.up - b.up) / l.long < 0.09, `a step of ${Math.abs(a.up - b.up).toFixed(1)} m at ${a.x.toFixed(0)}`); }
   }
 });
+test("two tracks that part on a bridge and join again go down to a hill equally evenly", () => {
+  const over = { ...rail, bridge: "yes", layer: "1" }, ways = [way(1, over, [[-600, 0], [-60, 0, 5]]), way(2, over, [[-60, 0, 5], [-48, 4], [-24, 4], [-12, 0, 6]]), way(3, over, [[-60, 0, 5], [-48, -4], [-24, -4], [-12, 0, 6]]), way(4, over, [[-12, 0, 6], [0, 0, 7]]), way(5, { ...rail, tunnel: "yes" }, [[0, 0, 7], [400, 0]])];
+  for (const order of [[0, 1, 2, 3, 4], [4, 3, 2, 1, 0]]) {
+    const net = raised(order.map((i) => ways[i]), (x) => (x > 5 ? 8 : 0), { measured: (x) => (x < -59 ? 8 : null) });
+    for (const l of net.links) { const [a, b] = [net.nodes[l.a], net.nodes[l.b]], climb = Math.abs(a.up - b.up) / l.long; if (l.bridge) assert.ok(climb < 0.1, `it climbs ${climb.toFixed(2)} at ${a.x.toFixed(0)}, ${a.y.toFixed(0)}`); }
+  }
+});
+test("the slope to one hill leaves the mouth of another tunnel where a train fits", () => {
+  // A tunnel into a second hill, 6 m high, starts on the bridge itself.
+  const over = { ...rail, bridge: "yes", layer: "1" }, under = { ...rail, tunnel: "yes" }, ways = [way(1, over, [[-600, 0], [-36, 0, 5]]), way(2, under, [[-36, 0, 5], [-36, 300]]), way(3, over, [[-36, 0, 5], [0, 0, 7]]), way(4, under, [[0, 0, 7], [400, 0]])];
+  const net = raised(ways, (x, y) => (x > 5 ? 8 : y > 5 ? 6 : 0), { measured: (x) => (x < -71 ? 8 : null) }), mouth = net.nodes.find((n) => Math.abs(n.x + 36) < 1 && Math.abs(n.y) < 1);
+  assert.ok(mouth.up < 1.5, `the mouth is ${mouth.up.toFixed(1)} m up`);
+});
