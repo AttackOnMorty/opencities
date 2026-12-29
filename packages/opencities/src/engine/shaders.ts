@@ -1338,7 +1338,7 @@ const wet = /* glsl */ `
     if (rain.y > 0.01) seen = mix(seen, around(vPos, r), rain.y);
     c = mix(c, seen, shine);
     if (uNight > 0.05 && vWay.z > 0.0) c += uNight * lamplight(across, along, half_, r, rain.y) * mix(0.45 * damp + 0.2 * runs, 1.0, rain.y) * (0.12 + 0.88 * much);
-    if (uNight > 0.05 && uNightCount > 0) c += reflectedLights(vPos, r, rain.y) * uNight * mix(0.45 * damp + 0.2 * runs, 1.0, rain.y) * (0.12 + 0.88 * much);
+    if (uNight > 0.05 && uNightCount > 0) c += reflectedLights(vPos, r, rain.y) * uNight * mix(0.7 * damp + 0.2 * runs, 1.0, rain.y) * (0.3 + 0.7 * much);
     return c;
   }
 `;

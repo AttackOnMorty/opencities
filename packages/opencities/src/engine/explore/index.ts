@@ -631,7 +631,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       if (safe) refresh(at.x, at.z);
       streets.follow(at.x, at.z, contact);
       // The lights ahead count, because nobody sees what a puddle behind them mirrors.
-      camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(12);
+      camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(20);
       streets.lights(city.nightLights(), city.cars, () => shops?.lights() ?? [], spot, at.x + gaze.x, at.z + gaze.z, city.closeUp.small);
       // Only traffic that could be reached in this step.
       things.drive(city.cars, at);

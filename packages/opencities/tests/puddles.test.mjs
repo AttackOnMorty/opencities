@@ -30,10 +30,20 @@ test("boards, fronts and screens give puddles colored sources, regardless of boa
   const board = { at: [10, 20], out: 90, up: 5, size: [2, 4], hang: "wall", look: "plain", colors: ["#ff0000", "#ffffff"] };
   const lights = { boards: [board, { ...board, name: "Mapped name" }], fronts: [{ from: [2, 4], to: [6, 4], high: 4, color: "#00ff00" }], screens: [{ from: [3, 5], to: [7, 5], low: 2, high: 8, colors: ["#0000ff"] }] };
   const found = nightSources(lights, (at) => at, () => 10);
-  assert.equal(found.length, 4);
-  assert.deepEqual(found[0], found[1]);
+  assert.equal(found.length, 3);
+  assert.deepEqual(nightSources({ boards: [board] }, (at) => at, () => 10), nightSources({ boards: [{ ...board, name: "Mapped name" }] }, (at) => at, () => 10));
   near(found[0].x, 10.14); near(found[0].y, 17); near(found[0].z, 20);
-  assert.equal(found[2].color.g, 1); assert.equal(found[3].color.b, 1);
+  assert.equal(found[1].color.g, 1); assert.equal(found[2].color.b, 1);
+});
+
+test("a stack of signs is one light in its strong color, and signs win over nearer shop windows", () => {
+  const board = (x, up, color) => ({ at: [x, 0], out: 0, up, size: [1, 2], hang: "wall", look: "plain", colors: [color, "#000000"] });
+  const [stack, ...rest] = nightSources({ boards: [board(5, 4, "#ffffff"), board(5, 7, "#ff0000"), board(5, 10, "#ffffff")] }, (at) => at, () => 0);
+  assert.equal(rest.length, 0);
+  assert.ok(stack.color.r > 2 * stack.color.g && stack.y > 5 && stack.y < 11);
+  const front = (x) => ({ from: [x, 0], to: [x + 2, 0], high: 3, color: "#ffcc88" });
+  const chosen = nearbyLights(nightSources({ boards: [20, 24, 28].map((x) => board(x, 4, "#ff0000")), fronts: [12, 14, 16, 18, 20, 22].map(front) }, (at) => at, () => 0), [], 0, 0);
+  assert.equal(chosen.filter((s) => s.color.r > 5 * s.color.b).length, 3);
 });
 
 test("nearby reflections are bounded and headlights must point toward the viewer", () => {
