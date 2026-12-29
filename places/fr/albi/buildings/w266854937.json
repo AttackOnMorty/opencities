@@ -1,0 +1,323 @@
+{
+ "id": "w266854937",
+ "name": "Grand Théâtre des Cordeliers",
+ "by": "camilleroux",
+ "facts": {},
+ "shapeSources": [
+  "https://geoservices.ign.fr/lidarhd",
+  "https://www.openstreetmap.org/way/266854937",
+  "https://api.panoramax.xyz/api/search?ids=246cf12f-ecde-4aac-b8cf-fcbe8a896dc4"
+ ],
+ "notes": "Made by site/scripts/art/albi-roofs.mjs. Each roof is read from IGN's laser scan, LiDAR HD, and the walls stand on the outline from OpenStreetMap. The color of the walls is estimated from an open photo. The metal mesh around it is drawn as plain walls.",
+ "sections": [
+  {
+   "outline": [
+    [
+     43.9235237,
+     2.1441086
+    ],
+    [
+     43.9234844,
+     2.1441722
+    ],
+    [
+     43.9238368,
+     2.1445982
+    ],
+    [
+     43.9238793,
+     2.1445295
+    ]
+   ],
+   "top": 24.4,
+   "wall": "#b07a52",
+   "roofColor": "#6d7176",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 3.5,
+   "slopeToward": 135
+  },
+  {
+   "outline": [
+    [
+     43.9236349,
+     2.1439288
+    ],
+    [
+     43.9235237,
+     2.1441086
+    ],
+    [
+     43.9238793,
+     2.1445295
+    ],
+    [
+     43.9239905,
+     2.1443497
+    ]
+   ],
+   "top": 24.2,
+   "wall": "#b07a52",
+   "roofColor": "#96604a",
+   "windows": "none"
+  },
+  {
+   "outline": [
+    [
+     43.9238368,
+     2.1445982
+    ],
+    [
+     43.9238876,
+     2.1446597
+    ],
+    [
+     43.9239277,
+     2.1445949
+    ],
+    [
+     43.9238764,
+     2.1445342
+    ]
+   ],
+   "top": 22.2,
+   "wall": "#b07a52",
+   "roofColor": "#96604a",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 6.9,
+   "slopeToward": 136
+  },
+  {
+   "outline": [
+    [
+     43.9239277,
+     2.1445949
+    ],
+    [
+     43.9240418,
+     2.1444104
+    ],
+    [
+     43.9239905,
+     2.1443497
+    ],
+    [
+     43.9238764,
+     2.1445342
+    ]
+   ],
+   "top": 21.2,
+   "wall": "#b07a52",
+   "roofColor": "#96604a",
+   "windows": "none"
+  },
+  {
+   "outline": [
+    [
+     43.9236993,
+     2.1438247
+    ],
+    [
+     43.9236349,
+     2.1439288
+    ],
+    [
+     43.9239905,
+     2.1443497
+    ],
+    [
+     43.9240548,
+     2.1442457
+    ]
+   ],
+   "top": 24.2,
+   "wall": "#b07a52",
+   "roofColor": "#96604a",
+   "windows": "none"
+  },
+  {
+   "outline": [
+    [
+     43.9240418,
+     2.1444104
+    ],
+    [
+     43.9241061,
+     2.1443064
+    ],
+    [
+     43.9240548,
+     2.1442457
+    ],
+    [
+     43.9239905,
+     2.1443497
+    ]
+   ],
+   "top": 21.2,
+   "wall": "#b07a52",
+   "roofColor": "#96604a",
+   "windows": "none"
+  },
+  {
+   "outline": [
+    [
+     43.92374,
+     2.1437589
+    ],
+    [
+     43.9236993,
+     2.1438247
+    ],
+    [
+     43.923942,
+     2.1441121
+    ],
+    [
+     43.9239828,
+     2.1440462
+    ]
+   ],
+   "top": 24.7,
+   "wall": "#b07a52",
+   "roofColor": "#6d7176",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 7.6,
+   "slopeToward": 302
+  },
+  {
+   "outline": [
+    [
+     43.9241061,
+     2.1443064
+    ],
+    [
+     43.9241469,
+     2.1442405
+    ],
+    [
+     43.9239828,
+     2.1440462
+    ],
+    [
+     43.923942,
+     2.1441121
+    ]
+   ],
+   "top": 24.8,
+   "wall": "#b07a52",
+   "roofColor": "#6d7176",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 7.8,
+   "slopeToward": 322
+  },
+  {
+   "outline": [
+    [
+     43.9238876,
+     2.1446597
+    ],
+    [
+     43.9239622,
+     2.1447498
+    ],
+    [
+     43.9239766,
+     2.1447265
+    ],
+    [
+     43.9239014,
+     2.1446375
+    ]
+   ],
+   "top": 21.2,
+   "wall": "#b07a52",
+   "roofColor": "#6d7176",
+   "windows": "none"
+  },
+  {
+   "outline": [
+    [
+     43.9239458,
+     2.1446901
+    ],
+    [
+     43.9241447,
+     2.1443685
+    ],
+    [
+     43.9241003,
+     2.1443158
+    ],
+    [
+     43.9239014,
+     2.1446375
+    ]
+   ],
+   "top": 21.8,
+   "wall": "#b07a52",
+   "roofColor": "#6d7176",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 4,
+   "slopeToward": 33
+  },
+  {
+   "outline": [
+    [
+     43.9239766,
+     2.1447265
+    ],
+    [
+     43.9241755,
+     2.1444049
+    ],
+    [
+     43.9241447,
+     2.1443685
+    ],
+    [
+     43.9239458,
+     2.1446901
+    ]
+   ],
+   "top": 20.2,
+   "wall": "#b07a52",
+   "roofColor": "#6d7176",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 6.2,
+   "slopeToward": 39
+  },
+  {
+   "outline": [
+    [
+     43.9241755,
+     2.1444049
+    ],
+    [
+     43.9242221,
+     2.1443295
+    ],
+    [
+     43.9241469,
+     2.1442405
+    ],
+    [
+     43.9241003,
+     2.1443158
+    ]
+   ],
+   "top": 21.9,
+   "wall": "#b07a52",
+   "roofColor": "#6d7176",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 7.2,
+   "slopeToward": 336
+  }
+ ]
+}
