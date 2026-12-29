@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fromGrid, newest, roofColor, roofPaint, sizesOf, swissPhotos, toGrid } from "../src/builder/switzerland.mjs";
+import { fromGrid, newest, roofColor, roofPaint, sizesOf, spotOf, swissPhotos, toGrid } from "../src/builder/switzerland.mjs";
 
 test("a spot lands on the national grid where the survey office puts it, and comes back", () => {
   // From the office's own converter at geodesy.geo.admin.ch/reframe: the grid's origin in Bern, a spot in Ticino, and Zurich's old town.
@@ -45,6 +45,13 @@ test("only a picture wider than 20 km comes from the satellite", async () => {
   const { length } = await read([8.3, 47.2, 8.8, 47.5], 16);
   assert.ok(length > 0);
   assert.deepEqual(asked, [[[8.3, 47.2, 8.8, 47.5], 16]]);
+});
+
+test("fine ground is read by meters east and north of its center, and has nothing past its edge", () => {
+  // Two rows of a quay at 408.2 m, above two rows of water at 405.9 m. One spot of the quay was never measured.
+  const at = spotOf({ up: Int16Array.of(4082, 4082, 4082, -32768, 4082, 4082, 4082, 4082, 4059, 4059, 4059, 4059, 4059, 4059, 4059, 4059), n: 4, half: 2 });
+  assert.deepEqual([at(-1.5, 0.5), at(0, -0.5), at(1.9, -1.9)], [408.2, 405.9, 405.9]);
+  assert.deepEqual([at(1.5, 1.5), at(2.5, 0), at(0, -2.5)], [undefined, undefined, undefined]);
 });
 
 const red = (color) => { const [r, , b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)); return r - b; };

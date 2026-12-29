@@ -168,6 +168,12 @@ export async function swissGround(box, say = () => {}) {
   };
 }
 
+/** Reads a spot of a square grid by meters east and north of its center: meters above the sea, or undefined where there is nothing. */
+export const spotOf = ({ up, n, half }) => (x, y) => { const c = Math.floor(x + half), r = Math.floor(half - y), v = c < 0 || r < 0 || c >= n || r >= n ? EMPTY : up[r * n + c]; return v === EMPTY ? undefined : v / 10; };
+
+/** Bare ground every meter around a spot, for `finer` in a city's file, such as a river between quay walls. */
+export const swissFine = async (center, half) => spotOf(await heights("ground", center, Math.ceil(half)));
+
 /** How high raised roads stand, for `bridges` in a city's file. The bare ground has the bridges taken off, and the scan has them. */
 export async function swissBridges(box) {
   const { center, half } = around(box), [ground, top] = await Promise.all([once("ground", center, half), once("top", center, half)]), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = decksIn(ground, top, { half, low: 0 }), even = (v) => Math.round(v * 1e5) / 1e5;
