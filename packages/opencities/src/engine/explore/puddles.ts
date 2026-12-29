@@ -29,6 +29,13 @@ export function nightSources(lights: Lights, spot: (at: [number, number]) => rea
     const a = spot(screen.from), b = spot(screen.to), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
     if (screen.colors.length) found.push({ x, z, y: ground(x, z) + (screen.low + screen.high) / 2, width: Math.min(4, Math.max(0.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2)), color: new THREE.Color(screen.colors[0]) });
   }
+  for (const pylon of lights.pylons ?? []) {
+    const [x, z] = spot(pylon.at), a = pylon.turn * Math.PI / 180, sx = -Math.cos(a), sz = -Math.sin(a), dx = Math.sin(a), dz = -Math.cos(a);
+    for (const box of pylon.boxes) {
+      if (!(box.glow && box.glow > 0)) continue;
+      found.push({ x: x + sx * (box.x ?? 0) + dx * (box.y ?? 0), z: z + sz * (box.x ?? 0) + dz * (box.y ?? 0), y: ground(x, z) + (box.low + box.high) / 2, width: Math.min(4, Math.max(0.5, box.w / 2)), color: new THREE.Color(box.color).multiplyScalar(box.glow) });
+    }
+  }
   return found;
 }
 
