@@ -36,7 +36,7 @@ export function nightSources(lights: Lights, spot: (at: [number, number]) => rea
 export function nearbyLights(sources: NightSource[], cars: readonly VehicleSpot[], x: number, z: number): NightSource[] {
   const near = (a: NightSource) => (a.x - x) ** 2 + (a.z - z) ** 2;
   const fixed = sources.filter((a) => near(a) < 80 ** 2).sort((a, b) => near(a) - near(b)).slice(0, 6);
-  const moving = cars.filter((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < 80 ** 2 && (x - c.x) * c.sin + (z - c.z) * c.cos > 0)
+  const moving = cars.filter((c) => c.y > -500 && (c.x - x) ** 2 + (c.z - z) ** 2 < 80 ** 2 && (x - c.x) * c.sin + (z - c.z) * c.cos > 0)
     .map((c) => ({ x: c.x + c.sin * c.long / 2, y: c.y + 0.65, z: c.z + c.cos * c.long / 2, width: 0.8, color: new THREE.Color(1, 0.94, 0.8) }))
     .sort((a, b) => near(a) - near(b)).slice(0, 2);
   return [...fixed, ...moving];

@@ -226,6 +226,13 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   };
 
   return {
+    /** The windows actually lit at street level, without their names. */
+    lights() {
+      return shown.flatMap((s, i) => s && open[i * stride] === 1 ? [{
+        x: s.x + s.nx * 0.1, y: world.ground(s.x + s.nx, s.z + s.nz) + 1.8, z: s.z + s.nz * 0.1,
+        width: Math.min(4, s.wide / 2), color: new THREE.Color().setRGB(...COLORS[sortOf(s.shop.kind)] as [number, number, number]),
+      }] : []);
+    },
     /** Keeps the nearest signs up as someone moves. A little work each frame, so nothing stutters. */
     follow(renderer: THREE.WebGLRenderer, x: number, z: number, solids?: Solid[]) {
       let wallsChanged = false, removed = false, moot = false;
