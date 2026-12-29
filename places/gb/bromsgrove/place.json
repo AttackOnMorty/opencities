@@ -125,26 +125,11 @@
     "rise": 0.32
   },
   "landmarks": [
-    {
-      "id": "w54513616",
-      "name": "St John the Baptist Church"
-    },
-    {
-      "id": "w37828250",
-      "name": "Danzey Green Windmill"
-    },
-    {
-      "id": "w121519283",
-      "name": "St Bartholomew's Church"
-    },
-    {
-      "id": "w54859220",
-      "name": "Bromsgrove School Chapel"
-    },
-    {
-      "id": "w54869293",
-      "name": "Artrix"
-    }
+    {"id":"w54513616","name":"St John the Baptist Church","names":{"es":"Iglesia de San Juan Bautista","hi":"सेंट जॉन द बैप्टिस्ट चर्च, ब्रोम्सग्रोव"}},
+    {"id":"w37828250","name":"Danzey Green Windmill"},
+    {"id":"w121519283","name":"St Bartholomew's Church","names":{}},
+    {"id":"w54859220","name":"Bromsgrove School Chapel"},
+    {"id":"w54869293","name":"Artrix","names":{"es":"Artrix","fr":"Artrix","de":"Artrix"}}
   ],
   "unfinished": [
     {
