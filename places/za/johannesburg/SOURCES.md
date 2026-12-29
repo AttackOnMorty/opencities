@@ -20,3 +20,5 @@ The two scripts are `site/scripts/art/johannesburg-temple.mjs` and `johannesburg
 ## Other landmarks
 
 Simple shapes from OpenStreetMap's outlines. Each file in `buildings/` and `bridges/` links to the page with its heights.
+
+The upright legs of the Nelson Mandela Bridge follow [a photo by NJR ZA on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:South_Africa-Johannesburg-Nelson_Mandela_Bridge001.jpg), public domain.
