@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { area, inside, METERS, project } from "./builder/geo.mjs";
 import { KINDS as FURNITURE, mayFill, PAINTS } from "./builder/furniture.mjs";
-import { latin, signStyle, twoLines } from "./builder/signs.mjs";
+import { latin, signPlace, signStyle, twoLines } from "./builder/signs.mjs";
 import { addSites } from "./builder/sites.mjs";
 import { groundOf } from "./engine/hills.ts";
 import { systemsIn } from "./builder/stations.mjs";
@@ -27,7 +27,7 @@ import { adviseOn, allChangedSince, baseOf, before, changedSince, checkContribut
 const MB = 1024 * 1024, HEX = /^#[0-9a-f]{6}$/i, DAY = /^\d{4}-\d{2}-\d{2}$/, ID = /^[nwr]\d+$/, NAME = /^[a-z0-9-]+$/;
 const FACTS = ["height", "floors", "year", "architect", "style", "use", "address", "material", "renovated"];
 const BUSINESS = ["id", "name", "category", "at", "building", "address", "website", "hours", "source", "checked", "by"];
-const FILES = /^(place\.json|scene\.json|facts\.json|street\.json|furniture\.json|signs\.json|road-facts\.json|about\.json|border\.json|sights\.json|christmas\.json|rails\.json|postboxes\.json|gardens\.json|style\.json|trees\.bin|(near|mid|far|beyond)(-small)?\.webp|preview\.jpg|preview-small\.webp)$/;
+const FILES = /^(place\.json|scene\.json|facts\.json|street\.json|furniture\.json|signs\.json|road-facts\.json|about\.json|border\.json|sights\.json|christmas\.json|rails\.json|postboxes\.json|gardens\.json|style\.json|lights\.json|lights-[a-z]+(-small)?\.webp|trees\.bin|(near|mid|far|beyond)(-small)?\.webp|preview\.jpg|preview-small\.webp)$/;
 
 // A place's page is the last part of its id, so /boston for us/boston. These belong to the site's own pages. `site/src/lib/language.ts` has the same names, and the tests compare them.
 export const TAKEN = ["about", "api", "avatars", "badges", "brand", "certificates", "contribute", "contributors", "drive", "explore", "music", "passport", "places", "privacy", "share", "shared-map", "tours", "use", "viewer", "wish"];
@@ -139,7 +139,7 @@ export function checkBridge(b, file) {
   if (b.backStays !== undefined && !["middle", "sides"].includes(b.backStays)) say("\"backStays\" must be middle or sides");
   if (b.mast !== undefined && !(b.type === "stayed" && size(b.mast?.base, 30) && size(b.mast?.tip, 30) && (b.mast.metalFrom === undefined || size(b.mast.metalFrom, 400)) && (b.mast.metal === undefined || HEX.test(b.mast.metal)))) say("\"mast\" is for stayed bridges, and needs \"base\" and \"tip\", half its thickness in meters at the foot and the top");
   for (const c of ["color", "towerColor"]) if ((c === "color" || b[c] !== undefined) && !HEX.test(b[c] ?? "")) say(`"${c}" must be a color such as #a89b88`);
-  if (!Array.isArray(b.towers) || b.towers.length < 2 || b.towers.length > 12 || !b.towers.every((t) => spot(t?.at) && t.top > b.deck && t.top <= 400)) say("needs \"towers\", at least two, each with \"at\" and a \"top\" above the road");
+  if (!Array.isArray(b.towers) || b.towers.length < (b.type === "stayed" ? 1 : 2) || b.towers.length > 12 || !b.towers.every((t) => spot(t?.at) && t.top > b.deck && t.top <= 400)) say("needs \"towers\", at least two, or one for a stayed bridge, each with \"at\" and a \"top\" above the road");
   if (!Array.isArray(b.ends) || b.ends.length !== 2 || !b.ends.every(spot)) say("needs \"ends\", the two spots where its cables or trusses meet the ground");
   if (!b.shapeSources?.length) say("needs \"shapeSources\"");
   else for (const s of b.shapeSources) say(link(s, "each shape source"));
@@ -226,8 +226,9 @@ export function checkSigns({ source, license, read, style, green, names, nodes, 
   const bad = [], [lat, lon] = place.center, wide = METERS * Math.cos(lat * Math.PI / 180);
   if (!Array.isArray(nodes) || nodes.length !== corners.length || !nodes.every((n) => Number.isSafeInteger(n) && n > 0) || new Set(nodes).size !== nodes.length) bad.push("each corner needs its own map node");
   for (const [i, n] of names.entries()) {
-    if (!Array.isArray(n) || ![1, 2].includes(n.length) || !n.every((s) => text(s, 255)) || n[0] === n[1]) bad.push(`street ${i} needs a name and at most one other name`);
-    else if (n.length === 2 && !latin(n[1])) bad.push(`street ${i} needs a second name in Latin letters`);
+    if (!Array.isArray(n) || n.length < 1 || n.length > (style === "jerusalem" ? 3 : 2) || !n.every((s) => text(s, 255)) || new Set(n).size !== n.length) bad.push(`street ${i} needs distinct local names`);
+    else if (n.length >= 2 && !latin(n[1])) bad.push(`street ${i} needs a second name in Latin letters`);
+    else if (n.length === 3 && !(/\p{Script=Hebrew}/u.test(n[0]) && /\p{Script=Arabic}/u.test(n[2]) || /\p{Script=Arabic}/u.test(n[0]) && /\p{Script=Hebrew}/u.test(n[2]))) bad.push(`street ${i} needs Hebrew and Arabic names`);
   }
   const index = (i) => Number.isInteger(i) && i >= 0 && i < names.length, bearing = (a) => Number.isFinite(a) && a >= 0 && a < 360;
   const systems = systemsIn(place.id);
@@ -257,7 +258,7 @@ export function checkSigns({ source, license, read, style, green, names, nodes, 
     else for (const j of [a, b]) {
       used.add(j);
       const n = names[j];
-      if (n?.length === 2 && (!twoLines(look) || (look === "generic" && latin(n[0])))) bad.push(`street ${j} has a second name that ${look} signs don't show`);
+      if (n?.length >= 2 && (!twoLines(look) || (look === "generic" && latin(n[0])) || (n.length === 3 && look !== "jerusalem"))) bad.push(`street ${j} has a name that ${look} signs don't show`);
     }
     if (!bearing(u) || !bearing(v)) bad.push(`corner ${i} needs bearings in degrees from 0 to less than 360`);
   }
@@ -421,6 +422,43 @@ export function checkNear(ids, files, read) {
   return bad;
 }
 
+/** The moving pictures a screen can play. `engine/shows.ts` draws them. */
+const SHOWS = ["chevrons", "nebula", "sky", "bubbles", "petals", "suits", "ribbons", "words", "stands", "shards", "glow"];
+/** The faces a big round screen can show. `engine/faces.ts` draws them. */
+const FACES = ["smile", "love", "cool", "wink", "boom", "party", "sleep", "jackpot", "cowboy", "alien", "rocker", "melt"];
+
+/** `lights.json` holds the lights of a street that is famous after dark. It loads soon after the city opens, because names and round screens show by day too. */
+const LAMPS = 20_000, PICTURE = /^lights-[a-z]+\.webp$/;
+export function checkLights(lights, { center, reach }) {
+  const bad = [], { to } = project(center), size = (v) => Number.isFinite(v) && v > 0 && v < 5000, up = (v) => Number.isFinite(v) && v >= 0 && v < 1000;
+  const here = (p) => spot(p?.slice(0, 2)) && to({ lat: p[0], lon: p[1] }).every((v) => Math.abs(v) / 2 < reach * 1.05), hues = (c) => Array.isArray(c) && c.length > 0 && c.every((v) => HEX.test(v));
+  if (!text(lights.by, 40)) bad.push("needs \"by\", the GitHub username of whoever made it");
+  if (!lights.sources?.length || !lights.sources.every((s) => /^https:\/\//.test(s))) bad.push("needs \"sources\", the pages its colors came from");
+  if (!text(lights.notes, 2000)) bad.push("needs \"notes\" that say what is typical and not recorded");
+  const kinds = {
+    washes: (w) => w.outline?.length > 2 && w.outline.every(here) && up(w.top) && (w.base === undefined || (up(w.base) && w.base < w.top)) && HEX.test(w.color) && (!w.crown || HEX.test(w.crown)) && (!w.look || ["wall", "lines", "floors", "glass"].includes(w.look)),
+    screens: (s) => here(s.from) && here(s.to) && up(s.low) && up(s.high) && s.low < s.high && hues(s.colors),
+    bulbs: (b) => b.at?.length > 0 && b.at.every((p) => here(p) && up(p[2])) && hues(b.colors) && size(b.size),
+    streets: (s) => s.line?.length > 1 && s.line.every(here) && size(s.wide) && hues(s.colors),
+    beams: (b) => here(b.at) && up(b.base) && size(b.high) && size(b.wide) && HEX.test(b.color),
+    balls: (b) => here(b.at) && up(b.middle) && size(b.radius) && hues(b.colors) && (b.faces ?? []).length <= 12 && (b.faces ?? []).every((f) => FACES.includes(f)),
+    signs: (s) => here(s.from) && here(s.to) && up(s.low) && up(s.high) && s.low < s.high && s.cell?.length === 4 && s.cell.every((v) => v >= 0 && v <= 1) && PICTURE.test(lights.board),
+    jets: (j) => here(j.at) && size(j.high),
+    panels: (p) => p.cols > 1 && p.points?.length <= 1200 && p.points?.length % p.cols === 0 && p.points.length / p.cols > 1 && p.points.every((q) => here(q) && up(q[2])) && size(p.wide) && size(p.high) && p.shows?.length > 0 && p.shows.length <= 12 && p.shows.every((s) => SHOWS.includes(s)) && (!p.foot || here(p.foot)),
+    strings: (s) => s.line?.length > 1 && s.line.every((q) => here(q) && up(q[2])) && s.step >= 0.2 && size(s.size) && hues(s.colors),
+    pylons: (p) => here(p.at) && Number.isFinite(p.turn) && p.boxes?.length > 0 && p.boxes.length <= 24 && p.boxes.every((b) => size(b.w) && size(b.d) && up(b.low) && up(b.high) && b.low < b.high && HEX.test(b.color)),
+    balloons: (b) => here(b.at) && up(b.middle) && size(b.radius) && HEX.test(b.skin) && HEX.test(b.seams),
+    lakes: (l) => l.outline?.length > 2 && l.outline.every(here) && hues(l.colors),
+  };
+  for (const [kind, fine] of Object.entries(kinds)) (lights[kind] ?? []).forEach((l, i) => { if (!fine(l)) bad.push(`${kind} ${i + 1} is missing something, or isn't on this map`); });
+  if (lights.glitter && !(hues(lights.glitter.colors) && lights.glitter.most > 0 && lights.glitter.most <= 60_000)) bad.push("glitter needs its \"colors\", and \"most\" up to 60,000");
+  const { mall } = lights;
+  if (mall && !(here(mall.from) && here(mall.to) && size(mall.half) && size(mall.high) && lights.panels?.[mall.panel] && hues(mall.left) && hues(mall.right))) bad.push("mall needs its two ends, its size, and the number of its screen");
+  const many = (lights.bulbs ?? []).reduce((n, b) => n + (b.at?.length ?? 0), 0) + (lights.washes ?? []).length + (lights.screens ?? []).length + (lights.jets ?? []).length;
+  if (many > LAMPS) bad.push(`has ${many} lights, over the limit of ${LAMPS}`);
+  return bad;
+}
+
 /** `border.json` holds the city's real border, where roaming changes to the next city. */
 export function checkBorder({ source, checked, rings }, { center, reach }) {
   const bad = [];
@@ -452,9 +490,11 @@ export function checkJoins(place, scene) {
 /** The tracks, platforms and trains of a place. Lines are lists of changes in decimeters, so each has three numbers for every point. */
 export function checkRails(rails) {
   const out = [], say = (m) => out.push(m), whole = (v) => Array.isArray(v) && v.every(Number.isInteger), line = (v, least) => whole(v) && v.length % 3 === 0 && v.length >= least * 3, color = (v) => /^#[0-9a-f]{6}$/i.test(v);
-  const { period, cars, trains, tracks, platforms = [], roofs = [], masts = [], routes = [], trips = [] } = rails ?? {};
-  if (!Array.isArray(tracks) || !tracks.every((t) => whole(t) && [0, 1, 2, 3, 4, 5].includes(t[0]) && line(t.slice(1), 2))) return ["tracks must be lists of whole numbers: what kind it is, then east, north and up for each point"];
+  const { period, cars, trains, tracks, platforms = [], roofs = [], masts = [], routes = [], trips = [], viaducts = [] } = rails ?? {};
+  if (!Array.isArray(tracks) || !tracks.every((t) => whole(t) && [0, 1, 2, 3, 4, 5, 6].includes(t[0]) && line(t.slice(1), 2))) return ["tracks must be lists of whole numbers: what kind it is, then east, north and up for each point"];
   if (![platforms, roofs].every((list) => Array.isArray(list) && list.every((r) => line(r, 3)))) say("platforms and roofs need at least three points each, as whole numbers");
+  if (!Array.isArray(viaducts) || !viaducts.every((v) => line(v?.line, 2) && whole(v.raised) && v.raised.length === 2 && whole(v.posts) && v.posts.length % 3 === 0 && v.posts.every((n, i) => i % 3 < 2 || [0, 1, 2, 3].includes(n)) && Array.isArray(v.halls) && v.halls.every((h) => whole(h) && h.length === 2 && h[1] - h[0] >= 100))) say("a viaduct needs a line, where it is raised, its posts and its halls of at least 10 m, as whole numbers");
+  if (!viaducts.length && tracks.some((t) => t[0] === 6)) say("a track of kind 6 needs a viaduct to lie on");
   if (!whole(masts) || masts.length % 4) say("masts need four whole numbers each");
   if (rails.gondolas !== undefined) {
     const valid = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) && [0, 1].includes(p[2]);
@@ -618,7 +658,7 @@ export function checkPlace(folder) {
     if (f === "sites.json") continue; // Count the generated models below, not the source outlines.
     if (!FILES.test(f)) say(f, "isn't a file we use. Places hold data only, never code");
     // These load later: the shops when someone walks the streets, what the map says about a street when something asks for it, and the rest in small pieces, one building at a time.
-    else if (f === "street.json" || f === "furniture.json" || f === "signs.json" || f === "road-facts.json" || f === "about.json" || f === "sights.json" || f === "border.json" || f === "christmas.json" || f === "rails.json" || f === "postboxes.json" || f === "gardens.json") { const { size: big } = statSync(join(folder, f)); if (big > 6 * MB) say("size", `${f} is ${(big / MB).toFixed(1)} MB, over its 6 MB limit`); }
+    else if (f === "street.json" || f === "furniture.json" || f === "signs.json" || f === "road-facts.json" || f === "about.json" || f === "sights.json" || f === "border.json" || f === "christmas.json" || f === "rails.json" || f === "postboxes.json" || f === "gardens.json" || f === "lights.json" || f.startsWith("lights-")) { const { size: big } = statSync(join(folder, f)); if (big > 6 * MB) say("size", `${f} is ${(big / MB).toFixed(1)} MB, over its 6 MB limit`); }
     else size += downloadOf(f, readFileSync(join(folder, f)));
   }
   try { place = read("place.json"); scene = read("scene.json"); if (existsSync(join(folder, "facts.json"))) read("facts.json"); } catch (e) { return { bad: [`${folder}: ${e.message}`], edits: 0 }; }
@@ -658,7 +698,8 @@ export function checkPlace(folder) {
   const about = { center: place.center, reach: scene.reach, outlines: outlinesOf(scene), low: lowestOf(scene.hills) }, drawn = new Set(about.outlines.keys()), shapes = (Array.isArray(place.landmarks) ? place.landmarks : []).filter((l) => l?.shape && !checkBlocks(l.shape));
   // A bridge isn't a building, but its facts are kept like one's.
   for (const l of shapes) { if (drawn.has(l.id)) say("place.json", `landmark ${l.name} is already a building on this map, so it needs no "shape"`); else about.outlines.set(l.id, []); if (!read("facts.json")[l.id]?.name) say("facts.json", `needs an entry with the "name" of ${l.name}, ${l.id}, because it has a "shape"`); }
-  for (const [f, test] of [["street.json", checkStreet], ["furniture.json", (s) => checkFurniture(s, { ...place, reach: scene.reach })], ["signs.json", (s) => checkSigns(s, { ...place, reach: scene.reach })], ["road-facts.json", (file) => checkRoadFacts(file, scene)], ["about.json", checkAbout], ["sights.json", checkSights], ["border.json", checkBorder], ["christmas.json", checkChristmas], ["rails.json", checkRails], ["postboxes.json", (file, about) => checkPostboxes(file, { ...about, id: place.id })], ["gardens.json", checkGardens]]) if (existsSync(join(folder, f))) try { for (const m of test(read(f), about).slice(0, 20)) say(f, m); } catch (e) { say(f, `can't be read: ${e.message}`); }
+  if (existsSync(join(folder, "lights.json"))) { const { board } = read("lights.json"); for (const f of board ? [board, board.replace(".webp", "-small.webp")] : []) if (!existsSync(join(folder, f))) say("lights.json", `needs its picture ${f}. Phones load the small one`); }
+  for (const [f, test] of [["street.json", checkStreet], ["furniture.json", (s) => checkFurniture(s, { ...place, reach: scene.reach })], ["signs.json", (s) => checkSigns(s, signPlace(folder, { ...place, reach: scene.reach }))], ["road-facts.json", (file) => checkRoadFacts(file, scene)], ["about.json", checkAbout], ["sights.json", checkSights], ["border.json", checkBorder], ["christmas.json", checkChristmas], ["rails.json", checkRails], ["postboxes.json", (file, about) => checkPostboxes(file, { ...about, id: place.id })], ["gardens.json", checkGardens], ["lights.json", checkLights]]) if (existsSync(join(folder, f))) try { for (const m of test(read(f), about).slice(0, 20)) say(f, m); } catch (e) { say(f, `can't be read: ${e.message}`); }
   const shaped = existsSync(join(folder, "buildings")) ? readdirSync(join(folder, "buildings")).filter((f) => f.endsWith(".json")).flatMap((f) => { try { const b = read(`buildings/${f}`); return b.sections?.length ? [b.id] : []; } catch { return []; } }) : [];
   let sights = [];
   try { sights = Object.keys(read("sights.json").sights); } catch { /* a city has none */ }

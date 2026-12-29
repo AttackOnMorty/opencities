@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type { NextConfig } from "next";
+import { slimOf } from "./scripts/bring.mjs";
 import { GUIDES } from "./src/lib/guides.ts";
 import { MOVED } from "./src/lib/moved.ts";
 
@@ -21,14 +22,14 @@ const RENAMED = { Fatmanzbx: "zhou-boxuan" };
 
 const config: NextConfig = {
   devIndicators: false,
-  // The commit that this build is made from, for /api/version.
-  env: { LIVE_COMMIT: process.env.VERCEL_GIT_COMMIT_SHA ?? "" },
+  // The version of main that this build is made from, for /api/version. The slim copy has a commit of its own.
+  env: { LIVE_COMMIT: slimOf(join(import.meta.dirname, ".."))?.commit ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "" },
   // Contributors' GitHub pictures come through this site, so visitors never contact GitHub.
   images: { remotePatterns: [{ protocol: "https", hostname: "github.com", pathname: "/*.png" }, { protocol: "https", hostname: "avatars.githubusercontent.com", pathname: "/u/**" }] },
   transpilePackages: ["opencities", "opencities-live"],
   outputFileTracingRoot: join(import.meta.dirname, ".."),
   // The contributor pages, the certificates and the MCP server read these files when they answer.
-  outputFileTracingIncludes: { "/api/wishes/**": ["./public/places/cities/*.json", "./public/places/index.json"], "/places/**": ["./public/places/*/*/place.json"], "/api/contributors": CREDITS, "/contributors": CREDITS, "/contributors/**": CREDITS, "/certificates/**": [...CREDITS, "./assets/*.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf", "./public/brand/logo-large.webp", "./public/places/**/preview.jpg"], "/tours/**": ["./public/places/index.json", "./public/places/*/*/place.json"], "/passport": ["./public/places/index.json"], "/badges/**": BADGES, "/api/here": ["./public/places/index.json"], "/api/more": ["./public/places/index.json", "./public/places/**/facts.json", "./public/places/**/sights.json", "./public/places/**/about/*.json"], "/api/mcp": ["./public/places/index.json", "./public/places/**/facts.json", "./public/places/**/edits.json", ...GUIDES.map((f) => `../${f}`)] },
+  outputFileTracingIncludes: { "/api/wishes/**": ["./public/places/cities/*.json", "./public/places/index.json"], "/places/**": ["./public/places/*/*/place.json"], "/api/contributors": CREDITS, "/api/makers/**": CREDITS, "/contributors": CREDITS, "/contributors/**": CREDITS, "/certificates/**": [...CREDITS, "./assets/*.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf", "./public/brand/logo-large.webp", "./public/places/**/preview.jpg"], "/tours/**": ["./public/places/index.json", "./public/places/*/*/place.json"], "/passport": ["./public/places/index.json"], "/badges/**": BADGES, "/api/here": ["./public/places/index.json"], "/api/more": ["./public/places/index.json", "./public/places/**/facts.json", "./public/places/**/sights.json", "./public/places/**/about/*.json"], "/api/mcp": ["./public/places/index.json", "./public/places/**/facts.json", "./public/places/**/edits.json", ...GUIDES.map((f) => `../${f}`)] },
   async headers() {
     return [
       {
@@ -50,7 +51,7 @@ const config: NextConfig = {
     ];
   },
   // Addresses from before December 2026, which began with a country, and contributors who changed their GitHub username. Links people already shared still work.
-  redirects: async () => [...MOVED.map(([source, destination]) => ({ source, destination, permanent: true })), ...Object.entries(RENAMED).flatMap(([was, now]) => [["/contributors/", "/:rest*"], ["/certificates/", ".jpg"], ["/certificates/", "/:rest*"]].map(([page, rest]) => ({ source: `${page}${was}${rest}`, destination: `${page}${now}${rest}`, permanent: true })))],
+  redirects: async () => [{ source: "/contributors/leaderboard", destination: "/contributors", permanent: true }, ...MOVED.map(([source, destination]) => ({ source, destination, permanent: true })), ...Object.entries(RENAMED).flatMap(([was, now]) => [["/contributors/", "/:rest*"], ["/certificates/", ".jpg"], ["/certificates/", "/:rest*"]].map(([page, rest]) => ({ source: `${page}${was}${rest}`, destination: `${page}${now}${rest}`, permanent: true })))],
   // The music and avatars are kept outside the repository, because their licenses don't let others reuse them.
   rewrites: async () => ["/music/:path*", "/avatars/:path*"].map((source) => ({ source, destination: `https://3aab9avraqevzutu.public.blob.vercel-storage.com${source}` })),
   turbopack: { root: join(import.meta.dirname, ".."), rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },

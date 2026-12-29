@@ -44,6 +44,7 @@ export default function Privacy() {
               <Point icon="flag"><T k="privacy.count.tours" /></Point>
               <Point icon="flag"><T k="privacy.count.ways" /></Point>
               <Point icon="music"><T k="privacy.count.music" /></Point>
+              <Point icon="press"><T k="privacy.count.connector" /></Point>
               <Point icon="day"><T k="privacy.count.ip" /></Point>
               <Point icon="never"><T k="privacy.count.never" /></Point>
               <Point icon="people"><T k="privacy.count.once" /></Point>
@@ -77,6 +78,7 @@ export default function Privacy() {
             <ul className="grid gap-3.5">
               <Point icon="shield"><T k="privacy.services.host" /></Point>
               <Point icon="search"><T k="privacy.services.exa" links={{ a: "https://exa.ai/privacy-policy" }} /></Point>
+              <Point icon="open"><T k="privacy.services.apps" /></Point>
             </ul>
           </Part>
           <Part icon="github" tone="blue" title="privacy.github">

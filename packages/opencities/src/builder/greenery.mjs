@@ -81,14 +81,14 @@ export function fieldsFrom(green, half) {
 /** How much trees thin out at a spot, from 0 in the middle of a grove to 1 at half its width past its edge. Each grove is [east, north, radius], all in half meters. */
 export const thinsAround = (groves) => ([x, y]) => groves.reduce((least, [a, b, r]) => Math.min(least, Math.max(0, (Math.hypot(x - a, y - b) / r - 1) * 2)), 1);
 
-/** What WorldCover calls trees and farmland. */
-const TREES = 10, FARMED = 40;
+/** What WorldCover calls trees, farmland, and water that stays. */
+const TREES = 10, FARMED = 40, WATER = 80;
 
 /** The land cover at each pixel, from one or more squares of the same size, each as its pixels and how many channels they have. WorldCover is cut every 3 degrees, so a city such as Addis Ababa needs two. Outside its own square, each says 0. */
 export const coverFrom = (squares) => (i) => { for (const [land, step] of squares) if (land[i * step]) return land[i * step]; return 0; };
 
-/** Reads one clear day of Sentinel-2 and the land cover, as kept by Microsoft's Planetary Computer. `day` and `cover` are their names there. `cover` can be a list, for a city where two squares of WorldCover meet. `mapped` is an outline of [lat, lon] corners where the map already draws every lawn and path, so the satellite adds no green ground there. `lawns` are outlines of [lat, lon] corners of lawns that nobody has drawn yet. */
-export async function greeneryFor([lat0, lon0], half, { day, cover, groves, mapped, lawns = [] }) {
+/** Reads one clear day of Sentinel-2 and the land cover, as kept by Microsoft's Planetary Computer. `day` and `cover` are their names there. `cover` can be a list, for a city where two squares of WorldCover meet. `mapped` is an outline of [lat, lon] corners where the map already draws every lawn and path, so the satellite adds no green ground there. `lawns` are outlines of [lat, lon] corners of lawns that nobody has drawn yet. `dry` keeps wild trees off what WorldCover calls water, for a coast where the shadow of a cloud on the sea looks green. */
+export async function greeneryFor([lat0, lon0], half, { day, cover, groves, mapped, lawns = [], dry }) {
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), spot = ([lat, lon]) => [(lon - lon0) * kx * 2, (lat - lat0) * METERS * 2], box = [lon0 - half / kx, lat0 - half / METERS, lon0 + half / kx, lat0 + half / METERS];
   const read = async (ask, channels) => {
     const { data, info } = await sharp(await getBytes(`https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${SIZE}x${SIZE}.png?${new URLSearchParams(ask)}`, { timeout: 60_000 })).raw().toBuffer({ resolveWithObject: true });
@@ -106,7 +106,7 @@ export async function greeneryFor([lat0, lon0], half, { day, cover, groves, mapp
   return Object.assign(tree, {
     ...(groves && { thins: thinsAround(groves.map(([lat, lon, r]) => [(lon - lon0) * kx * 2, (lat - lat0) * METERS * 2, r * 2])) }),
     // Outside parks, a green spot may also be a crop or a lawn.
-    wild: (q) => !farmed(...q) && tree(q, kind(...q) === TREES ? 1 : 0.3),
+    wild: (q) => !farmed(...q) && !(dry && kind(...q) === WATER) && tree(q, kind(...q) === TREES ? 1 : 0.3),
     fields: [...lawns.map((r) => r.map((q) => spot(q).map(Math.round))), ...fieldsFrom((x, y) => (holds?.([x, y]) ? -1 : farmed(x, y) ? 0.8 : green(x, y)), half)],
     plots: plotsFrom(green, farmed, half),
   });

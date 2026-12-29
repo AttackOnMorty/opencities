@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { readPull, reviewBuildings } from "./buildings-lane.mjs";
 import { changesOf, privateIn, sharedOf } from "./findings.mjs";
-import { NO_HOOKS, backToPull, cell, diffCommand, gently, checks, isCode, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
+import { NO_HOOKS, backToPull, cell, diffCommand, gently, checks, isCode, contributed, mainRemote, missing, must, readForTrain, pictures, placeAt, REPO, REVIEW, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
 import { readAs, readWord } from "./train.mjs";
 
@@ -39,7 +39,7 @@ const pr = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--jso
 console.log(`#${number} ${pr.title}, by ${pr.author.login} (${pr.state.toLowerCase()})`);
 await must("git", [...fetchMain, `refs/pull/${number}/head`], { cwd: root });
 /** Whether git's changes in `range` add a symbolic link, which no place needs. */
-const linksIn = async (range, cwd) => (await must("git", ["diff", "--raw", "-z", ...range], { cwd })).split("\0").some((l) => /^:\d+ 120000 /.test(l));
+const linksIn = async (range) => (await must("git", ["diff", "--raw", "-z", ...range], at)).split("\0").some((l) => /^:\d+ 120000 /.test(l));
 const LINK = "This pull request adds a symbolic link, which no place needs. Look at it by hand.";
 let readTree = null, r;
 if (train) {
@@ -54,7 +54,7 @@ if (train) {
   else if (!(await run("git", ["merge-base", "--is-ancestor", sha, "HEAD"], at)).ok) stop(`The pull request has newer commits than ${tree}. Merge ${sha.slice(0, 8)} there, or remove that worktree, then run this again.`);
   if (await must("git", ["status", "--porcelain"], at)) stop(`${tree} has changes that aren't in a commit, or a merge to finish. Commit them, then run this again.`);
   // A link is refused before anything writes files by what the pull request says.
-  if (await linksIn([`${base}...HEAD`], at)) stop(LINK);
+  if (await linksIn([`${base}...HEAD`])) stop(LINK);
   // Older pull requests add their city to lists that are now one file for each city.
   const sorted = await split(tree, base).catch((e) => stop(e.message));
   if (sorted?.moved.length) console.log(`Moved its lines into ${sorted.moved.join(", ")}`);
@@ -65,7 +65,7 @@ if (train) {
 
 const main = await must("git", ["rev-parse", base], at), changed = (await must("git", ["diff", "--no-renames", "--name-only", "-z", main, "HEAD"], at)).split("\0").filter(Boolean);
 // Data and words can't run. Everything else can, also a script or a symbolic link in a place's folder.
-const links = await linksIn([main, "HEAD"], at);
+const links = await linksIn([main, "HEAD"]);
 const code = changed.filter(isCode), places = [...new Set(changed.map((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];
 const diff = (how) => must("git", ["diff", "--no-renames", how, "-z", main, "HEAD"], at), shared = sharedOf(changesOf(await diff("--name-status"), await diff("--numstat")));
 const sharedList = shared.map((c) => `${cell(c.file)} (+${c.added} -${c.removed})`);
@@ -82,16 +82,20 @@ if (train) console.log("For a train: none of it runs here. GitHub's checks and t
 const found = places.flatMap((p) => ["facts.json", "street.json", "about.json"].filter((f) => changed.includes(`places/${p}/${f}`) && existsSync(join(tree, "places", p, f))).flatMap((f) => privateIn(JSON.parse(readFileSync(join(tree, "places", p, f), "utf8"))).map(([where, what]) => `${p}/${f}, ${where}: ${what}`)));
 for (const f of found) console.log(`! Maybe a private detail: ${f}`);
 if (!train) { console.log("Installing..."); await must("npm", ["ci", "--no-audit", "--no-fund"], { ...at, bare: true }); }
-const results = train ? [] : await checks(tree, places, { BASE: main, AUTHOR: pr.author.login }), rows = [], shots = {}, speeds = {}, tours = {};
+const results = train ? [] : await checks(tree, places, { BASE: main, AUTHOR: pr.author.login }), rows = [], shots = {}, speeds = {}, tours = {}, lacks = (p) => missing(shots[p], placeAt(tree, p).landmarks ?? []);
 rmSync(out, { recursive: true, force: true });
 if (places.length && !train) try {
   await withSite(tree, places[0], async (site) => {
-    // One place at a time, and never while something else is measured.
+    // One place at a time, and never while something else is measured. What the pictures don't take is left for the next place.
+    let left = REVIEW;
     for (const p of places) {
       speeds[p] = await run("node", ["site/scripts/speed.mjs", p], { cwd: tree, env: { SITE: site }, bare: true });
       console.log(`${speeds[p].ok ? "✓" : "✗"} speed ${p}`);
       const stops = placeAt(tree, p).landmarks ?? [], folder = join(out, p.replace("/", "-"));
-      shots[p] = await pictures(site, p, stops, folder);
+      const began = Date.now();
+      shots[p] = await pictures(site, p, stops, folder, { until: began + left });
+      left -= Date.now() - began;
+      for (const s of lacks(p)) console.log(`✗ picture of ${s.name} in ${p}: ${s.problem}`);
       if (stops.length) { tours[p] = await tour(site, p, stops.length, folder); console.log(tours[p].ok ? `✓ tour ${p}` : `✗ tour ${p}, after ${tours[p].seen} stops: ${tours[p].problem}`); }
       const files = [...shots[p].filter((s) => s.file).map((s) => s.file), ...(existsSync(join(folder, "tour.jpg")) ? ["tour.jpg"] : [])];
       if (files.length) await sheet(files.map((f) => join(folder, f)), join(folder, "sheet.jpg"));
@@ -102,7 +106,7 @@ if (places.length && !train) try {
 mkdirSync(out, { recursive: true });
 for (const p of places) {
   const dir = `places/${p}/`, works = contributed(join(tree, "places", p), (f) => changed.includes(dir + f));
-  rows.push(`## ${p}`, "", ...(train ? [] : [`**Everything on one sheet:** [sheet.jpg](${p.replace("/", "-")}/sheet.jpg)`, ""]), tours[p] ? (tours[p].ok ? "The tour works, up to the badge." : `**The tour stopped after ${tours[p].seen} stops:** ${cell(tours[p].problem)}`) : "The tour wasn't flown.", "", ...(shots[p] ?? []).flatMap((s) => (s.file ? [`**${cell(s.name)}**`, "", `![](${p.replace("/", "-")}/${s.file})`, ""] : [`**${cell(s.name)}**: no picture (${cell(s.problem)})`, ""])),
+  rows.push(`## ${p}`, "", ...(train ? [] : [`**Everything on one sheet:** [sheet.jpg](${p.replace("/", "-")}/sheet.jpg)`, ""]), tours[p] ? (tours[p].ok ? "The tour works, up to the badge." : `**The tour stopped after ${tours[p].seen} stops:** ${cell(tours[p].problem)}`) : "The tour wasn't flown.", "", ...(shots[p] ?? []).filter((s) => s.file).flatMap((s) => [`**${cell(s.name)}**`, "", `![](${p.replace("/", "-")}/${s.file})`, ""]), ...(train ? [] : lacks(p)).flatMap((s) => [`**${cell(s.name)}**: no picture (${cell(s.problem)})`, ""]),
     "### Heights to compare with their sources", "", "| Shape | Height | Height from | Shape from | Notes |", "| --- | --- | --- | --- | --- |",
     ...works.map((w) => `| ${cell(w.name)} | ${w.height === undefined ? "none given" : `${cell(w.height)} m`} | ${cell(w.source)} | ${w.shape.map(cell).join(" ")} | ${cell(w.notes)} |`), "", "```", speeds[p]?.out ?? "Speed not measured", "```", "");
 }
@@ -140,9 +144,10 @@ When it is good: npm run finish -- ${number} --train --at ${sha}` : `- [ ] The l
 
 When it is good: npm run finish -- ${number}`}
 `);
-const bad = train ? 0 : results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
+const bad = train ? 0 : results.filter((r) => !r.ok).length + places.filter((p) => !speeds[p]?.ok).length + places.flatMap(lacks).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
 // What passed, so that npm run finish merges exactly this. For a train, only which commit a person read, joined with which main into which files: nothing passed here.
 const head = await must("git", ["rev-parse", "HEAD"], at);
 writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, main, tree: readTree, head, at: Date.now() } : { ok: !bad, sha, head, main, code: code.length > 0, changed, at: Date.now() }));
 console.log(`\n${train ? "Nothing ran." : bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);
-process.exitCode = bad ? 1 : 0;
+// Ends here and now, because what is left of a browser that hung can keep the command waiting forever.
+process.exit(bad ? 1 : 0);
