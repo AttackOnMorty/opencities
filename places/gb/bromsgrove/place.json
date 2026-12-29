@@ -102,12 +102,12 @@
     4200
   ],
   "counts": {
-    "mapped": 14759,
-    "drawn": 14759,
+    "mapped": 14755,
+    "drawn": 14755,
     "recorded": 14336,
     "floors": 0,
-    "guessed": 423,
-    "sections": 5816,
+    "guessed": 419,
+    "sections": 5813,
     "bridges": 100,
     "trees": 88808,
     "mappedTrees": 57659
@@ -146,6 +146,32 @@
       "name": "Artrix"
     }
   ],
+  "unfinished": [
+    {
+      "id": "w54871673",
+      "why": "The Dolphin Centre was demolished, and the laser scan shows bare ground. The map still has it.",
+      "source": "https://www.cotswoldjournal.co.uk/news/regional/17710853.bulldozers-move-in-on-bromsgrove-dolphin-centre/",
+      "checked": "2026-12-29"
+    },
+    {
+      "id": "w67884278",
+      "why": "The map still has it, but the laser scan shows bare ground, so it was demolished.",
+      "source": "https://environment.data.gov.uk/survey",
+      "checked": "2026-12-29"
+    },
+    {
+      "id": "w67884385",
+      "why": "The map still has it, but the laser scan shows bare ground, so it was demolished.",
+      "source": "https://environment.data.gov.uk/survey",
+      "checked": "2026-12-29"
+    },
+    {
+      "id": "w340676521",
+      "why": "The map still has it, but the laser scan shows bare ground, so it was demolished.",
+      "source": "https://environment.data.gov.uk/survey",
+      "checked": "2026-12-29"
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -172,6 +198,24 @@
       "url": "https://environment.data.gov.uk/survey",
       "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
       "used": "Positions and heights of trees"
+    },
+    {
+      "name": "Environment Agency, National LIDAR Programme",
+      "license": "ODbL-1.0",
+      "url": "http://cofe-worcester.org.uk/st-johns-spire-repair-begins/",
+      "used": "Shape of St John the Baptist Church"
+    },
+    {
+      "name": "Environment Agency, National LIDAR Programme",
+      "license": "ODbL-1.0",
+      "url": "https://tardebiggechurch.org.uk/history-and-about-us/a-brief-history-of-st-bartholomews/",
+      "used": "Shape of St Bartholomew's Church, Tardebigge"
+    },
+    {
+      "name": "Environment Agency, National LIDAR Programme",
+      "license": "ODbL-1.0",
+      "url": "https://britishlistedbuildings.co.uk/101296792-danzey-green-windmill-stoke-ward",
+      "used": "Shape of Danzey Green Windmill"
     },
     {
       "name": "Contains modified Copernicus Sentinel data 2025",
