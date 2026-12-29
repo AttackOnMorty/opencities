@@ -11,7 +11,7 @@ const vertex = /* glsl */ `
   attribute vec4 slope;
   uniform vec3 uFeet, uTrail, uLawnOrigin;
   uniform float uRadius, uTime, uSnow, uDensity, uWide;
-  varying vec4 vTuft;
+  varying vec4 vTuft; varying float vEdge;
   ${nearVaryings}
   void main() {
     vec3 delta = root.xyz - uFeet, path = uTrail - uFeet;
@@ -39,7 +39,8 @@ const vertex = /* glsl */ `
     vec2 base = spread * mix(0.3, 1.0, slope.z) + side * across;
     vec2 offset = base + h * bend * t;
     vPos = root.xyz + vec3(offset.x, dot(slope.xy, base) + h * t * (1.0 - press * 0.7) - 0.002, offset.y);
-    vec2 lean = mix(-slope.xy, bend * 0.3, t);
+    vEdge = 1.0 - smoothstep(0.3, 0.85, distanceRatio);
+    vec2 lean = mix(-slope.xy, bend * 0.3, t * vEdge);
     vNormal2 = normalize(vec3(lean.x, 1.0, lean.y));
     vColor2 = tint;
     vTuft = vec4(across, t, full, seed * 61.0 + position.z * 7.0);

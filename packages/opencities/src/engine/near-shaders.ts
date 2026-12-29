@@ -32,7 +32,7 @@ export const nearFragment = /* glsl */ `
   ${nearVaryings}
   uniform vec4 uSpots[16];
   #ifdef BLADES
-  varying vec4 vTuft;
+  varying vec4 vTuft; varying float vEdge;
   #endif
   float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float noise(vec3 p) {
@@ -58,7 +58,7 @@ export const nearFragment = /* glsl */ `
   }
   float turf(vec2 p, float px) {
     // Bent a little, so no two patches lie the same way.
-    p += 0.07 * vec2(soft(p * 7.0), soft(p * 7.0 + 31.0)) + 0.012 * vec2(soft(p * 37.0), soft(p * 37.0 + 11.0));
+    p += 0.03 * vec2(soft(p * 7.0), soft(p * 7.0 + 31.0)) + 0.016 * vec2(soft(p * 41.0), soft(p * 41.0 + 11.0));
     float blur = clamp(px * 80.0, 0.08, 0.6);
     float low = turfLayer(p * mat2(0.6, 0.8, -0.8, 0.6) * vec2(125.0, 27.0), 0.74, blur);
     low = turfLayer(p * mat2(0.94, -0.34, 0.34, 0.94) * vec2(115.0, 24.0), low, blur);
@@ -69,31 +69,18 @@ export const nearFragment = /* glsl */ `
     // Paving can reach far beyond the light shape that the shadow picture covers. Nothing there is in the landmark's own shadow.
     if (max(abs(s.x - 0.5), abs(s.y - 0.5)) > 0.495 || s.z > 1.0) return 1.0;
     vec2 size = vec2(textureSize(uOwnMap, 0)), at = s.xy * size - 0.5, f = fract(at);
+    #ifdef BLADES
+    // Tufts cover each other many times over, so they look the shadow up once.
+    return step(s.z - 0.0006, texture2D(uOwnMap, s.xy).r);
+    #endif
     float open = 0.0;
     for (int i = -1; i <= 2; i++) for (int j = -1; j <= 2; j++) open += (i == -1 ? 1.0 - f.x : i == 2 ? f.x : 1.0) * (j == -1 ? 1.0 - f.y : j == 2 ? f.y : 1.0) * step(s.z - 0.0006, texture2D(uOwnMap, (floor(at) + 0.5 + vec2(float(i), float(j))) / size).r);
     return open / 9.0;
   }
   void main() {
-    vec3 n = normalize(vNormal2), eye = normalize(cameraPosition - vPos), paint = vColor2.rgb;
-    // Which way the triangle itself faces decides which side is seen.
-    vec3 flat2 = normalize(cross(dFdx(vPos), dFdy(vPos)));
-    if (dot(flat2, eye) < 0.0) flat2 = -flat2;
+    float cover = 1.0;
     #ifdef BLADES
-    flat2 = vec3(0.0, 1.0, 0.0);
-    #else
-    if (dot(n, flat2) < 0.0) n = -n;
-    #endif
-    float open = clamp(vColor2.a * 255.0 / 248.0, 0.0, 1.0), px = max(length(dFdx(vNear)), length(dFdy(vNear))), rough = 0.9, shine = 0.0, lamp = 0.0, cover = 1.0;
-    bool wall = abs(n.y) < 0.6;
-    vec2 along = normalize(vec2(-n.z, n.x) + 1e-5), at = vec2(dot(vNear.xz, along), vNear.y);
-    float clump = 0.5;
-    // The model's broad patches stay visible after the close grass detail fades.
-    bool weathered = vKind <= 3 || vKind == 7 || vKind == 13;
-    if (weathered || vKind == 14) {
-      float broad = noise(vNear * 0.21) * 0.6 + noise(vNear * 0.9) * 0.4;
-      paint *= 0.95 + 0.2 * broad;
-    }
-    #ifdef BLADES
+    float blade = 1.0;
     {
       // Blades stand side by side along the card. Each has its own height, lean and shade.
       float x = vTuft.x * 85.0, fine = max(fwidth(x), 0.001), y = vTuft.y, shade = 1.0;
@@ -107,9 +94,33 @@ export const nearFragment = /* glsl */ `
         if (much > cover) { cover = much; shade = 0.84 + 0.32 * b; }
       }
       if (cover < 0.05) discard;
-      paint *= (0.8 + 0.36 * y) * shade;
+      // Toward the edge of the patch, tufts take the color of the lawn beyond them.
+      blade = mix(1.02, (0.82 + 0.36 * y) * shade, vEdge);
     }
+    #endif
+    vec3 n = normalize(vNormal2), eye = normalize(cameraPosition - vPos), paint = vColor2.rgb;
+    // Which way the triangle itself faces decides which side is seen.
+    vec3 flat2 = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    if (dot(flat2, eye) < 0.0) flat2 = -flat2;
+    #ifdef BLADES
+    paint *= blade;
+    flat2 = vec3(0.0, 1.0, 0.0);
     #else
+    if (dot(n, flat2) < 0.0) n = -n;
+    #endif
+    float open = clamp(vColor2.a * 255.0 / 248.0, 0.0, 1.0), px = max(length(dFdx(vNear)), length(dFdy(vNear))), rough = 0.9, shine = 0.0, lamp = 0.0;
+    bool wall = abs(n.y) < 0.6;
+    vec2 along = normalize(vec2(-n.z, n.x) + 1e-5), at = vec2(dot(vNear.xz, along), vNear.y);
+    float clump = 0.5;
+    // The model's broad patches stay visible after the close grass detail fades.
+    bool weathered = vKind <= 3 || vKind == 7 || vKind == 13;
+    if (weathered || vKind == 14) {
+      float broad = noise(vNear * 0.21) * 0.6 + noise(vNear * 0.9) * 0.4;
+      paint *= 0.95 + 0.2 * broad;
+      // Some tufts are yellower and some darker, as in a real lawn.
+      if (vKind == 14 && vDist < 30.0) paint *= mix(vec3(1.0), mix(vec3(0.88, 0.95, 0.9), vec3(1.13, 1.05, 0.96), soft(vNear.xz * 5.0) * 0.6 + soft(vNear.xz * 23.0) * 0.4), 1.0 - smoothstep(8.0, 30.0, vDist));
+    }
+    #ifndef BLADES
     if (vKind == 14) {
       if (vDist < 160.0 && !wall) {
         paint *= 1.0 + 0.38 * grassDetail(vPos.xz, vDist);
@@ -118,7 +129,7 @@ export const nearFragment = /* glsl */ `
           float grain = (soft(p * 38.0) - 0.5) * (1.0 - smoothstep(0.008, 0.025, px));
           grain += (soft(vNear.xz * 97.0) - 0.5) * (1.0 - smoothstep(0.003, 0.01, px));
           paint *= 1.0 + 0.18 * grain;
-          if (px < 0.012) paint *= mix(1.0, turf(vNear.xz, px), 1.0 - smoothstep(0.004, 0.012, px));
+          if (px < 0.018) paint *= mix(1.0, turf(vNear.xz, px), 1.0 - smoothstep(0.005, 0.018, px));
         }
       }
     } else if (vKind == 15) {
