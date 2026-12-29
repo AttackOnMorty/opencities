@@ -1,7 +1,7 @@
-// The grounds of the Frankfurt Temple in Friedrichsdorf: the round plaza of granite setts, the colonnade with its two fountains and the steps between them, low granite walls, red and green flower strips, clipped yews,
+// The grounds of the Frankfurt Temple in Friedrichsdorf: the round plaza of granite setts, a plain colonnade, two flat pools and the steps between them, low granite walls, red and green flower strips, clipped yews,
 // meadow beds with grasses along the walls, the long skylight, lawns, curving walks with two round squares, benches, lights and the parking lot.
 // Outlines follow the aerial photo of Hesse's survey office (HVBG, Datenlizenz Deutschland Zero 2.0) and OpenStreetMap's lawns and walks. The land is the office's terrain model.
-// The colonnade, the fountains, the paving and the planting follow photos on Wikimedia Commons: "Frankfurt-Germany-Temple-msu-1463-0845", "-0853", "-0859", "-0871" and "-0876" by Matthias Süßen (CC BY-SA 4.0).
+// The paving and the planting follow photos on Wikimedia Commons: "Frankfurt-Germany-Temple-msu-1463-0845", "-0853", "-0859", "-0871" and "-0876" by Matthias Süßen (CC BY-SA 4.0).
 // Which plant stands where in a bed and which parking spaces are taken is typical, not recorded.
 //   node site/scripts/art/frankfurt-temple-grounds.mjs OUT.glb
 import { gon, rect, roll, smooth } from "./temple-kit.mjs";
@@ -12,18 +12,22 @@ const [out] = process.argv.slice(2), { PI, abs, atan2, cos, floor, hypot, max, m
 if (!out) throw new Error("Say where to save it: node site/scripts/art/frankfurt-temple-grounds.mjs OUT.glb");
 // The land never lies under the map's own ground.
 const p = site({ place: PLACE, at: TEMPLE, from: TEMPLE, land: (g, x, y) => max(land(x, y), g + 0.02) }), { k, ground } = p;
-const GRANITE = "stone #d3d1ca", PALE = "stone #dfddd6", DARK = "stone #a3a39f", SETT = "dull #b7b5ae", SETT2 = "dull #aaa8a2", SLAB = "dull #cbc8c0", WALK = "dull #c9c4b8", BRONZE = "metal #3d342e", WATER = "metal #7fa9b4", FOAM = "paint #eef6f8", WALL = "stone #d2c8b2", CAP = "stone #ded6c4", MULCH = "dull #6d5443", BOX = "planting #3e5b34", YEW = "planting #2f4a2e", IRON = "metal #34383a", TONES = ["lawn #4f7a3b", "lawn #558140", "lawn #527d3e"];
+const GRANITE = "stone #d3d1ca", PALE = "stone #dfddd6", SETT = "dull #b7b5ae", SETT2 = "dull #aaa8a2", SLAB = "dull #cbc8c0", WALK = "dull #c9c4b8", WATER = "metal #7fa9b4", WALL = "stone #d2c8b2", CAP = "stone #ded6c4", MULCH = "dull #6d5443", BOX = "planting #3e5b34", YEW = "planting #2f4a2e", IRON = "metal #34383a", TONES = ["lawn #4f7a3b", "lawn #558140", "lawn #527d3e"];
 const ccw = (r) => (r.reduce((t, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return t + x * b - a * y; }, 0) < 0 ? [...r].reverse() : r), up3 = (m, a, b, c) => { const n = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (n >= 0) k.tri(m, a, b, c); else k.tri(m, a, c, b); };
+const MID = arc(0, 0);
+/** An upright side that faces the way `d` points. */
+const outward = (m, q, d) => { const n = [q[1][1] - q[0][1], q[0][0] - q[1][0]]; k.quad(m, ...(n[0] * d[0] + n[1] * d[1] > 0 ? q : [q[1], q[0], q[3], q[2]])); };
 /** A piece of the colonnade's ring between two radii and two angles, as a solid. */
 function ringPart(m, r0, r1, a0, a1, low, high, { n = 14, top = m, cap = true, base = false } = {}) {
   const P = (r, i, z) => [...arc(r, a0 + ((a1 - a0) * i) / n), z];
   for (let i = 0; i < n; i++) {
     if (cap) { up3(top, P(r0, i, high), P(r1, i, high), P(r1, i + 1, high)); up3(top, P(r0, i, high), P(r1, i + 1, high), P(r0, i + 1, high)); }
     if (base) for (const t of [[P(r0, i, low), P(r1, i, low), P(r1, i + 1, low)], [P(r0, i, low), P(r1, i + 1, low), P(r0, i + 1, low)]]) { const [a, b, c] = t, q = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (q < 0) k.tri(m, a, b, c); else k.tri(m, a, c, b); }
-    k.quad(m, P(r0, i + 1, low), P(r0, i, low), P(r0, i, high), P(r0, i + 1, high)); k.quad(m, P(r1, i, low), P(r1, i + 1, low), P(r1, i + 1, high), P(r1, i, high));
-    k.quad(m, P(r0, i, low), P(r0, i + 1, low), P(r0, i + 1, high), P(r0, i, high)); k.quad(m, P(r1, i + 1, low), P(r1, i, low), P(r1, i, high), P(r1, i + 1, high));
+    // Each side once, facing out. Drawn from both sides, the two would flicker through each other.
+    const [x, y] = arc(1, a0 + ((a1 - a0) * (i + 0.5)) / n), d = [x - MID[0], y - MID[1]];
+    outward(m, [P(r0, i, low), P(r0, i + 1, low), P(r0, i + 1, high), P(r0, i, high)], [-d[0], -d[1]]); outward(m, [P(r1, i, low), P(r1, i + 1, low), P(r1, i + 1, high), P(r1, i, high)], d);
   }
-  for (const [i, f] of [[0, 1], [n, 0]]) { const q = [P(r0, i, low), P(r1, i, low), P(r1, i, high), P(r0, i, high)]; k.quad(m, ...q); k.quad(m, ...q.reverse()); }
+  for (const [i, j] of [[0, 1], [n, n - 1]]) { const e = P(r1, i, 0), f = P(r1, j, 0); outward(m, [P(r0, i, low), P(r1, i, low), P(r1, i, high), P(r0, i, high)], [e[0] - f[0], e[1] - f[1]]); }
 }
 
 // ---- Lawns ----
@@ -70,35 +74,16 @@ p.area(SETT, ccw(PLAZA), 0.04, 1.5);
 // ---- The steps, the terrace before the doors and the colonnade ----
 for (let i = 0; i < RISERS; i++) { const r = 9.2 + i * 0.335; ringPart(GRANITE, r, i === RISERS - 1 ? 11.4 : r + 0.36, -STAIR, STAIR, -1.3, -1 + (i + 1) / RISERS + (i === RISERS - 1 ? 0.02 : 0), { n: 12, top: PALE }); ringPart("paint #8d8c86", r - 0.004, r + 0.012, -STAIR, STAIR, -1 + (i + 1) / RISERS - 0.012, -1 + (i + 1) / RISERS + 0.022, { n: 12 }); }
 ringPart(SLAB, 11.35, 14.3, -HALF, HALF, -0.3, 0.05, { n: 24 }); { const q = [arc(14.2, -8), arc(14.2, 8), at(40.1, 1.3), at(40.1, -1.3)]; k.prism(SLAB, ccw(q), -0.3, 0.06); for (const r of [12.2, 13.1]) ringPart("dull #aeaba3", r, r + 0.02, -HALF, HALF, 0, 0.055, { n: 24 }); for (let a = -40; a < 41; a += 5) ringPart("dull #aeaba3", 11.4, 14.25, a - 0.05, a + 0.05, 0, 0.055, { n: 1 }); }
+// The colonnade is a simple shape: a plain flat roof on plain square columns.
 {
-  const LO = 2.84, HI = 3.42, [R0, R1] = [11.35, 14.1], n = 28;
-  // The roof slab: a face that leans in below, a white ceiling with small lights, and a metal top behind its edge.
-  const P = (r, a, z) => [...arc(r, a), z], A = (i) => -HALF + (2 * HALF * i) / n;
-  for (let i = 0; i < n; i++) { const [a, b] = [A(i), A(i + 1)];
-    for (const [r, s] of [[R0, 1], [R1, -1]]) { const q = [[r, HI], [r, LO + 0.16], [r + s * 0.16, LO]]; for (let j = 0; j < 2; j++) { const t = [P(q[j + 1][0], a, q[j + 1][1]), P(q[j + 1][0], b, q[j + 1][1]), P(q[j][0], b, q[j][1]), P(q[j][0], a, q[j][1])]; k.quad(PALE, ...(s > 0 ? [...t].reverse() : t)); } }
-    k.quad("paint #eceae3", P(R0 + 0.16, b, LO), P(R1 - 0.16, b, LO), P(R1 - 0.16, a, LO), P(R0 + 0.16, a, LO)); k.quad("paint #eceae3", P(R0 + 0.16, a, LO), P(R1 - 0.16, a, LO), P(R1 - 0.16, b, LO), P(R0 + 0.16, b, LO));
-    up3("metal #b4c0bb", P(R0 + 0.22, a, HI - 0.06), P(R1 - 0.22, a, HI - 0.06), P(R1 - 0.22, b, HI - 0.06)); up3("metal #b4c0bb", P(R0 + 0.22, a, HI - 0.06), P(R1 - 0.22, b, HI - 0.06), P(R0 + 0.22, b, HI - 0.06));
-  }
-  ringPart(PALE, R0, R0 + 0.24, -HALF, HALF, HI - 0.12, HI + 0.01, { n }); ringPart(PALE, R1 - 0.24, R1, -HALF, HALF, HI - 0.12, HI + 0.01, { n }); for (const s of [-1, 1]) ringPart(PALE, R0, R1, s * HALF - s * 0.9, s * HALF, LO, HI, { n: 1, base: true });
-  for (let i = 0; i <= 14; i++) { const a = -HALF + (2 * HALF * i) / 14; for (const r of [R0 - 0.006, R1 + 0.006]) ringPart("paint #8f8e89", r - 0.004, r + 0.004, a - 0.06, a + 0.06, LO + 0.16, HI, { n: 1, cap: false }); }
-  for (let a = -36; a < 37; a += 9) { const [x, y] = arc(12.7, a); k.lathe("lamp #fff0cf", x, y, [[0.01, LO - 0.012], [0.13, LO - 0.012], [0.13, LO + 0.01]], 12); }
-  // Twin slabs of granite with a dark strip between them. The front row stands on the fountains.
-  for (const s of [-1, 1]) for (const a of [21.6, 31, 40.6]) for (const r of [11.78, 13.66]) {
-    const deg = a * s, [x, y] = arc(r, deg), turn = -8.45 - 90 - deg, d = [cos((turn * PI) / 180), sin((turn * PI) / 180)], foot = r < 12 ? 0.02 : 0.04;
-    for (const q of [-1, 1]) k.prism(PALE, ccw(rect(x - d[1] * 0.165 * q, y + d[0] * 0.165 * q, 0.5, 0.21, turn)), foot, LO); k.prism(BRONZE, ccw(rect(x, y, 0.4, 0.14, turn)), foot, LO); for (const z of [1.05, 2.1]) k.prism("paint #8f8e89", ccw(rect(x, y, 0.508, 0.548, turn)), z - 0.01, z + 0.01, { cap: false });
-  }
-  // Floodlights on both ends of the roof.
-  for (const s of [-1, 1]) { const [x, y] = arc(12.1, s * 37); k.box(IRON, x, y, 0.08, 0.08, HI, HI + 0.28); k.skin(IRON, [[gon(x, y, 0.2, 12), HI + 0.26], [gon(x + 0.05, y + 0.05, 0.26, 12), HI + 0.42]], { base: true }); k.lathe("lamp #fff4d8", x + 0.05, y + 0.05, [[0.02, HI + 0.435], [0.2, HI + 0.43]], 12); }
+  const LO = 2.84, HI = 3.42; ringPart(PALE, 11.35, 14.1, -HALF, HALF, LO, HI, { n: 28, base: true });
+  for (const s of [-1, 1]) for (const a of [21.6, 31, 40.6]) for (const r of [11.78, 13.66]) { const [x, y] = arc(r, a * s); k.prism(PALE, ccw(rect(x, y, 0.5, 0.5, -98.45 - a * s)), 0.02, LO, { cap: false }); }
 }
-// ---- The fountains: an upper basin that runs over a dark edge into a trough, and three low bells of water in each ----
+// ---- The fountains, as simple shapes: a flat pool with a plain rim on each side of the steps ----
 for (const s of [-1, 1]) {
-  const [a0, a1] = [STAIR + 1.2, 47], S2 = (r0, r1, b0, b1, ...o) => ringPart(o[0], r0, r1, min(s * b0, s * b1), max(s * b0, s * b1), ...o.slice(1));
-  S2(8.0, 11.42, a0 - 1.2, a0 + 0.9, GRANITE, -1.3, 0.04, { n: 2, top: PALE }); S2(8.0, 12.2, a1 - 0.4, 54, GRANITE, -1.3, 0.1, { n: 3, top: PALE });
-  S2(11.0, 11.42, a0, a1, GRANITE, -1.3, 0.04, { top: PALE }); S2(8.95, 9.3, a0, a1, DARK, -1.3, -0.1, { top: "stone #8d908f" }); S2(9.2, 11.1, a0, a1, "stone #7f8a8c", -1.3, -0.5); S2(9.1, 11.05, a0, a1, WATER, -0.5, -0.085, {});
-  S2(7.95, 8.3, a0, a1, GRANITE, -1.3, -0.5, { top: PALE }); S2(8.25, 9.0, a0, a1, WATER, -1.2, -0.66, {});
-  for (let a = a0 + 1.6; a < a1 - 1; a += 0.95) { const w = 0.1 + 0.12 * roll(a * 7 + s); for (const [r, z, r2, z2] of [[8.94, -0.09, 8.82, -0.2], [8.82, -0.2, 8.76, -0.42], [8.76, -0.42, 8.74, -0.66]]) { const q = [[...arc(r, s * (a - w)), z], [...arc(r, s * (a + w)), z], [...arc(r2, s * (a + w * 0.8)), z2], [...arc(r2, s * (a - w * 0.8)), z2]]; k.quad(FOAM, ...q); k.quad(FOAM, ...q.reverse()); } }
-  for (const a of [a0 + 4.4, (a0 + a1) / 2, a1 - 4.6]) { const [x, y] = arc(10.1, s * a), z = -0.085; k.lathe(FOAM, x, y, [[0.05, z], [0.05, z + 0.22], [0.12, z + 0.3], [0.21, z + 0.3], [0.27, z + 0.22], [0.3, z + 0.02]], 14, { cap: false }); k.lathe(FOAM, x, y, [[0.38, z + 0.004], [0.3, z + 0.016]], 14); for (let i = 0; i < 9; i++) { const t = (i / 9) * 2 * PI + a; k.bar(FOAM, [x + 0.2 * cos(t), y + 0.2 * sin(t), z + 0.3], [x + 0.33 * cos(t), y + 0.33 * sin(t), z + 0.02], 0.025); } }
-  for (let r = 8.6; r < 12; r += 1.2) for (const b of [47.2, 53.9]) S2(r, r + 0.02, b - 0.02, b + 0.02, "paint #8f8e89", -1, 0.1, { n: 1 });
+  const [a0, a1] = [STAIR, 54], S2 = (r0, r1, b0, b1, ...o) => ringPart(o[0], r0, r1, min(s * b0, s * b1), max(s * b0, s * b1), ...o.slice(1));
+  S2(8.0, 8.4, a0, a1, GRANITE, -1.3, 0.04, { top: PALE }); S2(11.0, 11.42, a0, a1, GRANITE, -1.3, 0.04, { top: PALE });
+  for (const [b0, b1] of [[a0, a0 + 2], [a1 - 6, a1]]) S2(8.4, 11.0, b0, b1, GRANITE, -1.3, 0.04, { n: 3, top: PALE }); S2(8.4, 11.0, a0 + 2, a1 - 6, WATER, -1.2, -0.1);
 }
 
 // ---- Low granite walls ----

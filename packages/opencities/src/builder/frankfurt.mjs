@@ -1,6 +1,7 @@
 // Frankfurt and the towns up to the Taunus, from what Hesse's survey office shares for each municipality. `hessen.mjs` reads a small town in one go.
 // This map covers about 440 square kilometers, so each square is read by itself, and heights are kept every 2 meters while the map is built.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync, gzipSync, inflateRawSync } from "node:zlib";
 import sharp from "sharp";
@@ -30,7 +31,9 @@ async function kept(name, make) {
   if (existsSync(file)) return readFileSync(file);
   const bytes = (await make()) ?? Buffer.alloc(0);
   mkdirSync(folder, { recursive: true });
-  writeFileSync(`${file}.part`, bytes); renameSync(`${file}.part`, file);
+  // Several workers may need the same square at once, so each writes to a file of its own.
+  const own = `${file}.${randomUUID()}.part`; writeFileSync(own, bytes);
+  try { renameSync(own, file); } catch (e) { rmSync(own, { force: true }); if (!existsSync(file)) throw e; }
   return bytes;
 }
 async function ask(url, headers = {}) {

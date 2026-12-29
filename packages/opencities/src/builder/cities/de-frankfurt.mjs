@@ -10,5 +10,6 @@ export default {
   sections: (houses, buildings) => { addRoofs(houses, buildings.filter((b) => away(b) >= NEAR)); return addRoofs(houses, buildings.filter((b) => away(b) < NEAR)); },
   source: { ...HVBG, name: `${HVBG.name}, 3D building models LoD2, edited by OpenCities`, used: "Heights of buildings that the map has no height for, and the shapes of roofs, with their colors from the aerial photo" },
   groundSource: { ...HVBG, name: `${HVBG.name}, terrain model DGM1, edited by OpenCities`, used: "Ground heights" },
-  trees: { whole: true, every: true, read: frankfurtTrees, source: { ...HVBG, name: `${HVBG.name}, surface model DOM1, edited by OpenCities`, used: "Positions and heights of trees, and heights of bridges" } },
+  // The surface scan knows where a tree stands and how tall it is, but not its species. Those come from OpenStreetMap.
+  trees: { positionsOnly: true, whole: true, every: true, read: frankfurtTrees, source: { ...HVBG, name: `${HVBG.name}, surface model DOM1, edited by OpenCities`, used: "Positions and heights of trees, and heights of bridges" } },
 };

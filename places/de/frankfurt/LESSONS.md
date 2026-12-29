@@ -9,4 +9,4 @@
 - **The Europaturm hung in the air,** because the map draws only its upper floors. It has its own simple file in `buildings/`.
 - **Streets disappear under the aerial photo on hills,** as in Herborn. `roads` in `FRANKFURT_PHOTO` paints them into it.
 - **A terrace needs its own land.** The map's heights lie 32 m apart. `site/scripts/art/frankfurt-temple-land.mjs` lowers them under the gardens and writes the floors people walk on. Run it after `npm run new`, and then put the models on the map again.
-- **Recent buildings:** the temple, its annex and the banking towers are plain shapes, because their architects may still hold rights.
+- **Recent buildings:** the temple, its annex, its colonnade and fountains, and the banking towers are plain shapes, because their architects may still hold rights.
