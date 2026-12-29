@@ -189,6 +189,72 @@
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/way/1005417626",
       "used": "Shape of Gare routière"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/205238205",
+      "used": "Shape of Parking Jean-Jaurès"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/291726533",
+      "used": "Shape of Parking du Bondidou"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/38834491",
+      "used": "Shape of Parking du Bondidou, haut"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/34571218",
+      "used": "Shape of Parking du Jardin National"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/34571156",
+      "used": "Shape of Parking du Jardin National, centre"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/34571157",
+      "used": "Shape of Parking du Jardin National, ouest"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/34629804",
+      "used": "Shape of Place Fernand Pelloutier"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/34629806",
+      "used": "Shape of Place Fernand Pelloutier, ouest"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/232861416",
+      "used": "Shape of Place du Colonel Arnaud Beltrame"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/35002491",
+      "used": "Shape of Parking de la Halle du Castelviel"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/34628271",
+      "used": "Shape of Place Stalingrad"
     }
   ],
   "view": {

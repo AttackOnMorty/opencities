@@ -1,6 +1,6 @@
 # Sources of Albi's 3D models
 
-Nobody copied or traced a closed map. The eight models are drawn in code, by `albi-cathedral.mjs`, `albi-pont-vieux.mjs`, `albi-pont-neuf.mjs`, `albi-lices.mjs`, `albi-vigan.mjs`, `albi-bus-station.mjs` and `albi-market.mjs` in `site/scripts/art/`.
+Nobody copied or traced a closed map. The models are drawn in code, by `albi-cathedral.mjs`, `albi-pont-vieux.mjs`, `albi-pont-neuf.mjs`, `albi-lices.mjs`, `albi-vigan.mjs`, `albi-bus-station.mjs`, `albi-car-parks.mjs` and `albi-market.mjs` in `site/scripts/art/`.
 
 - The roofs of the Palais de la Berbie and the Grand Théâtre are read from the laser scan by `site/scripts/art/albi-roofs.mjs`.
 - **Plans:** OpenStreetMap contributors, ODbL 1.0.
