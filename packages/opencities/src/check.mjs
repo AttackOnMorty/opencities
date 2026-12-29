@@ -270,11 +270,21 @@ export function checkSigns({ source, license, read, style, green, names, nodes, 
 
 const SHOP = ["id", "name", "kind", "at", "cuisine", "address", "website", "hours", "level", "checked"];
 /** `street.json` is made by a command, so only its shape is checked. */
-export function checkStreet({ source, read, shops, timeZone, raised, buried }, { center, reach }) {
+export function checkStreet({ source, read, shops, timeZone, raised, buried, paths }, { center, reach }) {
   if (!/OpenStreetMap/.test(source ?? "") || !DAY.test(read ?? "") || !Array.isArray(shops)) return ["must be made with npm run street"];
   const bad = [], ids = new Set(), { to } = project(center);
   try { new Intl.DateTimeFormat("en", { timeZone }); } catch { bad.push(`"${timeZone}" isn't a time zone`); }
   if (![...Object.keys(raised ?? {}), ...(buried ?? [])].every((id) => ID.test(id)) || !Object.values(raised ?? {}).every((v) => v === "bridge" || v >= 0)) bad.push("raised and buried buildings need map ids");
+  if (paths !== undefined) {
+    const coordinate = (v) => Number.isInteger(v) && Math.abs(v) <= reach * 2 + 200;
+    const strip = (row) => Array.isArray(row) && row.length >= 5 && row.length % 2 === 1 && Number.isFinite(row[0]) && row[0] > 0 && row.slice(1).every(coordinate);
+    const plaza = (row) => Array.isArray(row) && row.length >= 6 && row.length % 2 === 0 && row.every(coordinate);
+    for (const key of ["walk", "cycles", "blue", "plazas"]) {
+      if (!Array.isArray(paths?.[key]) || !paths[key].every(key === "plazas" ? plaza : strip)) bad.push(`paths.${key} needs a list of ${key === "plazas" ? "outlines" : "lines with a positive width"} on this map`);
+    }
+    const setts = paths?.setts;
+    if (setts !== undefined && !(Array.isArray(setts) && setts.length === 2 && whole(setts[0], 0, paths.walk?.length) && whole(setts[1], 0, paths.plazas?.length))) bad.push("paths.setts needs counts within the walk and plazas lists");
+  }
   for (const s of shops) {
     const say = (m) => m && bad.push(`${s.id}: ${m}`);
     if (!/^[nwr]\d+$/.test(s.id ?? "") || ids.has(s.id)) say("needs its own map id");
