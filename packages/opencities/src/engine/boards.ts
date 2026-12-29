@@ -20,7 +20,7 @@ export type Front = { from: [lat: number, lon: number]; to: [lat: number, lon: n
 type List = Record<string, [number[], number]>;
 type Tools = {
   to: (p: [number, number]) => THREE.Vector2; ground: (x: number, z: number) => number; rgb: (c: string) => [number, number, number];
-  head: string; place: string; daylight: Record<string, THREE.IUniform>; own: { dispose(): void }[]; small: boolean; storm: THREE.IUniform<number>;
+  head: string; place: string; daylight: Record<string, THREE.IUniform>; own: { dispose(): void }[]; small: boolean; storm: THREE.IUniform<number>; snow: THREE.IUniform<number>;
   layer: (vertex: string, fragment: string, lists: List, more?: THREE.ShaderMaterialParameters) => THREE.Mesh | THREE.Points;
 };
 
@@ -147,8 +147,8 @@ const mistVertex = /* glsl */ `
 `;
 const mistFragment = (head: string) => /* glsl */ `
   ${head}
-  uniform float uStorm; varying vec2 vAt; varying vec3 vColor;
-  void main() { float a = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vColor * a * a * uNight * uStorm * reach() * 0.18, 1.0); }
+  uniform float uStorm; uniform float uSnow; varying vec2 vAt; varying vec3 vColor;
+  void main() { float a = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vColor * a * a * uNight * uStorm * (1.0 - uSnow) * reach() * 0.18, 1.0); }
 `;
 /** A shop window: bright under its ceiling, with posts between the panes and dark counters and shelves below. It only adds light to the wall or the room that is drawn there. */
 const frontFragment = (head: string) => /* glsl */ `
@@ -163,7 +163,7 @@ const frontFragment = (head: string) => /* glsl */ `
 
 const ROUND = 20;
 /** Draws the boards and shop windows of `lights.json`. The boards are there by day too, and their light after dark. */
-export function hung(boards: Board[], fronts: Front[], { to, ground, rgb, head, place, daylight, own, small, layer, storm }: Tools) {
+export function hung(boards: Board[], fronts: Front[], { to, ground, rgb, head, place, daylight, own, small, layer, storm, snow }: Tools) {
   const spots = boards.map((b) => {
     const p = to(b.at), a = (b.out * Math.PI) / 180, out = new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)), foot = ground(p.x + out.x, -p.y + out.z) + b.up, [w, h] = b.size, blade = b.hang === "blade";
     return { p, out, w, h, blade, middle: new THREE.Vector3(p.x, foot + h / 2, -p.y).addScaledVector(out, blade ? 0.12 + w / 2 : 0.14) };
@@ -224,7 +224,7 @@ export function hung(boards: Board[], fronts: Front[], { to, ground, rgb, head, 
       const made: (THREE.Mesh | THREE.Points)[] = [], over = { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
       if (air.position[0].length) made.push(layer(airVertex(place), airFragment(head), air, over));
       if (glass.position[0].length) made.push(layer(airVertex(place), frontFragment(head), glass, over));
-      if (mist.position[0].length) made.push(layer(mistVertex, mistFragment(head), mist, { uniforms: { uStorm: storm }, side: THREE.DoubleSide }));
+      if (mist.position[0].length) made.push(layer(mistVertex, mistFragment(head), mist, { uniforms: { uStorm: storm, uSnow: snow }, side: THREE.DoubleSide }));
       made.forEach((m) => { m.renderOrder = 19; });
       return made;
     },
