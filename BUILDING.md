@@ -233,6 +233,10 @@ What we have learned so far about building cities, towns and national parks, and
 
 ## Ground, photos and trees
 
+- **A planter isn't a plant.** On a detailed model, use `lawn` for real grass and `planting` for low foliage and flowers. The first shares the ground's grass detail, the second the trees' shading and snow. Both keep the color you give them from far away. Pictures take precedence. Leave a patterned bed's picture alone, and keep the stone edge separate from what grows inside. Use a local survey, garden plan or allowed photo to choose how dense, tall and colorful the plants are. The same climate can have irrigated beds, dry shrubs and bare gravel. Don't add flowers or name a species without evidence. Rebuild both close-up files from the source script and look from the path as well as from above.
+
+- **Walk across the lawn.** Close to an avatar, the viewer grows short blades on upward-facing `lawn` triangles. They move in the wind and spring back after footsteps. Nearby landmarks get detail first, so the closest lawn can grow fewer blades when little room remains. Keep paths cut out of the lawn or drape them above it, and don't model individual blades. Check the edges from eye level on both desktop and phone.
+
 - **Hills:** the builder keeps ground heights only when a place has at least 25 m of relief. Flat places get sharper streets and shadows without them.
 - **Mountains inside a city:** `mountains: true` on a city in `builder/records.mjs` gives it what parks have: ground every 20 m, bare rock on steep walls, no trees on cliffs, and hills past the map's edge. Rio needs it for Sugarloaf and Corcovado. San Francisco doesn't.
 - **A sea cliff needs the same, and closer heights.** Nazaré's cliff climbs over 100 m within 80 m. The world's heights spread it over 200 m and put the fort on the headland at 12 m instead of 42 m. With the laser scan every 20 m it was still too gentle to be drawn as rock, so `step: 10` asks for a height every 10 m. On a map 6 km wide that is fewer heights than Rio has.
