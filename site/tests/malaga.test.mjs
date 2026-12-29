@@ -23,3 +23,13 @@ test("the Roman theatre's seats and stage lie above the map's ground", () => {
   assert.equal(buried.length, 0, `${buried.length} of ${flat} flat pieces are under the ground, by up to ${Math.max(...buried).toFixed(1)} m`);
   assert.ok(Math.max(...tops["#7a5f49"]) < Math.min(...tops["#cdb58e"]), "the stage is lower than the first row");
 });
+
+test("no roof of a large shed or of the airport is left in the ground", () => {
+  const ground = groundFrom(scene.hills, true), { center: [lat, lon] } = JSON.parse(readFileSync(new URL("../../places/es/malaga/place.json", import.meta.url), "utf8"));
+  // Each spot with the height of the open ground around it, from the mapping agency's own model.
+  const spots = { "Terminal 2": [36.67502, -4.49223, 11], "Terminal 3": [36.67686, -4.49099, 10], "a shed by the airport": [36.66812, -4.47702, 6], "sheds in the north": [36.69508, -4.48227, 8], "a shed in the west": [36.69521, -4.48888, 8], "a shed in the south": [36.67579, -4.47458, 6] };
+  for (const [name, [a, o, up]] of Object.entries(spots)) {
+    const at = scene.hills.low + ground([(o - lon) * 222640 * Math.cos((lat * Math.PI) / 180), (a - lat) * 222640]);
+    assert.ok(Math.abs(at - up) < 2.5, `under ${name}: ${at.toFixed(1)} m, not ${up} m`);
+  }
+});

@@ -56,25 +56,50 @@ export function sheetsFor([s, w, n, e]) {
 /** Joins sheets into one way to ask for heights. `flat` and `spot` turn [longitude, latitude] into meters on the grid and back. */
 export function topsFrom(sheets) {
   const by = new Map(sheets.map((s) => [`${Math.floor((s.west + 1) / SHEET)},${Math.floor((s.north - 1) / SHEET)}`, s]));
-  const over = (x, y) => {
+  /** The height at a spot, or undefined where there is no sheet. */
+  const known = (x, y) => {
     const s = by.get(`${Math.floor(x / SHEET)},${Math.floor(y / SHEET)}`);
-    if (!s) return 0;
-    return s.up[Math.min(s.height - 1, Math.max(0, Math.floor((s.north - y) / s.cell))) * s.width + Math.min(s.width - 1, Math.max(0, Math.floor((x - s.west) / s.cell)))];
+    return s?.up[Math.min(s.height - 1, Math.max(0, Math.floor((s.north - y) / s.cell))) * s.width + Math.min(s.width - 1, Math.max(0, Math.floor((x - s.west) / s.cell)))];
   };
-  return { sheets, over, flat: (p) => GRID.forward(p), spot: (x, y) => GRID.inverse([x, y]) };
+  const over = (x, y) => known(x, y) ?? 0;
+  return { sheets, known, over, flat: (p) => GRID.forward(p), spot: (x, y) => GRID.inverse([x, y]) };
+}
+
+/** Reads one of the agency's layers in a box of [south, west, north, east], a sheet at a time. */
+async function sheetsOf(box, service, layer) {
+  const wanted = sheetsFor(box), sheets = [];
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    for (let q; (q = wanted.pop()); ) {
+      const [x, y] = q, ask = `service=WCS&version=2.0.1&request=GetCoverage&CoverageId=${layer}&format=image/tiff&subset=x(${x},${x + SHEET})&subset=y(${y},${y + SHEET})`;
+      sheets.push(readSheet(await getBytes(`${service}?${ask}`, { timeout: 90_000, whole: wholeSheet })));
+    }
+  }));
+  return topsFrom(sheets);
 }
 
 /** Reads the heights of all buildings in a box of [south, west, north, east]. */
 export async function spainTops(box, say = () => {}) {
-  const wanted = sheetsFor(box), sheets = [];
-  say(`Reading ${wanted.length} sheets of building heights from Spain's laser scan...`);
-  await Promise.all(Array.from({ length: 3 }, async () => {
-    for (let q; (q = wanted.pop()); ) {
-      const [x, y] = q, ask = `service=WCS&version=2.0.1&request=GetCoverage&CoverageId=mdsn_e025&format=image/tiff&subset=x(${x},${x + SHEET})&subset=y(${y},${y + SHEET})`;
-      sheets.push(readSheet(await getBytes(`https://wcs-mds.idee.es/mds?${ask}`, { timeout: 90_000, whole: wholeSheet })));
-    }
-  }));
-  return topsFrom(sheets);
+  say(`Reading ${sheetsFor(box).length} sheets of building heights from Spain's laser scan...`);
+  return sheetsOf(box, "https://wcs-mds.idee.es/mds", "mdsn_e025");
+}
+
+/** The scan's ground, but the agency's own where that lies 2 m or more lower, because the scan left many roofs of large sheds in its bare ground. Between 1 and 2 m it blends the two. `own` is that model, in whole meters every 5 m, from an older edition than the one that Mapterhorn shares. Where it has 0 or less it shows the sea, so quays stay. */
+export const lowerGround = (scan, own) => (lat, lon) => {
+  const z = scan(lat, lon);
+  if (z === null || z === undefined) return z;
+  // Between the middles of the four cells around the spot, so whole meters don't become steps.
+  const [x, y] = own.flat([lon, lat]), cell = own.sheets[0]?.cell ?? 5, a = x / cell - 0.5, b = y / cell - 0.5, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j;
+  const [p, q, r, s] = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([c, d]) => own.known((i + c + 0.5) * cell, (j + d + 0.5) * cell));
+  if ([p, q, r, s].some((h) => !(h > 0))) return z;
+  const low = (p * (1 - u) + q * u) * (1 - v) + (r * (1 - u) + s * u) * v;
+  return z - (z - low) * Math.min(1, Math.max(0, z - low - 1));
+};
+
+/** `spainGround` without the roofs that the agency's own model of the ground doesn't have. */
+export async function spainOpenGround(box, say = () => {}) {
+  say(`Reading ${sheetsFor(box).length} sheets of bare ground from Spain's mapping agency...`);
+  const [scan, own] = await Promise.all([spainGround(box, say), sheetsOf(box, "https://servicios.idee.es/wcs-inspire/mdt", "Elevacion25830_5")]);
+  return lowerGround(scan, own);
 }
 
 const ringOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((p) => [p.lon, p.lat]);

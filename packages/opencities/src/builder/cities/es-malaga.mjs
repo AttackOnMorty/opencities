@@ -1,22 +1,26 @@
 import { bareGround } from "../bare.mjs";
 import { METERS, inside } from "../geo.mjs";
-import { SPAIN, SPAIN_TOPS, spainGround, spainRoofs } from "../spain.mjs";
+import { SPAIN, SPAIN_TOPS, spainGround, spainOpenGround, spainRoofs } from "../spain.mjs";
 
 /** Drawn roughly by hand around the walls of the Alcazaba, and around Gibralfaro with the long walls that climb to it, as [longitude, latitude]. */
 const CASTLES = [
   [[-4.41615, 36.72188], [-4.41476, 36.72188], [-4.41476, 36.72122], [-4.41606, 36.72063], [-4.41648, 36.72024], [-4.41716, 36.72063], [-4.41688, 36.72103], [-4.41648, 36.72103]],
   [[-4.41297, 36.72402], [-4.41038, 36.72402], [-4.41038, 36.72331], [-4.41149, 36.72274], [-4.41297, 36.72265], [-4.4149, 36.72164], [-4.4152, 36.72188], [-4.41297, 36.72295]],
 ];
-/** Leaves out walls and towers that the laser scan took for houses. `site/scripts/art/malaga.mjs` draws them. */
-export const outsideWalls = (houses) => houses.filter(({ ring }) => { const q = [0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length); return !CASTLES.some((c) => inside(q, c)); });
+/** Two bare rocks on the slopes of the east that the scan took for houses, as [longitude, latitude]. */
+const ROCKS = [[-4.40482, 36.73501], [-4.39432, 36.72837]];
+/** Leaves out rocks, and the walls and towers that the laser scan took for houses. `site/scripts/art/malaga.mjs` draws those. */
+export const outsideWalls = (houses) => houses.filter(({ ring }) => !ROCKS.some((r) => inside(r, ring))).filter(({ ring }) => { const q = [0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length); return !CASTLES.some((c) => inside(q, c)); });
 
-/** Five large industrial sheds whose roofs the scan left in its bare ground, as tables 8 to 14 m high. Their corners, as [longitude, latitude], follow OpenStreetMap: w196820436, w753011337, w808778958, w889464562 and w898405817. */
+/** Five large industrial sheds and Terminal 3 of the airport, whose roofs are in both models of the bare ground, as tables 8 to 34 m high. Their corners, as [longitude, latitude], follow OpenStreetMap: w196820436, w753011337, w808778958, w889464562, w898405817 and r10285666, which has a long pier. */
 const SHEDS = [
   [[-4.49762, 36.70322], [-4.49526, 36.70341], [-4.49541, 36.70456], [-4.49777, 36.70436]],
   [[-4.46837, 36.69152], [-4.46771, 36.69247], [-4.46859, 36.69286], [-4.46925, 36.69192]],
   [[-4.42005, 36.70666], [-4.41989, 36.70767], [-4.42061, 36.70774], [-4.42076, 36.70673]],
   [[-4.47069, 36.70064], [-4.46938, 36.70066], [-4.4694, 36.7014], [-4.4707, 36.70138]],
   [[-4.47715, 36.71258], [-4.47713, 36.71367], [-4.47869, 36.71369], [-4.47871, 36.7126]],
+  [[-4.4921, 36.678], [-4.4902, 36.6766], [-4.4911, 36.6754], [-4.4934, 36.6771]],
+  [[-4.4956, 36.6784], [-4.4955, 36.6786], [-4.4933, 36.6772], [-4.4935, 36.6770]],
 ];
 /** Spots all over each shed, close enough that `bareGround` drops every height on its roof. */
 const ROOFS = SHEDS.flatMap(([a, b, c, d]) => Array.from({ length: 49 }, (_, i) => { const u = (i % 7) / 6, v = Math.floor(i / 7) / 6; return [...[0, 1].map((k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v), 0]; }));
@@ -31,7 +35,8 @@ const close = async ([lat, lon], half) => {
 
 // Málaga lies on a small plain between the sea and steep hills. OpenStreetMap has most of its buildings, but few of their heights.
 export default {
-  box: [36.63, -4.54, 36.815, -4.31], roofs, source: SPAIN_TOPS, ground: spainGround, groundSource: SPAIN,
+  box: [36.63, -4.54, 36.815, -4.31], roofs, source: SPAIN_TOPS, ground: spainOpenGround,
+  groundSource: { ...SPAIN, name: "Instituto Geográfico Nacional, PNOA-LiDAR through Mapterhorn, and MDT05, CC BY 4.0 scne.es" },
   // Streets climb the hills of the east and north, and the Castle of Gibralfaro stands 130 m over the harbor. The survey left bridges over the bed of the Guadalmedina.
   whole: true, calm: true, step: 16, hilly: true,
   settle: (up, across, half, center) => bareGround(up, across, half, center, ROOFS),

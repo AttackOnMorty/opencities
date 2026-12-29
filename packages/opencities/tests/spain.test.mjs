@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addMeasured, ashore, missingFrom, readSheet, sheetsFor, topsFrom, wholeSheet } from "../src/builder/spain.mjs";
+import { addMeasured, ashore, lowerGround, missingFrom, readSheet, sheetsFor, topsFrom, wholeSheet } from "../src/builder/spain.mjs";
 
 /** A sheet of whole meters in strips of two rows, as the mapping agency sends it. Its northwest corner is at 234000, 4142000. */
 function sheet(rows, cell = 2.5) {
@@ -171,4 +171,19 @@ test("rooms on a roof stand on the measured roof, not on the floors that the map
   assert.equal(tank.tags.min_height, room.tags.height);
   // A tower keeps its own top, and so do a height that the map gives and a building that wasn't measured here.
   assert.deepEqual([tower, above, said, other].map((p) => p.tags), keep);
+});
+
+test("ground that stands on a forgotten roof comes down to the agency's own model, and hills keep theirs", () => {
+  // A plain at 8 m, with a hill from the 30th column on, in cells of 5 m.
+  const own = topsFrom([readSheet(sheet(field(60, 40, (c) => (c < 30 ? 8 : 8 + (c - 30) * 2)), 5))]), spot = (c, r) => own.spot(234000 + c * 5, 4142000 - r * 5);
+  const scan = (lat, lon) => { const [x] = own.flat([lon, lat]), c = (x - 234000) / 5; return c < 5 ? null : c > 10 && c < 20 ? 21.4 : c < 30 ? 8.3 : 8.7 + (c - 30.5) * 2; }, ground = lowerGround(scan, own);
+  const at = (c, r) => { const [lon, lat] = spot(c, r); return ground(lat, lon); };
+  assert.ok(Math.abs(at(15, 20) - 8) < 0.01, `under the roof: ${at(15, 20)}`);
+  assert.ok(Math.abs(at(25, 20) - 8.3) < 0.01, `on the plain: ${at(25, 20)}`);
+  assert.ok(Math.abs(at(45, 20) - 37.7) < 0.01, `on the hill: ${at(45, 20)}`);
+  assert.equal(at(2, 20), null, "water stays water");
+  const sea = topsFrom([readSheet(sheet(field(60, 40, () => 0), 5))]);
+  assert.equal(lowerGround(() => 2.6, sea)(...spot(15, 20).reverse()), 2.6, "a quay stays above the sea");
+  // Without a sheet there, the agency says nothing and the scan stays.
+  assert.equal(lowerGround(() => 21.4, topsFrom([]))(...spot(15, 20).reverse()), 21.4);
 });
