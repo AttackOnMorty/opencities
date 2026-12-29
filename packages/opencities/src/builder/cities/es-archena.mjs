@@ -68,7 +68,7 @@ export default {
   box: [38.07, -1.36, 38.18, -1.23], outlines, houses: unmapped, hilly: true,
   source: {
     name: "Dirección General del Catastro (accessed December 29, 2026); Overture Maps Foundation, from Microsoft Global ML Building Footprints",
-    license: "Cadastre: its INSPIRE license, which allows transformed works that credit it. Overture: ODbL-1.0",
+    license: "Cadastre: its INSPIRE license, which allows transformed works that credit it. Overture: ODbL-1.0; CC BY 4.0",
     url: "https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
     used: "Buildings and floors that OpenStreetMap doesn't have",
   },
