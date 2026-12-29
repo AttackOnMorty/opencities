@@ -47,11 +47,11 @@ export function Music({ place, below }: { place: string; /** The button is near 
   return (
     // On a short phone, and while roaming on any phone, the skip button lines up with the whole group of buttons, clear of them and of the tour button.
     <div className={below ? "lg:relative" : "relative short:static"}>
-    <button onClick={() => { if (on) stop("turned off"); else track("music started", { place }); setOn(!on); }} aria-label={t("music")} aria-pressed={on} title={t(on ? "music.off" : "music.on")} className={`grid size-11 place-items-center ${on ? "bg-[#f3c56b]! text-black" : ""}`}>
+    <button onClick={() => { if (on) stop("turned off"); else track("music started", { place }); setOn(!on); }} aria-label={t("music")} aria-pressed={on} data-tip={t(on ? "music.off" : "music.on")} className={`grid size-11 place-items-center ${on ? "bg-[#f3c56b]! text-black [--tip:3.75rem]" : ""}`}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={`M9 18V5.500l11-2V16M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z${on ? "" : "M3 3l18 18"}`} /></svg>
     </button>
     {on && (
-      <button onClick={() => skip.current()} onMouseDown={(e) => e.preventDefault()} aria-label={t("music.next")} title={t("music.next")} className={`absolute grid size-11 place-items-center rounded-lg border border-white/15 bg-[#0a0a0a]/90 ${below ? "right-0 top-[calc(100%+.5rem)] lg:top-0 lg:right-[calc(100%+.5rem)]" : "top-0 right-[calc(100%+.5rem)] short:top-22"}`}>
+      <button onClick={() => skip.current()} onMouseDown={(e) => e.preventDefault()} aria-label={t("music.next")} data-tip={t("music.next")} className={`absolute grid size-11 place-items-center rounded-lg border border-white/15 bg-[#0a0a0a]/90 ${below ? "right-0 top-[calc(100%+.5rem)] lg:top-0 lg:right-[calc(100%+.5rem)]" : "top-0 right-[calc(100%+.5rem)] short:top-22"}`}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 5l10 7-10 7ZM19 5v14" /></svg>
       </button>
     )}

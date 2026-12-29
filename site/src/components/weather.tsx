@@ -37,7 +37,7 @@ function Menu<T>({ label, choices, value, onChange, below, children }: { /** Mor
     // On a short phone the list lines up with the whole group of buttons, so it stays on the map.
     // Escape closes only the list, and doesn't also leave full screen.
     <div ref={box} className="relative short:static" onKeyDown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); close(); } }}>
-      <button ref={button} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${t(label)}: ${t(now.name)}`} title={t(label)} className="grid size-11 place-items-center"><Icon d={now.d} /></button>
+      <button ref={button} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${t(label)}: ${t(now.name)}`} data-tip={open ? undefined : t(label)} className="grid size-11 place-items-center"><Icon d={now.d} /></button>
       {open && (
         <div role="group" aria-label={t(label)} className={`absolute ${below ? "right-0 top-[calc(100%+.5rem)] lg:top-0 lg:right-[calc(100%+.5rem)]" : "bottom-0 right-[calc(100%+.5rem)] short:top-0 short:bottom-auto"} grid w-max overflow-hidden rounded-lg border border-white/15 bg-[#0a0a0a]/90 text-[15px]`}>
           {choices.map((s) => (
