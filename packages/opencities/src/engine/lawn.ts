@@ -4,13 +4,14 @@ import { nearFragment, nearVaryings } from "./near-shaders.ts";
 // Admission and drawing must agree on which blades are still in reach.
 const fringe = 0.57, stagger = 0.618034;
 
-/** Curved blades above a shorter layer. The roots stay put while the tips catch the wind. */
+/** Tufts stand on cards that bend in the wind. The fragment shader cuts each card into blades, so a full lawn costs few triangles. */
 const vertex = /* glsl */ `
   attribute vec4 root;
   attribute vec4 tint;
-  attribute vec2 slope;
+  attribute vec4 slope;
   uniform vec3 uFeet, uTrail, uLawnOrigin;
-  uniform float uRadius, uTime, uSnow, uDensity;
+  uniform float uRadius, uTime, uSnow, uDensity, uWide;
+  varying vec4 vTuft;
   ${nearVaryings}
   void main() {
     vec3 delta = root.xyz - uFeet, path = uTrail - uFeet;
@@ -21,26 +22,29 @@ const vertex = /* glsl */ `
     // Thin the fringe a blade at a time without shortening the blades.
     float distanceRatio = length(delta) / uRadius;
     float reach = mix(${fringe}, 1.0, fract(root.w * 17.0 + position.z * ${stagger}));
-    float width = (1.0 - smoothstep(reach - 0.1, reach, distanceRatio)) * (1.0 + 0.55 * smoothstep(0.5, 0.95, distanceRatio));
+    float full = 1.0 - smoothstep(reach - 0.25, reach, distanceRatio);
     float snow = 1.0 - smoothstep(0.1, 0.8, uSnow);
     float angle = root.w * 6.283185 + position.z * 2.4 + seed * 1.4;
     vec2 axis = vec2(cos(angle), sin(angle)), side = vec2(-axis.y, axis.x);
-    float t = position.y, h = (0.055 + seed * 0.034 - step(0.5, position.z) * 0.014) * snow;
+    float t = position.y, h = (0.075 + seed * 0.03) * snow;
     float gust = sin(dot(root.xz, vec2(1.6, 0.9)) - uTime * 2.7);
     float flutter = sin(uTime * 9.0 + angle + dot(root.xz, vec2(8.0, 5.0)));
-    vec2 bend = axis * 0.32 + vec2(0.85, 0.35) * (0.14 + gust * 0.19 + flutter * 0.06);
-    bend += press * (away.xz / max(length(away.xz), 0.07) + side * flutter * 0.25);
+    vec2 bend = axis * 0.42 + vec2(0.85, 0.35) * (0.12 + gust * 0.15 + flutter * 0.04);
+    bend += press * (away.xz / max(length(away.xz), 0.07) + side * flutter * 0.2);
     // A low-discrepancy sequence fills the cell, starting at its sampled root.
     vec2 cell = fract(root.xz * uDensity);
     vec2 spread = (fract(cell + position.z * vec2(0.754878, 0.569840)) - cell) / uDensity;
-    vec2 base = spread + side * position.x * width * snow;
-    vec2 offset = base + h * (axis * 0.15 * t + bend * t * t);
-    vPos = root.xyz + vec3(offset.x, dot(slope, base) + h * t * (1.0 - press * 0.74) - 0.002, offset.y);
-    vec2 lean = mix(-slope, bend * 0.45, t);
+    // A card beside a path is narrow, so its blades don't stand on the paving.
+    float across = position.x * uWide * mix(0.3, 1.0, slope.z) * step(0.001, full);
+    vec2 base = spread * mix(0.3, 1.0, slope.z) + side * across;
+    vec2 offset = base + h * bend * t;
+    vPos = root.xyz + vec3(offset.x, dot(slope.xy, base) + h * t * (1.0 - press * 0.7) - 0.002, offset.y);
+    vec2 lean = mix(-slope.xy, bend * 0.3, t);
     vNormal2 = normalize(vec3(lean.x, 1.0, lean.y));
-    vColor2 = vec4(tint.rgb * (1.0 + t * (0.1 + 0.13 * seed)), tint.a);
+    vColor2 = tint;
+    vTuft = vec4(across, t, full, seed * 61.0 + position.z * 7.0);
     // Sample the ground's model-local patches at the blade base, not its moving tip.
-    vNear = root.xyz - uLawnOrigin + vec3(spread.x, dot(slope, spread), spread.y);
+    vNear = root.xyz - uLawnOrigin + vec3(base.x, dot(slope.xy, base), base.y);
     vKind = 14; vSpot = 0; vPicture = vec2(0.0);
     vec4 mv = viewMatrix * vec4(vPos, 1.0);
     vDist = -mv.z;
@@ -48,18 +52,19 @@ const vertex = /* glsl */ `
   }
 `;
 
-function patchSize(radius: number, density: number, curved: number, straight: number) {
+/** `density` must be a whole number, because the grid moves with the walker in steps of 1 m. */
+function patchSize(radius: number, density: number, cards: number) {
   const pad = Math.ceil((radius + 1) * density);
   // One root per cell. Count every cell whose nearest corner touches the padded circle.
   const reach = (radius + 0.71) * density;
   let capacity = 0;
   for (let i = 0; i <= reach; i++) capacity += 4 * (1 + Math.floor(Math.sqrt(reach * reach - i * i)));
   // Packed slope, root and tint, plus at most 1 KiB of shared vertices and indices.
-  const cost = { triangles: capacity * (curved * 3 + straight), bytes: capacity * 22 + 1024 };
-  return { radius, density, pad, capacity, curved, straight, cost };
+  const cost = { triangles: capacity * cards * 2, bytes: capacity * 24 + 1024 };
+  return { radius, density, pad, capacity, cards, cost };
 }
-export const patches = { small: patchSize(3, 8, 1, 6), large: patchSize(4, 10, 1, 11) };
-const spare = [patchSize(4, 8, 1, 8), patches.small, patchSize(3, 5, 1, 2), patchSize(2.5, 4, 0, 1)];
+export const patches = { small: patchSize(5, 7, 2), large: patchSize(7, 9, 3) };
+const spare = [patchSize(5, 7, 2), patchSize(4, 7, 2), patchSize(3, 6, 2), patchSize(3, 4, 1), patchSize(2.2, 3, 1)];
 export function patchFor(small: boolean, left: { triangles: number; bytes: number }, first: boolean) {
   const full = small ? patches.small : patches.large;
   const fits = ({ cost }: typeof full) => cost.triangles <= left.triangles && cost.bytes <= left.bytes;
@@ -82,31 +87,27 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   if (!lawns) return;
   faces.copyWithin(lawns, covers);
   const end = lawns + faces.length - covers;
-  const { radius, density, pad, capacity, curved, straight } = size, width = pad * 2;
+  const { radius, density, pad, capacity, cards } = size, width = pad * 2;
   const feet = new THREE.Vector3(), trail = new THREE.Vector3(), time = { value: 0 };
   const geometry = new THREE.InstancedBufferGeometry(), points: number[] = [], triangles: number[] = [];
-  for (let i = 0; i < curved; i++) {
+  for (let i = 0; i < cards; i++) {
     const k = points.length / 3;
-    points.push(-0.006, 0, i, 0.006, 0, i, -0.004, 0.55, i, 0.004, 0.55, i, 0, 1, i);
-    triangles.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
-  }
-  for (let i = curved; i < curved + straight; i++) {
-    const k = points.length / 3;
-    const half = curved ? 0.005 : 0.012;
-    points.push(-half, 0, i, half, 0, i, 0, 1, i);
-    triangles.push(k, k + 1, k + 2);
+    points.push(-0.5, 0, i, 0.5, 0, i, -0.5, 1, i, 0.5, 1, i);
+    triangles.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
   }
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
   geometry.setIndex(triangles);
   const roots = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const colors = new THREE.InstancedBufferAttribute(new Uint8Array(capacity * 4), 4, true);
-  const slopes = new THREE.InstancedBufferAttribute(new Int8Array(capacity * 2), 2, true);
+  const slopes = new THREE.InstancedBufferAttribute(new Int8Array(capacity * 4), 4, true);
   geometry.setAttribute("root", roots);
   geometry.setAttribute("tint", colors);
   geometry.setAttribute("slope", slopes);
   const material = new THREE.ShaderMaterial({
     vertexShader: vertex, fragmentShader: nearFragment, side: THREE.DoubleSide, defines: { ...defines, BLADES: 1 },
-    uniforms: { ...uniforms, uFeet: { value: feet }, uTrail: { value: trail }, uLawnOrigin: { value: origin }, uRadius: { value: radius }, uDensity: { value: density }, uTime: time },
+    // The same soft cutouts as the landmark's own pictures.
+    alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    uniforms: { ...uniforms, uFeet: { value: feet }, uTrail: { value: trail }, uLawnOrigin: { value: origin }, uRadius: { value: radius }, uDensity: { value: density }, uWide: { value: 1.75 / density }, uTime: time },
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
@@ -119,8 +120,8 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
     const distance = point.fromBufferAttribute(roots, i).distanceToSquared(feet);
     if (distance >= radius * radius) return false;
     if (distance < (fringe * radius) ** 2) return true;
-    for (let blade = 0; blade < curved + straight; blade++) {
-      const reach = fringe + (1 - fringe) * ((roots.getW(i) * 17 + blade * stagger) % 1);
+    for (let card = 0; card < cards; card++) {
+      const reach = fringe + (1 - fringe) * ((roots.getW(i) * 17 + card * stagger) % 1);
       if (distance < (reach * radius) ** 2) return true;
     }
     return false;
@@ -164,9 +165,15 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
         else if (roots.getY(cells[cell]) >= y) continue;
         const n = cells[cell];
         roots.setXYZW(n, x, y, z, (seed >>> 20) / 4096);
-        slopes.setXY(n, Math.max(-1, Math.min(1, dx)), Math.max(-1, Math.min(1, dz)));
+        slopes.setXYZW(n, Math.max(-1, Math.min(1, dx)), Math.max(-1, Math.min(1, dz)), 1, 0);
         for (let t = 0; t < 4; t++) colors.array[4 * n + t] = color[a + t];
       }
+    }
+    // A cell with a bare neighbor is at the edge of the lawn.
+    const bare = (cell: number) => cells[cell] < 0 || roots.getW(cells[cell]) < 0;
+    for (let j = 1; j < width - 1; j++) for (let k = 1; k < width - 1; k++) {
+      const cell = j * width + k;
+      if (cells[cell] >= 0 && (bare(cell - 1) || bare(cell + 1) || bare(cell - width) || bare(cell + width))) slopes.setZ(cells[cell], 0);
     }
     // Compact in place: the first unclaimed slot can only precede the next live root.
     let live = 0;

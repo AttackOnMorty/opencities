@@ -37,7 +37,7 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
   const grass = lawn(index, place, normal, new Uint8Array(24), at.clone(), 0.01, patches.large, { uSnow: snow });
   const { geometry, material } = grass.mesh, roots = geometry.getAttribute("root");
   grass.follow(at, 0.016);
-  assert.ok(geometry.instanceCount > 700);
+  assert.ok(geometry.instanceCount > 500);
   for (let i = 0; i < geometry.instanceCount; i++) {
     const x = roots.getX(i), z = roots.getZ(i);
     assert.ok(x >= 0 && z >= 0 && x + z >= 0.99999 && x + z <= 4.00001);
@@ -47,7 +47,7 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
   }
   const first = roots.array.slice(0, geometry.instanceCount * 4);
   assert.ok(grass.hasBlades());
-  grass.follow(new THREE.Vector3(0, 5, 0), 0.016);
+  grass.follow(new THREE.Vector3(0, 8, 0), 0.016);
   assert.ok(geometry.instanceCount > 0 && !grass.hasBlades());
   grass.follow(at, 0);
   grass.follow(at.set(1, 0, 0), 0.016);
@@ -112,7 +112,7 @@ test("a phone lawn survives jumps, cancels on drop and yields to neighboring det
   assert.equal(patches.length, 2);
   assert.equal(patches[1].visible, true);
   const get = t.mock.fn(async () => []);
-  spots.push({ index: 1, name: "neighbor", at, box: box.clone().translate(new THREE.Vector3(200, 0, 0)), sections: { triangles: 52000, known: 0, get } });
+  spots.push({ index: 1, name: "neighbor", at, box: box.clone().translate(new THREE.Vector3(0, 0, -200)), sections: { triangles: 52000, known: 0, get } });
   close.step(renderer, camera, feet);
   await new Promise(setImmediate);
   close.step(renderer, camera, feet);
@@ -161,6 +161,33 @@ test("Warsaw keeps blades beside loaded landmarks with little room to spare", as
     assert.ok(g.instanceCount > 0 && g.instanceCount <= roots.count);
     assert.ok(Array.from({ length: g.instanceCount }, (_, i) => new THREE.Vector3().fromBufferAttribute(roots, i))
       .some((p) => p.distanceTo(feet) < mesh.material.uniforms.uRadius.value));
+    close.dispose();
+  }
+});
+
+test("a landmark out of view makes room for the grass, and one in view keeps its place", async (t) => {
+  const data = readFileSync(new URL("../../../places/pl/warsaw/near/saxon-garden-small.bin", import.meta.url));
+  t.mock.method(globalThis, "fetch", async () => new Response(data));
+  const at = new THREE.Vector3(), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(10, 10, 10)), feet = new THREE.Vector3(0, 0, 11.8);
+  for (const seen of [false, true]) {
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), renderer = { info: {}, async compileAsync() {} };
+    const remove = t.mock.fn(), get = t.mock.fn(async () => []), loaded = Promise.withResolvers();
+    const spots = [
+      { index: 0, name: "garden", at, box },
+      { index: 1, name: "neighbor", at, box: box.clone().translate(new THREE.Vector3(0, 0, seen ? -200 : 200)), sections: { triangles: 52000, known: 0, get } },
+    ];
+    const close = nearby(spots, "/near", { scene, small: true, skin: { defines: {}, uniforms: { uSun: { value: at }, uSnow: { value: 0 } } }, swap() {}, sections: () => remove }, () => { if (scene.children.length) loaded.resolve(); });
+    for (let i = 0; i < 3; i++) { close.step(renderer, camera); await new Promise(setImmediate); }
+    await loaded.promise;
+    for (let i = 0; i < 3; i++) { close.step(renderer, camera); await new Promise(setImmediate); }
+    assert.equal(get.mock.callCount(), 1);
+    for (let i = 0; i < 5; i++) { close.step(renderer, camera, feet, 0.016); await new Promise(setImmediate); }
+    const grass = scene.children.filter((m) => m.material.defines.BLADES && m.visible);
+    assert.equal(remove.mock.callCount(), seen ? 0 : 1);
+    assert.equal(grass.length, seen ? 0 : 1);
+    if (!seen) assert.equal(grass[0].geometry.getAttribute("root").count, patches.small.capacity);
+    // It doesn't come straight back into the room it gave up.
+    assert.equal(get.mock.callCount(), 1);
     close.dispose();
   }
 });

@@ -31,6 +31,9 @@ export const nearFragment = /* glsl */ `
   uniform sampler2D uSheet; uniform sampler2D uOwnMap; uniform mat4 uOwnView; uniform float uOwnCell; uniform float uFoot;
   ${nearVaryings}
   uniform vec4 uSpots[16];
+  #ifdef BLADES
+  varying vec4 vTuft;
+  #endif
   float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float noise(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -45,6 +48,21 @@ export const nearFragment = /* glsl */ `
     float edge = q.x * q.x + abs(q.y) * 0.94;
     return mix(below, 1.16 + 0.4 * (seed - 0.5) + 0.12 * smoothstep(-blur, blur, q.y),
                1.0 - smoothstep(0.16 - blur, 0.16 + blur, edge));
+  }
+  // One layer of short strokes lying across each other, dark in the gaps between them.
+  float turfLayer(vec2 p, float below, float blur) {
+    float column = floor(p.x), a = dots(vec2(column, 3.0)), y = p.y + a * 5.0, b = dots(vec2(column, floor(y) + 9.0));
+    vec2 q = vec2(fract(p.x) - 0.5, fract(y));
+    q.x += (b - 0.5) * (q.y - 0.5) * 0.7;
+    return mix(below, 0.8 + 0.2 * q.y + 0.24 * b, 1.0 - smoothstep(-blur, blur, abs(q.x) - 0.38 * (1.0 - q.y * q.y) * step(0.25, b)));
+  }
+  float turf(vec2 p, float px) {
+    // Bent a little, so no two patches lie the same way.
+    p += 0.07 * vec2(soft(p * 7.0), soft(p * 7.0 + 31.0)) + 0.012 * vec2(soft(p * 37.0), soft(p * 37.0 + 11.0));
+    float blur = clamp(px * 80.0, 0.08, 0.6);
+    float low = turfLayer(p * mat2(0.6, 0.8, -0.8, 0.6) * vec2(125.0, 27.0), 0.74, blur);
+    low = turfLayer(p * mat2(0.94, -0.34, 0.34, 0.94) * vec2(115.0, 24.0), low, blur);
+    return turfLayer(p * mat2(0.26, 0.97, -0.97, 0.26) * vec2(105.0, 22.0), low, blur);
   }
   float own(vec3 p, vec3 n) {
     vec3 s = (uOwnView * vec4(p + n * uOwnCell * 1.6, 1.0)).xyz * 0.5 + 0.5;
@@ -75,7 +93,23 @@ export const nearFragment = /* glsl */ `
       float broad = noise(vNear * 0.21) * 0.6 + noise(vNear * 0.9) * 0.4;
       paint *= 0.95 + 0.2 * broad;
     }
-    #ifndef BLADES
+    #ifdef BLADES
+    {
+      // Blades stand side by side along the card. Each has its own height, lean and shade.
+      float x = vTuft.x * 85.0, fine = max(fwidth(x), 0.001), y = vTuft.y, shade = 1.0;
+      cover = 0.0;
+      for (int i = -1; i <= 1; i++) {
+        float one = floor(x) + float(i), a = dots(vec2(one, vTuft.w)), b = dots(vec2(one + 0.5, vTuft.w + 3.0));
+        float up = y / (0.55 + 0.45 * a), half2 = 0.46 * (1.0 - up * up);
+        float much = clamp((half2 - abs(x - one - 0.5 - (b - 0.5) * (0.5 + 1.8 * y * y))) / fine + 0.5, 0.0, 1.0) * step(up, 1.0) * step(a * 0.999, vTuft.z) * step(0.3 * b - 0.05, y);
+        // Too small to see one by one, so let part of the ground through.
+        much = min(much, mix(1.0, 2.0 * half2, smoothstep(0.7, 2.0, fine)));
+        if (much > cover) { cover = much; shade = 0.84 + 0.32 * b; }
+      }
+      if (cover < 0.05) discard;
+      paint *= (0.8 + 0.36 * y) * shade;
+    }
+    #else
     if (vKind == 14) {
       if (vDist < 160.0 && !wall) {
         paint *= 1.0 + 0.38 * grassDetail(vPos.xz, vDist);
@@ -84,6 +118,7 @@ export const nearFragment = /* glsl */ `
           float grain = (soft(p * 38.0) - 0.5) * (1.0 - smoothstep(0.008, 0.025, px));
           grain += (soft(vNear.xz * 97.0) - 0.5) * (1.0 - smoothstep(0.003, 0.01, px));
           paint *= 1.0 + 0.18 * grain;
+          if (px < 0.012) paint *= mix(1.0, turf(vNear.xz, px), 1.0 - smoothstep(0.004, 0.012, px));
         }
       }
     } else if (vKind == 15) {
