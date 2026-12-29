@@ -1,0 +1,537 @@
+{
+  "id": "in/kodungallur",
+  "name": "Kodungallur",
+  "region": "Kerala",
+  "country": "India",
+  "names": {
+    "zh": {
+      "name": "Kodungallur",
+      "region": "喀拉拉邦"
+    },
+    "es": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "fr": {
+      "name": "Kodungallur",
+      "region": "Kérala"
+    },
+    "ja": {
+      "name": "Kodungallur",
+      "region": "ケーララ州"
+    },
+    "de": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "pt": {
+      "name": "Kodungallur",
+      "region": "Querala"
+    },
+    "it": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "ko": {
+      "name": "Kodungallur",
+      "region": "케랄라"
+    },
+    "hi": {
+      "name": "कोडुंगलूर",
+      "region": "केरल"
+    },
+    "pl": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "ru": {
+      "name": "Kodungallur",
+      "region": "Керала"
+    },
+    "he": {
+      "name": "קודונגאלור",
+      "region": "קרלה"
+    },
+    "fi": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "ar": {
+      "name": "كودونجالور",
+      "region": "كيرلا"
+    },
+    "id": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "tr": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "vi": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "ne": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    },
+    "th": {
+      "name": "Kodungallur",
+      "region": "Kerala"
+    }
+  },
+  "kind": "city",
+  "center": [
+    10.2,
+    76.19
+  ],
+  "reach": 5000,
+  "elevation": 0,
+  "population": 70868,
+  "populationSource": "https://www.wikidata.org/wiki/Q1006282",
+  "qualifies": "Kodungallur has about 70,868 people.",
+  "osm": "node/3677952160",
+  "wikidata": "Q1006282",
+  "style": "kodungallur",
+  "maintainers": [
+    "rajivjc"
+  ],
+  "photos": null,
+  "counts": {
+    "mapped": 13927,
+    "drawn": 13927,
+    "recorded": 8,
+    "floors": 412,
+    "guessed": 13507,
+    "sections": 145,
+    "bridges": 78,
+    "trees": 64710,
+    "mappedTrees": 65150,
+    "joined": 77334,
+    "blocks": 52715
+  },
+  "relief": 8,
+  "built": "2026-12-29",
+  "added": "2026-12-28",
+  "view": {
+    "at": [
+      10.2275,
+      76.19838
+    ],
+    "facing": 197,
+    "distance": 110,
+    "rise": 0.56
+  },
+  "walk": {
+    "at": [
+      10.227345,
+      76.198575
+    ],
+    "facing": 227
+  },
+  "landmarks": [
+    {
+      "id": "r12297830",
+      "facing": 197,
+      "name": "Bhagavathy Temple",
+      "wikidata": "Q13111344",
+      "names": {
+        "hi": "कोटुंगलूर भगवति मंदिर"
+      }
+    },
+    {
+      "id": "r12289857",
+      "facing": 250,
+      "name": "Thiruvanchikulam Temple",
+      "wikidata": "Q3530967",
+      "names": {}
+    },
+    {
+      "id": "w649442464",
+      "facing": 265,
+      "name": "Cheraman Juma Masjid",
+      "wikidata": "Q1070201",
+      "names": {
+        "zh": "切拉曼主麻清真寺",
+        "es": "Cheraman Juma Masjid",
+        "de": "Cheraman-Freitagsmoschee",
+        "hi": "चेरामन जुमा मस्जिद",
+        "he": "מסגד צ'יר-אמאן ג'ומעה",
+        "ar": "مسجد شيرامان جمعة"
+      }
+    },
+    {
+      "id": "w475691395",
+      "facing": 165,
+      "name": "Pallippuram Fort",
+      "wikidata": "Q3595357",
+      "names": {
+        "pt": "Torre de Paliporão",
+        "hi": "पल्लिपुरम् किला",
+        "pl": "Pallippuram Fort"
+      }
+    },
+    {
+      "id": "w475691350",
+      "facing": 250,
+      "name": "Basilica of Our Lady of Snow",
+      "wikidata": "Q4867363",
+      "names": {
+        "zh": "雪地圣母圣殿",
+        "de": "Basilika Maria Schnee",
+        "hi": "आवर लेडी ऑफ़ स्नो बेसिलिका, पल्लिप्पुरम",
+        "id": "Basilika Bunda dari Salju, Pallippuram"
+      }
+    }
+  ],
+  "private": [
+    "w663206831",
+    "w649526509",
+    "w795887131",
+    "w795887136",
+    "w795887137",
+    "w795895055",
+    "w797575041",
+    "w801450144",
+    "w954148263",
+    "w954149018",
+    "w955309179",
+    "w955327320",
+    "w956058511",
+    "w956082296",
+    "w960095446",
+    "w961495781",
+    "w961857544",
+    "w981541469",
+    "w981541470",
+    "w1010162310",
+    "w1547397866",
+    "w1335883999",
+    "w944101002",
+    "w911829825",
+    "w901970920",
+    "w954150128"
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://zenodo.org/records/18887460",
+      "used": "Bare ground, adjusted along the OpenStreetMap shoreline"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
+      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have"
+    },
+    {
+      "name": "Meta and World Resources Institute, Canopy Height Maps v2 (2026), source imagery © 2016 Vantor",
+      "short": "Meta & WRI CHMv2, imagery © 2016 Vantor",
+      "license": "CC BY 4.0",
+      "url": "https://registry.opendata.aws/dataforgood-fb-forestsv2/",
+      "used": "Where trees stand and how tall they are, estimated from canopy peaks"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2026; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Where the ground is green and trees stand, and where there is farmland"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungalur_Bhagavathi1.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungalur_Bhagavathi2.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungalur_Bhagavathi3.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungalur_Bhagavathi4.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungalur_Bhagavathi5.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Vis M / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungallur_Bhagavathy_Temple_04.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Vis M / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungallur_Bhagavathy_Temple_11.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Aruna / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:BhagavathiTemple,KDR.JPG",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Aruna / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:BhagavathiTemple,KDR2.JPG",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Aruna / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:BhagavathiTemple,KDR3.JPG",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Aruna / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:BhagavathiTemple,KDR6.JPG",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Bijoyjohn269 / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kodungallur_temple.jpg",
+      "used": "Photo that Kodungallur Bhagavathy Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131251.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131357.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131502.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131519.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131526.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131556.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131621.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131629.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131720.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131803.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ranjithsiji / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam_Mahadeva_Temple_Kodungallur,_Kerala,_India_IMG_20190113_131903.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikulam2.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikulam3.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikulam4.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Ssriram mt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikulam8.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Aruna / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:ThiruvanchikulamTemp2.JPG",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Aruna / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:ThiruvanchikulamTemp5.JPG",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Aruna / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:ThiruvanchikulamTemple.JPG",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Challiyan / Wikimedia Commons",
+      "license": "CC BY-SA 2.5",
+      "url": "https://commons.wikimedia.org/wiki/File:Thiruvanchikkulam-Sivatemple.jpg",
+      "used": "Photo that Thiruvanchikulam Temple is drawn after"
+    },
+    {
+      "name": "Pinakpani / Wikimedia Commons",
+      "license": "CC BY 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Cheraman_Juma_Mosque_at_Kodungallur,_Thrissur_district_in_the_state_of_Kerala._11.jpg",
+      "used": "Photo that Cheraman Juma Masjid is drawn after"
+    },
+    {
+      "name": "Pinakpani / Wikimedia Commons",
+      "license": "CC BY 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Cheraman_Juma_Mosque_at_Kodungallur,_Thrissur_district_in_the_state_of_Kerala._13.jpg",
+      "used": "Photo that Cheraman Juma Masjid is drawn after"
+    },
+    {
+      "name": "Vis M / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Cheraman_Juma_Masjid_2024.jpg",
+      "used": "Photo that Cheraman Juma Masjid is drawn after"
+    },
+    {
+      "name": "Vis M / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Cheraman_Juma_Masjid_2024_02.jpg",
+      "used": "Photo that Cheraman Juma Masjid is drawn after"
+    },
+    {
+      "name": "Vis M / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Cheraman_Juma_Masjid_-_Southwest_view_2025.jpg",
+      "used": "Photo that Cheraman Juma Masjid is drawn after"
+    },
+    {
+      "name": "KannanVM / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Pallipuram_Fort_2.jpg",
+      "used": "Photo that Pallippuram Fort is drawn after"
+    },
+    {
+      "name": "KannanVM / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Pallipuram_Fort7.jpg",
+      "used": "Photo that Pallippuram Fort is drawn after"
+    },
+    {
+      "name": "നിരക്ഷരൻ / Wikimedia Commons",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Aaya_kotta_-_pallipuram.jpg",
+      "used": "Photo that Pallippuram Fort is drawn after"
+    },
+    {
+      "name": "Callmeantz / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Palliport_fort.JPG",
+      "used": "Photo that Pallippuram Fort is drawn after"
+    },
+    {
+      "name": "Bipinkdas / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Pallippuram_Fort.jpeg",
+      "used": "Photo that Pallippuram Fort is drawn after"
+    },
+    {
+      "name": "Jainpt / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:St._Roch_Church.jpg",
+      "used": "Photo that the old church is drawn after"
+    },
+    {
+      "name": "Muzirian / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Manjumatha_Our_Lady_of_Snow_Basilica.jpg",
+      "used": "Photo that the old church is drawn after"
+    },
+    {
+      "name": "Olattupurath / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Manjumathachurch.jpg",
+      "used": "Photo that the basilica is drawn after"
+    },
+    {
+      "name": "Zuhairali / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Church_manjumatha1.jpg",
+      "used": "Photo that the basilica is drawn after"
+    },
+    {
+      "name": "Vinayaraj / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Basilica_of_Our_Lady_of_Snows,_Pallippuram_-_WikiSangamotsavam_2018,_Kottappuram,_Kodungalloor_(10).jpg",
+      "used": "Photo that the basilica is drawn after"
+    },
+    {
+      "name": "rajivjc",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/kodungallur.mjs",
+      "used": "Shape of Kodungallur Bhagavathy Temple"
+    }
+  ]
+}
