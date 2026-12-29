@@ -460,7 +460,7 @@
   "privacy.count.tours": "Ele também conta tours iniciados, pontos turísticos visitados, tours concluídos e medalhas compartilhadas, só com o nome do lugar e, em cada ponto visitado, se foi o primeiro, o segundo etc.",
   "privacy.count.ways": "Também conta a forma de se deslocar que escolhe, como o carro ou a nuvem.",
   "privacy.count.versions": "Às vezes mostramos duas versões de algo para saber qual funciona melhor. O PostHog escolhe a sua versão e conta qual você viu.",
-  "privacy.count.connector": "Quando uma aplicação de IA está ligada ao OpenCities, contamos quais das nossas ferramentas usa. Quando se liga, contamos também o nome da aplicação, se o conhecermos, como Claude ou Codex. O que ela pede não é enviado ao PostHog.",
+  "privacy.count.connector": "Quando uma aplicação de IA está ligada ao OpenCities, contamos quais das nossas ferramentas usa. Quando se liga, contamos também o nome da aplicação, se o conhecermos, como Claude ou Codex. O que ela pede não é enviado ao PostHog. Para saber quantos programadores o usam e voltam, enviamos também ao PostHog um código criado a partir do seu endereço IP com uma chave secreta, nunca o próprio endereço.",
   "privacy.count.ip": "Ele usa seu endereço IP para contar cada visitante uma vez por dia e não o guarda com a sua visita.",
   "privacy.count.never": "Não armazena nada no seu navegador, não grava sua tela e nunca recebe o que você busca.",
   "privacy.count.once": "Para saber quantas pessoas já exploraram o Cidades Abertas, contamos cada navegador uma única vez, na primeira visita. Seu navegador guarda uma nota de que já foi contado. A nota é igual para todos, então não pode nos dizer quem você é.",
