@@ -23,10 +23,12 @@ const oval = (x, y, rx, ry, a0 = 0, a1 = 360, n = 48) => Array.from({ length: n 
 const band = (x, y, rx, ry, thick, a0, a1, n = 20) => [...oval(x, y, rx, ry, a0, a1, n), ...oval(x, y, rx - thick, ry - thick, a0, a1, n).reverse()];
 const each = (ring, step, f) => { const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); let i = 0, n = 0; for (let x = min(...xs) + step / 2; x < max(...xs); x += step) for (let y = min(...ys) + (i++ % 2 ? step : step / 2); y < max(...ys); y += step) { const q = [x + (roll(x * 7 + y) - 0.5) * step * 0.5, y + (roll(y * 5 + x) - 0.5) * step * 0.5]; if (inside(q, ring)) f(...q, roll(x * 3.3 + y * 9.1), n++); } };
 
+/** A low round shrub: widest a third of the way up, with uneven leaves. */
+k.bush = (x, y, r, high, m, { z = g(x, y) } = {}) => { const n = 6; k.skin(m, [[0.68, 0], [1.02, 0.34], [0.88, 0.7], [0.4, 0.98]].map(([q, t], i) => [Array.from({ length: n }, (_, j) => { const a = ((j + (i % 2) * 0.5) / n) * TAU + x, e = r * q * (0.86 + 0.3 * roll(x * 13.7 + y * 7.1 + i * 31 + j * 5.3)); return [x + e * cos(a), y + e * sin(a)]; }), z + high * t * (0.92 + 0.16 * roll(x + i * 3 + y))])); };
 /** A clump of tall grass with pale plumes. */
 function plume(x, y, high = 1.2) { const z = g(x, y); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + roll(x + i), r = 0.25 + 0.4 * roll(y * 3 + i), h = high * (0.72 + 0.35 * roll(x * 5 + i)), d = [cos(a), sin(a)], p = (t, w) => [x + d[0] * r * t - d[1] * w, y + d[1] * r * t + d[0] * w, z + h * (t < 0.6 ? t * 1.4 : 0.84 + (t - 0.6) * 0.4)], m = i % 3 ? "paint #7f9a4c" : STRAW; k.tri(m, p(0, -0.06), p(0, 0.06), p(0.7, 0.02)); k.tri(m, p(0, 0.06), p(0, -0.06), p(0.7, 0.02)); if (i % 2) k.skin(STRAW, [[gon(p(0.7, 0)[0], p(0.7, 0)[1], 0.025, 4), p(0.7, 0)[2] - 0.05], [gon(p(0.9, 0)[0], p(0.9, 0)[1], 0.05, 4), p(0.9, 0)[2]], [gon(p(1, 0)[0], p(1, 0)[1], 0.01, 4), p(1, 0)[2] + 0.12]], { cap: false }); } }
 /** A bed with shrubs, grasses and a few flowers. */
-function mixed(ring, { step = 1.15, grass = 0.18, red = 0.1, lime = 0.09, high = 0.7 } = {}) { k.area(BARK, ring, 0.09, { cell: 2 }); each(ring, step, (x, y, v, n) => { if (v < grass) plume(x, y, 0.9 + 0.5 * roll(n)); else k.bush(x, y, step * (0.36 + 0.18 * roll(n * 3)), high * (0.7 + 0.7 * roll(n * 7)), v < grass + red ? PLUM : v < grass + red + lime ? LIME : v < 0.62 ? SAGE[n % 2] : LEAF[n % 3], { sides: 6, rings: 2 }); }); }
+function mixed(ring, { step: step0 = 1.15, grass = 0.18, red = 0.1, lime = 0.09, high = 0.7 } = {}) { const step = step0 * 1.08; k.area(BARK, ring, 0.09, { cell: 2 }); each(ring, step, (x, y, v, n) => { if (v < grass) plume(x, y, 0.9 + 0.5 * roll(n)); else k.bush(x, y, step * (0.36 + 0.18 * roll(n * 3)), high * (0.7 + 0.7 * roll(n * 7)), v < grass + red ? PLUM : v < grass + red + lime ? LIME : v < 0.62 ? SAGE[n % 2] : LEAF[n % 3], { sides: 6, rings: 2 }); }); }
 const flowers = (ring, i = 0, o = {}) => k.flowers(ring, { colors: BLOOMS[i % 4], step: 0.55, high: 0.36, band: 0.7, edge: null, ...o });
 /** Long narrow beds between two walks: grasses, day lilies and salvia, with a low light now and then. */
 function median(x, y0, y1, w = 1.9, lights = 1) { const ring = box(x - w / 2, y0, x + w / 2, y1); k.area(BARK, ring, 0.15, { cell: 2 }); k.curb([...ring, ring[0]], { m: JOINT, h: 0.17, thick: 0.1 }); each(k.inset(ring, 0.25), 0.72, (a, b, v, n) => { if (v < 0.2) plume(a, b, 0.95); else k.bush(a, b, 0.42, 0.34 + 0.2 * roll(n), v < 0.34 ? "paint #7a55a8" : v < 0.44 ? PLUM : ["paint #6b9440", "paint #5f8a3c", "paint #78a04a"][n % 3], { sides: 6, rings: 2 }); }); if (lights) for (const t of y1 - y0 > 9 ? [0.12, 0.88] : [0.5]) bollard(x, y0 + (y1 - y0) * t); }
@@ -56,7 +58,7 @@ fence([...plan.fence]);
 
 const inHalf = (r) => { // the part of an outline on this side of the cut
   const keep = (p) => (p[1] > CUT) === NORTH, o = []; r.forEach((p, i) => { const q = r[(i + 1) % r.length]; if (keep(p)) o.push(p); if (keep(p) !== keep(q)) { const t = (CUT - p[1]) / (q[1] - p[1]); o.push([p[0] + (q[0] - p[0]) * t, CUT]); } }); return o; };
-const mown = (x, y) => ((floor((x + y) / 2.6) & 1) ? LAWN : LAWN2);
+const mown = (x, y) => (x > 40.5 && x < 47 && y > -12 && y < 9.6 ? null : (floor((x + y) / 2.6) & 1) ? LAWN : LAWN2);
 for (const l of plan.lawns) { const r = inHalf(l); if (r.length > 2) k.area(mown, r, 0.05, { cell: 2.4 }); }
 // The strips along the streets, outside the fence.
 if (!NORTH) { k.area(LAWN, box(-122.5, -56, -120.4, CUT), 0.04, { cell: 3 }); }
@@ -105,7 +107,8 @@ if (!NORTH) {
   pairOf(52, 54.4, 56.9, 59.4, -57.2, -17.8); pairOf(52, 54.4, 56.9, 59.4, 16, CUT);
   for (const [y0, y1] of [[-55.6, -40], [-34.6, -28.6], [-26, -19.2], [16, 22.8], [25.6, 34.8]]) median(55.65, y0, y1, 1.95);
   { // Steps down from the doors, in two flights beside a planter full of flowers.
-    const hi = UP + 1.45 + 0.12, lo = g(45.2, -7) + 0.12, N = max(2, round((hi - lo) / 0.16)); for (const [y0, y1] of [[-10.6, -4.2], [2.2, 8]]) for (let i = 0; i < N; i++) k.prism(PALE, box(42.6 + i * 0.42 - 0.02, y0, 42.6 + (i + 1) * 0.42, y1), lo - 0.6, hi - ((i + 1) * (hi - lo)) / (N + 0.5));
+    const hi = UP + 1.45 + 0.12, lo = g(45.2, -7) + 0.12, N = max(2, round((hi - lo) / 0.16)); for (const [y0, y1] of [[-10.6, -4.2], [2.2, 8]]) for (let i = 0; i < N; i++) k.prism(PALE, box(42.6 + i * 0.42 - 0.02, y0, 42.6 + (i + 1) * 0.42, y1), lo - 0.6, max(hi - ((i + 1) * (hi - lo)) / (N + 0.5), ...[y0, (y0 + y1) / 2, y1].map((y) => g(42.6 + (i + 0.5) * 0.42, y) + 0.06)));
+    for (const [y0, y1] of [[-10.6, -4.2], [2.2, 8]]) k.area(PALE, box(42.6 + N * 0.42 - 0.1, y0, 44.6, y1), 0.124, { cell: 2 });
     for (const y of [-10.3, -7.4, -4.5, 2.5, 5.1, 7.7]) { const p = (x, z) => [x, y, z]; k.bar(IRON, p(42.5, hi), p(42.5, hi + 0.92), 0.05); k.bar(IRON, p(44.7, lo), p(44.7, lo + 0.92), 0.05); k.bar(IRON, p(42.3, hi + 0.92), p(42.5, hi + 0.92), 0.05); k.bar(IRON, p(42.5, hi + 0.92), p(44.7, lo + 0.92), 0.05); k.bar(IRON, p(42.5, hi + 0.5), p(44.7, lo + 0.5), 0.035); }
     const A = box(38.4, -3.9, 43.2, 1.8), B = box(43.2, -4.1, 45.8, 2), tier = (r, top, i) => { k.hold(r, top, { m: STONE, cap: CAP, thick: 0.3, joint: "stone #c9c0af", every: 1.4, deep: 0.8, closed: true }); flowers(k.inset(r, 0.2), i, { level: () => top - 0.18, step: 0.42, high: 0.42 }); }; tier(A, hi + 0.42, 1); tier(B, hi + 0.02, 0); tier(box(69.2, -4, 72.6, 1), g(71, -1.5) + 0.52, 2);
   }

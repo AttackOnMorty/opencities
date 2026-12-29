@@ -211,10 +211,44 @@
     "rise": -0.1
   },
   "landmarks": [
-    {"id":"w40893828","name":"Union Station","names":{"zh":"奥格登联合车站","fr":"Ogden Union Station","hi":"यूनियन स्टेशन"}},
-    {"id":"w40895882","name":"Ogden Utah Temple","names":{"zh":"猶他奧格登聖殿","es":"Templo de Ogden","fr":"Temple mormon d'Ogden","pt":"Templo de Ogden"}},
-    {"id":"w1433946218","name":"Ogden/Weber Municipal Building","names":{"es":"Ogden/Weber Municipal Building"}},
-    {"id":"w40941936","name":"Ogden High School"},
-    {"id":"w27366957","name":"Dee Events Center","wikidata":"Q5249906","names":{"es":"Dee Events Center","it":"Dee Events Center"}}
+    {
+      "id": "w40893828",
+      "name": "Union Station",
+      "names": {
+        "zh": "奥格登联合车站",
+        "fr": "Ogden Union Station",
+        "hi": "यूनियन स्टेशन"
+      }
+    },
+    {
+      "id": "w40895882",
+      "name": "Ogden Utah Temple",
+      "names": {
+        "zh": "猶他奧格登聖殿",
+        "es": "Templo de Ogden",
+        "fr": "Temple mormon d'Ogden",
+        "pt": "Templo de Ogden"
+      }
+    },
+    {
+      "id": "w1433946218",
+      "name": "Ogden/Weber Municipal Building",
+      "names": {
+        "es": "Ogden/Weber Municipal Building"
+      }
+    },
+    {
+      "id": "w40941936",
+      "name": "Ogden High School"
+    },
+    {
+      "id": "w27366957",
+      "name": "Dee Events Center",
+      "wikidata": "Q5249906",
+      "names": {
+        "es": "Dee Events Center",
+        "it": "Dee Events Center"
+      }
+    }
   ]
 }
