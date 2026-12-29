@@ -147,6 +147,10 @@
     {"id":"w763928228","name":"Nelson Mandela Bridge","wikidata":"Q10991765","shape":[{"ends":[[-26.195479,28.033845],[-26.197936,28.03453]],"width":18,"low":168,"high":173},{"ends":[[-26.196062,28.033925],[-26.196028,28.034081]],"width":4,"low":163,"high":204},{"ends":[[-26.197596,28.034352],[-26.197562,28.034508]],"width":4,"low":163,"high":189}],"names":{"zh":"納爾遜·曼德拉大橋","es":"Puente Nelson Mandela","fr":"Nelson Mandela Bridge","ja":"ネルソン・マンデラ橋","hi":"नेल्सन मंडेला सेतु","ar":"جسر نيلسون مانديلا"}},
     {"id":"w540452153","name":"Carlton Centre","wikidata":"Q976172","names":{"zh":"卡爾登中心辦公大樓","es":"Carlton Centre","fr":"Carlton Centre","ja":"カールトン・センター","de":"Carlton Centre","pt":"Carlton Centre","it":"Carlton Centre","ko":"칼튼 센터","pl":"Carlton Centre Office Tower","ru":"Карлтон-центр","he":"קרלטון סנטר","fi":"Carlton Centre","tr":"Carlton Centre","th":"คาร์ลตันเซ็นเตอร์"}}
   ],
+  "private": [
+    "w628246347",
+    "w800986144"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -190,9 +194,5 @@
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/johannesburg-temple-grounds.mjs",
       "used": "Shape of Johannesburg South Africa Temple grounds"
     }
-  ],
-  "private": [
-    "w628246347",
-    "w800986144"
   ]
 }
