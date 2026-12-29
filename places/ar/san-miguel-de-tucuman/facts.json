@@ -239,5 +239,6 @@
 "r7300925":{"name":"Casa Historica de la Independencia","use":"house"},
 "r16770397":{"name":"Agronomia y Zootecnia","use":"university"},
 "r18114684":{"name":"Terminal de Omnibus de San Miguel de Tucumán","height":7.4,"use":"bus_station"},
-"w615748755":{"name":"Estadio Monumental José Fierro"}
+"w615748755":{"name":"Estadio Monumental José Fierro","use":"stadium","wikidata":"Q1369432"},
+"r1325228":{"name":"Estadio La Ciudadela","use":"stadium","wikidata":"Q5400316"}
 }
