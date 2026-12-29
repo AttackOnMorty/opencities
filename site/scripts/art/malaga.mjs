@@ -12,7 +12,7 @@ import { cross, dot, glb, shape, sub } from "./tools.mjs";
 
 const folder = process.argv[2];
 if (!folder) throw new Error("Say which place: node site/scripts/art/malaga.mjs places/es/malaga");
-const { PI, cos, hypot, max, min, round, sin } = Math, BY = "gonzalolebron", CHECKED = "2026-12-29", METERS = 111320;
+const { PI, cos, floor, hypot, max, min, round, sin } = Math, BY = "gonzalolebron", CHECKED = "2026-12-29", METERS = 111320;
 const json = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), WALLS = JSON.parse(readFileSync(new URL("malaga-walls.json", import.meta.url), "utf8"));
 const { center } = json("place.json"), under = groundFrom(json("scene.json").hills);
 /** The map's own ground at a spot, in meters above its zero. */
@@ -139,19 +139,22 @@ for (const [name, o] of [
   const at = [36.721194, -4.416903], k = kit(-11.8), SEAT = "stone #cdb58e", RISE = "stone #b39a75", RUIN = "stone #b09a78", FLOOR = "stone #d8c6a4", BOARD = "wood #7a5f49", zero = ground(at), { spot } = from(at), t = (-11.8 * PI) / 180;
   const up = ([u, v]) => ground(spot(u * cos(t) - v * sin(t), u * sin(t) + v * cos(t))) - zero, INNER = 10.5, DEEP = 0.85, HIGH = 0.47, ROWS = 13, first = -86, last = 60, p = (r, a) => [r * cos((a * PI) / 180), r * sin((a * PI) / 180)];
   const steps = Array.from({ length: 37 }, (_, i) => first + ((last - first) * i) / 36);
+  // The hill rises about as fast as the rows, but starts higher. So every flat piece stands just clear of the highest ground under it.
+  const CLEAR = 0.15, highest = (r0, r1) => max(...steps.flatMap((a) => [0, 0.25, 0.5, 0.75, 1].map((f) => up(p(r0 + (r1 - r0) * f, a))))), over = (u0, u1, v0, v1) => max(...Array.from({ length: 21 * 9 }, (_, i) => up([u0 + ((u1 - u0) * (i % 9)) / 8, v0 + ((v1 - v0) * floor(i / 9)) / 20])));
+  const base = CLEAR + max(...Array.from({ length: ROWS }, (_, i) => highest(INNER + i * DEEP, INNER + (i + 1) * DEEP) - (i + 1) * HIGH));
   for (let i = 0; i < ROWS; i++) {
-    const [r0, r1, y] = [INNER + i * DEEP, INNER + (i + 1) * DEEP, 0.6 + (i + 1) * HIGH];
-    for (let j = 1; j < steps.length; j++) { const [a, b] = [steps[j - 1], steps[j]], way = p(1, (a + b) / 2), stair = [6, 18, 30].includes(j); k.flat(RISE, [[...p(r0, a), y - HIGH - 0.3], [...p(r0, b), y - HIGH - 0.3], [...p(r0, b), y], [...p(r0, a), y]], [-way[0], -way[1], 0]); k.flat(stair ? RISE : SEAT, [[...p(r0, a), y], [...p(r0, b), y], [...p(r1, b), y], [...p(r1, a), y]], [0, 0, 1]); }
+    const [r0, r1, y] = [INNER + i * DEEP, INNER + (i + 1) * DEEP, base + (i + 1) * HIGH], foot = i ? y - HIGH - 0.3 : -0.5;
+    for (let j = 1; j < steps.length; j++) { const [a, b] = [steps[j - 1], steps[j]], way = p(1, (a + b) / 2), stair = [6, 18, 30].includes(j); k.flat(RISE, [[...p(r0, a), foot], [...p(r0, b), foot], [...p(r0, b), y], [...p(r0, a), y]], [-way[0], -way[1], 0]); k.flat(stair ? RISE : SEAT, [[...p(r0, a), y], [...p(r0, b), y], [...p(r1, b), y], [...p(r1, a), y]], [0, 0, 1]); }
     for (const [a, w] of [[first, -1], [last, 1]]) { const n = p(1, a); k.flat(RISE, [[...p(r0, a), -1.5], [...p(r1, a), -1.5], [...p(r1, a), y], [...p(r0, a), y]], [-n[1] * w, n[0] * w, 0]); }
   }
   // The walk behind the seats, and the low wall that holds the slope
-  const R = INNER + ROWS * DEEP, top = 0.6 + ROWS * HIGH;
-  for (let j = 1; j < steps.length; j++) { const [a, b] = [steps[j - 1], steps[j]], way = p(1, (a + b) / 2), y = top + 1.2; k.flat(SEAT, [[...p(R, a), top], [...p(R, b), top], [...p(R + 2.2, b), top], [...p(R + 2.2, a), top]], [0, 0, 1]); k.flat(RISE, [[...p(R + 2.2, a), top - 0.1], [...p(R + 2.2, b), top - 0.1], [...p(R + 2.2, b), y], [...p(R + 2.2, a), y]], [-way[0], -way[1], 0]); k.flat(SEAT, [[...p(R + 2.2, a), y], [...p(R + 2.2, b), y], [...p(R + 3.2, b), y], [...p(R + 3.2, a), y]], [0, 0, 1]); k.flat(RISE, [[...p(R + 3.2, a), -1], [...p(R + 3.2, b), -1], [...p(R + 3.2, b), y], [...p(R + 3.2, a), y]], [...way, 0]); }
+  const R = INNER + ROWS * DEEP, seats = base + ROWS * HIGH, top = max(seats, highest(R, R + 2.2) + CLEAR);
+  for (let j = 1; j < steps.length; j++) { const [a, b] = [steps[j - 1], steps[j]], way = p(1, (a + b) / 2), y = max(top + 0.6, highest(R + 2.2, R + 3.2) + CLEAR); k.flat(RISE, [[...p(R, a), seats - 0.3], [...p(R, b), seats - 0.3], [...p(R, b), top], [...p(R, a), top]], [-way[0], -way[1], 0]); k.flat(SEAT, [[...p(R, a), top], [...p(R, b), top], [...p(R + 2.2, b), top], [...p(R + 2.2, a), top]], [0, 0, 1]); k.flat(RISE, [[...p(R + 2.2, a), top - 0.1], [...p(R + 2.2, b), top - 0.1], [...p(R + 2.2, b), y], [...p(R + 2.2, a), y]], [-way[0], -way[1], 0]); k.flat(SEAT, [[...p(R + 2.2, a), y], [...p(R + 2.2, b), y], [...p(R + 3.2, b), y], [...p(R + 3.2, a), y]], [0, 0, 1]); k.flat(RISE, [[...p(R + 3.2, a), -1], [...p(R + 3.2, b), -1], [...p(R + 3.2, b), y], [...p(R + 3.2, a), y]], [...way, 0]); }
   // Worn blocks where the northern seats fell down
   for (let i = 0; i < 26; i++) { const r = INNER + 1 + ((i * 7) % 11), a = 63 + ((i * 11) % 24), [u, v] = p(r, a), s = 0.6 + ((i * 5) % 7) / 10, y = max(up([u, v]), 0); k.box(RUIN, u - s, u + s, v - s * 0.7, v + s * 0.7, y - 1, y + 0.5 + ((i * 3) % 5) / 6); }
   k.s.skin(FLOOR, [Array.from({ length: 24 }, (_, i) => k.P([...p(INNER, -90 + (i / 23) * 180), 0.55]))], { cap: true });
-  k.box(BOARD, -9.4, -1.2, -24, 27, -1, 0.95); k.box(RUIN, -11.2, -9.6, -23, 20, -1, 1.5);
-  await put(k, { id: "roman-theatre", building: "r9932909", name: "Roman Theatre of Málaga", at, terrainFit: true, open: true, notes: "The outline and radius of 31 m are OpenStreetMap's, and the slope is the national laser scan's (IGN, CC BY 4.0). The rows were counted on open photos. Their size, the fallen blocks and the colors are estimated." });
+  const boards = over(-9.4, -1.2, -24, 27) + CLEAR; k.box(BOARD, -9.4, -1.2, -24, 27, -1, boards); k.box(RUIN, -11.2, -9.6, -23, 20, -1, boards + 0.55);
+  await put(k, { id: "roman-theatre", building: "r9932909", name: "Roman Theatre of Málaga", at, terrainFit: true, open: true, notes: "The outline and radius of 31 m are OpenStreetMap's, and the slope is the national laser scan's (IGN, CC BY 4.0). The rows were counted on open photos, and they start where the map's ground lets them. Their size, the fallen blocks and the colors are estimated." });
 }
 
 // La Farola, the lighthouse of 1817 on its house of two floors
@@ -182,4 +185,4 @@ for (const [id, more] of Object.entries({
 })) facts[id] = { ...facts[id], ...more };
 writeFileSync(join(folder, "facts.json"), `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);
 mkdirSync(join(folder, "buildings"), { recursive: true });
-writeFileSync(join(folder, "buildings", "w1015333951.json"), `${JSON.stringify({ id: "w1015333951", name: "Málaga Cathedral", by: BY, facts: { height: { value: 84, source: "https://es.wikipedia.org/wiki/Catedral_de_M%C3%A1laga", checked: CHECKED } }, notes: "The north tower, without the rod on its top. The same page gives 92 m with the rod." }, null, 1)}\n`);
+writeFileSync(join(folder, "buildings", "w1015333951.json"), `${JSON.stringify({ id: "w1015333951", name: "Málaga Cathedral", by: BY, facts: { height: { value: 84, source: "https://es.wikipedia.org/wiki/Catedral_de_M%C3%A1laga", checked: CHECKED } }, notes: "The north tower, without the rod on its top." }, null, 1)}\n`);

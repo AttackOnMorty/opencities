@@ -9,3 +9,4 @@
 - **Ships look like houses to the scan, and the sea isn't `natural=water`.** OpenStreetMap gives only its coastline, so 16 ships and cranes stood in the harbor as buildings. `ashore` in `builder/spain.mjs` now counts the sea too.
 - **Roofs of large sheds can stay in the "bare" ground.** Five sheds stood on tables 8 to 14 m high. `settle` in `es-malaga.mjs` takes them out.
 - **A room on a roof can float.** OpenStreetMap gives its floor (`building:min_level`), and the scan gives the building's real height, so about 80 rooms and tanks hung 5 m or more over their roofs. `onRoofs` in `builder/spain.mjs` lowers them onto the measured roof.
+- **Seats cut into a slope need the map's ground, not a fixed start.** 685 of 886 flat pieces of the Roman theatre were under the hill, by up to 1.7 m. `malaga.mjs` now sets the rows, the walk and the stage just above the highest ground under them, and `site/tests/malaga.test.mjs` checks it.
