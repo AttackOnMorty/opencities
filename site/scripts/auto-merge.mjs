@@ -127,7 +127,7 @@ const names = (list) => (list?.nodes ?? []).map((l) => l.name);
 /** Where the checks of a pull request come from. Another workflow could have jobs of the same names. */
 const FROM = `pull_request /${REPO}/actions/workflows/check.yml`;
 const FIELDS = `number title body lastEditedAt createdAt state isDraft mergeable baseRefName headRefName headRefOid headRepository { nameWithOwner } headRepositoryOwner { login } author { __typename login } labels(first: 100) { totalCount nodes { name } }
-  comments(last: 100) { totalCount nodes { author { login } authorAssociation createdAt lastEditedAt } } reviews(last: 100) { totalCount nodes { author { login } authorAssociation state submittedAt lastEditedAt } }
+  comments(last: 100) { totalCount nodes { id author { login } authorAssociation createdAt lastEditedAt } } reviews(last: 100) { totalCount nodes { author { login } authorAssociation state submittedAt lastEditedAt } }
   files(first: 60) { totalCount nodes { path changeType } } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount }
   commits(last: 1) { totalCount nodes { commit { oid status { context(name: "${MARK}") { context state description targetUrl createdAt creator { login __typename } } } statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state description createdAt creator { login } } } } } } } }`;
 /** The answer in which every error is that something doesn't exist, or null. */
@@ -336,8 +336,10 @@ export async function joinMain(cwd, pulls, why = still) {
     // Without renames, because a change must not follow a file that main has moved out of the small ones.
     for (const { number, sha, title } of good) {
       const joined = await run("git", ["-c", "merge.renames=false", "-c", "merge.directoryRenames=false", "merge-tree", "--write-tree", tip, sha], { cwd });
-      if (!joined.ok) { clash.set(number, /CONFLICT/.test(joined.out) ? "it doesn't join main cleanly" : joined.out.split("\n").at(-1)); continue; }
-      const tree = joined.said.split("\n")[0], [stray] = await strays(cwd, main, tip, tree, sha);
+      const tree = joined.said.split("\n")[0];
+      // Only a real conflict comes with a tree. Git's words don't say it, because git speaks the language of the computer.
+      if (!joined.ok) { clash.set(number, joined.code === 1 && /^[0-9a-f]{40}$/.test(tree) ? "it doesn't join main cleanly" : joined.out.split("\n").at(-1)); continue; }
+      const [stray] = await strays(cwd, main, tip, tree, sha);
       if (stray) { clash.set(number, `it would also change ${stray}, which isn't among its files`); continue; }
       const now = await changes(cwd, tip, tree), twice = await everChanged(cwd, sha, tip, now);
       // Two good edits of one file can fit together for git and still make a broken file, and nobody checked them together.
