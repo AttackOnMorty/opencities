@@ -21,11 +21,11 @@ Everything was read on December 28, 2026. The photos were compared on December 2
 
 ## Photos compared
 
-Looked at for shape and color. Nothing was traced, and no picture is part of the map.
+Every photo was only looked at, as a reference. Nothing was copied or traced from it, and no picture is part of the map.
 
 - **St. Mary Our Lady of the Seven Sorrows:** [Kitchener Ontario St Marys Church 2012 1](https://commons.wikimedia.org/wiki/File:Kitchener_Ontario_St_Marys_Church_2012_1.JPG) by JustSomePics, CC BY-SA 3.0. For the front: its towers, pinnacles, windows, doors and colors.
-- **Dana Porter Library:** [Dana Porter Library - Waterloo, ON](https://commons.wikimedia.org/wiki/File:Dana_Porter_Library_-_Waterloo,_ON.jpg) by JFVoll, CC BY-SA 4.0. For the panels, windows and floors of the tower, the edge of the platform and the colors.
-- **Perimeter Institute:** [Perimeter Institute](https://commons.wikimedia.org/wiki/File:Perimeter_Institute.jpg), probably by Qviri, public domain. For the colors only. [The Canadian Encyclopedia](https://www.thecanadianencyclopedia.ca/article/perimeter-institute-for-research-in-theoretical-physics) says that the black wall is the south one and 60 cm thick.
+- **Dana Porter Library:** [Dana Porter Library - Waterloo, ON](https://commons.wikimedia.org/wiki/File:Dana_Porter_Library_-_Waterloo,_ON.jpg) by JFVoll, CC BY-SA 4.0. For the colors only. The shape is five plain blocks from the laser scan, with ordinary windows, because the library's designers may still hold rights.
+- **Perimeter Institute:** [Perimeter Institute](https://commons.wikimedia.org/wiki/File:Perimeter_Institute.jpg), public domain: the file's page has Qviri's own release, [PD-self](https://commons.wikimedia.org/wiki/Template:PD-self). It gives Qviri as the assumed author, because the upload named nobody. For the colors only. [The Canadian Encyclopedia](https://www.thecanadianencyclopedia.ca/article/perimeter-institute-for-research-in-theoretical-physics) says that the black wall is the south one and 60 cm thick.
 - **Waterloo County Gaol and Governor's House:** [Waterloo County Jail and Governor's House](https://commons.wikimedia.org/wiki/File:Waterloo_County_Jail_and_Governor%27s_House.jpg) by Mac Armstrong, CC BY-SA 3.0. For the gaol's west gable, its windows, brick bands, chimney and metal roof, and for the front of the house: its gable, tower, porch, windows and colors.
 
 ## Heritage records
