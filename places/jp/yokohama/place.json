@@ -129,83 +129,11 @@
     "facing": 250
   },
   "landmarks": [
-    {
-      "id": "w64891750",
-      "name": "Landmark Tower",
-      "wikidata": "Q587108",
-      "names": {
-        "zh": "橫濱地標大廈",
-        "es": "Yokohama Landmark Tower",
-        "fr": "Landmark Tower",
-        "ja": "横浜ランドマークタワー",
-        "de": "Yokohama Landmark Tower",
-        "pt": "Yokohama Landmark Tower",
-        "it": "Yokohama Landmark Tower",
-        "ko": "요코하마 랜드마크 타워",
-        "pl": "Yokohama Landmark Tower",
-        "ru": "Yokohama Landmark Tower",
-        "he": "יוקוהמה לנדמרק טאוור",
-        "fi": "Yokohama Landmark Tower",
-        "ar": "برج يوكوهاما",
-        "id": "Yokohama Landmark Tower",
-        "tr": "Yokohama Landmark Tower",
-        "vi": "Yokohama Landmark Tower",
-        "th": "โยะโกะฮะมะแลนด์มาร์กทาวเวอร์"
-      }
-    },
-    {
-      "id": "w72998296",
-      "name": "Red Brick Warehouse",
-      "also": [
-        "w72998303"
-      ],
-      "wikidata": "Q5363823",
-      "names": {
-        "zh": "橫濱紅磚倉庫",
-        "fr": "Entrepôts de briques rouges de Yokohama",
-        "ja": "横浜赤レンガ倉庫",
-        "it": "Yokohama Red Brick Warehouse",
-        "ko": "요코하마 아카렌가 창고",
-        "pl": "Magazyn z czerwonej cegły w Jokohamie"
-      }
-    },
-    {
-      "id": "w363854124",
-      "name": "Cosmo Clock 21",
-      "wikidata": "Q843426",
-      "names": {
-        "zh": "宇宙時鐘21",
-        "es": "Cosmo Clock 21",
-        "fr": "Cosmo Clock 21",
-        "ja": "コスモクロック21",
-        "de": "Cosmo Clock 21",
-        "ko": "코스모 클락 21",
-        "pl": "Cosmo Clock 21",
-        "ru": "Cosmo Clock 21"
-      }
-    },
-    {
-      "id": "r2304441",
-      "name": "Marine Tower",
-      "wikidata": "Q1207989",
-      "names": {
-        "zh": "橫濱海洋塔",
-        "es": "Torre marina de Yokohama",
-        "fr": "Tour marine de Yokohama",
-        "ja": "横浜マリンタワー",
-        "de": "Marine Tower Yokohama",
-        "it": "Torre marittima di Yokohama",
-        "ko": "요코하마 마린타워",
-        "ru": "Марин-тауэр",
-        "ar": "برج يوكوهاما البحري",
-        "id": "Yokohama Marin Tawā",
-        "tr": "Yokohama Deniz Kulesi"
-      }
-    },
-    {
-      "id": "w95639574",
-      "name": "Sankeien Pagoda"
-    }
+    {"id":"w64891750","name":"Landmark Tower","wikidata":"Q587108","names":{"zh":"橫濱地標大廈","es":"Yokohama Landmark Tower","fr":"Landmark Tower","ja":"横浜ランドマークタワー","de":"Yokohama Landmark Tower","pt":"Yokohama Landmark Tower","it":"Yokohama Landmark Tower","ko":"요코하마 랜드마크 타워","pl":"Yokohama Landmark Tower","ru":"Yokohama Landmark Tower","he":"יוקוהמה לנדמרק טאוור","fi":"Yokohama Landmark Tower","ar":"برج يوكوهاما","id":"Yokohama Landmark Tower","tr":"Yokohama Landmark Tower","vi":"Yokohama Landmark Tower","th":"โยะโกะฮะมะแลนด์มาร์กทาวเวอร์"}},
+    {"id":"w72998296","name":"Red Brick Warehouse","also":["w72998303"],"wikidata":"Q5363823","names":{"zh":"橫濱紅磚倉庫","fr":"Entrepôts de briques rouges de Yokohama","ja":"横浜赤レンガ倉庫","it":"Yokohama Red Brick Warehouse","ko":"요코하마 아카렌가 창고","pl":"Magazyn z czerwonej cegły w Jokohamie"}},
+    {"id":"w363854124","name":"Cosmo Clock 21","wikidata":"Q843426","names":{"zh":"宇宙時鐘21","es":"Cosmo Clock 21","fr":"Cosmo Clock 21","ja":"コスモクロック21","de":"Cosmo Clock 21","ko":"코스모 클락 21","pl":"Cosmo Clock 21","ru":"Cosmo Clock 21"}},
+    {"id":"r2304441","name":"Marine Tower","wikidata":"Q1207989","names":{"zh":"橫濱海洋塔","es":"Torre marina de Yokohama","fr":"Tour marine de Yokohama","ja":"横浜マリンタワー","de":"Marine Tower Yokohama","it":"Torre marittima di Yokohama","ko":"요코하마 마린타워","ru":"Марин-тауэр","ar":"برج يوكوهاما البحري","id":"Yokohama Marin Tawā","tr":"Yokohama Deniz Kulesi"}},
+    {"id":"w95639574","name":"Sankeien Pagoda"}
   ],
   "sources": [
     {
