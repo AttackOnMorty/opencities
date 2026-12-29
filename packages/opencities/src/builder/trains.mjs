@@ -190,19 +190,20 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet, measured,
     else if (river.length) for (const k of group) need[k] = max(need[k], nodes[k].under + min(VIADUCT, 2 + long * 0.05));
   });
   // A bridge that ends in a hillside goes in with room for a train under the ground there, and comes down to it no steeper than a track can. A road that it crosses keeps its `OVER` meters wherever that slope leaves room. Closer to the hill the hill wins, and the road gets what is left, because a train that drives through a hillside looks worse than a low bridge.
-  const low = [], back = new Map();
+  const low = [];
   nodes.forEach((n, i) => {
     if (n.tunnel || most.has(i) || !n.links.some((l) => links[l].tunnel) || !n.links.some((l) => links[l].bridge)) return;
     // The ground can still be low right behind the mouth, where a model draws a hall. The first ground that covers the tunnel counts.
     let roof = null; for (let at = i, last = null, far = 0; roof === null && far < 30; ) { const l = nodes[at].links.find((k) => links[k].tunnel && k !== last); if (l === undefined) break; const a = nodes[at], o = links[l].a === at ? links[l].b : links[l].a, b = nodes[o]; for (const s of [0.5, 1]) { const v = ground(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s); if (roof === null && v > n.under + INTO) roof = v; } far += links[l].long; last = l; at = o; }
     if (roof !== null) { cap[i] = min(cap[i], max(n.low, roof - INTO)); low.push(i); }
   });
-  while (low.length) { const i = low.pop(); for (const l of nodes[i].links) { const o = links[l].a === i ? links[l].b : links[l].a, v = max(cap[i] + STEEPEST * links[l].long, nodes[o].low, most.get(o) ?? -Infinity); if (links[l].bridge && v < cap[o] - 0.01) { cap[o] = v; back.set(o, l); low.push(o); } } }
-  // Where the height of a bridge is already known and too close to the hill for that slope, the tracks go down from there in one even slope, not in a step.
-  for (const [i, up] of most) {
-    if (!back.has(i)) continue;
-    const way = []; let far = 0, at = i; while (back.has(at) && (at === i || !most.has(at)) && way.length < 1000) { const l = links[back.get(at)]; at = l.a === at ? l.b : l.a; far += l.long; way.push([at, far]); }
-    for (const [n, d] of way) if (!most.has(n)) cap[n] = max(cap[n], up + (cap[at] - up) * (d / far));
+  const hills = [...low];
+  while (low.length) { const i = low.pop(); for (const l of nodes[i].links) { const o = links[l].a === i ? links[l].b : links[l].a, v = max(cap[i] + STEEPEST * links[l].long, nodes[o].low, most.get(o) ?? -Infinity); if (links[l].bridge && v < cap[o] - 0.01) { cap[o] = v; low.push(o); } } }
+  // Where the height of a bridge is already known and too close to a hill for that slope, the tracks go down from there in one even slope, not in a step. Every hill has its own, because a short bridge can have one at both ends.
+  for (const m of hills) {
+    const from = new Map([[m, null]]), far = new Map([[m, 0]]);
+    for (const i of far.keys()) if (i === m || !most.has(i)) for (const l of nodes[i].links) { const o = links[l].a === i ? links[l].b : links[l].a; if (links[l].bridge && !far.has(o)) { far.set(o, far.get(i) + links[l].long); from.set(o, i); } }
+    for (const [i, d] of far) if (i !== m && most.has(i)) for (let n = from.get(i); n !== null && n !== m; n = from.get(n)) cap[n] = max(cap[n], cap[m] + ((most.get(i) - cap[m]) * far.get(n)) / d);
   }
   nodes.forEach((_, i) => { need[i] = min(need[i], cap[i]); });
   const other = (n, l) => (links[l].a === n ? links[l].b : links[l].a);

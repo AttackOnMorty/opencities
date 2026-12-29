@@ -157,3 +157,10 @@ test("where three tunnels meet, the height doesn't depend on the order of the ma
   const ground = (x, y) => (Math.hypot(x, y) < 270 ? 40 : x < -10 ? 0 : x > 10 ? 6 : 14), middle = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 0, 1], [2, 3, 4, 5, 0, 1]].map((order) => raised(order.map((i) => ways[i]), ground).nodes.find((n) => Math.hypot(n.x, n.y) < 1).up);
   for (const up of middle) assert.ok(Math.abs(up - middle[0]) < 0.05, middle.map((v) => v.toFixed(2)).join(", "));
 });
+test("a short bridge between two hills, whose height is known only in the middle, goes down evenly to both", () => {
+  const under = { ...rail, tunnel: "yes" }, over = { ...rail, bridge: "yes", layer: "1" }, ways = [way(1, under, [[-400, 0], [-72, 0, 7]]), way(2, over, [[-72, 0, 7], [0, 0, 6]]), way(3, over, [[0, 0, 6], [72, 0, 8]]), way(4, under, [[72, 0, 8], [400, 0]])];
+  for (const order of [[0, 1, 2, 3], [3, 2, 1, 0]]) {
+    const net = raised(order.map((i) => ways[i]), (x) => (Math.abs(x) > 77 ? 8 : 0), { measured: (x) => (Math.abs(x) < 6 ? 8 : null) });
+    for (const l of net.links) { const [a, b] = [net.nodes[l.a], net.nodes[l.b]]; if (l.bridge) assert.ok(Math.abs(a.up - b.up) / l.long < 0.09, `a step of ${Math.abs(a.up - b.up).toFixed(1)} m at ${a.x.toFixed(0)}`); }
+  }
+});
