@@ -96,15 +96,14 @@
   "maintainers": [
     "tbrecheisen"
   ],
-  "photos": [
-    1000,
-    2300,
-    5250
-  ],
   "photoSpots": {
     "near": [
       47.58407,
       -122.14096
+    ],
+    "mid": [
+      47.6135,
+      -122.2025
     ]
   },
   "most": 44200,
@@ -167,26 +166,98 @@
   "heights": "Measured by the 2021 laser scan where possible, otherwise from OpenStreetMap or estimated",
   "view": {
     "at": [
-      47.583989,
-      -122.141759
+      47.612989,
+      -122.202502
     ],
-    "facing": 74,
-    "distance": 200,
-    "rise": 0.23
+    "facing": 60,
+    "distance": 900,
+    "rise": 0.32
   },
   "walk": {
     "at": [
-      47.58389,
-      -122.142012
+      47.611597,
+      -122.203967
     ],
-    "facing": 62,
-    "rise": -0.1
+    "facing": 34,
+    "rise": -0.12
   },
   "landmarks": [
-    {"id":"w104105714","name":"Seattle Washington Temple","names":{"zh":"華盛頓西雅圖聖殿","es":"Templo de Seattle","fr":"Temple mormon de Seattle","pt":"Templo de Seattle"}},
-    {"id":"w24547844","name":"Bellevue Downtown Park","shape":[{"ends":[[47.61245,-122.2062],[47.61245,-122.2028]],"width":200,"low":36,"high":49}],"wikidata":"Q4883926","names":{"zh":"市中心公园","hi":"बेलेवू डाउनटाउन पार्क"}},
-    {"id":"w29234887","name":"Bellevue Square","names":{"ja":"ベルビュースクウェア"}},
-    {"id":"r19654064","name":"Bellevue Botanical Garden","shape":[{"ends":[[47.6092,-122.1789],[47.6067,-122.1789]],"width":170,"low":57,"high":78}],"wikidata":"Q4883922","names":{"es":"Jardín Botánico de Bellevue"}},
-    {"id":"w231239185","name":"Winters House"}
+    {
+      "id": "w24547844",
+      "name": "Bellevue Downtown Park",
+      "shape": [
+        {
+          "ends": [
+            [
+              47.61245,
+              -122.2062
+            ],
+            [
+              47.61245,
+              -122.2028
+            ]
+          ],
+          "width": 200,
+          "low": 36,
+          "high": 49
+        }
+      ],
+      "wikidata": "Q4883926",
+      "names": {
+        "zh": "市中心公园",
+        "hi": "बेलेवू डाउनटाउन पार्क"
+      }
+    },
+    {
+      "id": "w104105714",
+      "name": "Seattle Washington Temple",
+      "names": {
+        "zh": "華盛頓西雅圖聖殿",
+        "es": "Templo de Seattle",
+        "fr": "Temple mormon de Seattle",
+        "pt": "Templo de Seattle"
+      }
+    },
+    {
+      "id": "w29234887",
+      "name": "Bellevue Square",
+      "names": {
+        "ja": "ベルビュースクウェア"
+      }
+    },
+    {
+      "id": "r19654064",
+      "name": "Bellevue Botanical Garden",
+      "shape": [
+        {
+          "ends": [
+            [
+              47.6092,
+              -122.1789
+            ],
+            [
+              47.6067,
+              -122.1789
+            ]
+          ],
+          "width": 170,
+          "low": 57,
+          "high": 78
+        }
+      ],
+      "wikidata": "Q4883922",
+      "names": {
+        "es": "Jardín Botánico de Bellevue"
+      }
+    },
+    {
+      "id": "w231239185",
+      "name": "Winters House"
+    }
+  ],
+  "photos": [
+    1000,
+    2300,
+    5250
   ]
 }
