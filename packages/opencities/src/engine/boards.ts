@@ -148,7 +148,7 @@ const mistVertex = /* glsl */ `
 const mistFragment = (head: string) => /* glsl */ `
   ${head}
   uniform float uStorm; varying vec2 vAt; varying vec3 vColor;
-  void main() { float a = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vColor * a * a * uNight * mix(0.3, 1.0, uStorm) * reach() * 0.18, 1.0); }
+  void main() { float a = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vColor * a * a * uNight * mix(0.2, 1.0, uStorm) * reach() * 0.3, 1.0); }
 `;
 /** A shop window: bright under its ceiling, with posts between the panes and dark counters and shelves below. It only adds light to the wall or the room that is drawn there. */
 const frontFragment = (head: string) => /* glsl */ `
@@ -206,7 +206,7 @@ export function hung(boards: Board[], fronts: Front[], { to, ground, rgb, head, 
       const floor = (x: number, z: number, wide: number, color: number[]) => sheet(new THREE.Vector3(x, ground(x, z) + 0.3, z), new THREE.Vector3(wide, 0, 0), new THREE.Vector3(0, 0, wide), color);
       boards.forEach((b, i) => {
         const { p, out, w, h, blade, middle } = spots[i], c = rgb(b.colors[b.look === "edge" ? 1 : 0]).map((v) => v * (b.glow ?? 1)), right = new THREE.Vector3(out.z, 0, -out.x);
-        halo(middle, Math.min(7, w / 2 + 1.5), Math.min(7, h / 2 + 1.5), c);
+        halo(middle, Math.min(7, w / 2 + 2.2), Math.min(7, h / 2 + 2.2), c);
         // On the wall behind it.
         sheet(new THREE.Vector3(p.x, middle.y, -p.y).addScaledVector(out, 0.07), right.clone().multiplyScalar(blade ? 1.5 : w / 2 + 0.8), up.clone().multiplyScalar(h / 2 + 0.9), c.map((v) => v * 0.30));
         // In the air around it.
