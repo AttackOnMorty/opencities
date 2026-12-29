@@ -1,4 +1,4 @@
-// Sapporo TV Tower: a red steel lattice around a white lift shaft, with a green building on its legs, a panel with a plain clock on each side, and an eight-sided deck. Widths at every height are from PLATEAU (CC BY 4.0), and the rest is simplified from an openly licensed photo on Wikimedia Commons, "Sapporo TV tower, at odori park.JPG".
+// Sapporo TV Tower: a red steel lattice around a white lift shaft, with a green building on its legs, a panel with a plain clock on each side, and an eight-sided deck. Widths at every height are from PLATEAU (CC BY 4.0), and the rest is simplified from an openly licensed photo on Wikimedia Commons, "Sapporo TV tower, at odori park.JPG" by Masgatotkaca (CC BY 3.0). It is credited in the place's SOURCES.md.
 import { solid } from "./osaka-kit.mjs";
 import { along, mix, plus, rect, round } from "./tools.mjs";
 
