@@ -1,6 +1,6 @@
-// Four medieval towers and two gates of Gdańsk's old defenses.
+// Five medieval towers and two gates of Gdańsk's old defenses.
 // Plans are OpenStreetMap's, checked against GUGiK's open 0.5 m surface model, which gives the eaves, roofs and gables. Windows, stonework and colors are read off open photos on Wikimedia Commons.
-// Run with: node site/scripts/art/gdansk-towers.mjs [straw|anchor|white|corner|lowland|zulawska]
+// Run with: node site/scripts/art/gdansk-towers.mjs [straw|swan|anchor|white|corner|lowland|zulawska]
 import { fromGrid } from "../../../packages/opencities/src/builder/poland.mjs";
 import { draw, rect, vane } from "./gdansk-mariacka-gate.mjs";
 import { site } from "./gdansk-site.mjs";
@@ -39,6 +39,18 @@ function straw() {
   { const a = [3.7, 4.4], b = [7, 7.9], n = [0.727, -0.686], W = 1.3, [r, l] = [1, -1].map((j) => wall(...(j > 0 ? [a, b] : [b, a]).flatMap(([x, y]) => [x + j * n[0] * W, y + j * n[1] * W]))); for (const f of [r, l]) { const L = f.long; flat(BRICK, f, [[0, 5.4], [L, 5.4], [L, 11.6], [0, 11.6]], 0); for (const x of [L * 0.3, L * 0.72]) { const q = rect(x, 0.6, 9, 9.9); p.trim(STONE, f, q, 0.16, 0.06); flat(GLASS, f, q, 0.03); } p.trim(OLD, f, p.arch(L / 2, L * 0.86, 5.3, 7.2, 0.5, 10), 0.3, 0.06); }
     const c = [a, b].map(([x, y]) => [1, -1].map((j) => [x + j * n[0] * (W + 0.25), y + j * n[1] * (W + 0.25)])), q = ([u, v], y) => g.up(u, y, v); both(BRICK, q(c[0][0], 5.4), q(c[1][0], 5.4), q(c[1][1], 5.4), q(c[0][1], 5.4)); const m = [a, b]; both(TILE, q(c[0][0], 11.5), q(c[1][0], 11.5), q(m[1], 12.6), q(m[0], 12.6)); both(TILE, q(c[1][1], 11.5), q(c[0][1], 11.5), q(m[0], 12.6), q(m[1], 12.6)); }
   return { s, at, zero: 15.4, building: "w125391431", name: "Straw Tower", extra: [], notes: "Drawn by site/scripts/art/gdansk-towers.mjs. " + SOURCES + "The eaves at 11.7 m and the tip at 22 m are measured in GUGiK's open surface model (0.5 m, 2024)." + END + " The bridge to the armoury is drawn from one photo, so its width and arch are estimates." };
+}
+
+function swan() {
+  const BRICK = "brick #a36445", OLD = "brick #8a4f38", TILE = "roof #bf5438", o = [783.3, 1088.8], g = site(o, [784.3, 1088.8], { DEEP: OLD }), { at, k, s, block, wall, both, up, flat } = g, K = kit(g);
+  const ring = [[4.7, 0], [4.35, 1.8], [3.3, 3.35], [1.75, 4.35], [0, 4.7], [-1.75, 4.35], [-3.35, 3.3], [-4.4, 1.7], [-4.8, 0.4], [-1.75, -4.6], [0, -4.7], [1.75, -4.35], [3.3, -3.35], [4.35, -1.8]], n = ring.length;
+  const walls = K.around(BRICK, ring, FOOT, 15.7, (f, i) => { const xs = f.long > 4 ? [0.8, 2.3, 3.8, 5.2] : [f.long / 2], h = xs.map((x) => K.slit(OLD, f, x, 14, 0.36, 0.95)); if (i % 3 === 0) h.push(K.slit(OLD, f, f.long / 2, [10.8, 6.8, 8.9, 3.4, 10.6][(i / 3) % 5], 0.42, 1)); if (i % 4 === 2) h.push(K.slit(OLD, f, f.long / 2, i > 6 ? 3.2 : 7.2, 0.34, 0.9)); return h; });
+  for (const f of walls) { block(OLD, f, 0, f.long, 15.2, 15.6, 0, 0.16); block(OLD, f, 0, f.long, LOW, 1.2, 0, 0.1); }
+  K.tent(TILE, ring, [0, 0.2], [[1.12, 15.4], [0.9, 16.5], [0.64, 18.8], [0.2, 22.9]]); k.turned(LEAD, 0, 0.2, [[1.15, 22.6], [0.7, 23.5], [0.2, 24.8], [0.08, 25.6], [0.05, 27]], 10); vane(s, k, [0, 0.2], 26.8, 1.6);
+  // The toothed scar of the town wall, and the low stubs beside the tower
+  { const f = walls[8]; for (let y = 0.6; y < 8; y += 0.5) block(y % 1 > 0.4 ? OLD : "brick #b8a58c", f, f.long - 1.1, f.long - (y % 1 > 0.4 ? 0.35 : 0.55), y, y + 0.3, 0, 0.32); }
+  g.box(BRICK, OLD, -1.6, -0.4, 4.2, 7, LOW, 3); g.box(OLD, OLD, -2.6, -1.7, 3.2, 5.2, LOW, 8);
+  return { s, at, zero: 8.1, building: "w124756177", name: "Swan Tower", extra: [], notes: "Drawn by site/scripts/art/gdansk-towers.mjs. " + SOURCES + "The eaves at 15.5 m and the tip of the lead cap at 24 m are measured in GUGiK's open surface model (0.5 m, 2024)." + END + " The slits' places on the sides away from the river, the wall stubs and the vane's height are estimates." };
 }
 
 function anchor() {
@@ -134,4 +146,4 @@ function zulawska() {
   { const [a, b, u, w] = [-5.2, 7.7, 7, 9.2], f = wall(w, a, w, b), l = f.long, x = M - a, r = p.arch(x, 3.3, LOW, 4.4, 1, 14), d = doors(f, x, 4, 2); K.hole(SAND, f, r, 1.6, "paint #2b2623"); K.stones(SAND, f, x, 3.3, 0, 2.75, { t: 0.85, d: 0.22, n: 11 }); flat(BRICK, f, [[0, FOOT], [l, FOOT], [l, 6.3], [0, 6.3]], 0, [r, ...d]); for (const e of [0, 1]) for (let y = 0.1, i = 0; y < 5; y += 0.62, i++) { const q = i % 2 ? 0.6 : 0.95; block(i % 2 ? SAND : "stone #a89a7c", f, e ? l - q : 0, e ? l : q, y, y + 0.58, 0, 0.14); } block(SAND, f, 0, l, 5.2, 5.4, 0, 0.12); block(SAND, f, -0.1, l + 0.1, 6, 6.35, -0.1, 0.32); for (const [q, up0] of [[wall(u, a, w, a), 1], [wall(w, b, u, b), 0]]) { flat(BRICK, q, up0 ? [[0, FOOT], [q.long, FOOT], [q.long, 6.3], [0, 7]] : [[0, FOOT], [q.long, FOOT], [q.long, 7], [0, 6.3]], 0); block(SAND, q, 0, q.long, 5.2, 5.4, 0, 0.12); } const back = wall(u, b, u, a); flat(BRICK, back, [[0, FOOT], [back.long, FOOT], [back.long, 7], [0, 7]], 0); both("roof #6f6a5c", up(w + 0.3, 6.35, a - 0.1), up(w + 0.3, 6.35, b + 0.1), up(u, 7.05, b + 0.1), up(u, 7.05, a - 0.1)); }
   return { s, at, zero: 8.6, building: "w165937582", name: "Żuławska Gate", extra: [], notes: "Drawn by site/scripts/art/gdansk-towers.mjs. " + SOURCES + "The city side's eaves at 7 m, the high east wall at 11.7 m, the gable at 12.5 m and the parapets at 7 m are measured in GUGiK's open surface model (0.5 m, 2024)." + END + " The coat of arms is simplified, and the arches' heights are estimates." };
 }
-await draw({ straw, anchor, white, corner, lowland, zulawska });
+await draw({ straw, swan, anchor, white, corner, lowland, zulawska });

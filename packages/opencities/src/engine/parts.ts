@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import { cornersOf } from "./corners.ts";
 import { CONTRIBUTED } from "./data.ts";
-import { BAY, facadeOf, pairs, rollOf } from "./facades.ts";
+import { bayOf, facadeOf, pairs, rollOf } from "./facades.ts";
 import { footing, type Ground } from "./hills.ts";
-import { FACADE } from "./shaders.ts";
+import { houseRoof, type TilePalette } from "./house-roofs.ts";
+import { FACADE, type Look } from "./shaders.ts";
 
 /** One real section of a building, as OpenStreetMap or a contributor describes it. Heights are half meters. */
 export type Part = [top: number, base: number, roof: number, rise: number, turn: number, look: number, wall: string, roofColor: string, group: number, id: string | 0, ...ring: number[]];
-const ROOF = { point: 1, dome: 2, gable: 3, slope: 4, mansard: 5, arcade: 6 };
+export const ROOF = { point: 1, dome: 2, gable: 3, slope: 4, mansard: 5, arcade: 6 };
 /** Moves the chosen sides of an outline inward, or outward when `by` is below 0. Null when it is too narrow for that. */
 export function setBack(ring: THREE.Vector2[], free: boolean[], by: number) {
   // Plain numbers instead of vectors, because Paris has tens of thousands of these roofs and the opening view waits for them.
@@ -31,8 +32,30 @@ export function setBack(ring: THREE.Vector2[], free: boolean[], by: number) {
 }
 const LOOKS = [null, FACADE.glass, FACADE.ribbon, FACADE.plain, FACADE.punched, FACADE.lit];
 
+export function mansardOf(ring: THREE.Vector2[], turn: number, rise: number) {
+  const free = ring.map((_, i) => Math.floor(turn / 2 ** i) % 2 === 0);
+  return { free, deck: setBack(ring, free, rise * 0.45) };
+}
+
+/** A group shares its window spacing even where one wing is lower. */
+export function partFacade(part: Part, height: number, style?: Look) {
+  const [, , , rise2, , look, wallColor, , group] = part;
+  const guess = facadeOf(height, rollOf(group, 5), style?.glass);
+  const likely = rise2 > 120 ? FACADE.piers : guess !== FACADE.glass ? guess : height < 80 ? FACADE.punched : wallColor ? FACADE.piers : guess;
+  return LOOKS[look] ?? likely;
+}
+
+/** Whether someone on the street sees a cornice, attic windows and maybe a balcony on this mansard house, which `trim.ts` adds. `height` is its tallest part and `tall` its top above the ground. */
+export function trimsAttic(part: Part, height: number, tall: number, style: Look) {
+  const rise = part[3] / 2;
+  if (rise <= 0 || tall < 8 || tall > 38 || tall - rise < 6 || part[1]) return false;
+  const facade = partFacade(part, height, style);
+  return facade === FACADE.punched || facade === FACADE.ribbon;
+}
+
 /** Gives small, simple, low buildings a pitched tile roof. Typical of the place, not recorded for each building. `numbers` holds each building's number, which picks its roof, and comes back for the buildings that stay flat. */
-export function pitched(buildings: [id: string | 0, height: number, ...ring: number[]][], tiles: string[], numbers = buildings.map((_, i) => i)) {
+export function pitched(buildings: [id: string | 0, height: number, ...ring: number[]][], palette: TilePalette, numbers = buildings.map((_, i) => i)) {
+  const tiles = Array.isArray(palette) ? palette : palette.colors;
   const flat: typeof buildings = [], kept: number[] = [], tiled: Part[] = [];
   buildings.forEach((b, nth) => {
     const index = numbers[nth], [id, height, ...outline] = b, ring = pairs(outline), area = Math.abs(THREE.ShapeUtils.area(ring));
@@ -43,6 +66,12 @@ export function pitched(buildings: [id: string | 0, height: number, ...ring: num
     // A ridge only fits an outline close to a rectangle.
     if (height > 20 || area > 1100 || narrow > 26 || area < l * w * 0.78 || rollOf(index, 7) > 0.85) return void (flat.push(b), kept.push(index));
     const rise = Math.round(Math.min(3.4, narrow * 0.2) * 2);
+    const own = !Array.isArray(palette) && houseRoof(id, index, height, area, l, w, along.angle(), palette.clay);
+    if (own) {
+      // Never higher than the usual roof would make the same house.
+      const low = Math.min(own.rise, rise);
+      return void tiled.push([height + low, 0, ROOF[own.roof], low, own.turn, 0, "", own.color, 100_000 + index, id, ...outline]);
+    }
     tiled.push([height + rise, 0, ROOF.point, rise, 0, 0, "", tiles[Math.floor(rollOf(index, 8) * tiles.length)], 100_000 + index, id, ...outline]);
   });
   return { flat, tiled, numbers: kept };
@@ -54,7 +83,29 @@ const within = (p: THREE.Vector2, ring: THREE.Vector2[]) => { let on = false; ri
 type Spot = readonly [x: number, y: number, up: number];
 
 /** Real setbacks, tapers, domes and spires, in their real colors where someone recorded them. */
-export function partGeometry(parts: Part[], known: (id: string | 0) => number, ground: Ground, glass?: number, rest: Part[] = []) {
+export function partGeometry(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, beside: Part[] = [], packed = false) {
+  return partWriter(parts, known, ground, style, beside).finish(packed);
+}
+
+// Every slice shares the complete footing, paint and corner accumulator.
+// Only the finished geometry is published. A later collision rebuild starts from scratch.
+export function partSteps(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, packed = false) {
+  const size = 260;
+  let writer: ReturnType<typeof partWriter> | undefined;
+  const prepare: (() => void)[] = [];
+  for (let end = size; end < parts.length; end += size) {
+    prepare.push(() => (writer ??= partWriter(parts, known, ground, style)).append(end));
+  }
+  const make = () => {
+    if (!writer) return partGeometry(parts, known, ground, style, [], packed);
+    const current = writer;
+    writer = undefined;
+    return current.finish(packed);
+  };
+  return { prepare, make };
+}
+
+function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, rest: Part[] = []) {
   const all = cornersOf({ position: 3, normal: 3, aWall: 2, aBuild: 4, aPaint: 3 });
   const tops = new Map<number, number>();
   // `rest` holds the rest of the same buildings, when that is already drawn. They share its footing.
@@ -67,19 +118,24 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
   for (const p of whole) if (p[8] < CONTRIBUTED || !p[1]) { const own = outlines.get(p[8]); if (own) own.push(...rings.get(p)!); else outlines.set(p[8], [...rings.get(p)!]); }
   for (const p of whole) if (!outlines.has(p[8])) outlines.set(p[8], rings.get(p)!);
   for (const [group, ring] of outlines) feet.set(group, footing(ground, ring));
-  // The other sections of a house, where a roof has no room to reach past its wall.
-  const beside = new Map<number, { ring: THREE.Vector2[]; top: number }[]>();
-  for (const p of whole) if (p[8] < CONTRIBUTED) { const own = { ring: rings.get(p)!, top: p[0] / 2 }, all = beside.get(p[8]); if (all) all.push(own); else beside.set(p[8], [own]); }
+  // The other sections of a house, for roof overhangs and shared walls.
+  const beside = new Map<number, { ring: THREE.Vector2[]; top: number; base: number; eaves: number }[]>();
+  for (const p of whole) if (p[8] < CONTRIBUTED) {
+    const own = { ring: rings.get(p)!, top: p[0] / 2, base: p[1] / 2, eaves: (p[0] - p[3]) / 2 }, all = beside.get(p[8]);
+    if (all) all.push(own); else beside.set(p[8], [own]);
+  }
 
   // Neighbors share a few colors, so each is read once.
   const colors = new Map<string, number[]>([["", [-1, -1, -1]]]), rgb = (c: string) => { let own = colors.get(c); if (!own) colors.set(c, (own = new THREE.Color(c).toArray())); return own; };
-  for (const p of parts) {
-    const [top2, base2, roof, rise2, turn, look, wallColor, roofColor, group, id] = p;
+  let cursor = 0;
+  const append = (end: number) => {
+    while (cursor < end) {
+    const p = parts[cursor++];
+    const [top2, base2, roof, rise2, turn, , wallColor, roofColor, group, id] = p;
     const { foot, rise: lift } = feet.get(group)!;
     const ring = rings.get(p)!, top = top2 / 2 + lift, base = base2 ? base2 / 2 + lift : 0, rise = rise2 / 2, eaves = top - rise;
     // Nobody recorded glass, so anything short of a tower, or with a wall color, gets windows in a wall. Pyramid towers have tall piers.
-    const guess = facadeOf(tops.get(group)!, rollOf(group, 5), glass), likely = rise > 60 ? FACADE.piers : guess !== FACADE.glass ? guess : tops.get(group)! < 80 ? FACADE.punched : wallColor ? FACADE.piers : guess;
-    const facade = LOOKS[look] ?? likely;
+    const facade = partFacade(p, tops.get(group)!, style);
     const kind = known(id);
     // A single window pane is glass up to its top edge, and has its own lights after dark instead of sharing them with its whole floor.
     let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9];
@@ -87,6 +143,7 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
     const single = facade === FACADE.glass && Math.hypot(x1 - x0, y1 - y0) < 2.5 && top - base < 3.5;
     // Floors are counted up to the gutter, because no window fits where a roof cuts through it.
     const pitch = roof === ROOF.point || roof === ROOF.gable || roof === ROOF.slope, seed = (group * 7.31) % 97, drawn = [seed, kind, facade, single ? top + (top > 5.8 ? 1.2 : 0.3) : pitch && rise <= 12 ? Math.max(eaves, 2) : top];
+    const bay = bayOf(facade, kind, tops.get(group)!, seed, style?.front);
     const wallPaint = rgb(wallColor), roofPaint = roofColor ? rgb(roofColor) : roof ? wallPaint : rgb("");
     const put = ([x, y, up]: Spot, n: number[], u: number, v: number, color: number[], back?: number, about = drawn) => all.put(x, up + foot, -y, n[0], n[1], n[2], u, v, about, color, back);
     const c = ring.reduce((m, p) => m.add(p), new THREE.Vector2()).divideScalar(ring.length);
@@ -100,7 +157,7 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
       if (Math.abs(n.y) > 0.02 ? n.y < 0 : away < 0) n.negate();
       const steep = n.y < 0.5 && rise > 12 && roof !== ROOF.dome && facade !== FACADE.plain;
       const side = Math.hypot(n.x, n.z) || 1;
-      for (const p of [a, b, d]) put(p, [n.x, n.y, n.z], steep ? (p[0] * -n.z - p[1] * n.x) / side / BAY[facade] : peak > low ? peak - p[2] : 0, steep ? p[2] : peak > low ? low - p[2] - 1 : -1, steep ? wallPaint : roofPaint);
+      for (const p of [a, b, d]) put(p, [n.x, n.y, n.z], steep ? (p[0] * -n.z - p[1] * n.x) / side / bay : peak > low ? peak - p[2] : 0, steep ? p[2] : peak > low ? low - p[2] - 1 : -1, steep ? wallPaint : roofPaint);
     };
     const cover = (points: THREE.Vector2[], up: (p: THREE.Vector2) => number) => {
       if (points.length < 3) return;
@@ -155,7 +212,7 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
       ring.forEach((p, i) => { const j = (i + 1) % ring.length, [a, b] = [over[i], over[j]], ta = tip(p), tb = tip(ring[j]); face([a.x, a.y, low(a)], [b.x, b.y, low(b)], tb, least, top); face([a.x, a.y, low(a)], tb, ta, least, top); });
     } else if (roof === ROOF.mansard) {
       // Steep on the sides that face a street or courtyard, with nearly flat metal above. Walls shared with a neighbor go straight up.
-      const free = ring.map((_, i) => Math.floor(turn / 2 ** i) % 2 === 0), deck = setBack(ring, free, rise * 0.45);
+      const { free, deck } = mansardOf(ring, turn, rise);
       if (deck) {
         upTo = () => eaves;
         ring.forEach((a, i) => {
@@ -163,7 +220,7 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
           if (len < 0.01) return;
           const out = [(b.y - a.y) / len, 0, (b.x - a.x) / len], n = free[i] ? [out[0] * 0.9, 0.42, out[2] * 0.9] : out;
           // The lowest attic floor has windows, like the walls under it.
-          const corner = (s: THREE.Vector2, up: number, u: number) => all.put(s.x, up + foot, -s.y, n[0], n[1], n[2], u / BAY[facade], free[i] ? up : -1, drawn, roofPaint);
+          const corner = (s: THREE.Vector2, up: number, u: number) => all.put(s.x, up + foot, -s.y, n[0], n[1], n[2], u / bay, free[i] ? up : -1, drawn, roofPaint);
           const first = corner(a, eaves, 0);
           corner(b, eaves, len);
           const over = corner(q, top, len);
@@ -189,13 +246,20 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
     if (roof === ROOF.arcade) for (const t of THREE.ShapeUtils.triangulateShape(ring, [])) for (const i of [t[0], t[2], t[1]]) put([ring[i].x, ring[i].y, base], [0, -1, 0], 0, -1, [0.62, 0.6, 0.56]);
 
     const attic = pitch && group < CONTRIBUTED && !base2 && eaves > 2 && (facade === FACADE.punched || facade === FACADE.ribbon || facade === FACADE.piers);
+    // Stacked sections can overlap at a parapet. Stop the lower wall where the
+    // next one starts, but only on matching edges facing the same way.
+    const above = !roof && top2 / 2 < tops.get(group)! ? beside.get(group)?.filter((o) => o.base > base2 / 2 && o.base < top2 / 2 && o.eaves >= top2 / 2) : undefined;
     let bays = single ? Math.floor(Math.abs(x0 * 31 + y0 * 17)) % 97 : 0;
     outline.forEach((a, i) => {
       const b = outline[(i + 1) % outline.length], len = a.distanceTo(b);
       if (len < 0.01) return;
-      const nx = (b.y - a.y) / len, nz = (b.x - a.x) / len, whole = len > BAY[facade] * 1.5, from = whole ? Math.ceil(bays) : bays;
-      const to = from + (whole ? Math.round(len / BAY[facade]) : len / BAY[facade]);
-      const ha = upTo(a), hb = upTo(b), low = base + foot;
+      const nx = (b.y - a.y) / len, nz = (b.x - a.x) / len, whole = len > bay * 1.5, from = whole ? Math.ceil(bays) : bays;
+      const to = from + (whole ? Math.round(len / bay) : len / bay);
+      let ha = upTo(a), hb = upTo(b);
+      if (above) for (const o of above) {
+        if (o.ring.some((q, j) => q.equals(a) && o.ring[(j + 1) % o.ring.length].equals(b))) ha = hb = Math.min(ha, o.base + lift);
+      }
+      const low = base + foot;
       const first = all.put(a.x, low, -a.y, nx, 0, nz, from, base, drawn, wallPaint);
       all.put(b.x, low, -b.y, nx, 0, nz, to, base, drawn, wallPaint);
       const over = all.put(b.x, hb + foot, -b.y, nx, 0, nz, to, hb, drawn, wallPaint);
@@ -213,5 +277,6 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
       }
     });
   }
-  return all.done();
+  };
+  return { append, finish(packed = false) { append(parts.length); return all.done(packed); } };
 }

@@ -5,6 +5,7 @@ import { Part, Point } from "@/components/part";
 import { T } from "@/components/text";
 import { PEOPLE, REPO } from "@/lib/brand";
 import { LIVE } from "@/lib/live";
+import { REPORTS } from "@/lib/report";
 import { WISHES } from "@/lib/world";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -44,6 +45,7 @@ export default function Privacy() {
               <Point icon="flag"><T k="privacy.count.tours" /></Point>
               <Point icon="flag"><T k="privacy.count.ways" /></Point>
               <Point icon="music"><T k="privacy.count.music" /></Point>
+              <Point icon="press"><T k="privacy.count.connector" /></Point>
               <Point icon="day"><T k="privacy.count.ip" /></Point>
               <Point icon="never"><T k="privacy.count.never" /></Point>
               <Point icon="people"><T k="privacy.count.once" /></Point>
@@ -73,10 +75,19 @@ export default function Privacy() {
               <Point icon="server"><T k="privacy.wish.host" links={{ a: "https://resend.com/legal/privacy-policy" }} /></Point>
             </ul>
           </Part>}
+          {REPORTS && <Part wide icon="flag" tone="blue" title="privacy.report">
+            <ul className="grid gap-x-12 gap-y-3.5 md:grid-cols-2">
+              <Point icon="press"><T k="privacy.report.get" /></Point>
+              <Point icon="never"><T k="privacy.report.never" /></Point>
+              <Point icon="forget"><T k="privacy.report.keep" /></Point>
+              <Point icon="server"><T k="privacy.report.limit" /></Point>
+            </ul>
+          </Part>}
           <Part icon="server" tone="gold" title="privacy.services">
             <ul className="grid gap-3.5">
               <Point icon="shield"><T k="privacy.services.host" /></Point>
               <Point icon="search"><T k="privacy.services.exa" links={{ a: "https://exa.ai/privacy-policy" }} /></Point>
+              <Point icon="open"><T k="privacy.services.apps" /></Point>
             </ul>
           </Part>
           <Part icon="github" tone="blue" title="privacy.github">
