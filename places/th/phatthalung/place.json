@@ -78,61 +78,11 @@
     "rise": -0.24
   },
   "landmarks": [
-    {
-      "id": "n12066990087",
-      "name": "Khao Ok Thalu",
-      "wikidata": "Q6400447",
-      "names": {
-        "th": "เขาอกทะลุ"
-      }
-    },
-    {
-      "id": "n1643213557",
-      "name": "Wat Khuha Sawan",
-      "wikidata": "Q30312858",
-      "names": {
-        "th": "วัดคูหาสวรรค์"
-      },
-      "shape": [
-        {
-          "ends": [
-            [
-              7.61996,
-              100.08027
-            ],
-            [
-              7.61996,
-              100.08053
-            ]
-          ],
-          "width": 28,
-          "low": 0,
-          "high": 22
-        }
-      ]
-    },
-    {
-      "id": "w953012197",
-      "name": "Phatthalung Train Station",
-      "wikidata": "Q6633357",
-      "names": {
-        "th": "สถานีรถไฟพัทลุง"
-      }
-    },
-    {
-      "id": "n12133912376",
-      "name": "Phra Si Mum Mueang",
-      "names": {
-        "th": "พระพุทธนิรโรคันตรายชัยวัฒน์จตุรทิศ"
-      }
-    },
-    {
-      "id": "n14377459566",
-      "name": "Phatthalung City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองจังหวัดพัทลุง"
-      }
-    }
+    {"id":"n12066990087","name":"Khao Ok Thalu","wikidata":"Q6400447","names":{"th":"เขาอกทะลุ"}},
+    {"id":"n1643213557","name":"Wat Khuha Sawan","wikidata":"Q30312858","names":{"de":"Wat Tham Khuha Sawan","th":"วัดคูหาสวรรค์"},"shape":[{"ends":[[7.61996,100.08027],[7.61996,100.08053]],"width":28,"low":0,"high":22}]},
+    {"id":"w953012197","name":"Phatthalung Train Station","wikidata":"Q6633357","names":{"fr":"Phatthalung","ja":"パッタルン駅","hi":"फत्तलुंग रेलवे स्टेशन","th":"สถานีรถไฟพัทลุง"}},
+    {"id":"n12133912376","name":"Phra Si Mum Mueang","names":{"th":"พระพุทธนิรโรคันตรายชัยวัฒน์จตุรทิศ"}},
+    {"id":"n14377459566","name":"Phatthalung City Pillar Shrine","names":{"th":"ศาลหลักเมืองจังหวัดพัทลุง"}}
   ],
   "sources": [
     {
