@@ -6,6 +6,8 @@ Nobody copied or traced a closed map. The models are drawn in code, by `albi-cat
 - **Plans:** OpenStreetMap contributors, ODbL 1.0.
 - **Heights:** IGN, LiDAR HD, Licence Ouverte 2.0. Where buttresses and piers stand: IGN, BD ORTHO, Licence Ouverte 2.0.
 - **Height of the cathedral's tower, 78 m:** the city of Albi's [brochure about its Episcopal City](https://albi.fr/sites/default/files/2025-01/la%20cit%C3%A9%20%C3%A9piscopale-ALBI-2022.pdf).
+- **Théâtre des Lices:** an old building, designed by the city's architect Lacroux, who proposed it in 1885. Its front carries the date 1892. It is a protected monument from the last quarter of the 19th century, says the [record of the Ministry of Culture](https://pop.culture.gouv.fr/notice/merimee/PA81000011).
+- **Le Pontié:** the model has no sign, lettering or logo. Its name is only the label of the building.
 
 Shapes and colors were estimated by looking at these photos on Wikimedia Commons. No photo is part of a model.
 
