@@ -14,9 +14,8 @@ with the existing Overpass, Barlow Condensed and DINish faces respectively.
 Bandung's mapped names have no Sundanese line; no translation is inferred.
 
 [09b7ddd](https://github.com/andyszy/sheetmetalsigns/tree/09b7ddd763b41df24544b73897f6fb962a305b02/fonts)
-adds Archivo Narrow Regular for Santiago and Gdańsk, Arimo for Montréal and
-Helsinki (Latin covers both maps), and Tenor Sans for the historic Warsaw
-plates only. Kraków uses the existing Cabin Regular. As with the other
+adds Archivo Narrow Regular for Santiago and Gdańsk and Arimo for Montréal and
+Helsinki (Latin covers both maps). Kraków uses the existing Cabin Regular. As with the other
 faces, only the files needed by the lettering on a visible plate load.
 
 | Family / weight | Version | Source | License | Reserved font name | Changes | Size |
@@ -25,8 +24,6 @@ faces, only the files needed by the lettering on a visible plate load.
 | Archivo Narrow 400 | Version 3.002 | [@fontsource/archivo-narrow 5.3.1](https://www.npmjs.com/package/@fontsource/archivo-narrow/v/5.3.1) | [OFL 1.1](fonts/archivo-narrow-OFL.txt) | None | latin-ext, unchanged | 10,756 |
 | Arimo 400 | Version 1.341 | [@fontsource/arimo 5.3.1](https://www.npmjs.com/package/@fontsource/arimo/v/5.3.1) | [OFL 1.1](fonts/arimo-OFL.txt) | None | latin, unchanged | 11,456 |
 | Arimo 700 | Version 1.341 | [@fontsource/arimo 5.3.1](https://www.npmjs.com/package/@fontsource/arimo/v/5.3.1) | [OFL 1.1](fonts/arimo-OFL.txt) | None | latin, unchanged | 11,484 |
-| Tenor Sans 400 | Version 1.1 | [@fontsource/tenor-sans 5.3.1](https://www.npmjs.com/package/@fontsource/tenor-sans/v/5.3.1) | [OFL 1.1](fonts/tenor-sans-OFL.txt) | None | latin, unchanged | 18,588 |
-| Tenor Sans 400 | Version 1.1 | [@fontsource/tenor-sans 5.3.1](https://www.npmjs.com/package/@fontsource/tenor-sans/v/5.3.1) | [OFL 1.1](fonts/tenor-sans-OFL.txt) | None | latin-ext, unchanged | 13,900 |
 | Archivo Narrow 700 | Version 3.002 | [@fontsource/archivo-narrow 5.3.1](https://www.npmjs.com/package/@fontsource/archivo-narrow/v/5.3.1) | [OFL 1.1](fonts/archivo-narrow-OFL.txt) | None | latin, unchanged | 11,776 |
 | Archivo Narrow 700 | Version 3.002 | [@fontsource/archivo-narrow 5.3.1](https://www.npmjs.com/package/@fontsource/archivo-narrow/v/5.3.1) | [OFL 1.1](fonts/archivo-narrow-OFL.txt) | None | latin-ext, unchanged | 10,852 |
 | Barlow 600 | Version 1.408 | [@fontsource/barlow 5.3.1](https://www.npmjs.com/package/@fontsource/barlow/v/5.3.1) | [OFL 1.1](fonts/barlow-OFL.txt) | None | latin, unchanged | 22,772 |
