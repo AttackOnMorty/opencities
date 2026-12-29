@@ -54,7 +54,8 @@ arch(31.9, -31.4, turnOf([39.2, -29], [-9, -46.8]) + 180, 1.9, 2.5);
   const a = [39.2, -29], b = [-9, -46.8], l = hypot(b[0] - a[0], b[1] - a[1]), d = [(a[0] - b[0]) / l, (a[1] - b[1]) / l], n = [d[1], -d[0]], m = [b[0] + d[0] * 26 - n[0] * 0.7, b[1] + d[1] * 26 - n[1] * 0.7], turn = turnOf(b, a), base = g(...m);
   k.slab(ROCK, ...m, 8.4, 0.9, -1, 2.35, turn); k.slab(CAP, ...m, 8.7, 1.1, 2.35, 2.55, turn); k.slab(CAP, m[0] + n[0] * 0.44, m[1] + n[1] * 0.44, 7.4, 0.12, 0.75, 2.15, turn);
   const rows = [["JOHANNESBURG SOUTH AFRICA TEMPLE", 0.24, 1.72], ["THE CHURCH OF", 0.12, 1.42], ["JESUS CHRIST", 0.24, 1.1], ["OF LATTER-DAY SAINTS", 0.12, 0.88]];
-  for (const [t, h, z] of rows) text(k, LETTER, t, h, (u, w) => [m[0] + d[0] * u + n[0] * 0.52, m[1] + d[1] * u + n[1] * 0.52, base + z + w]);
+  // Each letter four times, 11 mm apart, so its thin strokes stay when the model is made smaller.
+  for (const [t, h, z] of rows) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) text(k, LETTER, t, h, (u, w) => { const q = u + i * 0.011, o = 0.515 + 0.004 * (i + 2 * j); return [m[0] + d[0] * q + n[0] * o, m[1] + d[1] * q + n[1] * o, base + z + w + j * 0.011]; });
   k.sign = { m, n, d };
 }
 
