@@ -132,48 +132,11 @@
     "facing": 275
   },
   "landmarks": [
-    {
-      "id": "w189156309",
-      "name": "Monument to the Army of the Andes",
-      "wikidata": "Q6023207",
-      "names": {
-        "es": "Monumento al Ejército de Los Andes",
-        "de": "Denkmal für die Armee der Anden"
-      }
-    },
-    {
-      "id": "n2179932702",
-      "name": "Gates of General San Martín Park",
-      "names": {
-        "es": "Portones del Parque General San Martín"
-      }
-    },
-    {
-      "id": "w1297761348",
-      "name": "Basilica of San Francisco",
-      "wikidata": "Q5721997",
-      "names": {
-        "zh": "圣方济各圣殿",
-        "es": "Templo de San Francisco",
-        "de": "Basilika St. Franziskus",
-        "id": "Basilika Santo Fransiskus, Mendoza"
-      }
-    },
-    {
-      "id": "w1488472983",
-      "name": "Edificio Gómez",
-      "wikidata": "Q20983590",
-      "names": {
-        "es": "Edificio Gómez"
-      }
-    },
-    {
-      "id": "w1296077756",
-      "name": "Ruins of San Francisco",
-      "names": {
-        "es": "Ruinas de San Francisco"
-      }
-    }
+    {"id":"w189156309","name":"Monument to the Army of the Andes","wikidata":"Q6023207","names":{"es":"Monumento al Ejército de Los Andes","de":"Denkmal für die Armee der Anden"}},
+    {"id":"n2179932702","name":"Gates of General San Martín Park","names":{"es":"Portones del Parque General San Martín"}},
+    {"id":"w1297761348","name":"Basilica of San Francisco","wikidata":"Q5721997","names":{"zh":"圣方济各圣殿","es":"Templo de San Francisco","de":"Basilika St. Franziskus","id":"Basilika Santo Fransiskus, Mendoza"}},
+    {"id":"w1488472983","name":"Edificio Gómez","wikidata":"Q20983590","names":{"es":"Edificio Gómez"}},
+    {"id":"w1296077756","name":"Ruins of San Francisco","names":{"es":"Ruinas de San Francisco"}}
   ],
   "private": [
     "w324839921",
