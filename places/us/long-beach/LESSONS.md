@@ -24,6 +24,8 @@ npm run trains -- places/us/long-beach --extract .cache/LongBeach.osm.pbf
 - **`npm run measure` stops at the main roof.** Towers here have a smaller crown 5 to 12 m higher. Ten towers and the convention center have sections read from the scan, one for each step.
 - **Published heights don't all hold.** Landmark Square is published as 95.1 m, but the scan and the county both say 106. Shoreline Gateway is still listed with its planned 417 ft, and the scan sees 122.6 m.
 - **40 larger buildings are gone.** The scan shows bare ground where the map still has them. They are listed in `unfinished` in `place.json`. About 100 small sheds like that are still drawn.
+- **`npm run measure` moves a contributed bridge.** It took this map's zero, 5 m, off the towers and cables of the Long Beach International Gateway, whose heights already count from the sea. So all of them were 5 m too low, and the cables ended under the road. After measuring, compare `beams` in `scene.json` with the heights in `bridges/`.
+- **Look at a model's foot on every side.** The ground beside the Villa Riviera falls 3 m toward the beach, so one corner hung in the air until its foundation went deeper.
 
 ## The port
 

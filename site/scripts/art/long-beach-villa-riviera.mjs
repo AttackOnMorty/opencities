@@ -64,6 +64,8 @@ sides(PLAN).forEach((f, side) => {
     u0 = u1;
   }
 });
+// Toward the beach the ground falls 3 m, so the foundation goes on down below the sidewalk.
+s.skin(BASE, [lift(grow(PLAN, 0.16), -4.4), lift(grow(PLAN, 0.16), 0)]);
 k.ledge(TRIM, PLAN, [[0, CORNICE - 0.9], [0.62, CORNICE - 0.75], [0.62, CORNICE - 0.1], [0.8, CORNICE], [0.8, CORNICE + 0.2]]); k.lid(TRIM, grow(PLAN, 0.8), CORNICE + 0.2);
 s.skin(WALL, [lift(grow(PLAN, -0.65), CORNICE), lift(grow(PLAN, -0.65), LEDGE)], { cap: false });
 { const p = grow(PLAN, -0.75); k.lid(TRIM, grow(PLAN, -0.35), LEDGE); s.skin(WALL, [lift(p, LEDGE), lift(p, PARAPET)], { cap: false }); k.lid(TRIM, p, PARAPET); }

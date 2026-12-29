@@ -51,7 +51,7 @@ function cranes() {
     const bar = (a, b, w, h) => s.bar(STEEL, a, b, w, h), N = -13, S = 14;
     for (const e of [-1, 1]) {
       const u = x + e * half, v = x + e * 3.6;
-      for (const z of [N, S]) { bar([u, 0, z], [u, side, z], 1.7); bar([u, side, z], [v, girder, z], 1.2); }
+      for (const z of [N, S]) { bar([u, -0.6, z], [u, side, z], 1.7); bar([u, side, z], [v, girder, z], 1.2); }
       bar([u, 4, N], [u, 4, S], 1.6, 2); bar([u, side, N], [u, side, S], 1.6, 2); bar([u, 16, N], [u, side, S], 0.9);
       // The girder that the trolley runs on, the frame over the front legs, and the boom.
       bar([v, girder, back], [v, girder, -19], 1.3, 2.2); bar([u, side, N], [x + e * 1.6, apex, N - 1], 1.2);
@@ -63,7 +63,7 @@ function cranes() {
     bar([x - 1.6, apex, N - 1], [x + 1.6, apex, N - 1], 1.2);
     s.box(WHITE, x, (house[0] + house[1]) / 2, 15, house[1] - house[0], girder + 1.1, house[2]);
   };
-  // Heights count from the wharf.
+  // Heights count from the wharf. The legs go on a little below, because the map's ground is up to 0.45 m lower there.
   for (const x of [-41, -15]) crane(x, 10, { side: 44, girder: 47, back: 53, apex: 64, tip: 94, front: -49, house: [-6, 7, 52] });
   for (const x of [13, 42]) crane(x, 11, { side: 55, girder: 55, back: 58, apex: 80, tip: 102, front: -70, house: [14, 31, 60.5] });
   return s;
