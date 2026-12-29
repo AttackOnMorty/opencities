@@ -95,5 +95,5 @@ export function QueueView({ q }: { q: Queue }) {
 }
 
 /** The two pages lead to each other, and say when GitHub was asked. */
-export function Other({ to }: { to: "queue" | "metrics" }) { const { language } = useText(); return <p><T k={`dev.see.${to}`} links={{ a: addressIn(language, `/dev/${to}`) }} /></p>; }
+export function Other({ to }: { to: "queue" | "metrics" | "decisions" }) { const { language } = useText(); return <p><T k={`dev.see.${to}`} links={{ a: addressIn(language, `/dev/${to}`) }} /></p>; }
 export function Read({ at }: { at: string }) { const { t, language } = useText(); return <p className="text-base text-muted">{t("dev.read", { when: `\u2068${when(language, at)}\u2069` })}</p>; }
