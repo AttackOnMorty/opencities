@@ -2,10 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type ShopCard, type Shown, type Time } from "opencities/engine";
-import { Music } from "./music";
 import { NearButton, type OnNear, remember } from "./near";
 import { Weekly } from "./weekly";
-import { track } from "@/lib/analytics";
+import { track, versionOf } from "@/lib/analytics";
 import { fullName, type Listed, where } from "@/lib/brand";
 import { HERE } from "@/lib/early";
 import { Divider, WIDTH } from "./divider";
@@ -18,6 +17,9 @@ import type { Here, Target } from "./finds";
 import { Search } from "./search";
 import { addressIn, localeOf, pathOf, readAddress } from "@/lib/language";
 import { Back, usePlaces, useText } from "./text";
+import { CAMERA, PhotoTools } from "./photo";
+import { REPORTS } from "@/lib/report";
+import { Tool } from "./tool";
 import { Handle, type Height, HEIGHTS } from "./sheet";
 import { badgeOf, landmarkIn, nextOf, seenOf } from "@/lib/tour";
 import { type Burst, Confetti } from "./confetti";
@@ -47,14 +49,14 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   const [subject, setSubject] = useState("");
   // The large cities still open are a tab of Contribute, with rings on its globe. Their list loads when somebody opens it.
   const [tab, setTab] = useState<ContributeTab>("prompt"), [still, setStill] = useState<{ open: OpenCity[]; parts: Part[] } | null>(null), [part, setPart] = useState<number | null>(null), [wish, setWish] = useState<number | null>(null);
-  useEffect(() => { if (page === "contribute" && new URLSearchParams(location.search).get("tab") === "open") setTab("open"); }, [page]);
+  useEffect(() => { const to = new URLSearchParams(location.search).get("tab"); if (page === "contribute" && (to === "open" || (to === "reported" && REPORTS))) setTab(to); }, [page]);
   useEffect(() => {
     if (tab !== "open" || still) return;
     let here = true;
     void Promise.all([import("@/lib/cities"), import("@/lib/cities.json")]).then(([{ stillOpen }, { default: cities }]) => { if (here) setStill(stillOpen(cities as Parameters<typeof stillOpen>[0], all)); }).catch(() => {});
     return () => { here = false; };
   }, [tab, still, all]);
-  const turnTab = (to: ContributeTab) => { const q = new URLSearchParams(location.search); if (to === "open") q.set("tab", to); else q.delete("tab"); history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "")); setTab(to); setWish(null); setPart(null); };
+  const turnTab = (to: ContributeTab) => { const q = new URLSearchParams(location.search); if (to !== "prompt") q.set("tab", to); else q.delete("tab"); history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "")); setTab(to); setWish(null); setPart(null); };
   const [load, setLoad] = useState<{ id: string; state: "loading" | "ready" | "failed" | "no3d"; tileError: boolean }>({ id, state: "loading", tileError: false });
   const [attempt, setAttempt] = useState(0);
   const retry = () => { setLoad({ id, state: "loading", tileError: false }); setAttempt((n) => n + 1); };
@@ -79,7 +81,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // Walking keeps the panel beside the city. Full screen is only for whoever asks for it.
   /** Someone wears a headset, where the tour can't take them anywhere yet. */
   const [worn, setWorn] = useState(false);
-  /** The camera circles the person for a picture, so only the city and two buttons show. */
+  /** Photo mode, on the map or while the camera circles someone who roams: only the city and its few buttons show. */
   const [photo, setPhoto] = useState(false);
   const [stop, setStop] = useState<Landmark | null>(null), [walk, setWalk] = useState<"pick" | "walk" | null>(null);
   // Full screen stays full: a chosen building's page waits in the panel until someone leaves full screen themselves.
@@ -152,6 +154,17 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     if (to.room && to.pass) joinRoom(to.room, to.pass);
     setArrive(to); setWalk("pick");
   }, []);
+
+  // Photo mode on the map: names step aside, Escape ends it, and so does leaving the map.
+  const posing = photo && !walk;
+  useEffect(() => {
+    if (!posing) return;
+    if (away || world) return setPhoto(false);
+    const c = city.current, key = (e: KeyboardEvent) => { if (e.key === "Escape") setPhoto(false); };
+    c?.bare(true);
+    addEventListener("keydown", key);
+    return () => { c?.bare(false); removeEventListener("keydown", key); };
+  }, [posing, away, world, load, area]);
 
   // The map fills the page, and the whole screen where the browser allows it. iPhones only allow the first.
   const fill = (on: boolean) => {
@@ -226,6 +239,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // It starts folded on a phone. Until this runs, the classes below decide by the width, so nothing jumps.
   useEffect(() => setFolded((f) => f ?? !beside()), []);
   const [burst, setBurst] = useState<Burst | null>(null), [cheer, setCheer] = useState<{ text: string; half: boolean; next?: Landmark } | null>(null), [party, setParty] = useState<{ id: string; fresh: boolean } | null>(null);
+  const pointing = guide === "roam" && panel === "home" && !walk && !away && state === "ready" && !party;
+  // The first A/B test has two identical versions, to check that visitors are split and counted right. So the answer changes nothing.
+  useEffect(() => { if (pointing) void versionOf("two-identical-versions"); }, [pointing]);
   aimNow.current = aim;
   const pin = useCallback((c: CityView, to: string | null) => { const stops = c.place.landmarks ?? []; c.tour(stops.map((s) => ({ ...s, name: landmarkIn(s, language) })), seenOf(progress.read(), c.place.id, stops), to); }, [language]);
   const pinNow = useRef(pin);
@@ -462,7 +478,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                 </div>
               </>
             )}
-            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} tab={tab} onTab={turnTab} still={still && { ...still, part, onPart: setPart, chosen: wish, onChoose: setWish }} />}
+            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} tab={tab} onTab={turnTab} onOpen={visit} still={still && { ...still, part, onPart: setPart, chosen: wish, onChoose: setWish }} />}
             {panel === "use" && <UsePanel place={place} />}
             {panel === "makers" && <MakersPanel key={id} place={place} onAdd={() => add("")} />}
             {panel === "picked" && picked && <PickedPanel picked={picked} place={place} onMakers={walk === "walk" ? undefined : thank}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
@@ -478,6 +494,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           {arrived && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 top-[22%] z-20 mx-auto w-fit glass rounded-lg px-6 py-3 text-center text-3xl font-semibold tracking-tight max-lg:top-[30%] max-lg:px-4 max-lg:py-2 max-lg:text-lg">{arrived}</p>}
           {found && !walk && state === "ready" && <Shop key={found.id} shop={found} over onClose={() => { setFound(null); city.current?.select(null); }} />}
           {walk && <Walk key={roamed} snowy={sky === "snow"} onPhoto={setPhoto} places={places} found={found} area={area?.id ?? (walk === "walk" ? load.id : id)} box={box} layer={layer} listen={listen} dress={dress} onCross={cross} city={city} ready={state === "ready"} step={walk} reading={chosen} guided={guide} onJump={() => { if (guideNow.current === "jump") setGuide("click"); }} stop={stop} arrive={arrive} again={again} intoVr={intoVr} mingles={mingles} ridden={ridden} voyage={voyage} paused={away} starred={Boolean(tour.stops) && seenOf(told, tour.id, tour.stops).length === tour.stops!.length} full={full} onFull={() => fill(false)} onCities={() => show("explore")} onSwap={redress} headset={headset} vrSlot={vrSlot} onAir={(up) => { flying.current = up; }} onWorn={setWorn} onClose={() => city.current?.select(null)} onStep={(to) => { if (to) stroll(to); else toMap(); }} />}
+          {photo && !walk && <PhotoTools take={async () => (await city.current?.snapshot()) ?? null} place={place.name} file={`opencities-${id.split("/").pop()}`} onClose={() => setPhoto(false)} />}
           {note && !walk && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.clock ? t("time.open", { time: note.clock }) : note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
           {hint === "shown" && !note && !cheer && !tileError && !photo && <p role="note" className="pointer-events-none absolute inset-x-3 bottom-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{t("map.tilt2")}<br />{t("map.twist")}</p>}
           {state !== "ready" && <div className="pointer-events-none absolute inset-x-6 top-1/2 grid justify-items-center gap-2 text-center text-white">
@@ -488,7 +505,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             <p role="status" className="label">{t("map.tilesFailed")}</p>
             <button type="button" onClick={() => city.current?.retryTiles()} className="min-h-11 rounded-e-lg px-3 text-[15px] font-medium underline">{t("map.retry")}</button>
           </div>}
-          <button hidden={walk === "walk"} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className="absolute top-3 left-3 flex [&[hidden]]:hidden max-w-[calc(100%-5.5rem)] short:max-w-[calc(100%-8.25rem)] items-center gap-2.5 glass rounded-lg px-4 py-2 text-start max-lg:min-h-9 max-lg:gap-1.5 max-lg:px-2.5 max-lg:py-1">
+          <button hidden={walk === "walk" || photo} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className="absolute top-3 left-3 flex [&[hidden]]:hidden max-w-[calc(100%-5.5rem)] short:max-w-[calc(100%-8.25rem)] items-center gap-2.5 glass rounded-lg px-4 py-2 text-start max-lg:min-h-9 max-lg:gap-1.5 max-lg:px-2.5 max-lg:py-1">
             <span className="max-lg:hidden"><Ball /></span>
             <span className="min-w-0"><b className="block truncate text-xl leading-tight font-semibold max-lg:text-[15px]">{place.name}</b>{where(place) && <span className="label block truncate max-lg:hidden">{where(place)}</span>}</span>
             <svg className="shrink-0 max-lg:size-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
@@ -502,19 +519,19 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           <FreeHint show={guide === "free" && walk === "walk" && !worn && (wide || !reading)} onDone={() => setGuide(null)} />
           {cheer && walk === "walk" && <Cheer {...cheer} next={reading ? undefined : cheer.next} onNext={lead} />}
           </div>
-          <div hidden={photo} className={`absolute top-3 right-3 glass grid rounded-lg [&[hidden]]:hidden ${walk === "walk" ? `z-30 max-lg:flex max-lg:max-w-[calc(100%-6.5rem)] max-lg:flex-wrap ${folded === false ? "max-lg:[&_button.size-11]:w-[min(2.75rem,calc((100vw-6.75rem)/7))]" : ""}` : `z-30 ${folded === false ? "short:grid-cols-2" : ""}`}`}>
-            {/* It stays in the corner, so folding and opening happen in the same spot. On a phone, all seven buttons share one row. */}
-            <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="map-tools" aria-label={t(folded ? "tool.show" : "tool.hide")} title={t(folded ? "tool.show" : "tool.hide")} className={`grid size-11 place-items-center ${walk === "walk" ? "max-lg:order-last" : folded === false ? "short:col-start-2 short:row-start-1" : ""}`}>
+          <div hidden={photo} onMouseDown={(e) => e.preventDefault()} className={`absolute top-3 right-3 glass grid rounded-lg [&[hidden]]:hidden ${walk === "walk" ? `tips-below z-30 max-lg:flex max-lg:max-w-[calc(100%-6.5rem)] max-lg:flex-wrap ${folded === false ? "max-lg:[&_button.size-11]:w-[min(2.75rem,calc((100vw-6.75rem)/6))]" : ""}` : `z-30 ${folded === false ? "short:grid-cols-2" : ""}`}`}>
+            {/* It stays in the corner, so folding and opening happen in the same spot. On a phone, all six buttons share one row. */}
+            <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="map-tools" aria-label={t(folded ? "tool.show" : "tool.hide")} data-tip={t(folded ? "tool.show" : "tool.hide")} className={`grid size-11 place-items-center ${walk === "walk" ? "max-lg:order-last" : folded === false ? "short:col-start-2 short:row-start-1" : ""}`}>
               <svg className={folded === false && walk === "walk" ? "max-lg:rotate-90" : ""} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{folded !== false && <path className={folded === null ? "lg:hidden" : ""} d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />}{!folded && <path className={folded === null ? "max-lg:hidden" : ""} d="M5 15l7-7 7 7" />}</svg>
             </button>
-            {/* Hidden rather than removed, so the music plays on. */}
+            {/* Hidden rather than removed, so the place for the VR button stays. */}
             <div id="map-tools" className={folded === null ? "contents max-lg:hidden" : folded ? "hidden" : "contents"}>
             <Tool name={t(full ? "tool.leave" : "tool.full")} d={full ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} onClick={() => fill(!full)} />
             {walk !== "walk" && <>
             <Tool name={t("tool.in")} d="M12 5v14M5 12h14" onClick={() => city.current?.zoom(0.7)} />
             <Tool name={t("tool.out")} d="M5 12h14" onClick={() => city.current?.zoom(1.4)} />
             </>}
-            <Music place={id} below={walk === "walk"} />
+            {!walk && !world && state === "ready" && <Tool name={t("walk.view.photo")} d={CAMERA} onClick={() => { setFound(null); city.current?.select(null); setPhoto(true); }} />}
             <TimeOfDay time={time} onChange={pass} below={walk === "walk"} />
             <Weather sky={sky} onChange={change} below={walk === "walk"} blossoms={place.blossoms && { days: place.blossoms, on: bloom, onChange: flower }} />
             {headset.ready && !walk && !world && state === "ready" && <Tool name={t("walk.vr")} d={VR} onClick={() => { setIntoVr(true); setWalk("pick"); }} />}
@@ -523,7 +540,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           </div>
         </div>
       </div>
-      <Spot show={guide === "roam" && panel === "home" && !walk && !away && state === "ready" && !party} target={roam} onSkip={() => setGuide(null)} onAway={() => setGuide("wait")} />
+      <Spot show={pointing} target={roam} onSkip={() => setGuide(null)} onAway={() => setGuide("wait")} />
       {burst && <Confetti burst={burst} />}
       {party && <Celebrate place={places.find((p) => p.id === party.id) ?? place} party={party.fresh} onClose={() => setParty(null)} onExplore={() => { setParty(null); show("explore"); }} />}
       {exploring && <Explore places={places} current={place} here={here} onFind={visit} onPick={go} onNear={near} onAdd={add} onClose={close} />}
@@ -551,8 +568,3 @@ const Half = ({ icon, color, onClick, children }: { icon: string; color: string;
   );
 };
 const Ball = () => <svg className="shrink-0" width="22" height="22" viewBox="0 0 24 24" aria-hidden><g fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c3 2.8 4.2 6 4.2 9.5S15 18.700 12 21.5C9 18.700 7.800 15.500 7.800 12S9 5.300 12 2.500Z" /></g></svg>;
-const Tool = ({ name, d, onClick }: { name: string; d: string; onClick: () => void }) => (
-  <button onClick={onClick} aria-label={name} title={name} className="grid size-11 place-items-center">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
-  </button>
-);
