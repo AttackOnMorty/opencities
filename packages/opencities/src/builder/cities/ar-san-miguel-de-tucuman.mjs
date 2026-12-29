@@ -14,7 +14,7 @@ export const afloat = ({ ring }) => {
   return Math.hypot((mean(1) + 26.80274) * 111320, (mean(0) + 65.22173) * 99340) < 30;
 };
 
-/** A satellite outline of more than 4,000 square meters where the heights of 2023 found nothing. The ones on these maps are lemon groves and sports pitches. A smaller one may be a newer roof. */
+/** A satellite outline of more than 4,000 square meters where the heights of 2023 found nothing. The ones on these maps are citrus groves and sports pitches. A smaller one may be a newer roof. */
 export const bare = ({ ring, m }) => {
   const twice = ring.reduce((sum, [x, y], i) => { const [a, b] = ring[(i + 1) % ring.length]; return sum + (x - ring[0][0]) * (b - ring[0][1]) - (a - ring[0][0]) * (y - ring[0][1]); }, 0);
   return !m && (Math.abs(twice) / 2) * 111320 * 99340 > 4000;

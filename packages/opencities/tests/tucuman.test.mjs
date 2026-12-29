@@ -36,7 +36,7 @@ test("three huts that a satellite saw in a big pool are left out, and the ones o
 
 test("a huge outline where the satellite heights found nothing is a grove or a pitch, not a building", () => {
   const field = (long, wide, m) => ({ ring: [[0, 0], [long, 0], [long, wide], [0, wide]].map(([x, y]) => [LON + x / KX, LAT + y / KY]), ...(m && { m }) });
-  assert.ok(bare(field(350, 140)), "a lemon grove below the mountains");
+  assert.ok(bare(field(350, 140)), "a citrus grove below the mountains");
   assert.ok(bare(field(52, 98)), "a hockey pitch");
   assert.ok(!bare(field(350, 140, 9)), "a hall that the satellite measured");
   assert.ok(!bare(field(40, 60)), "a smaller roof, which may be newer than the heights");
