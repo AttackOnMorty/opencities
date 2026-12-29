@@ -762,7 +762,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     if (!sights.length || !opened || looking || gone()) return;
     looking = true;
     const epoch = closeEpoch;
-    import("./near.ts").then(({ nearby }) => { if (!gone() && epoch === closeEpoch) { close = nearby(sights, `${files}/near`, city.closeUp, wake); wake(); } }, () => {});
+    import("./near.ts").then(({ nearby }) => { if (!gone() && epoch === closeEpoch) { close = nearby(sights, `${files}/near`, city.closeUp, wake, next?.teach); wake(); } }, () => {});
   };
   const dropCloseUp = (rows: Rows) => {
     const before = sights.length;
@@ -870,7 +870,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     // The highlight fades to an outline, so the building's own colors show.
     glow.material.opacity = still ? 0 : 0.42 * Math.max(0, Math.min(1, 2.2 - (now - chosenAt) / 900));
     edge.material.opacity = still ? 0.6 : Math.max(0.3, Math.min(1, 3 - (now - chosenAt) / 1200));
-    close?.step(renderer, camera);
+    close?.step(renderer, camera, person?.at, still ? 0 : dt);
     // Both eyes share one picture, which the cut between two maps can't follow yet, so a headset shows this map alone.
     if (headset) { for (const t of tags) t.node.style.visibility = "hidden"; city.clip(camera.position, city.far.value); city.before(renderer); return renderer.render(city.scene, headset.eyes); }
     city.before(renderer);
