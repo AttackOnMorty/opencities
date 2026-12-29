@@ -10,6 +10,19 @@ Every model here was made for this map by a script in `site/scripts/art/`, under
 | Walks, beds, planters, pools and parking of the temple block | [USDA NAIP](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip) aerial photo | Public domain |
 | Outlines of buildings, the fence, lawns, walks, the drive and the fountains | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL 1.0 |
 
+## Heights
+
+| Model | Height | Where it comes from |
+| --- | --- | --- |
+| Ogden Utah Temple | 57.5 m | [churchofjesuschristtemples.org](https://churchofjesuschristtemples.org/ogden-utah-temple/) |
+| Ogden/Weber Municipal Building | 47.6 m | USGS laser scan, 2018 |
+| Union Station | 17.7 m, the ridge of the main hall | USGS laser scan, 2018. The size of the roof sign is estimated from the photos below |
+| Ogden Tabernacle | 16.1 m | USGS laser scan, 2018 |
+| Ogden High School | 22 m | Estimated from the photos below, because the scan stops west of it |
+| Dee Events Center | 23 m | Estimated from the photo below, because the scan stops west of it |
+| Temple grounds and Ogden Tabernacle park | The land | USGS laser scan, 2018. Fence, lamps, fountain, steps and plants are estimated from the photos below |
+| Union Station plaza | The land | USGS laser scan, 2018. Poles, lamps, fountain and plants are estimated from the photos below |
+
 ## Photos on Wikimedia Commons that the models follow
 
 | Model | Photo | Author | License |
