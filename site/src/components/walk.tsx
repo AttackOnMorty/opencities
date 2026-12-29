@@ -70,33 +70,14 @@ function findRegions(signal: AbortSignal, found: (areas: Region[]) => void) {
   void load();
 }
 
-/** The way in: the largest button on the page, with the people you can be standing on it. */
+/** The way in, on the map itself, so it shows whatever the panel does. It looks like the button for the ways to move, which takes its place once someone roams. */
 export const WalkButton = ({ id, place, onClick }: { id: string; place: string; onClick: () => void }) => {
-  const { t, count } = useText(), people = useHere().places[id] ?? 0, words = t("walk.in", { place });
+  const { t, count } = useText(), people = useHere().places[id] ?? 0, others = people > 0 ? count("walk.with", people) : "";
   return (
-    <button onClick={onClick} className="group relative flex h-30 lg:h-[clamp(7.5rem,min(28cqi,18dvh),9rem)] items-center overflow-hidden rounded-lg bg-linear-to-b from-[#7fb2dc] to-[#f6dcc0] ps-5 text-start text-black hover:brightness-105 max-sm:h-27 max-sm:ps-4">
-      <span className={`relative z-10 min-w-0 flex-1 ${words.length > 30 ? "text-[clamp(1.05rem,5.2cqi,1.35rem)]" : "text-[clamp(1.25rem,6.6cqi,1.7rem)]"} leading-[1.12] font-bold tracking-tight text-balance`}>{words}{people > 0 && <span className="mt-1 block text-[0.72em] leading-tight font-semibold tracking-normal">{count("walk.with", people)}</span>}</span>
-      <img src={`${FOLDER}/looks/crew-carpet-duck.webp`} alt="" className="h-full max-[22.5rem]:h-[78%] w-auto shrink-0 self-end transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none origin-bottom" />
-    </button>
-  );
-};
-
-/** The way back, in the same place and as large: a map of the city with a pin on it. */
-export const MapButton = ({ onClick }: { onClick: () => void }) => {
-  const { t } = useText();
-  return (
-    <button onClick={onClick} className="group relative flex h-30 lg:h-[clamp(7.5rem,min(28cqi,18dvh),9rem)] items-center overflow-hidden rounded-lg bg-linear-to-b from-[#7fb2dc] to-[#f6dcc0] ps-5 text-start text-black hover:brightness-105 max-sm:h-27 max-sm:ps-4">
-      <span className="relative z-10 min-w-0 flex-1 text-[clamp(1.25rem,6.6cqi,1.7rem)] leading-[1.12] font-bold tracking-tight text-balance">{t("walk.leave")}</span>
-      <svg viewBox="0 0 200 150" className="h-full max-[22.5rem]:h-[78%] w-auto shrink-0 self-end transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none origin-bottom" aria-hidden>
-        <path d="M100 52 190 97 100 142 10 97Z" fill="#8a6a4c" transform="translate(0 6)" /><path d="M100 52 190 97 100 142 10 97Z" fill="#f4ead6" />
-        <path d="M145 74.500 190 97 160 112 115 89.500Z" fill="#7dbb78" /><path d="M10 97 40 82 130 127 100 142Z" fill="#5aa5dc" />
-        <path d="M70 67 160 112M115 59.500 49 92.500M151 77.500 79 113.500" stroke="#fff" strokeWidth="5" fill="none" /><path d="M31 86.500 121 131.500" stroke="#dcc9a4" strokeWidth="3" />
-        <path d="M44 80 58 73 72 80 58 87Z" fill="#ffd98a" /><path d="M44 80V56l14 7v24Z" fill="#e08a4f" /><path d="M72 80V56l-14 7v24Z" fill="#c26d38" /><path d="M44 56 58 49 72 56 58 63Z" fill="#ffc48f" />
-        <path d="M82 72V28l13 6.500v44Z" fill="#4d7fb8" /><path d="M108 72V28l-13 6.500v44Z" fill="#35618f" /><path d="M82 28 95 21.500 108 28 95 34.500Z" fill="#9cc6ec" />
-        <path d="M82 106V88l12 6v18Z" fill="#c95f6b" /><path d="M106 106V88l-12 6v18Z" fill="#a4444f" /><path d="M82 88 94 82 106 88 94 94Z" fill="#f0a0a6" />
-        <circle cx="150" cy="88" r="7" fill="#4c9152" /><circle cx="164" cy="97" r="6" fill="#5aa35f" /><circle cx="140" cy="97" r="5" fill="#3f8046" />
-        <ellipse cx="128" cy="100" rx="9" ry="4" fill="#000" opacity=".25" /><path d="M128 100c-4-13-19-22-19-37a19 19 0 0 1 38 0c0 15-15 24-19 37Z" fill="#f3b32f" /><circle cx="128" cy="63" r="7.500" fill="#fff" />
-      </svg>
+    <button onClick={onClick} onMouseDown={(e) => e.preventDefault()} aria-label={`${t("walk.in", { place })}${others && `, ${others}`}`} className="flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-white ps-3 pe-4 text-start text-[15px] font-semibold whitespace-nowrap text-black shadow-lg select-none hover:bg-[#fff3d9] lg:min-h-12 lg:text-[17px]">
+      <svg className="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={DRAWN.walk} /></svg>
+      <span className="truncate">{t("walk")}</span>
+      {others && <span className="truncate text-[13px] font-medium text-black/65 lg:text-[14px]">{others}</span>}
     </button>
   );
 };
@@ -562,8 +543,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         <span className={`${LABEL} lg:max-w-60 lg:truncate lg:font-semibold`}>{at?.name ?? t("explore")}</span>
         <svg className="shrink-0 max-lg:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
       </button>
-      {/* On a computer, the panel beside the city has a large button for this. */}
-      <button onClick={() => onStep(null)} title={t("walk.leave")} className={`${TOP} max-lg:-order-1 lg:hidden`}><span className="text-[18px] leading-5"><Back /></span><span className={LABEL}>{t("walk.leave")}</span></button>
+      <button onClick={() => onStep(null)} title={t("walk.leave")} className={`${TOP} -order-1`}><span className="text-[18px] leading-5"><Back /></span><span className={LABEL}>{t("walk.leave")}</span></button>
         {LIVE && <button onClick={() => { setShared(null); setCrowd(!crowd); }} onMouseDown={(e) => e.preventDefault()} aria-expanded={crowd} aria-label={`${t(social ? "live.public" : "live.private")}${here && here > 1 ? `, ${count("live.here", here)}` : ""}${social && full ? `, ${t("live.full")}` : ""}`} title={t("live.who")} className={TOP}>
           <Seen on={social} />
           <span className={`${LABEL} ${social && full ? "max-lg:hidden" : ""}`}>{t(social ? "live.public" : "live.private")}{here !== null && here > 1 && <span className="lg:hidden"> · {here}</span>}</span>

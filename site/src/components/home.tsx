@@ -24,7 +24,7 @@ import { Handle, type Height, HEIGHTS } from "./sheet";
 import { badgeOf, landmarkIn, nextOf, seenOf } from "@/lib/tour";
 import { type Burst, Confetti } from "./confetti";
 import { Cheer, progress, TourButton, TourNext, useProgress } from "./tour";
-import { MapButton, type Ridden, Shop, type Voyage, Walk, WalkButton, VR } from "./walk";
+import { type Ridden, Shop, type Voyage, Walk, WalkButton, VR } from "./walk";
 import { ClickHint, FreeHint, JumpHint, Spot, useGuide } from "./guide";
 import { type Sky, TimeOfDay, Weather } from "./weather";
 import { useHeadset } from "@/lib/headset";
@@ -466,7 +466,6 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                   <p className="label">{t("home.open")}</p>
                 </div>
                 <div className="grid content-start gap-2 pt-1 max-sm:gap-2.5 max-sm:pt-0 lg:gap-3 lg:pt-0">
-                  <div ref={roam} className="grid">{walk === "walk" ? <MapButton onClick={toMap} /> : <WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} />}</div>
                   <Action icon="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM2.5 12h19M12 2.5c2.8 2.6 4.2 5.8 4.2 9.5s-1.4 6.9-4.2 9.5c-2.8-2.6-4.2-5.8-4.2-9.5s1.4-6.9 4.2-9.5Z" color="bg-[#f3c56b] text-black" onClick={() => show("explore")}>{count("explore.title", places.length)}</Action>
                   <div className="grid grid-cols-2 gap-2 max-sm:gap-2.5 lg:gap-3">
                     <Half icon="M4 20V9l6-3.5V20M10 20v-9h6v9M2.5 20h15M19 3v6M16 6h6" color="bg-[#0b5cad] text-white" onClick={() => add("")}>{t("home.contribute")}</Half>
@@ -487,7 +486,8 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
         </main>
         </div>
         {!full && !photo && <Divider width={width} open={open} onWidth={setWidth} onOpen={setOpen} />}
-        <div className={`relative bg-[#0a0a0a] max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-(--map) lg:flex-1 ${rising ? "max-lg:[transition:bottom_0s_.25s]" : ""} ${away ? "invisible" : ""}`}>
+        {/* A finger resting on the stick or a button while roaming must not select the page's words. What someone types in stays selectable. */}
+        <div className={`${walk === "walk" ? "select-none [-webkit-touch-callout:none]" : ""} relative bg-[#0a0a0a] max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-(--map) lg:flex-1 ${rising ? "max-lg:[transition:bottom_0s_.25s]" : ""} ${away ? "invisible" : ""}`}>
           {world && <World places={places} current={place} onPick={go} open={tab === "open" && still ? still.open : null} wish={wish} onWish={(i) => { setWish(i); reveal(); }} facing={part === null || !still ? null : still.parts[part]} />}
           {/* Hidden while a globe shows, so only one 3D view runs at a time. */}
           <div ref={box} onPointerDown={(e) => { if (e.pointerType === "touch") setHint(!e.isPrimary ? "done" : hint === "new" ? "shown" : hint); }} className={away ? "hidden" : "absolute inset-0 isolate"} />
@@ -512,7 +512,11 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           </button>
           {/* Hidden rather than removed, so the tour keeps its place. */}
           <div hidden={photo}>
+          {/* Both ways into the city stand together under its name. While someone roams, each button finds its own place. */}
+          <div className={walk === "walk" ? "contents" : "absolute top-14 left-3 flex max-w-[calc(100%-5.5rem)] flex-col items-start gap-1.5 rtl:items-end landscape:max-lg:flex-row short:max-w-[calc(100%-8.5rem)] lg:top-22 lg:gap-2"}>
+          {walk !== "walk" && !world && <div ref={roam} className="z-20 max-w-full"><WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} /></div>}
           {state === "ready" && !world && !worn && <TourButton key={tour.id} city={city} roaming={walk === "walk"} place={tour.id} stops={tour.stops} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
+          </div>
           <JumpHint show={guide === "jump" && walk === "walk" && !worn} onSkip={() => setGuide(null)} />
           <ClickHint show={guide === "click" && walk === "walk" && !worn && !reading} city={city} onSkip={() => setGuide(null)} />
           {/* On a phone the building's page covers the city, so it waits until that is closed. */}

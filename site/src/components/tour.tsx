@@ -92,8 +92,8 @@ export function TourButton({ city, roaming, onAgain, ...props }: Shared & { city
   // On the map itself the button is the way in, until there is nothing left to visit.
   const done = seen === stops.length, next = nextOf(all, place, stops), press = () => { if (!roaming && next) { setOpen(false); props.onAim(next); } else setOpen(!open); };
   return (
-    <div ref={box} className={`absolute z-20 ${roaming ? `top-17 left-34 ${done ? "" : "landscape:max-lg:top-34"} lg:left-3` : "top-14 left-3 lg:top-22"} ${open ? "z-40" : ""}`}>
-      <div className={`flex w-fit glass rounded-lg lg:max-w-96 ${roaming ? "max-w-[calc(100vw-12rem)]" : "max-w-[calc(100vw-5.5rem)] short:max-w-[calc(100vw-8.5rem)]"}`}>
+    <div ref={box} className={`z-20 ${roaming ? `absolute top-17 left-34 ${done ? "" : "landscape:max-lg:top-34"} lg:left-3` : "relative max-w-full"} ${open ? "z-40" : ""}`}>
+      <div className={`flex w-fit glass rounded-lg lg:max-w-96 ${roaming ? "max-w-[calc(100vw-12rem)]" : "max-w-full"}`}>
       <button onClick={press} onMouseDown={(e) => e.preventDefault()} aria-expanded={roaming || !next ? open : undefined} aria-label={`${says}. ${t("tour.open", { seen, all: stops.length })}`} title={t("tour")} className="flex min-h-11 min-w-0 items-center gap-2 px-3 text-start text-[15px] font-semibold">
         {far && said
           ? <svg ref={arrow} className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2 20 21 12 16.500 4 21Z" /></svg>

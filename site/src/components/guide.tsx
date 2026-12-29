@@ -37,7 +37,7 @@ const Skip = ({ onSkip }: { onSkip: () => void }) => {
   return <button onClick={onSkip} onMouseDown={(e) => e.preventDefault()} className="min-h-11 shrink-0 self-start rounded-lg px-2.5 text-[14px] font-medium text-black/60 underline hover:text-black">{t("guide.skip")}</button>;
 };
 /** The bubble's arrow: a corner of a square, turned toward what it points at. */
-const Arrow = ({ className }: { className: string }) => <span aria-hidden className={`absolute size-3.5 rotate-45 bg-white ${className}`} />;
+const Arrow = ({ className, style }: { className: string; style?: React.CSSProperties }) => <span aria-hidden style={style} className={`absolute size-3.5 rotate-45 bg-white ${className}`} />;
 
 /** Dims the page a little and points at the roam button. Touching anything else puts it away. */
 export function Spot({ show, target, onSkip, onAway }: { show: boolean; target: RefObject<HTMLElement | null>; onSkip: () => void; onAway: () => void }) {
@@ -58,14 +58,14 @@ export function Spot({ show, target, onSkip, onAway }: { show: boolean; target: 
     return () => removeEventListener("pointerdown", press, true);
   }, [show, target]);
   if (!here || !box) return null;
-  // Beside the button where there is room, as on a computer. Otherwise above it, as on a phone.
+  // Beside the button where there is room, as on a computer. Otherwise under it, as on a phone.
   const beside = innerWidth - box.right >= 330, width = Math.min(300, innerWidth - 24), middle = Math.max(12 + width / 2, Math.min(innerWidth - 12 - width / 2, box.left + box.width / 2));
   return (
     <div dir="ltr" className={`pointer-events-none fixed inset-0 z-55 transition-opacity duration-300 motion-reduce:transition-none ${clear ? "opacity-100" : "opacity-0"}`}>
       <div className="fixed rounded-lg shadow-[0_0_0_200vmax_rgb(0_0_0/.5)] outline-3 outline-offset-3 outline-[#f3c56b]" style={{ left: box.left, top: box.top, width: box.width, height: box.height }} />
-      <div ref={bubble} className="fixed" style={beside ? { left: box.right + 20, top: box.top + box.height / 2, width, transform: "translateY(-50%)" } : { left: middle - width / 2, top: box.top - 18, width, transform: "translateY(-100%)" }}>
+      <div ref={bubble} className="fixed" style={beside ? { left: box.right + 20, top: box.top + box.height / 2, width, transform: "translateY(-50%)" } : { left: middle - width / 2, top: box.bottom + 18, width }}>
         <div role="note" dir="auto" className={`${BUBBLE} motion-safe:animate-[nudge_1.6s_ease-in-out_infinite]`}>
-          <Arrow className={beside ? "top-1/2 -left-1.5 -translate-y-1/2" : "-bottom-1.5 left-1/2 -translate-x-1/2"} />
+          <Arrow className={beside ? "top-1/2 -left-1.5 -translate-y-1/2" : "-top-1.5"} style={beside ? undefined : { left: box.left + box.width / 2 - (middle - width / 2) - 7 }} />
           <span className="min-w-0 flex-1 py-1.5">{t("guide.roam")}</span>
           <Skip onSkip={onSkip} />
         </div>
