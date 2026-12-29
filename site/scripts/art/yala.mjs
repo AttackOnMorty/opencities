@@ -92,16 +92,17 @@ const slope = (a, u0, u1, v0, v1, low, h0, h1, color) => { const p = (u, v, z) =
 }
 
 // Wat Khuha Phimuk: the stairs up to the cave and the hall beside them. No source says how old they are, so please keep them plain.
+// The stairs keep just above the map's ground, which climbs from 0 m at 3 m along the axis to 13.5 m at 23 m.
 {
-  const at = [6.5280 + 16 / 110574, 101.2241 + 74 / 110600], m = model(at), a = axis(m, [0, 0], deg(59)), h = 10.5, L = 23, W = "#eceae4", C = "#c9a764", Y = "#e6dfb9", R = "#7d5545", K = "#3a322d", S = "#8b8880";
-  steps(a, L, 0, 1.4, 0, h, C, 34);
+  const at = [6.5280 + 16 / 110574, 101.2241 + 74 / 110600], m = model(at), a = axis(m, [0, 0], deg(59)), h = 14.4, B = 2, L = 23, H = 11.5, W = "#eceae4", C = "#c9a764", Y = "#e6dfb9", R = "#7d5545", K = "#3a322d", S = "#8b8880";
+  steps(a, L, B, 1.4, 0, h, C, 46);
   const n = 12, top = (i) => (h * i) / n + 0.95 + 0.3 * Math.sin((i * PI) / 2 + 0.6);
-  for (const s of [-1, 1]) for (let i = 0; i < n; i++) slope(a, (L * i) / n, (L * (i + 1)) / n, Math.min(s * 1.4, s * 1.9), Math.max(s * 1.4, s * 1.9), -1, top(i), top(i + 1), W);
-  a.box(L, L + 5, -2.6, 2.6, -1, h, S); a.box(L + 4, L + 7, -3.4, 3.4, h - 6, h + 5.6, S); panel(a, L + 3.9, pointed(0, 2.1, h, h + 2, h + 4.2).reverse(), K);
-  const b = axis(m, [26, 4], deg(48)); b.box(-10, 10, -6.8, 6.8, -1, h, W, "#cfcabf"); for (const [u0, u1, v0, v1] of [[-10, -9.7, -6.8, 6.8], [9.7, 10, -6.8, 6.8], [-10, 10, -6.8, -6.5], [-10, 10, 6.5, 6.8]]) b.box(u0, u1, v0, v1, h, h + 1.1, W);
-  b.box(-8, 8, -5, 5, h, h + 5.8, Y); for (const s of [-1, 1]) for (const u of [-5.4, -1.8, 1.8, 5.4]) b.box(u - 0.45, u + 0.45, Math.min(s * 4.9, s * 5.1), Math.max(s * 4.9, s * 5.1), h + 1.6, h + 3.6, K);
-  const f = axis(m, [26, 4], deg(228)); for (const g of [b, f]) for (const v of [-2.4, 2.4]) panel(g, 8.12, [[v - 0.5, h + 1.6], [v + 0.5, h + 1.6], [v + 0.5, h + 3.6], [v - 0.5, h + 3.6]], K);
-  b.skirt(-9.3, 9.3, -6.4, 6.4, h + 5.4, h + 7.4, 2.3, R, K); b.gable(-7.6, 7.6, 0, 4.1, h + 7.3, h + 11.4, R, W); for (const g of [b, f]) panel(g, 7.72, [[-3, h + 7.6], [3, h + 7.6], [0, h + 10.7]], GOLD);
+  for (const s of [-1, 1]) for (let i = 0; i < n; i++) slope(a, B + ((L - B) * i) / n, B + ((L - B) * (i + 1)) / n, Math.min(s * 1.4, s * 1.9), Math.max(s * 1.4, s * 1.9), -1, top(i), top(i + 1), W);
+  a.box(L, L + 1.6, -2.6, 2.6, -1, h, S); a.box(L + 1.5, L + 7, -3.4, 3.4, h - 6, h + 5.6, S); panel(a, L + 1.4, pointed(0, 2.1, h, h + 2, h + 4.2).reverse(), K);
+  const b = axis(m, [24.7, 2.5], deg(48)); b.box(-10, 10, -6.8, 6.8, -1, H, W, "#cfcabf"); for (const [u0, u1, v0, v1] of [[-10, -9.7, -6.8, 6.8], [9.7, 10, -6.8, 6.8], [-10, 10, -6.8, -6.5], [-10, 10, 6.5, 6.8]]) b.box(u0, u1, v0, v1, H, H + 1.1, W);
+  b.box(-8, 8, -5, 5, H, H + 5.8, Y); for (const s of [-1, 1]) for (const u of [-5.4, -1.8, 1.8, 5.4]) b.box(u - 0.45, u + 0.45, Math.min(s * 4.9, s * 5.1), Math.max(s * 4.9, s * 5.1), H + 1.6, H + 3.6, K);
+  const f = axis(m, [24.7, 2.5], deg(228)); for (const g of [b, f]) for (const v of [-2.4, 2.4]) panel(g, 8.12, [[v - 0.5, H + 1.6], [v + 0.5, H + 1.6], [v + 0.5, H + 3.6], [v - 0.5, H + 3.6]], K);
+  b.skirt(-9.3, 9.3, -6.4, 6.4, H + 5.4, H + 7.4, 2.3, R, K); b.gable(-7.6, 7.6, 0, 4.1, H + 7.3, H + 11.4, R, W); for (const g of [b, f]) panel(g, 7.72, [[-3, H + 7.6], [3, H + 7.6], [0, H + 10.7]], GOLD);
   m.save("n8200156417", "Wat Khuha Phimuk", "A simple shape, because no source says how old the stairs and the hall are. The end of the path to the cave is from OpenStreetMap. The stairs, the hall on its white base, the colors and the sizes are estimated from the open photo https://commons.wikimedia.org/wiki/File:%E0%B8%9A%E0%B8%B1%E0%B8%99%E0%B9%84%E0%B8%94.jpg, against the person on the stairs. The spot of the hall is estimated, and all of it is fitted to the map's ground, which is smoother than the real cliff. The snakes' heads and the giant at the cave are left out.");
 }
 

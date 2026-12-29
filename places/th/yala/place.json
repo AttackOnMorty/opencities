@@ -57,7 +57,7 @@
     "mappedTrees": 13,
     "joined": 39001,
     "blocks": 22699,
-    "canopy": 1077424
+    "canopy": 1077423
   },
   "relief": 89,
   "built": "2026-12-29",
@@ -81,7 +81,7 @@
   },
   "landmarks": [
     {"id":"n2814747825","name":"Yala City Pillar Shrine","wikidata":"Q16139112","names":{"th":"ศาลหลักเมืองยะลา"}},
-    {"id":"w1564662719","name":"Yala Central Mosque","also":["w1564662717"],"names":{"th":"มัสยิดกลางยะลา"}},
+    {"id":"w1564662719","name":"Yala Central Mosque","names":{"th":"มัสยิดกลางยะลา"}},
     {"id":"n8200156417","name":"Wat Khuha Phimuk","wikidata":"Q2552287","names":{"de":"Wat Khuha Phimuk","th":"วัดคูหาภิมุข"}},
     {"id":"n14425635048","name":"Yala Clock Tower","names":{"th":"หอนาฬิกายะลา"}},
     {"id":"w952956311","name":"Yala Railway Station","wikidata":"Q6633389","names":{"fr":"Yala","ja":"ヤラー駅","hi":"यला रेलवे स्टेशन","th":"สถานีรถไฟยะลา"}}
