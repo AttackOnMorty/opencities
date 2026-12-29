@@ -133,112 +133,11 @@
     "facing": 268
   },
   "landmarks": [
-    {
-      "id": "w271939456",
-      "name": "Flinders Street Station",
-      "wikidata": "Q260986",
-      "names": {
-        "zh": "弗林德斯街站",
-        "es": "Flinders Street Station",
-        "fr": "Flinders Street",
-        "ja": "フリンダース・ストリート駅",
-        "de": "Bahnhof Melbourne Flinders Street",
-        "pt": "Flinders Street Station",
-        "it": "Flinders Street",
-        "pl": "Flinders Street Station",
-        "ru": "Вокзал Флиндерс-Стрит Стейшн",
-        "he": "פלינדרס סטריט",
-        "id": "Flinders Street",
-        "vi": "Ga Flinders Street",
-        "th": "สถานีรถไฟถนนฟินเดอร์"
-      },
-      "facing": 318
-    },
-    {
-      "id": "w4817059",
-      "name": "Royal Exhibition Building",
-      "wikidata": "Q695935",
-      "names": {
-        "zh": "皇家展览馆",
-        "es": "Palacio Real de Exposiciones",
-        "fr": "Palais royal des expositions",
-        "ja": "王立展示館",
-        "de": "Royal Exhibition Building",
-        "pt": "Edifício da Exposição Real",
-        "it": "Royal Exhibition Building",
-        "ko": "왕립전시관",
-        "pl": "Royal Exhibition Building",
-        "ru": "Королевский выставочный центр",
-        "he": "בניין התערוכה המלכותי",
-        "fi": "Royal Exhibition Building",
-        "tr": "Kraliyet Sergi Binası",
-        "vi": "Cung triển lãm Hoàng gia"
-      },
-      "facing": 345
-    },
-    {
-      "id": "w24590190",
-      "name": "Shrine of Remembrance",
-      "wikidata": "Q1369544",
-      "names": {
-        "zh": "墨尔本战争纪念馆",
-        "es": "Shrine of Remembrance",
-        "fr": "Shrine of Remembrance",
-        "ja": "戦没者慰霊館",
-        "de": "Shrine of Remembrance",
-        "pt": "Santuário da Lembrança",
-        "it": "Shrine of Remembrance",
-        "ko": "전쟁기념관",
-        "ru": "Монумент памяти",
-        "ar": "ضريح التذكر",
-        "id": "Shrine of Remembrance"
-      },
-      "facing": 345
-    },
-    {
-      "id": "w22820458",
-      "name": "State Library Victoria",
-      "wikidata": "Q1200052",
-      "names": {
-        "zh": "维多利亚州立图书馆",
-        "fr": "Bibliothèque d'État du Victoria",
-        "ja": "ビクトリア州立図書館",
-        "de": "State Library of Victoria",
-        "pt": "Biblioteca Estatal de Vitória",
-        "it": "Biblioteca di Stato Vittoria",
-        "ko": "빅토리아 주립 도서관",
-        "ru": "Государственная библиотека Виктории",
-        "he": "ספריית המדינה של ויקטוריה",
-        "id": "Perpustakaan Negara Bagian Victoria"
-      },
-      "facing": 70
-    },
-    {
-      "id": "w32000530",
-      "name": "Melbourne Cricket Ground",
-      "wikidata": "Q330136",
-      "names": {
-        "zh": "墨尔本板球场",
-        "es": "Melbourne Cricket Ground",
-        "fr": "Melbourne Cricket Ground",
-        "ja": "メルボルン・クリケット・グラウンド",
-        "de": "Melbourne Cricket Ground",
-        "pt": "Melbourne Cricket Ground",
-        "it": "Melbourne Cricket Ground",
-        "ko": "멜버른 크리켓 구장",
-        "hi": "मेलबोर्न क्रिकेट मैदान",
-        "pl": "Melbourne Cricket Ground",
-        "ru": "Мельбурн Крикет Граунд",
-        "he": "אצטדיון הקריקט של מלבורן",
-        "fi": "Melbourne Cricket Ground",
-        "ar": "ملعب ملبورن للكريكيت",
-        "id": "Lapangan Kriket Melbourne",
-        "tr": "Melbourne Cricket Ground",
-        "vi": "Melbourne Cricket Ground",
-        "th": "สนามคริกเก็ตเมลเบิร์น"
-      },
-      "facing": 300
-    }
+    {"id":"w271939456","name":"Flinders Street Station","wikidata":"Q260986","names":{"zh":"弗林德斯街站","es":"Flinders Street Station","fr":"Flinders Street","ja":"フリンダース・ストリート駅","de":"Bahnhof Melbourne Flinders Street","pt":"Flinders Street Station","it":"Flinders Street","pl":"Flinders Street Station","ru":"Вокзал Флиндерс-Стрит Стейшн","he":"פלינדרס סטריט","id":"Flinders Street","vi":"Ga Flinders Street","th":"สถานีรถไฟถนนฟินเดอร์"},"facing":318},
+    {"id":"w4817059","name":"Royal Exhibition Building","wikidata":"Q695935","names":{"zh":"皇家展览馆","es":"Palacio Real de Exposiciones","fr":"Palais royal des expositions","ja":"王立展示館","de":"Royal Exhibition Building","pt":"Edifício da Exposição Real","it":"Royal Exhibition Building","ko":"왕립전시관","pl":"Royal Exhibition Building","ru":"Королевский выставочный центр","he":"בניין התערוכה המלכותי","fi":"Royal Exhibition Building","tr":"Kraliyet Sergi Binası","vi":"Cung triển lãm Hoàng gia"},"facing":345},
+    {"id":"w24590190","name":"Shrine of Remembrance","wikidata":"Q1369544","names":{"zh":"墨尔本战争纪念馆","es":"Shrine of Remembrance","fr":"Shrine of Remembrance","ja":"戦没者慰霊館","de":"Shrine of Remembrance","pt":"Santuário da Lembrança","it":"Shrine of Remembrance","ko":"전쟁기념관","ru":"Монумент памяти","ar":"ضريح التذكر","id":"Shrine of Remembrance"},"facing":345},
+    {"id":"w22820458","name":"State Library Victoria","wikidata":"Q1200052","names":{"zh":"维多利亚州立图书馆","fr":"Bibliothèque d'État du Victoria","ja":"ビクトリア州立図書館","de":"State Library of Victoria","pt":"Biblioteca Estatal de Vitória","it":"Biblioteca di Stato Vittoria","ko":"빅토리아 주립 도서관","ru":"Государственная библиотека Виктории","he":"ספריית המדינה של ויקטוריה","id":"Perpustakaan Negara Bagian Victoria"},"facing":70},
+    {"id":"w32000530","name":"Melbourne Cricket Ground","wikidata":"Q330136","names":{"zh":"墨尔本板球场","es":"Melbourne Cricket Ground","fr":"Melbourne Cricket Ground","ja":"メルボルン・クリケット・グラウンド","de":"Melbourne Cricket Ground","pt":"Melbourne Cricket Ground","it":"Melbourne Cricket Ground","ko":"멜버른 크리켓 구장","hi":"मेलबोर्न क्रिकेट मैदान","pl":"Melbourne Cricket Ground","ru":"Мельбурн Крикет Граунд","he":"אצטדיון הקריקט של מלבורן","fi":"Melbourne Cricket Ground","ar":"ملعب ملبورن للكريكيت","id":"Lapangan Kriket Melbourne","tr":"Melbourne Cricket Ground","vi":"Melbourne Cricket Ground","th":"สนามคริกเก็ตเมลเบิร์น"},"facing":300}
   ],
   "private": ["w468613515"],
   "sources": [
