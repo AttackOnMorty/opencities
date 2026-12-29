@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { awayFrom, fitPieces, photoShare, piecesOf, summer, treeOf } from "../src/builder/melbourne.mjs";
+import { photoKey, PHOTOS } from "../src/builder/ground.mjs";
 
 const CENTER = [-37.8145, 144.9605], KX = 111320 * Math.cos((CENTER[0] * Math.PI) / 180);
 /** A box from [x0, y0] to [x1, y1] in meters from the center, as [longitude, latitude] corners. */
@@ -81,4 +82,9 @@ test("the city's photo ends where the ground is white, but a white roof stays", 
   const share = photoShare(rgba, n, 20);
   assert.equal(share(85, 85), 1);
   assert.equal(share(350, 200), 0);
+});
+test("only Melbourne reads the city's photo", () => {
+  assert.equal(photoKey("au", CENTER), "melbourne");
+  assert.ok(PHOTOS.melbourne.source.url.startsWith("https://"));
+  for (const at of [[-33.8568, 151.2153], [-27.4705, 153.026]]) assert.notEqual(photoKey("au", at), "melbourne");
 });
