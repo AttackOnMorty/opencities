@@ -192,8 +192,7 @@ writeFileSync(join(folder, "facts.json"), `{\n${Object.entries(facts).map(([k, v
 
 mkdirSync(join(folder, "buildings"), { recursive: true });
 const WIKI = "https://es.wikipedia.org/wiki/";
-for (const [id, name, value, source, notes, what = "height"] of [
+for (const [id, name, value, source, notes] of [
   ["r5641600", "Cathedral of Seville", 94.69, `${WIKI}Giralda`, "The Giralda with its statue. The city's tourist office says 104 m, but the heights of the bodies that Wikipedia lists add up to 94.69 m, and OpenStreetMap has the same ones."],
   ["w28112279", "Torre del Oro", 36.75, `${WIKI}Torre_del_Oro`, "Up to the top of the dome."],
-  ["w236420470", "Triana Bridge", 1852, "https://visitasevilla.es/puente-de-triana/", "Built from 1845 and opened on February 23, 1852.", "year"],
-]) writeFileSync(join(folder, "buildings", `${id}.json`), `${JSON.stringify({ id, name, by: BY, facts: { [what]: { value, source, checked: CHECKED } }, notes }, null, 1)}\n`);
+]) writeFileSync(join(folder, "buildings", `${id}.json`), `${JSON.stringify({ id, name, by: BY, facts: { height: { value, source, checked: CHECKED } }, notes }, null, 1)}\n`);
