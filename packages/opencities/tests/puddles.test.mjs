@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lieOf, rooftops } from "../src/engine/explore/puddles.ts";
+import { lieOf, rooftops, nightSources, nearbyLights, mirrorOf } from "../src/engine/explore/puddles.ts";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 
@@ -24,4 +24,28 @@ test("puddles mirror buildings where they stand, at their height, and nothing be
   // A portal is open, and what is too far away isn't drawn.
   assert.ok(rooftops([box(5, 35, { open: true })], 0, 0).every((h) => h < 0));
   assert.ok(rooftops([box(5, 35)], 900, 0).every((h) => h < 0));
+});
+
+test("boards, fronts and screens give puddles colored sources, regardless of board names", () => {
+  const board = { at: [10, 20], out: 90, up: 5, size: [2, 4], hang: "wall", look: "plain", colors: ["#ff0000", "#ffffff"] };
+  const lights = { boards: [board, { ...board, name: "Mapped name" }], fronts: [{ from: [2, 4], to: [6, 4], high: 4, color: "#00ff00" }], screens: [{ from: [3, 5], to: [7, 5], low: 2, high: 8, colors: ["#0000ff"] }] };
+  const found = nightSources(lights, (at) => at, () => 10);
+  assert.equal(found.length, 4);
+  assert.deepEqual(found[0], found[1]);
+  near(found[0].x, 10.14); near(found[0].y, 17); near(found[0].z, 20);
+  assert.equal(found[2].color.g, 1); assert.equal(found[3].color.b, 1);
+});
+
+test("nearby reflections are bounded and headlights must point toward the viewer", () => {
+  const fixed = nightSources({ boards: Array.from({ length: 10 }, (_, x) => ({ at: [x + 1, 0], out: 0, up: 2, size: [1, 1], hang: "wall", look: "plain", colors: ["#ffffff", "#000000"] })) }, (at) => at, () => 0);
+  const car = (x, cos) => ({ x, y: 0, z: 5, sin: 0, cos, long: 4 });
+  const selected = nearbyLights(fixed, [car(0, -1), car(0, 1), car(90, -1)], 0, 0);
+  assert.equal(selected.length, 7);
+  assert.equal(selected.at(-1).z, 3);
+  const mirror = mirrorOf();
+  mirror.lights(selected);
+  assert.equal(mirror.uniforms.uNightCount.value, 7);
+  mirror.lights([]);
+  assert.equal(mirror.uniforms.uNightCount.value, 0);
+  mirror.dispose();
 });

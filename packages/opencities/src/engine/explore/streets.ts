@@ -3,7 +3,9 @@ import { pairs } from "../facades.ts";
 import type { Ground } from "../hills.ts";
 import { inPit, type Pit } from "../pit.ts";
 import type { Solid } from "../pick.ts";
-import { lieOf, mirrorOf } from "./puddles.ts";
+import { lieOf, mirrorOf, nearbyLights, nightSources, type NightSource } from "./puddles.ts";
+import type { Lights } from "../neon.ts";
+import type { VehicleSpot } from "../lanes.ts";
 import { streetFragment, streetVertex } from "../shaders.ts";
 
 type Road = [width: number, ...line: number[]];
@@ -34,6 +36,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   const layers = [sides, asphalt];
   let paths: Paths | undefined;
   let cx = Infinity, cz = Infinity, mirrored: Solid[] | undefined;
+  let sourceFile: Lights | null = null, sources: NightSource[] = [], lastLights = -Infinity;
 
   // Index the actual sidewalk triangles, including the lowered crossings and rounded corners.
   // Store just their index offsets. Heights come from the same packed vertices we draw.
@@ -365,6 +368,14 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       const moved = Math.hypot(x - cx, z - cz) >= AGAIN;
       if (moved) { cx = x; cz = z; build(); indexSides(); }
       if (moved || solids !== mirrored) { mirrored = solids; mirror.draw(solids, cx, cz); }
+    },
+    lights(file: Lights | null, cars: readonly VehicleSpot[], spot: (at: [number, number]) => readonly [number, number], x: number, z: number, small: boolean) {
+      if (small || skin.uniforms.uNight.value < 0.05 || skin.uniforms.uStorm.value * (1 - skin.uniforms.uSnow.value) < 0.01) { mirror.lights([]); return; }
+      if (file !== sourceFile) { sourceFile = file; sources = file ? nightSources(file, spot, ground) : []; lastLights = -Infinity; }
+      const now = performance.now();
+      if (now - lastLights < 250) return;
+      lastLights = now;
+      mirror.lights(nearbyLights(sources, cars, x, z));
     },
     dispose() { cells.clear(); mirror.dispose(); for (const m of layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
   };

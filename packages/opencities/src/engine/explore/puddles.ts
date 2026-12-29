@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { Ground } from "../hills.ts";
 import type { Solid } from "../pick.ts";
+import type { Lights } from "../neon.ts";
+import type { VehicleSpot } from "../lanes.ts";
 
 /** How far the picture of rooftops reaches from its middle, in meters, and how many cells it has across. */
 const REACH = 256, ACROSS = 128, CELL = (2 * REACH) / ACROSS;
@@ -8,6 +10,37 @@ const REACH = 256, ACROSS = 128, CELL = (2 * REACH) / ACROSS;
 const NOTHING = -500;
 /** How far apart the ground is compared, in meters. Wide enough that the creases between its triangles don't show. */
 const SPAN = 6;
+
+export type NightSource = { x: number; y: number; z: number; width: number; color: THREE.Color };
+
+/** Approximate the light of a sign by its color and center, never by its writing. */
+export function nightSources(lights: Lights, spot: (at: [number, number]) => readonly [number, number], ground: Ground): NightSource[] {
+  const found: NightSource[] = [];
+  for (const board of lights.boards ?? []) {
+    const [x, z] = spot(board.at), a = board.out * Math.PI / 180, dx = Math.sin(a), dz = -Math.cos(a);
+    const away = board.hang === "blade" ? 0.12 + board.size[0] / 2 : 0.14;
+    found.push({ x: x + dx * away, z: z + dz * away, y: ground(x + dx, z + dz) + board.up + board.size[1] / 2, width: Math.max(0.5, Math.min(4, board.size[0] / 2)), color: new THREE.Color(board.colors[board.look === "edge" ? 1 : 0]).multiplyScalar(board.glow ?? 1) });
+  }
+  for (const front of lights.fronts ?? []) {
+    const a = spot(front.from), b = spot(front.to), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
+    found.push({ x, z, y: ground(x, z) + front.high / 2, width: Math.min(4, Math.max(0.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2)), color: new THREE.Color(front.color).multiplyScalar(front.glow ?? 1) });
+  }
+  for (const screen of lights.screens ?? []) {
+    const a = spot(screen.from), b = spot(screen.to), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
+    if (screen.colors.length) found.push({ x, z, y: ground(x, z) + (screen.low + screen.high) / 2, width: Math.min(4, Math.max(0.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2)), color: new THREE.Color(screen.colors[0]) });
+  }
+  return found;
+}
+
+/** Reserve space for both fixed signs and moving headlights. */
+export function nearbyLights(sources: NightSource[], cars: readonly VehicleSpot[], x: number, z: number): NightSource[] {
+  const near = (a: NightSource) => (a.x - x) ** 2 + (a.z - z) ** 2;
+  const fixed = sources.filter((a) => near(a) < 80 ** 2).sort((a, b) => near(a) - near(b)).slice(0, 6);
+  const moving = cars.filter((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < 80 ** 2 && (x - c.x) * c.sin + (z - c.z) * c.cos > 0)
+    .map((c) => ({ x: c.x + c.sin * c.long / 2, y: c.y + 0.65, z: c.z + c.cos * c.long / 2, width: 0.8, color: new THREE.Color(1, 0.94, 0.8) }))
+    .sort((a, b) => near(a) - near(b)).slice(0, 2);
+  return [...fixed, ...moving];
+}
 
 /** How the ground lies at a spot: how fast it rises toward the east and the south, and how far it sinks below what is around it, in meters. Rain stands where it is level or sunken, and runs off everywhere else. */
 export function lieOf(ground: Ground, x: number, z: number): [east: number, south: number, sunken: number] {
@@ -39,8 +72,17 @@ export function mirrorOf() {
   roofs.needsUpdate = true;
   /** The middle of the picture, and half its width. */
   const where = new THREE.Vector3(0, 0, REACH);
+  const lights = Array.from({ length: 8 }, () => new THREE.Vector4()), colors = Array.from({ length: 8 }, () => new THREE.Vector3()), count = { value: 0 };
   return {
-    uniforms: { uRoofs: { value: roofs }, uRoofsAt: { value: where } },
+    uniforms: { uRoofs: { value: roofs }, uRoofsAt: { value: where }, uNightSources: { value: lights }, uNightColors: { value: colors }, uNightCount: count },
+    lights(sources: NightSource[]) {
+      count.value = Math.min(lights.length, sources.length);
+      for (let i = 0; i < count.value; i++) {
+        const s = sources[i];
+        lights[i].set(s.x, s.y, s.z, s.width);
+        colors[i].set(s.color.r, s.color.g, s.color.b);
+      }
+    },
     draw(solids: Solid[], x: number, z: number) {
       where.set(x, z, REACH);
       rooftops(solids, x, z).forEach((h, i) => { data[i] = THREE.DataUtils.toHalfFloat(h); });

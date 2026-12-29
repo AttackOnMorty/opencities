@@ -1219,6 +1219,7 @@ export const shadowFragment = /* glsl */ `
  */
 const wet = /* glsl */ `
   uniform sampler2D uRoofs; uniform vec3 uRoofsAt; uniform float uTime;
+  uniform vec4 uNightSources[8]; uniform vec3 uNightColors[8]; uniform int uNightCount;
   varying vec3 vLie; varying vec3 vWay;
   /** The sky while it rains, in the same colors as skyFragment. */
   vec3 clouds(float up) { return mix(mix(uHorizon, uHorizon * 0.88, smoothstep(-0.01, 0.12, up)), uHorizon * 0.68, smoothstep(0.08, 0.4, up)); }
@@ -1271,6 +1272,23 @@ const wet = /* glsl */ `
     }
     return vec3(1.0, 0.66, 0.32) * sum;
   }
+  vec3 reflectedLights(vec3 at, vec3 r) {
+    vec3 sum = vec3(0.0);
+    vec2 way = r.xz / max(length(r.xz), 0.001);
+    float climb = r.y / max(length(r.xz), 0.001);
+    for (int i = 0; i < 8; i++) {
+      if (i >= uNightCount) break;
+      vec4 source = uNightSources[i];
+      vec2 delta = source.xz - at.xz;
+      float away = dot(delta, way);
+      if (away <= 1.0 || away > 100.0) continue;
+      float beside = (delta.x * way.y - delta.y * way.x) / (source.w + away * 0.025);
+      float rise = (climb - (source.y - at.y) / away) / 0.32;
+      float visible = step(roofAt(at.xz + delta * 0.5), (at.y + source.y) * 0.5 + 2.0);
+      sum += uNightColors[i] * exp(-beside * beside - rise * rise) * visible / (1.0 + away * 0.025);
+    }
+    return sum;
+  }
   /** x: how damp it is, y: how much water stands there, z: how much runs down. */
   vec3 rainOn(float across, float along, float half_, float rain) {
     float slope = length(vLie.xy), level = 1.0 - smoothstep(0.018, 0.045, slope);
@@ -1317,6 +1335,7 @@ const wet = /* glsl */ `
     if (rain.y > 0.01) seen = mix(seen, around(vPos, r), rain.y);
     c = mix(c, seen, shine);
     if (uNight > 0.05 && vWay.z > 0.0) c += uNight * lamplight(across, along, half_, r, rain.y) * mix(0.45 * damp + 0.2 * runs, 1.0, rain.y) * (0.12 + 0.88 * much);
+    if (uNight > 0.05 && rain.y > 0.01 && uNightCount > 0) c += reflectedLights(vPos, r) * uNight * rain.y * (0.12 + 0.88 * much);
     return c;
   }
 `;
