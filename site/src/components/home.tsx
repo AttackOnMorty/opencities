@@ -19,6 +19,7 @@ import { Search } from "./search";
 import { addressIn, localeOf, pathOf, readAddress } from "@/lib/language";
 import { Back, usePlaces, useText } from "./text";
 import { CAMERA, PhotoTools } from "./photo";
+import { REPORTS } from "@/lib/report";
 import { Tool } from "./tool";
 import { Handle, type Height, HEIGHTS } from "./sheet";
 import { badgeOf, landmarkIn, nextOf, seenOf } from "@/lib/tour";
@@ -49,14 +50,14 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   const [subject, setSubject] = useState("");
   // The large cities still open are a tab of Contribute, with rings on its globe. Their list loads when somebody opens it.
   const [tab, setTab] = useState<ContributeTab>("prompt"), [still, setStill] = useState<{ open: OpenCity[]; parts: Part[] } | null>(null), [part, setPart] = useState<number | null>(null), [wish, setWish] = useState<number | null>(null);
-  useEffect(() => { if (page === "contribute" && new URLSearchParams(location.search).get("tab") === "open") setTab("open"); }, [page]);
+  useEffect(() => { const to = new URLSearchParams(location.search).get("tab"); if (page === "contribute" && (to === "open" || (to === "reported" && REPORTS))) setTab(to); }, [page]);
   useEffect(() => {
     if (tab !== "open" || still) return;
     let here = true;
     void Promise.all([import("@/lib/cities"), import("@/lib/cities.json")]).then(([{ stillOpen }, { default: cities }]) => { if (here) setStill(stillOpen(cities as Parameters<typeof stillOpen>[0], all)); }).catch(() => {});
     return () => { here = false; };
   }, [tab, still, all]);
-  const turnTab = (to: ContributeTab) => { const q = new URLSearchParams(location.search); if (to === "open") q.set("tab", to); else q.delete("tab"); history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "")); setTab(to); setWish(null); setPart(null); };
+  const turnTab = (to: ContributeTab) => { const q = new URLSearchParams(location.search); if (to !== "prompt") q.set("tab", to); else q.delete("tab"); history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "")); setTab(to); setWish(null); setPart(null); };
   const [load, setLoad] = useState<{ id: string; state: "loading" | "ready" | "failed" | "no3d"; tileError: boolean }>({ id, state: "loading", tileError: false });
   const [attempt, setAttempt] = useState(0);
   const retry = () => { setLoad({ id, state: "loading", tileError: false }); setAttempt((n) => n + 1); };
@@ -475,7 +476,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                 </div>
               </>
             )}
-            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} tab={tab} onTab={turnTab} still={still && { ...still, part, onPart: setPart, chosen: wish, onChoose: setWish }} />}
+            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} tab={tab} onTab={turnTab} onOpen={visit} still={still && { ...still, part, onPart: setPart, chosen: wish, onChoose: setWish }} />}
             {panel === "use" && <UsePanel place={place} />}
             {panel === "makers" && <MakersPanel key={id} place={place} onAdd={() => add("")} />}
             {panel === "picked" && picked && <PickedPanel picked={picked} place={place} onMakers={walk === "walk" ? undefined : thank}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
