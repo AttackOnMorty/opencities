@@ -141,3 +141,19 @@ test("the tracks in a long tunnel go from one mouth to the other in one gentle s
   for (const l of net.links) { const [a, b] = [net.nodes[l.a], net.nodes[l.b]], climb = Math.abs(a.up - b.up) / l.long; assert.ok(climb < 0.07, `it climbs ${climb.toFixed(2)} at ${a.x.toFixed(0)}`); }
   for (const n of net.nodes) if (n.tunnel && Math.abs(n.x) < 540) assert.ok(n.up < n.under - 3, `it comes out of the ground at ${n.x.toFixed(0)}`);
 });
+/** The heights of a net on this ground, with nothing else around it. */
+const raised = (ways, ground, more) => { const net = netOf(ways, ({ lat, lon }) => [lon * M, lat * M], reach), none = { near: () => [] }; raise(net, { ground, roads: none, bridges: none, wet: () => false, ...more }); return net; };
+const steepest = ({ nodes, links }) => Math.max(...links.map((l) => Math.abs(nodes[l.a].up - nodes[l.b].up) / l.long));
+test("a tunnel goes down from its only mouth no steeper than a track can, also where the ground above it falls faster", () => {
+  for (const fall of [0.03, 0.05, 0.08, 0.15]) { const net = raised([way(1, rail, [[-300, 0], [0, 0, 7]]), way(2, { ...rail, tunnel: "yes" }, [[0, 0, 7], [240, 0]])], (x) => 10 - Math.max(0, x) * fall); assert.ok(steepest(net) < 0.06, `ground that falls ${fall}: ${steepest(net).toFixed(2)}`); }
+});
+test("a bridge whose height is known goes down to a hill close by in one even slope", () => {
+  // It is 8.35 m up until 60 m before the hill, and goes in about 3.5 m up.
+  const net = raised([way(1, { ...rail, bridge: "yes", layer: "1" }, [[-600, 0], [0, 0, 7]]), way(2, { ...rail, tunnel: "yes" }, [[0, 0, 7], [400, 0]])], (x) => (x > 5 ? 8 : 0), { measured: (x) => (x < -60 ? 8 : null) });
+  for (const l of net.links) { const [a, b] = [net.nodes[l.a], net.nodes[l.b]]; if (l.bridge) assert.ok(Math.abs(a.up - b.up) / l.long < 0.09, `a step of ${Math.abs(a.up - b.up).toFixed(1)} m at ${a.x.toFixed(0)}`); }
+});
+test("where three tunnels meet, the height doesn't depend on the order of the map's tracks", () => {
+  const under = { ...rail, tunnel: "yes" }, ways = [way(1, rail, [[-900, 0], [-300, 0, 7]]), way(2, under, [[-300, 0, 7], [0, 0, 6]]), way(3, rail, [[900, 0], [300, 0, 8]]), way(4, under, [[300, 0, 8], [0, 0, 6]]), way(5, rail, [[0, 900, 50], [0, 300, 9]]), way(6, under, [[0, 300, 9], [0, 0, 6]])];
+  const ground = (x, y) => (Math.hypot(x, y) < 270 ? 40 : x < -10 ? 0 : x > 10 ? 6 : 14), middle = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 0, 1], [2, 3, 4, 5, 0, 1]].map((order) => raised(order.map((i) => ways[i]), ground).nodes.find((n) => Math.hypot(n.x, n.y) < 1).up);
+  for (const up of middle) assert.ok(Math.abs(up - middle[0]) < 0.05, middle.map((v) => v.toFixed(2)).join(", "));
+});
