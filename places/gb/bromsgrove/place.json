@@ -125,11 +125,36 @@
     "rise": 0.32
   },
   "landmarks": [
-    {"id":"w54513616","name":"St John the Baptist Church","names":{"es":"Iglesia de San Juan Bautista","hi":"सेंट जॉन द बैप्टिस्ट चर्च, ब्रोम्सग्रोव"}},
-    {"id":"w37828250","name":"Danzey Green Windmill"},
-    {"id":"w121519283","name":"St Bartholomew's Church","names":{}},
-    {"id":"w54859220","name":"Bromsgrove School Chapel"},
-    {"id":"w54869293","name":"Artrix","names":{"es":"Artrix","fr":"Artrix","de":"Artrix"}}
+    {
+      "id": "w54513616",
+      "name": "St John the Baptist Church",
+      "names": {
+        "es": "Iglesia de San Juan Bautista",
+        "hi": "सेंट जॉन द बैप्टिस्ट चर्च, ब्रोम्सग्रोव"
+      }
+    },
+    {
+      "id": "w37828250",
+      "name": "Danzey Green Windmill"
+    },
+    {
+      "id": "w121519283",
+      "name": "St Bartholomew's Church",
+      "names": {}
+    },
+    {
+      "id": "w54859220",
+      "name": "Bromsgrove School Chapel"
+    },
+    {
+      "id": "w54869293",
+      "name": "Artrix",
+      "names": {
+        "es": "Artrix",
+        "fr": "Artrix",
+        "de": "Artrix"
+      }
+    }
   ],
   "unfinished": [
     {
@@ -183,24 +208,6 @@
       "url": "https://environment.data.gov.uk/survey",
       "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
       "used": "Positions and heights of trees"
-    },
-    {
-      "name": "Environment Agency, National LIDAR Programme",
-      "license": "ODbL-1.0",
-      "url": "http://cofe-worcester.org.uk/st-johns-spire-repair-begins/",
-      "used": "Shape of St John the Baptist Church"
-    },
-    {
-      "name": "Environment Agency, National LIDAR Programme",
-      "license": "ODbL-1.0",
-      "url": "https://tardebiggechurch.org.uk/history-and-about-us/a-brief-history-of-st-bartholomews/",
-      "used": "Shape of St Bartholomew's Church, Tardebigge"
-    },
-    {
-      "name": "Environment Agency, National LIDAR Programme",
-      "license": "ODbL-1.0",
-      "url": "https://britishlistedbuildings.co.uk/101296792-danzey-green-windmill-stoke-ward",
-      "used": "Shape of Danzey Green Windmill"
     },
     {
       "name": "Contains modified Copernicus Sentinel data 2025",

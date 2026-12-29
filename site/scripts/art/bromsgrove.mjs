@@ -9,6 +9,7 @@ import { church } from "./church-kit.mjs";
 import { M, lathe, mix, spire } from "./college-kit.mjs";
 import { london } from "./london-kit.mjs";
 
+const SURVEY = "https://environment.data.gov.uk/survey";
 const { cos, min, PI, sin } = Math, METERS = 111320;
 M.slate = "slate #62656a"; M.lead = "lead #8b8f91";
 
@@ -22,7 +23,7 @@ const LIST = {
   // The town's landmark. u runs along the nave toward the altar from the middle of the tower.
   stjohn: {
     building: "w54513616", name: "St John the Baptist Church", at: [52.33416, -2.0646], move: [-14.15, -0.4], turn: 5.6,
-    source: "http://cofe-worcester.org.uk/st-johns-spire-repair-begins/",
+    source: SURVEY,
     notes: "The plan and the heights of the roofs, tower and spire are measured from the points of the Environment Agency's laser scan. The top of the vane is 198 feet above the ground, from the Diocese of Worcester. Windows, buttresses, battlements and pinnacles follow open photos, the contributor's own drone video and the Victoria County History, so their sizes are estimates.",
     draw: (d) => {
       const w = { w: 2.7, y: 2.3, h: 4, lights: 4, rise: 1.3 }, high = { w: 1.8, y: 9.4, h: 2, lights: 2, rise: 0.7 }, c = church(d, HERE, RED, [
@@ -43,7 +44,7 @@ const LIST = {
   // Francis Hiorn's spire at the top of the canal locks. The scan misses the thin upper part.
   tardebigge: {
     building: "w121519283", name: "St Bartholomew's Church, Tardebigge", at: [52.32036, -2.00798], turn: 10.6,
-    source: "https://tardebiggechurch.org.uk/history-and-about-us/a-brief-history-of-st-bartholomews/",
+    source: SURVEY,
     notes: "The plan, the roofs and the lower tower are measured from the points of the Environment Agency's laser scan. The scan misses the spire, whose 135 feet come from the parish's own page. Its stages, columns, urns, windows and colors follow open photos and the Historic England listing, so their sizes are estimates.",
     draw: (d) => {
       const m = -3.6, w = { w: 1.7, y: 2.4, h: 4.3, lights: 2, rise: 0.85, wheel: false }, c = church(d, HERE, PALE, [
@@ -65,7 +66,7 @@ const LIST = {
   // Danzey Green Windmill, a post mill at the Avoncroft Museum. Its whole wooden body turns on a post, so the sails face the way they did in the scan. x points where they face.
   windmill: {
     building: "w37828250", name: "Danzey Green Windmill", at: [52.31197, -2.07211], move: [-0.5, -0.1], turn: -103,
-    source: "https://britishlistedbuildings.co.uk/101296792-danzey-green-windmill-stoke-ward",
+    source: SURVEY,
     notes: "The spot, the height and size of the body, and the way the sails face are measured from the points of the Environment Agency's laser scan. The brick base, boards, sails, tail pole and steps follow open photos and the Historic England listing, so their sizes are estimates. The sails do not turn.",
     draw: (d) => {
       const { k } = d, TAR = "paint #2c2a28", LATH = "paint #3a3734", BRICK = "brick #8f5a45", WHITE = "paint #e4e3dc", bar = (m, a, b, w = 0.1, h = w) => d.bar(m, a, b, w, h);
