@@ -30,6 +30,52 @@ and Street 49 crossing; other corners keep plain signs.
 
 ## City plates
 
+### December 29 drawings
+
+Checked **2026-12-30** against [SheetMetalSigns 09b7ddd](https://github.com/andyszy/sheetmetalsigns/tree/09b7ddd763b41df24544b73897f6fb962a305b02/src)
+and [its photograph-based corrections](https://github.com/andyszy/sheetmetalsigns/commit/2df8b12).
+These are estimates of local designs, not an inventory. OpenStreetMap supplies
+the crossings and names, not the locations of the individual signs.
+
+- **Warsaw:** [ZDM, O systemie MSI](https://zdm.waw.pl/miejski-system-informacji/o-systemie-msi/)
+  describes brown street plates in the Old Town zone and along the Royal Route
+  (wall category 13, post 1213), with the area on a red strip. Category 14 is
+  the related address plate, with the property number and direction of increasing
+  numbers. Use only the brown street-name section of `poland.ts` here: no
+  address, range, direction or area label in the corner records.
+  [The Royal Route](https://en.wikipedia.org/wiki/Royal_Route,_Warsaw) starts
+  at Plac Zamkowy and runs down Krakowskie Przedmieście and Nowy Świat.
+  Limit those streets to the mapped stretch south to Książęca.
+  [Stare Miasto](https://pl.wikipedia.org/wiki/Stare_Miasto_w_Warszawie)
+  names Plac Zamkowy, Świętojańska, Szeroki Dunaj and Zapiecek;
+  [Piwna](https://pl.wikipedia.org/wiki/Ulica_Piwna_w_Warszawie) explicitly
+  places that street in Stare Miasto. Match only these names in small windows
+  around the mapped corners. Cross streets keep their normal blue plates.
+- **Philadelphia:** `americas.ts` and [Signs of Change](https://hiddencityphila.org/2013/06/signs-of-change/).
+  Six-sided green blades, without the bell or inferred block numbers. The article
+  confirms red Chinese riders but doesn't give the inscriptions by street.
+  No Han lettering appeared in the 261 named highway ways queried in
+  [Chinatown](https://www.openstreetmap.org/#map=16/39.955/-75.155)
+  (39.951–39.959, −75.161–−75.149). No Chinatown override.
+- **Calgary and Montréal:** `northAmerica.ts` and `americas.ts`, with the
+  street references below. Calgary's quadrant joins the uppercase line;
+  Montréal separates the type and direction from the name.
+- **Santiago:** `americas.ts`, the framed Ñuñoa example used as an estimate
+  across this map. No direction panel without a signed direction.
+- **Helsinki:** `europe.ts`, modern centred plate with `name:sv` when available.
+- **Kuala Lumpur:** `cityPlates.ts`, rounded blue panel. Only a single valid
+  Latin `old_name` on the mapped way gets a separate white panel. No postcode,
+  translation or selection from a list of competing names.
+- **Kraków and Gdańsk:** `poland.ts`. Kraków's split between given name
+  and surname is estimated. No inferred street types, ranges or districts.
+  Only Oliwa, Wrzeszcz, Jelitkowo, Złota Karczma and Główne Miasto have
+  colours in the drawing. No district is supplied by these Gdańsk street
+  records, so use the cream blade without a strip.
+- **Drawings only:** Buenos Aires (`americas.ts`), Istanbul (`turkiye.ts`)
+  and Bengaluru (`indianMetros.ts`). No new places or city emblems.
+
+### Earlier references
+
 Checked 2026-12-28. Savannah's [Bull Street at Bay Street](https://commons.wikimedia.org/wiki/File:Corner_of_Bull_Street_and_Bay_Street,_Savannah,_Georgia.jpg)
 shows white mixed-case lettering and an abbreviated suffix on green. Montreal's
 [Avenue Viger at Rue Saint-Urbain](https://commons.wikimedia.org/wiki/File:MTL_Rue_Saint-Urbain_Avenue_Viger_signage_2015.jpg)
