@@ -676,8 +676,6 @@
 {"id":"w623583955","name":"Nedbank","kind":"bank","at":[-26.1928,28.03726],"address":"96 Jorissen Street","website":"https://nedbank.banklocationmaps.co.za/en/branch/935740-nedbank-branch-shop-14-nedbank-corner-96-jorissen-street","hours":"Mo 08:30-16:00; Tu-Th 09:00-16:00; Fr 08:30-16:00; Sa 08:30-12:00; Su closed"},
 {"id":"w623587557","name":"BankservAfrica","kind":"bank","at":[-26.21349,28.0366],"address":"Trump Street"},
 {"id":"w642021445","name":"Stallone Auto","kind":"car_repair","at":[-26.14647,28.00986],"address":"16 Gleneagles Road"},
-{"id":"w681586241","name":"Home of Muz Salh","kind":"cafe","at":[-26.15078,28.02455]},
-{"id":"w681586243","name":"home of muz salah","kind":"cafe","at":[-26.15094,28.02451]},
 {"id":"w727944402","name":"Spilt Milk - Social Cafe","kind":"cafe","at":[-26.17769,28.00828],"cuisine":"regional;coffee_shop;european;tea"},
 {"id":"w730139601","name":"Metrobus ticket counter Gandhi Square","kind":"ticket","at":[-26.20637,28.04343]},
 {"id":"w731408992","name":"The Bead Shop","kind":"craft","at":[-26.1777,28.00869],"address":"89 1st Avenue","website":"https://www.beadshop.co.za/","hours":"Mo-Th 09:00-17:00; Fr 09:00-12:30,13:30-17:00; Sa 09:00-13:30"},
