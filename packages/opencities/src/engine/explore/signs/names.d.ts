@@ -15,6 +15,9 @@ export type Sign = {
 };
 export declare function outerRight(sign: Sign): boolean;
 declare const cities: {
+    bandung: string[];
+    oakland: string[];
+    'redwood-city': string[];
     'san-francisco-chinatown': string[];
     'new-york-chinatown': string[];
     'los-angeles-chinatown': string[];
