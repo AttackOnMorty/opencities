@@ -8,7 +8,9 @@ Checked 2026-12-28 UTC against the [Overture building release](https://stac.over
 
 `pk-islamabad-houses.json` keys each candidate by the mean longitude and latitude of its original corners, rounded to six decimals. `omit` excludes conflicts. `separate` keeps the source outline where grouping can shift a wall over a road or another building. These decisions only apply to the extra footprints.
 
-For a new release, check the final infill against road centre lines, water and the mapped buildings. Check both the polygon centroid and the mean of its vertices for water. Flag a duplicate if it covers more than half of a mapped building. Trace flagged blocks back to the source outlines and rerun after grouping.
+For a new release, check the final infill against road centre lines, pedestrian routes, water and the mapped buildings. Check both the polygon centroid and the mean of its vertices for water. Flag a duplicate if it covers more than half of a mapped building. Trace flagged blocks back to the source outlines and rerun after grouping.
+
+Check the paths separately, since the road layer leaves some out. The December extract supplied 1,197 lines tagged as footway, path, pedestrian or steps in the test bounds. Skip areas, bridges, tunnels, private or prohibited ways and ways that prohibit walking. Test the length of each line inside the infill after projection. A useful regression case is footway 244846762 in the same [OpenStreetMap extract](https://download.geofabrik.de/asia/pakistan.html), checked 2026-12-28 UTC. Clearance in the map cannot establish public access on the ground.
 
 ## Data
 
