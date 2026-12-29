@@ -75,6 +75,10 @@
     "ne": {
       "name": "Sunrise Manor",
       "region": "Nevada"
+    },
+    "th": {
+      "name": "Sunrise Manor",
+      "region": "มลรัฐเนวาดา"
     }
   },
   "kind": "city",
@@ -145,52 +149,11 @@
     "rise": -0.2
   },
   "landmarks": [
-    {
-      "id": "r10174573",
-      "name": "Las Vegas Nevada Temple",
-      "wikidata": "Q6492606",
-      "names": {
-        "zh": "內華達拉斯維加斯聖殿",
-        "es": "Templo de Las Vegas",
-        "fr": "Temple mormon de Las Vegas",
-        "ja": "ネバダ州ラスベガス神殿",
-        "pt": "Templo de Las Vegas"
-      }
-    },
-    {
-      "id": "w1165210719",
-      "name": "Sam's Town",
-      "wikidata": "Q3545225",
-      "names": {
-        "es": "Sam's Town Hotel and Gambling Hall, Las Vegas",
-        "fr": "Sam's Town Hotel and Gambling Hall, Las Vegas",
-        "ja": "サムズ・タウン・ホテル・アンド・ガムブリング・ホール",
-        "de": "Sam's Town Hotel and Gambling Hall, Las Vegas",
-        "pl": "Sam's Town Hotel and Gambling Hall",
-        "id": "Sam's Town Hotel and Gambling Hall, Las Vegas"
-      }
-    },
-    {
-      "id": "w88930441",
-      "name": "Boulder Station",
-      "wikidata": "Q4949600",
-      "names": {
-        "pl": "Boulder Station"
-      }
-    },
-    {
-      "id": "w311332698",
-      "name": "Arizona Charlie's Boulder",
-      "wikidata": "Q4791273",
-      "names": {
-        "fr": "Arizona Charlie's Boulder",
-        "pl": "Arizona Charlie's Boulder"
-      }
-    },
-    {
-      "id": "r7018020",
-      "name": "Wetlands Park Nature Center"
-    }
+    {"id":"r10174573","name":"Las Vegas Nevada Temple","wikidata":"Q6492606","names":{"zh":"內華達拉斯維加斯聖殿","es":"Templo de Las Vegas","fr":"Temple mormon de Las Vegas","ja":"ネバダ州ラスベガス神殿","pt":"Templo de Las Vegas"}},
+    {"id":"w1165210719","name":"Sam's Town","wikidata":"Q3545225","names":{"es":"Sam's Town Hotel and Gambling Hall, Las Vegas","fr":"Sam's Town Hotel and Gambling Hall, Las Vegas","ja":"サムズ・タウン・ホテル・アンド・ガムブリング・ホール","de":"Sam's Town Hotel and Gambling Hall, Las Vegas","pl":"Sam's Town Hotel and Gambling Hall","id":"Sam's Town Hotel and Gambling Hall, Las Vegas"}},
+    {"id":"w88930441","name":"Boulder Station","wikidata":"Q4949600","names":{"pl":"Boulder Station"}},
+    {"id":"w311332698","name":"Arizona Charlie's Boulder","wikidata":"Q4791273","names":{"fr":"Arizona Charlie's Boulder","pl":"Arizona Charlie's Boulder"}},
+    {"id":"r7018020","name":"Wetlands Park Nature Center"}
   ],
   "sources": [
     {
