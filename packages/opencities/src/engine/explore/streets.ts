@@ -22,16 +22,21 @@ export function mappedSidewalk(quays: ReadonlySet<string> | undefined, road?: Pi
   return road?.name && quays?.has(road.name) ? { ...road.sidewalk, quay: true } : road?.sidewalk;
 }
 
-/** Real streets around a person: asphalt, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are typical. */
-export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = []) {
-  const cut = inPit(pits), mirror = mirrorOf();
-  // Where three or more arms meet is a crossing. A street that only changes its name isn't.
-  const arms = new Map<string, { n: number; half: number }>(), key = (x: number, y: number) => `${x},${y}`;
+const key = (x: number, y: number) => `${x},${y}`;
+/** Where three or more arms meet is a crossing. A street that only changes its name isn't. */
+export function armsOf(roads: Road[]) {
+  const arms = new Map<string, { n: number; half: number }>();
   for (const l of roads) for (let i = 1; i < l.length; i += 2) { const w=l[0]
     const k = key(l[i], l[i + 1]), a = arms.get(k) ?? { n: 0, half: 0 };
     a.n += i === 1 || i === l.length - 2 ? 1 : 2; a.half = Math.max(a.half, w / 2);
     arms.set(k, a);
   }
+  return arms;
+}
+
+/** Real streets around a person: asphalt, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are typical. */
+export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads)) {
+  const cut = inPit(pits), mirror = mirrorOf();
   const parks = green.map((g) => { const ring = pairs(g); return { ring, box: new THREE.Box2().setFromPoints(ring) }; });
   const inPark = (p: THREE.Vector2) => parks.some(({ ring, box }) => { if (!box.containsPoint(p)) return false; let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; });
   const mesh = (order: number, walk: number) => {
