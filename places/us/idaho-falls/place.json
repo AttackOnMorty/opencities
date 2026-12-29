@@ -183,11 +183,21 @@
     {
       "id": "w953647844",
       "name": "Idaho Falls Idaho Temple",
-      "wikidata": "Q845150"
+      "wikidata": "Q845150",
+      "names": {
+        "zh": "愛達荷愛達荷佛斯聖殿",
+        "es": "Templo de Idaho Falls",
+        "fr": "Temple mormon d'Idaho Falls",
+        "de": "Idaho-Falls-Idaho-Tempel",
+        "pt": "Templo de Idaho Falls"
+      }
     },
     {
       "id": "w32064850",
-      "name": "Museum of Idaho"
+      "name": "Museum of Idaho",
+      "names": {
+        "vi": "Bảo tàng Idaho"
+      }
     },
     {
       "id": "w32062978",
@@ -200,12 +210,12 @@
   ],
   "view": {
     "at": [
-      43.49625,
-      -112.04335
+      43.4959,
+      -112.0434
     ],
-    "facing": 35,
-    "distance": 115,
-    "rise": 0.19
+    "facing": 29,
+    "distance": 130,
+    "rise": 0.22
   },
   "walk": {
     "at": [
