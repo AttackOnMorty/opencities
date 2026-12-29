@@ -136,93 +136,11 @@
     "rise": -0.05
   },
   "landmarks": [
-    {
-      "id": "w1228487152",
-      "name": "Brussels Town Hall",
-      "wikidata": "Q1255327",
-      "names": {
-        "zh": "布鲁塞尔市政厅",
-        "es": "Ayuntamiento de Bruselas",
-        "fr": "Hôtel de ville de Bruxelles",
-        "ja": "ブリュッセル市庁舎",
-        "de": "Rathaus Brüssel",
-        "pt": "Prefeitura de Bruxelas",
-        "it": "Municipio di Bruxelles",
-        "ko": "브뤼셀 시청",
-        "pl": "Ratusz w Brukseli",
-        "ru": "Брюссельская ратуша",
-        "he": "בית עיריית בריסל",
-        "fi": "Brysselin kaupungintalo",
-        "id": "Balai Kota Brussel",
-        "tr": "Brüksel Belediye Binası",
-        "th": "ศาลาว่าการกรุงบรัสเซลส์"
-      }
-    },
-    {
-      "id": "w13431536",
-      "name": "Cathedral of St. Michael and St. Gudula",
-      "names": {
-        "zh": "圣弥额尔圣古都勒主教座堂",
-        "es": "Catedral de San Miguel y Santa Gúdula de Bruselas",
-        "fr": "Cathédrale Saints-Michel-et-Gudule",
-        "ja": "サン・ミッシェル大聖堂",
-        "de": "Kathedrale St. Michael und St. Gudula",
-        "pt": "Catedral de St. Michael e St. Gudula",
-        "it": "Concattedrale di San Michele e Santa Gudula",
-        "ko": "성 미카엘과 성녀 구둘라 대성당",
-        "hi": "सेंट माइकल और सेंट गुडुला का गिरजाघर",
-        "pl": "Katedra Świętego Michała i Świętej Guduli",
-        "ru": "Брюссельский собор",
-        "he": "קתדרלת סנט מישל וסנט גודולה",
-        "fi": "Pyhän Mikaelin ja Pyhän Gudulan katedraali",
-        "ar": "كاتدرائية سانت ميشيل وغاودلا",
-        "id": "Katedral Santo Mikael dan Santa Gudula",
-        "vi": "Nhà thờ St. Michael và St. Gudula"
-      }
-    },
-    {
-      "id": "w169173072",
-      "name": "Palace of Justice",
-      "names": {
-        "zh": "布鲁塞尔司法宫",
-        "es": "Palacio de Justicia de Bruselas",
-        "fr": "Palais de justice de Bruxelles",
-        "ja": "ブリュッセル裁判所",
-        "de": "Justizpalast von Brüssel",
-        "pt": "Palácio da Justiça de Bruxelas",
-        "it": "Palazzo di Giustizia di Bruxelles",
-        "ko": "브뤼셀 정의궁",
-        "ru": "Дворец правосудия",
-        "id": "Istana Kehakiman Brussel"
-      }
-    },
-    {
-      "id": "w117837711",
-      "name": "Cinquantenaire Arcade",
-      "names": {
-        "zh": "五十周年紀念拱廊",
-        "es": "Arcada del Cincuentenario",
-        "fr": "Arcades du Cinquantenaire",
-        "pt": "Arcade do Cinquentenário"
-      },
-      "wikidata": "Q2859916"
-    },
-    {
-      "id": "w30163817",
-      "name": "Basilica of the Sacred Heart",
-      "names": {
-        "zh": "圣心圣殿",
-        "es": "Basílica del Sagrado Corazón",
-        "fr": "Basilique nationale du Sacré-Cœur",
-        "de": "Nationalbasilika des Heiligen Herzens",
-        "it": "Basilica del Sacro Cuore",
-        "pl": "Narodowa Bazylika Najświętszego Serca w Brukseli",
-        "ru": "Базилика Сакре-Кёр",
-        "he": "בזיקליית הלב הקודש",
-        "ar": "بازيليك القلب المقدس",
-        "id": "Basilika Hati Kudus"
-      }
-    }
+    {"id":"w1228487152","name":"Brussels Town Hall","wikidata":"Q1255327","names":{"zh":"布鲁塞尔市政厅","es":"Ayuntamiento de Bruselas","fr":"Hôtel de ville de Bruxelles","ja":"ブリュッセル市庁舎","de":"Rathaus Brüssel","pt":"Prefeitura de Bruxelas","it":"Municipio di Bruxelles","ko":"브뤼셀 시청","pl":"Ratusz w Brukseli","ru":"Брюссельская ратуша","he":"בית עיריית בריסל","fi":"Brysselin kaupungintalo","id":"Balai Kota Brussel","tr":"Brüksel Belediye Binası","th":"ศาลาว่าการกรุงบรัสเซลส์"}},
+    {"id":"w13431536","name":"Cathedral of St. Michael and St. Gudula","names":{"zh":"圣弥额尔圣古都勒主教座堂","es":"Catedral de San Miguel y Santa Gúdula de Bruselas","fr":"Cathédrale Saints-Michel-et-Gudule","ja":"サン・ミッシェル大聖堂","de":"Kathedrale St. Michael und St. Gudula","pt":"Catedral de St. Michael e St. Gudula","it":"Concattedrale di San Michele e Santa Gudula","ko":"성 미카엘과 성녀 구둘라 대성당","hi":"सेंट माइकल और सेंट गुडुला का गिरजाघर","pl":"Katedra Świętego Michała i Świętej Guduli","ru":"Брюссельский собор","he":"קתדרלת סנט מישל וסנט גודולה","fi":"Pyhän Mikaelin ja Pyhän Gudulan katedraali","ar":"كاتدرائية سانت ميشيل وغاودلا","id":"Katedral Santo Mikael dan Santa Gudula","vi":"Nhà thờ St. Michael và St. Gudula"}},
+    {"id":"w169173072","name":"Palace of Justice","names":{"zh":"布鲁塞尔司法宫","es":"Palacio de Justicia de Bruselas","fr":"Palais de justice de Bruxelles","ja":"ブリュッセル裁判所","de":"Justizpalast von Brüssel","pt":"Palácio da Justiça de Bruxelas","it":"Palazzo di Giustizia di Bruxelles","ko":"브뤼셀 정의궁","ru":"Дворец правосудия","id":"Istana Kehakiman Brussel"}},
+    {"id":"w117837711","name":"Cinquantenaire Arcade","names":{"zh":"五十周年紀念拱廊","es":"Arcada del Cincuentenario","fr":"Arcades du Cinquantenaire","pt":"Arcade do Cinquentenário"},"wikidata":"Q2859916"},
+    {"id":"w30163817","name":"Basilica of the Sacred Heart","names":{"zh":"圣心圣殿","es":"Basílica del Sagrado Corazón","fr":"Basilique nationale du Sacré-Cœur","de":"Nationalbasilika des Heiligen Herzens","it":"Basilica del Sacro Cuore","pl":"Narodowa Bazylika Najświętszego Serca w Brukseli","ru":"Базилика Сакре-Кёр","he":"בזיקליית הלב הקודש","ar":"بازيليك القلب المقدس","id":"Basilika Hati Kudus"}}
   ],
   "private": [
     "w227916992",
