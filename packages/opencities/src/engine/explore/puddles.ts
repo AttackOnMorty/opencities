@@ -62,7 +62,7 @@ export function nightSources(lights: Lights, spot: (at: [number, number]) => rea
   }
   for (const screen of lights.screens ?? []) {
     const a = spot(screen.from), b = spot(screen.to), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
-    if (screen.colors.length) found.push({ x, z, y: ground(x, z) + (screen.low + screen.high) / 2, width: Math.min(4, Math.max(0.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2)), color: new THREE.Color(screen.colors[0]) });
+    if (screen.colors.length && !screen.quiet) found.push({ x, z, y: ground(x, z) + (screen.low + screen.high) / 2, width: Math.min(4, Math.max(0.5, Math.hypot(a[0] - b[0], a[1] - b[1]) / 2)), color: new THREE.Color(screen.colors[0]) });
   }
   for (const pylon of lights.pylons ?? []) {
     const [x, z] = spot(pylon.at), a = pylon.turn * Math.PI / 180, sx = -Math.cos(a), sz = -Math.sin(a), dx = Math.sin(a), dz = -Math.cos(a);
@@ -76,23 +76,36 @@ export function nightSources(lights: Lights, spot: (at: [number, number]) => rea
 
 /** How far a light still reaches a puddle, in meters. */
 const FAR = 80;
+/** How high headlights are, in meters. */
+const LAMP = 0.65;
 
-/** The nearest few, each weaker the closer it comes to the first one left out, so none appears or goes all at once. */
-function nearest(sources: NightSource[], many: number, x: number, z: number): NightSource[] {
-  const near = sources.map((s) => ({ s, away: Math.hypot(s.x - x, s.z - z) * (s.counts ?? 1) })).filter((a) => a.away < FAR).sort((a, b) => a.away - b.away);
+/** The nearest few, each with its strength: weaker the closer it comes to the first one left out, so none appears or goes all at once. */
+function nearest<T>(all: readonly T[], many: number, awayOf: (one: T) => number): [one: T, strength: number][] {
+  const near: { one: T; away: number }[] = [];
+  for (const one of all) {
+    const away = awayOf(one);
+    if (away >= FAR || (near.length > many && away >= near[many].away)) continue;
+    let i = near.length;
+    while (i > 0 && near[i - 1].away > away) i--;
+    near.splice(i, 0, { one, away });
+    if (near.length > many + 1) near.pop();
+  }
   const end = near[many]?.away ?? FAR, soft = Math.max(1, end * 0.2);
-  return near.slice(0, many).map(({ s, away }) => ({ ...s, color: s.color.clone().multiplyScalar(Math.min(1, (end - away) / soft)) }));
+  return near.slice(0, many).map(({ one, away }) => [one, Math.min(1, (end - away) / soft)]);
 }
 
+/** How much a car's headlights point toward a spot, from 0 to 1. A headlight dims as it turns away, like the lamp itself. */
+const towardOf = (c: VehicleSpot, x: number, z: number) => Math.max(0, Math.min(1, ((x - c.x) * c.sin + (z - c.z) * c.cos) / Math.max(Math.hypot(c.x - x, c.z - z), 0.001) / 0.45));
+
 /** The lights that puddles around a spot mirror: six fixed ones, and the headlights of two cars that come toward it. */
-export function nearbyLights(sources: NightSource[], cars: readonly VehicleSpot[], x: number, z: number): NightSource[] {
-  const coming = cars.flatMap((c) => {
-    const away = Math.hypot(c.x - x, c.z - z), toward = ((x - c.x) * c.sin + (z - c.z) * c.cos) / Math.max(away, 0.001);
-    if (c.y <= NOTHING || away > FAR + c.long || toward <= 0) return [];
-    // A headlight dims as it turns away, like the lamp itself.
-    return { x: c.x + c.sin * c.long / 2, y: c.y + 0.65, z: c.z + c.cos * c.long / 2, width: 0.8, color: new THREE.Color(1, 0.94, 0.8).multiplyScalar(Math.min(1, toward / 0.45)) };
+export function nearbyLights(sources: readonly NightSource[], cars: readonly VehicleSpot[], x: number, z: number): NightSource[] {
+  const fixed = nearest(sources, 6, (s) => Math.hypot(s.x - x, s.z - z) * (s.counts ?? 1)).map(([s, strength]) => ({ ...s, color: s.color.clone().multiplyScalar(strength) }));
+  const coming = nearest(cars, 2, (c) => c.y > NOTHING && towardOf(c, x, z) > 0 ? Math.hypot(c.x - x, c.z - z) : Infinity).map(([car, strength]) => {
+    // `long` is half a car's length. The lamps sit just inside its front, where vehicles.ts draws them.
+    const c = Math.cos(car.pitch), s = Math.sin(car.pitch), ahead = c * (car.long - 0.14) - s * LAMP;
+    return { x: car.x + car.sin * ahead, y: car.y + c * LAMP + s * (car.long - 0.14), z: car.z + car.cos * ahead, width: 0.8, color: new THREE.Color(1, 0.94, 0.8).multiplyScalar(towardOf(car, x, z) * strength) };
   });
-  return [...nearest(sources, 6, x, z), ...nearest(coming, 2, x, z)];
+  return [...fixed, ...coming];
 }
 
 /** How the ground lies at a spot: how fast it rises toward the east and the south, and how far it sinks below what is around it, in meters. Rain stands where it is level or sunken, and runs off everywhere else. */
@@ -117,8 +130,8 @@ export function rooftops(solids: Solid[], x: number, z: number) {
   return high;
 }
 
-/** What puddles mirror: how high the buildings around a person stand. Only rain looks at it. */
-export function mirrorOf() {
+/** What puddles mirror: how high the buildings around a person stand and, except on phones, the lights nearby. Only rain looks at it. */
+export function mirrorOf(small = false) {
   const data = new Uint16Array(ACROSS * ACROSS).fill(THREE.DataUtils.toHalfFloat(NOTHING));
   const roofs = new THREE.DataTexture(data, ACROSS, ACROSS, THREE.RedFormat, THREE.HalfFloatType);
   roofs.minFilter = roofs.magFilter = THREE.LinearFilter;
@@ -127,8 +140,8 @@ export function mirrorOf() {
   const where = new THREE.Vector3(0, 0, REACH);
   const lights = Array.from({ length: 8 }, () => new THREE.Vector4()), colors = Array.from({ length: 8 }, () => new THREE.Vector3()), count = { value: 0 };
   return {
-    uniforms: { uRoofs: { value: roofs }, uRoofsAt: { value: where }, uNightSources: { value: lights }, uNightColors: { value: colors }, uNightCount: count },
-    lights(sources: NightSource[]) {
+    uniforms: { uRoofs: { value: roofs }, uRoofsAt: { value: where }, ...(small ? {} : { uNightSources: { value: lights }, uNightColors: { value: colors }, uNightCount: count }) } as Record<string, THREE.IUniform>,
+    lights(sources: readonly NightSource[]) {
       count.value = Math.min(lights.length, sources.length);
       for (let i = 0; i < count.value; i++) {
         const s = sources[i];
@@ -136,6 +149,7 @@ export function mirrorOf() {
         colors[i].set(s.color.r, s.color.g, s.color.b);
       }
     },
+    dark() { count.value = 0; },
     draw(solids: Solid[], x: number, z: number) {
       where.set(x, z, REACH);
       rooftops(solids, x, z).forEach((h, i) => { data[i] = THREE.DataUtils.toHalfFloat(h); });

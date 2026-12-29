@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { lieOf, rooftops, nightSources, nearbyLights, mirrorOf } from "../src/engine/explore/puddles.ts";
+import { streetFragment } from "../src/engine/shaders.ts";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
 
@@ -28,7 +29,7 @@ test("puddles mirror buildings where they stand, at their height, and nothing be
 
 test("boards, fronts and screens give puddles colored sources, regardless of board names", () => {
   const board = { at: [10, 20], out: 90, up: 5, size: [2, 4], hang: "wall", look: "plain", colors: ["#ff0000", "#ffffff"] };
-  const lights = { boards: [board, { ...board, name: "Mapped name" }], fronts: [{ from: [2, 4], to: [6, 4], high: 4, color: "#00ff00" }], screens: [{ from: [3, 5], to: [7, 5], low: 2, high: 8, colors: ["#0000ff"] }] };
+  const lights = { boards: [board, { ...board, name: "Mapped name" }], fronts: [{ from: [2, 4], to: [6, 4], high: 4, color: "#00ff00" }], screens: [{ from: [3, 5], to: [7, 5], low: 2, high: 8, colors: ["#0000ff"] }, { from: [3, 9], to: [4, 9], low: 1, high: 2, colors: ["#ffffff"], quiet: true }] };
   const found = nightSources(lights, (at) => at, () => 10);
   assert.equal(found.length, 3);
   assert.deepEqual(nightSources({ boards: [board] }, (at) => at, () => 10), nightSources({ boards: [{ ...board, name: "Mapped name" }] }, (at) => at, () => 10));
@@ -48,14 +49,17 @@ test("a stack of signs is one light in its strong color, and signs win over near
 
 test("nearby reflections are bounded and headlights must point toward the viewer", () => {
   const fixed = nightSources({ boards: Array.from({ length: 10 }, (_, x) => ({ at: [x + 1, 0], out: 0, up: 2, size: [1, 1], hang: "wall", look: "plain", colors: ["#ffffff", "#000000"] })) }, (at) => at, () => 0);
-  const car = (x, cos) => ({ x, y: 0, z: 5, sin: 0, cos, long: 4 });
+  const car = (x, cos) => ({ x, y: 0, z: 5, sin: 0, cos, long: 4, pitch: 0 });
   const selected = nearbyLights(fixed, [car(0, -1), car(0, 1), car(90, -1)], 0, 0);
   assert.equal(selected.length, 7);
-  assert.equal(selected.at(-1).z, 3);
+  // Half the car is 4 meters long, and its lamps sit just inside the front.
+  near(selected.at(-1).z, 1.14); near(selected.at(-1).y, 0.65);
+  const [uphill] = nearbyLights([], [{ ...car(0, -1), pitch: 0.2 }], 0, 0);
+  assert.ok(uphill.y > 1.3 && uphill.z > 1.14 && uphill.z < 1.5);
   const mirror = mirrorOf();
   mirror.lights(selected);
   assert.equal(mirror.uniforms.uNightCount.value, 7);
-  mirror.lights([]);
+  mirror.dark();
   assert.equal(mirror.uniforms.uNightCount.value, 0);
   mirror.dispose();
 });
@@ -80,4 +84,17 @@ test("only glowing marquee boxes contribute their own color", () => {
   ] }] }, (at) => at, () => 10);
   assert.equal(found.length, 1);
   near(found[0].x, 13); near(found[0].z, 18); near(found[0].y, 14); near(found[0].color.r, 0.5);
+});
+
+test("phones get none of the night lights, and a wall anywhere on the way hides one", () => {
+  const wet = (small) => {
+    const mirror = mirrorOf(small), names = Object.keys(mirror.uniforms).filter((n) => n.startsWith("uNight"));
+    mirror.dispose();
+    return names;
+  };
+  assert.equal(wet(false).length, 3);
+  assert.deepEqual(wet(true), []);
+  // Everything about these lights in the shader sits between the guards that a phone leaves out.
+  assert.doesNotMatch(streetFragment.replace(/#ifndef SMALL[\s\S]*?#endif/g, ""), /uNight(Sources|Colors|Count)|reflectedLights|clearTo/);
+  assert.match(streetFragment, /much \* clearTo\(at, source\.xyz\)/);
 });

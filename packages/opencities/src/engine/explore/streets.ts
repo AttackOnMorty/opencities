@@ -38,12 +38,12 @@ export function armsOf(roads: Road[]) {
 }
 
 /** Real streets around a person: asphalt, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are typical. */
-export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads)) {
-  const cut = inPit(pits), mirror = mirrorOf();
+export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false) {
+  const cut = inPit(pits), mirror = mirrorOf(small);
   const parks = green.map((g) => { const ring = pairs(g); return { ring, box: new THREE.Box2().setFromPoints(ring) }; });
   const inPark = (p: THREE.Vector2) => parks.some(({ ring, box }) => { if (!box.containsPoint(p)) return false; let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; });
   const mesh = (order: number, walk: number) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...skin.defines }, vertexShader: streetVertex, fragmentShader: streetFragment, uniforms: { ...skin.uniforms, ...mirror.uniforms, uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8 }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: small ? { ...skin.defines, SMALL: 1 } : { ...skin.defines }, vertexShader: streetVertex, fragmentShader: streetFragment, uniforms: { ...skin.uniforms, ...mirror.uniforms, uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8 }));
     m.renderOrder = order; m.frustumCulled = false;
     scene.add(m);
     return m;
@@ -53,7 +53,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   let paths: Paths | undefined;
   let sidewalks: Map<Road, Sidewalk> | undefined;
   let cx = Infinity, cz = Infinity, mirrored: Solid[] | undefined;
-  let sourceFile: Lights | null = null, sources: NightSource[] = [], lastLights = -Infinity;
+  let sourceFile: Lights | null = null, sources: NightSource[] = [], fixed: NightSource[] = [], lastLights = -Infinity;
 
   // Index the actual sidewalk triangles, including the lowered crossings and rounded corners.
   // Store just their index offsets. Heights come from the same packed vertices we draw.
@@ -450,13 +450,18 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       if (moved) { cx = x; cz = z; build(); indexSides(); }
       if (moved || solids !== mirrored) { mirrored = solids; mirror.draw(solids, cx, cz); }
     },
-    lights(file: Lights | null, cars: readonly VehicleSpot[], shops: () => NightSource[], spot: (at: [number, number]) => readonly [number, number], x: number, z: number, small: boolean) {
-      if (small || skin.uniforms.uNight.value < 0.05 || skin.uniforms.uStorm.value * (1 - skin.uniforms.uSnow.value) < 0.01) { mirror.lights([]); return; }
+    /** Whether the streets mirror lights now: only after dark in the rain, and never on a phone. */
+    shiny() {
+      const is = !small && skin.uniforms.uNight.value >= 0.05 && skin.uniforms.uStorm.value * (1 - skin.uniforms.uSnow.value) >= 0.01;
+      if (!is) mirror.dark();
+      return is;
+    },
+    /** Chooses the lights to mirror around a spot. Cars move, so this runs every frame, but shop windows change rarely. */
+    lights(file: Lights | null, cars: readonly VehicleSpot[], shops: () => NightSource[], spot: (at: [number, number]) => readonly [number, number], x: number, z: number) {
       if (file !== sourceFile) { sourceFile = file; sources = file ? nightSources(file, spot, ground) : []; lastLights = -Infinity; }
       const now = performance.now();
-      if (now - lastLights < 250) return;
-      lastLights = now;
-      mirror.lights(nearbyLights([...sources, ...shops()], cars, x, z));
+      if (now - lastLights >= 250) { lastLights = now; fixed = [...sources, ...shops()]; }
+      mirror.lights(nearbyLights(fixed, cars, x, z));
     },
     dispose() { cells.clear(); mirror.dispose(); for (const m of layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
   };
