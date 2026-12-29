@@ -8,7 +8,7 @@ Checked on December 29, 2026.
 | --- | --- | --- |
 | Buildings, streets, water, parks, and the lines of the old walls | [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | Bare ground | Instituto Geográfico Nacional, PNOA-LiDAR, through [Mapterhorn](https://mapterhorn.com/) | CC BY 4.0 scne.es |
-| Bare ground under large sheds and the airport, where the row above kept their roofs | Instituto Geográfico Nacional, [MDT05](https://servicios.idee.es/wcs-inspire/mdt?service=WCS&request=GetCapabilities) (PNOA-LiDAR). Used where it lies 1 m or more lower and the edges get flatter with it. Six sheds and the airport's two terminals with their piers are roofs in both, so their ground is filled in from around them | CC BY 4.0 scne.es |
+| Bare ground under large sheds and the airport, where the row above kept their roofs | Instituto Geográfico Nacional, [MDT05](https://servicios.idee.es/wcs-inspire/mdt?service=WCS&request=GetCapabilities) (PNOA-LiDAR). Used where it lies 1 m or more lower and the edges get flatter with it. Eight sheds or groups of sheds and the airport's two terminals with their piers are roofs in both, so their ground is filled in from around them | CC BY 4.0 scne.es |
 | Heights of most buildings and of the old walls, and rough outlines of buildings that OpenStreetMap lacks | Instituto Geográfico Nacional, MDSn Edificación, first coverage, flown between 2009 and 2015. Its [service](https://wcs-mds.idee.es/mds?service=WCS&request=GetCapabilities) states the license | CC BY 4.0 scne.es |
 | Where the ground is green | Copernicus Sentinel-2 of April 4, 2026, and [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | CC BY 4.0 for WorldCover, free and open for Sentinel |
 
