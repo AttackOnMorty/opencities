@@ -120,8 +120,6 @@ function lettering(style, t, country) {
 
 // A bridge or tunnel approach sometimes has the same name without the map tag.
 const approaches = {
-  cl: /^(?:puente|túnel|paso (?:bajo|sobre) nivel|enlace|acceso|salida|ramal) /iu,
-  my: /^(?:jambatan|terowong|susur|jalan layang|lebuh ?raya) | (?:flyover|tunnel|bridge)$/iu,
   fr: /^(?:Pont|Petit-Pont|Entrée|Sortie|Souterrain|Résidence|Rampe|Tunnel) /i,
   pl: /^(?:most|tunel|wiadukt|estakada|łącznica) /iu,
   cz: /^(?:most|tunel|nájezd|sjezd) | (?:most|tunel)$/iu,
@@ -141,6 +139,8 @@ export const english = new Set(["us", "gb", "ca", "au", "nz", "ie", "in", "sg", 
 // Omit the whole crossing rather than inventing a shorter inscription.
 const brazil = /^(?:ponte|viaduto|túnel|passarela|alça|acesso|saída) |^(?:(?:avenida|rua|praça|alameda|travessa|largo) )?(?:república d[oa] )?(?:Brasil|Peru|Portugal|Uruguai|México|Venezuela|Chile|Argentina|Estados Unidos|Colômbia|Bolívia|Japão|Alemanha|Itália)$/iu;
 const exclusions = {
+  santiago: /^(?:puente|túnel|paso (?:bajo|sobre) nivel|enlace|acceso|salida|ramal) /iu,
+  "kuala-lumpur": /^(?:jambatan|terowong|susur|jalan layang|lebuh ?raya) | (?:flyover|tunnel|bridge)$/iu,
   helsinki: /(?:silta|tunneli|ramppi|bron|tunneln)$/iu,
   gdansk: /^kładka /iu,
   brasilia: brazil, "sao-paulo": brazil, "rio-de-janeiro": brazil,

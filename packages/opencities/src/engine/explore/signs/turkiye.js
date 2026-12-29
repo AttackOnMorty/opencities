@@ -28,7 +28,7 @@ const colors = [
     ['#949300', 'Esenyurt'],
 ];
 const plain = (value) => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
-const districts = new Map(colors.flatMap(([color, names]) => names.split(' ').map(name => [plain(name), color])));
+let districts;
 export function istanbul({ name, name2, district }) {
     const { street, kind } = road(name);
     const { runs, width } = lines(upper(street), value => label(value, 'Barlow Condensed', 38, .045), 270);
@@ -46,6 +46,7 @@ export function istanbul({ name, name2, district }) {
         put(d, hood, 18, red + 11.3, '#a81e2d');
     }
     if (foot) {
+        districts ??= new Map(colors.flatMap(([color, names]) => names.split(' ').map(name => [plain(name), color])));
         // Round only the strip's outer corners.
         path(d, `M0 0H${w}V${foot - 3}Q${w} ${foot} ${w - 3} ${foot}H3Q0 ${foot} 0 ${foot - 3}Z`, districts.get(plain(text(district))) ?? '#6b6d70', 0, 0, red + strip);
         put(d, area, 17, red + strip + 19.5, white);
