@@ -13,7 +13,7 @@ const { cos, min, PI, sin } = Math, METERS = 111320;
 M.slate = "slate #62656a"; M.lead = "lead #8b8f91";
 
 /** Bromsgrove's sandstone, brown with a touch of red, and the paler stone of Tardebigge. */
-const RED = { wall: "ashlar #8d6f5c", trim: "stone #a48a74", dark: "stone #745a4a", roof: M.lead }, PALE = { wall: "ashlar #9c8d7b", trim: "stone #b0a28d", dark: "stone #83766a", roof: "slate #6d625c" };
+const RED = { wall: "ashlar #826c5c", trim: "stone #998472", dark: "stone #6b584b", roof: M.lead }, PALE = { wall: "ashlar #9c8d7b", trim: "stone #b0a28d", dark: "stone #83766a", roof: "slate #6d625c" };
 const HERE = { at: [0, 0], turn: 0, z: 0 };
 /** Plain shapes look darker than detailed ones, so stone and brick are lighter from far away. */
 const far = (c) => { const v = [c >> 16, (c >> 8) & 255, c & 255], k = v[0] - v[2] > 25 ? [1.3, 1.28, 1.22] : [1.06, 1.06, 1.06]; return v.reduce((t, q, i) => t * 256 + min(255, Math.round(q * k[i])), 0); };
@@ -36,7 +36,7 @@ const LIST = {
       ]);
       c.tower([0, 0], { w: 8.8, z1: 26.2, corners: 1.15, lines: [4.7, 12.2, 17.6], pins: 3.6, arch: { w: 2.2, h: 3.5, sides: [2] }, stages: [
         { y: 5.4, h: 5.6, w: 3, lights: 4, transom: 0.45, sides: [2] }, { y: 13.4, h: 2.7, w: 0.75, n: 3, edge: 0.28, lights: 1, sides: [2] }, { y: 13.6, h: 2.2, w: 1, lights: 1, sides: [1, 3] }, { y: 18.7, h: 5.4, w: 1.7, n: 3, edge: 0.13, lights: 2, kind: "bell", transom: 0.5 }] });
-      spire(d, [0, 0], 3.55, 26.2, 58.8, { m: "ashlar #927a66", trim: RED.trim, turn: PI / 8, rows: [{ z: 28, h: 3.6, w: 1.15 }] });
+      spire(d, [0, 0], 3.55, 26.2, 58.8, { m: "ashlar #877464", trim: RED.trim, turn: PI / 8, rows: [{ z: 28, h: 3.6, w: 1.15 }] });
       lathe(d, M.gold, [0, 0], 8, [[0.03, 58.8], [0.22, 59], [0.22, 59.2], [0.03, 59.4]]); d.pole(0, 0, 58.6, 60.1, M.gold); d.k.slab(M.gold, sideOf([0.45, 0], [-0.45, 0]), [[0, 59.7], [0.7, 59.65], [0.9, 60.05], [0.62, 59.95], [0.35, 60.35], [0.2, 60]], -0.03, 0.03);
     },
   },
