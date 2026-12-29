@@ -28,16 +28,22 @@ const ROOFS = SHEDS.flatMap(([a, b, c, d]) => Array.from({ length: 49 }, (_, i) 
 
 /** Bridges over valleys whose deck is in the models of the bare ground, as a wall under it, from end to end as [longitude, latitude]. They follow OpenStreetMap. */
 const BRIDGES = JSON.parse(readFileSync(new URL("es-malaga-bridges.json", import.meta.url), "utf8"));
-/** Lowers the ground under each bridge to a line between the lowest spots 30 to 50 m to its left and right. It never raises any, and leaves the last 9 m at each end, where the road comes back to the ground. `up` is the grid that `hillsFor` settles. */
+/** Lowers the ground under each bridge to a line between the lowest spots 30 to 50 m to its left and right. It never raises any, and leaves the last 9 m at each end, where the road comes back to the ground, and the bank of the road for 45 m beyond, which the bridge beside it could take. `up` is the grid that `hillsFor` settles. */
 export function underBridges(up, across, half, [lat0, lon0], bridges) {
   const cell = (2 * half) / (across - 1), kx = METERS * Math.cos((lat0 * Math.PI) / 180), out = Array.from(up), WIDE = 18, END = 9;
   const at = (x, y) => { const a = Math.min(across - 1.001, Math.max(0, (x + half) / cell)), b = Math.min(across - 1.001, Math.max(0, (half - y) / cell)), i = Math.floor(a), j = Math.floor(b), k = j * across + i, u = a - i, v = b - j; return (up[k] * (1 - u) + up[k + 1] * u) * (1 - v) + (up[k + across] * (1 - u) + up[k + across + 1] * u) * v; };
-  for (const line of bridges) line.map(([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * METERS]).forEach(([x, y], n, all) => {
+  const lines = bridges.map((line) => line.map(([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * METERS]));
+  const along = ([x, y], [px, py], [qx, qy]) => { const long = Math.hypot(qx - px, qy - py) || 1, dx = (qx - px) / long, dy = (qy - py) / long; return [(x - px) * dx + (y - py) * dy, (y - py) * dx - (x - px) * dy, long]; };
+  const near = (p, line) => line.some((q, n) => { if (!n) return false; const [s, off, long] = along(p, line[n - 1], q); return s > -END && s < long + END && Math.abs(off) < END; });
+  // An end that touches another bridge has no bank: the road goes on in the air.
+  const banks = lines.flatMap((line) => [[line[0], line[1]], [line.at(-1), line.at(-2)]].filter(([end]) => !lines.some((other) => other !== line && near(end, other))));
+  const bank = (p) => banks.some(([end, next]) => { const [s, off] = along(p, end, next); return s < 0 && s > -45 && Math.abs(off) < 12; });
+  for (const line of lines) line.forEach(([x, y], n, all) => {
     if (!n) return;
     const [px, py] = all[n - 1], long = Math.hypot(x - px, y - py) || 1, dx = (x - px) / long, dy = (y - py) / long;
     for (let j = Math.max(0, Math.floor((half - Math.max(y, py) - WIDE) / cell)); j <= Math.min(across - 1, (half - Math.min(y, py) + WIDE) / cell); j++) for (let i = Math.max(0, Math.floor((Math.min(x, px) - WIDE + half) / cell)); i <= Math.min(across - 1, (Math.max(x, px) + WIDE + half) / cell); i++) {
       const cx = i * cell - half - px, cy = half - j * cell - py, s = cx * dx + cy * dy, off = cy * dx - cx * dy;
-      if (s < (n === 1 ? END : 0) || s > long - (n === all.length - 1 ? END : 0) || Math.abs(off) > WIDE) continue;
+      if (s < (n === 1 ? END : 0) || s > long - (n === all.length - 1 ? END : 0) || Math.abs(off) > WIDE || bank([cx + px, cy + py])) continue;
       const [l, r] = [1, -1].map((k) => [30, 40, 50].map((o) => [at(px + s * dx - k * o * dy, py + s * dy + k * o * dx), k * o]).sort((a, b) => a[0] - b[0])[0]);
       const k = j * across + i, low = r[0] + ((l[0] - r[0]) * (off - r[1])) / (l[1] - r[1]);
       out[k] = Math.min(out[k], low);

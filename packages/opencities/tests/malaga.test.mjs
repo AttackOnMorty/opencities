@@ -18,3 +18,10 @@ test("two bridges side by side don't take their ground from one another, and no 
   for (const k of [mid - across, mid, mid + across]) assert.ok(Math.abs(got[k] - 20) < 2, `${got[k]} m`);
   got.forEach((v, k) => assert.ok(v <= up[k]));
 });
+
+test("a road that comes to its bridge on a bank keeps the bank, though the bridge beside it starts earlier", () => {
+  const up = valley(false).map((v, k) => { const x = (k % across) * cell - half, y = half - Math.floor(k / across) * cell; return Math.abs(y) < 26 && (x < -20 || Math.abs(y - 17) < 9) ? 50 : v; });
+  const got = underBridges(up, across, half, center, [[spot(-100, 17), spot(100, 17)], [spot(-20, -10), spot(100, -10)]]);
+  for (const i of [17, 18]) assert.equal(got[20 * across + i], 50, `${got[20 * across + i]} m`);
+  assert.ok(got[19 * across + 22] < 22);
+});
