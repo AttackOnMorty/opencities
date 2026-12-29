@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { awayFrom, fitPieces, isGone, photoShare, piecesOf, suburb, summer, treeOf } from "../src/builder/melbourne.mjs";
+import { awayFrom, fillHoles, fitPieces, isGone, photoShare, piecesOf, suburb, summer, treeOf } from "../src/builder/melbourne.mjs";
 import { project } from "../src/builder/geo.mjs";
 import { photoKey, PHOTOS } from "../src/builder/ground.mjs";
 import { measuredPaths, roadSurveyIn } from "../src/builder/records.mjs";
@@ -104,8 +104,8 @@ test("streets seen by the satellite lose some brown, and parks stay green", () =
   assert.ok(street[0] - street[2] < 20, street.join());
   assert.deepEqual(park, [60, 90, 50]);
 });
-test("Central Pier is taken out of the photo, and the shore beside it stays", () => {
-  assert.equal(isGone(-37.8163, 144.9435), true);
+test("Central Pier and the bridges are taken out of the photo, and the shore beside them stays", () => {
+  for (const at of [[-37.8163, 144.9435], [-37.8194, 144.9683]]) assert.equal(isGone(...at), true);
   for (const at of [[-37.8163, 144.9456], [-37.8180, 144.9430], [-37.8145, 144.9440]]) assert.equal(isGone(...at), false);
 });
 test("Princes Bridge runs high over the river, at the height that the city measured", () => {
@@ -120,4 +120,10 @@ test("a footbridge without a name on the map is added once, with its measured li
   assert.ok(ways.every((w) => w.geometry.length > 3 && w.tags.bridge));
   measuredPaths(CENTER, ways);
   assert.equal(ways.length, 3);
+});
+test("a hole in the ground is filled evenly from its rim, and the rest stays", () => {
+  const slope = (lon) => 30 - lon * 1000, read = (lat, lon) => (Math.abs(lon - 0.01) < 0.002 && lat > 0.004 ? 0 : slope(lon)), up = fillHoles(read, [0, 0, 0.01, 0.02]);
+  for (const [lat, lon] of [[0.008, 0.01], [0.006, 0.0085], [0.009, 0.0115]]) assert.ok(Math.abs(up(lat, lon) - slope(lon)) < 1, `${up(lat, lon)}, ${slope(lon)}`);
+  assert.equal(up(0.001, 0.01), slope(0.01));
+  assert.equal(up(0.5, 0.5), read(0.5, 0.5));
 });

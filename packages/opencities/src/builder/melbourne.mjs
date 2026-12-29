@@ -134,6 +134,35 @@ export function fitPieces(buildings, pieces, { center, half, ground = () => null
   return { added, sections };
 }
 
+/** Where the country's ground heights have two holes, over Collingwood and Carlton North: [south, west, north, east]. They say 0 m there, so the streets fell into a trench 25 m deep. */
+const HOLES = [-37.8135, 144.945, -37.77, 144.998];
+/** Fills places where the ground is missing or exactly at zero inside a box, evenly from the heights around them. `read` answers for a latitude and longitude. */
+export function fillHoles(read, [s, w, n, e], step = 0.0002) {
+  const rows = Math.round((n - s) / step) + 1, across = Math.round((e - w) / step) + 1, up = new Float64Array(rows * across), gone = new Uint8Array(rows * across), bad = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < across; i++) { const v = read(s + j * step, w + i * step); if (v === null || Math.abs(v) < 0.01) gone[j * across + i] = 1; else up[j * across + i] = v; }
+  // The rim of a hole is half missing, so its heights are too low.
+  const rim = gone.slice();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < across; i++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (gone[(j + a) * across + i + b] && i + b >= 0 && i + b < across && j + a >= 0 && j + a < rows) rim[j * across + i] = 1;
+  const near = (k) => [k % across ? k - 1 : -1, k % across < across - 1 ? k + 1 : -1, k - across, k + across].filter((q) => q >= 0 && q < rows * across);
+  let sum = 0, all = 0;
+  for (let k = 0; k < rim.length; k++) if (rim[k]) bad.push([k, near(k)]); else { sum += up[k]; all++; }
+  if (!bad.length || !all) return read;
+  for (const [k] of bad) up[k] = sum / all;
+  for (let turn = 0, most = 1; turn < 3000 && most > 0.002; turn++) { most = 0; for (const [k, list] of bad) { const to = list.reduce((v, q) => v + up[q], 0) / list.length, by = (to - up[k]) * 1.8; up[k] += by; most = Math.max(most, Math.abs(by)); } }
+  return (lat, lon) => {
+    const y = (lat - s) / step, x = (lon - w) / step, j = Math.floor(y), i = Math.floor(x);
+    if (i < 0 || j < 0 || i >= across - 1 || j >= rows - 1) return read(lat, lon);
+    const k = j * across + i, four = [k, k + 1, k + across, k + across + 1], u = x - i, v = y - j;
+    if (!four.some((q) => rim[q])) return read(lat, lon);
+    return (up[four[0]] * (1 - u) + up[four[1]] * u) * (1 - v) + (up[four[2]] * (1 - u) + up[four[3]] * u) * v;
+  };
+}
+/** The country's bare ground, without its two holes. */
+export async function melbourneGround(box, say) {
+  const read = await australiaGround(box, say), [s, w, n, e] = HOLES;
+  return fillHoles(read, [Math.max(s, box[0]), Math.max(w, box[1]), Math.min(n, box[2]), Math.min(e, box[3])]);
+}
+
 /** Every footprint of the council's area. */
 export async function footprints() {
   const { features } = JSON.parse((await getBytes(`${PORTAL}/2023-building-footprints/exports/geojson`, { whole, timeout: 400_000 })).toString("utf8"));
@@ -143,7 +172,7 @@ export async function footprints() {
 export async function melbourneRoofs(buildings, box, { center, drawn, say }) {
   say("Reading the City of Melbourne's building footprints...");
   const half = Math.ceil(((box[2] - box[0]) * METERS) / 2) + 40;
-  return fitPieces(buildings, await footprints(), { center, half, drawn, say, ground: await australiaGround(box, say) });
+  return fitPieces(buildings, await footprints(), { center, half, drawn, say, ground: await melbourneGround(box, say) });
 }
 
 const roll = (n, k) => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -184,21 +213,30 @@ export function summer(r, g, b) {
     const orange = soft(hue, 17, 24) * (1 - soft(hue, 48, 56)) * soft(full, 0.36, 0.5) * (1 - soft(high, 185, 215)), red = soft(hue, -22, -10) * (1 - soft(hue, 30, 48)) * soft(full, 0.5, 0.62) * soft(high, 24, 40) * (1 - soft(high, 135, 165));
     much = Math.max(orange, red);
   }
-  const shade = 0.75 * (1 - soft(light, 12, 72)), gray = 52 + light * 0.3, leaf = Math.max(high, 58), own = [r, g, b], green = [leaf * 0.6, leaf * 0.7, leaf * 0.38], dull = [gray, gray, gray * 1.03];
+  const shade = 0.75 * (1 - soft(light, 12, 72)), gray = 60 + light * 0.3, leaf = Math.max(high, 58), own = [r, g, b], green = [leaf * 0.6, leaf * 0.7, leaf * 0.38], dull = [gray, gray, gray * 1.03];
   // Grass and leaves in the low sun of May are nearly black, and here they are as bright as on a summer's day.
   const lawn = high === g && wide > 3 ? soft((60 * (b - r)) / wide + 120, 58, 72) * (1 - soft((60 * (b - r)) / wide + 120, 140, 165)) * soft(wide / high, 0.12, 0.28) * (1 - soft(high, 95, 120)) : 0, up = 62 + high * 0.5, fresh = [up * 0.74, up * 0.88, up * 0.48].map((v, q) => (v + (own[q] * up) / Math.max(1, high)) / 2);
   return own.map((v, q) => { const dim = v + (dull[q] - v) * shade, lit = dim + (fresh[q] - dim) * lawn; return Math.round(lit + (green[q] - lit) * much); });
 }
-/** From so high up, streets and roofs run together into brown, like bare earth. This takes half of the color out of all that isn't green. */
+/** From so high up, streets and roofs run together into brown, like bare earth. Its bright and dark spots also look like small hills. This takes half of the color and half of the contrast out of all that isn't green. */
 export function suburb(r, g, b) {
-  const gray = r * 0.3 + g * 0.59 + b * 0.11, keep = 0.5 + 0.5 * Math.min(1, Math.max(0, (g - Math.max(r, b)) / 12));
-  return [r, g, b].map((v) => Math.round(gray + (v - gray) * keep));
+  const gray = r * 0.3 + g * 0.59 + b * 0.11, park = Math.min(1, Math.max(0, (g - Math.max(r, b)) / 12)), keep = 0.5 + 0.5 * park, even = gray + (112 - gray) * 0.5 * (1 - park);
+  return [r, g, b].map((v) => Math.round(even + (v - gray) * keep));
 }
-/** Central Pier and its platforms in Victoria Harbour, which are gone since the photo. Corners as [latitude, longitude]. */
-const PIER = [[-37.81723, 144.94116], [-37.81627, 144.94257], [-37.81535, 144.94459], [-37.81603, 144.94503], [-37.81648, 144.94512], [-37.81697, 144.94388], [-37.81755, 144.94366], [-37.81778, 144.94158]];
+/** What the photo shows in the water and shouldn't, as corners of [latitude, longitude]. First Central Pier and its platforms in Victoria Harbour, which are gone since then. Then the middles of Queens, Kings, Evan Walker, Sandridge, Princes, Seafarers and Swan Street Bridge, which would shine through the river beside the raised roads. */
+const GONE = [
+  [[-37.81723, 144.94116], [-37.81627, 144.94257], [-37.81535, 144.94459], [-37.81603, 144.94503], [-37.81648, 144.94512], [-37.81697, 144.94388], [-37.81755, 144.94366], [-37.81778, 144.94158]],
+  [[-37.820882, 144.961614], [-37.820199, 144.961603], [-37.820203, 144.961164], [-37.820886, 144.961175]],
+  [[-37.821661, 144.957745], [-37.822556, 144.957838], [-37.822517, 144.958439], [-37.821622, 144.958346]],
+  [[-37.819581, 144.964944], [-37.81999, 144.964874], [-37.820027, 144.965214], [-37.819617, 144.965284]],
+  [[-37.81985, 144.963007], [-37.820508, 144.962232], [-37.820674, 144.962459], [-37.820017, 144.963233]],
+  [[-37.819159, 144.967972], [-37.819767, 144.968252], [-37.819639, 144.968699], [-37.819031, 144.968419]],
+  [[-37.823563, 144.95182], [-37.82407, 144.952051], [-37.824019, 144.952228], [-37.823512, 144.951997]],
+  [[-37.823358, 144.976829], [-37.823414, 144.977644], [-37.823081, 144.977681], [-37.823024, 144.976866]],
+].map((ring) => ({ ring, box: [0, 1].flatMap((k) => [Math.min, Math.max].map((f) => f(...ring.map((q) => q[k])))) }));
 const inside = (ring, y, x) => ring.reduce((is, [y0, x0], i) => { const [y1, x1] = ring[(i + 1) % ring.length]; return y0 > y !== y1 > y && x < x0 + ((x1 - x0) * (y - y0)) / (y1 - y0) ? !is : is; }, false);
-/** Whether a spot of the photo shows something in the water that is gone. */
-export const isGone = (lat, lon) => lat > -37.8178 && lat < -37.8153 && lon > 144.941 && lon < 144.9452 && inside(PIER, lat, lon);
+/** Whether a spot of the photo shows something that has to be water. */
+export const isGone = (lat, lon) => GONE.some(({ ring, box: [s, n, w, e] }) => lat > s && lat < n && lon > w && lon < e && inside(ring, lat, lon));
 const WATER = [38, 46, 53];
 /** How much of the city's photo shows at each pixel, from 0 to 1. It is white outside the council's area, so it melts into the picture below over `soft` pixels. White roofs are small, and stay. */
 export function photoShare(rgba, size, soft) {

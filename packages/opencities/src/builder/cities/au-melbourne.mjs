@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { AUSTRALIA, australiaGround } from "../australia.mjs";
-import { CANOPIES, FOOTPRINTS, MELBOURNE, melbourneRoofs, melbourneTrees, TREES } from "../melbourne.mjs";
+import { AUSTRALIA } from "../australia.mjs";
+import { CANOPIES, FOOTPRINTS, MELBOURNE, melbourneGround, melbourneRoofs, melbourneTrees, TREES } from "../melbourne.mjs";
 
 const named = (name, line) => Object.assign(line, { name });
 /** Three footbridges over the Yarra whose paths have no name on the map. By map id, their decks as [lat, lon, meters above the sea], read from the city's Digital Surface Model of 2018. */
@@ -26,7 +26,7 @@ function roadSurvey(p, low) {
 
 // Melbourne. The city's own data ends at the council's border, so in Fitzroy, Richmond, South Melbourne and the other suburbs around it most heights are typical ones.
 export default {
-  box: MELBOURNE, ground: australiaGround, groundSource: AUSTRALIA, hilly: true, towers: true, mostTrees: 110_000, footbridges: FOOTBRIDGES, roadSurvey,
+  box: MELBOURNE, ground: melbourneGround, groundSource: AUSTRALIA, hilly: true, towers: true, mostTrees: 110_000, footbridges: FOOTBRIDGES, roadSurvey,
   roofs: melbourneRoofs, source: FOOTPRINTS,
   trees: { read: melbourneTrees, source: TREES, also: () => [CANOPIES], measured: true },
 };
