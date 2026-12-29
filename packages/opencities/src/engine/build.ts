@@ -573,7 +573,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const hung = lights.boards || lights.fronts ? (await import("./boards.ts")).hung : undefined;
     if (closed) return;
     nightLights = lights;
-    famous = neon(lights, extras.lights!, ground, { uNight: light.uniforms.uNight, uFar, uTime: time, uScale: scale }, detail.small, extras.base, { roads: data.roads, hung, sun: { uSun: light.uniforms.uSun, uBeam: light.uniforms.uBeam, uShade: light.uniforms.uShade } }, true, again);
+    famous = neon(lights, extras.lights!, ground, { uNight: light.uniforms.uNight, uFar, uTime: time, uScale: scale }, detail.small, extras.base, { roads: data.roads, hung, storm, sun: { uSun: light.uniforms.uSun, uBeam: light.uniforms.uBeam, uShade: light.uniforms.uShade } }, true, again);
     famous.close(real);
     scene.add(famous.group);
     upstairs = new Set((lights.boards ?? []).flatMap((b: { id?: string }) => b.id ?? []));
