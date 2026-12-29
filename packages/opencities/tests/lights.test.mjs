@@ -243,7 +243,7 @@ test("boards hang by day too, on the side of the wall they face, and their light
   assert.ok(Math.abs(box.min.y - 8) < 0.01 && Math.abs(box.max.y - 13.1) < 0.01);
   assert.equal(light.length, 3);
   assert.equal(light[2].material.uniforms.uStorm, storm);
-  assert.match(light[2].material.fragmentShader, /uNight \* uStorm/);
+  assert.match(light[2].material.fragmentShader, /uNight \* mix\(0\.3, 1\.0, uStorm\)/);
   made.night(false);
   assert.deepEqual([boards, ...light].map((m) => m.visible), [true, false, false, false], "by day again");
   made.night(true);

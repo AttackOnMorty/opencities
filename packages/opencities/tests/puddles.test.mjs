@@ -50,6 +50,19 @@ test("nearby reflections are bounded and headlights must point toward the viewer
   mirror.dispose();
 });
 
+test("a light fades out before another takes its place", () => {
+  const row = Array.from({ length: 12 }, (_, i) => ({ i, x: i * 5, y: 3, z: 0, width: 1, color: nightSources({ screens: [{ from: [0, 0], to: [1, 0], low: 0, high: 1, colors: ["#ffffff"] }] }, (at) => at, () => 0)[0].color }));
+  let was = null, changed = 0;
+  for (let x = 10; x < 45; x += 0.05) {
+    const now = new Map(nearbyLights(row, [], x, 0).map((s) => [s.i, s.color.r]));
+    assert.ok(now.size <= 6 && Math.max(...now.values()) === 1);
+    if (was) for (let i = 0; i < 12; i++) { const a = was.get(i) ?? 0, b = now.get(i) ?? 0; if (was.has(i) !== now.has(i)) changed++; assert.ok(Math.abs(a - b) < 0.06, `${i} jumps from ${a} to ${b}`); }
+    was = now;
+  }
+  assert.ok(changed > 4);
+  assert.equal(row[0].color.r, 1);
+});
+
 test("only glowing marquee boxes contribute their own color", () => {
   const found = nightSources({ pylons: [{ at: [10, 20], turn: 90, boxes: [
     { x: 2, y: 3, w: 4, d: 1, low: 2, high: 6, color: "#ff0000", glow: 0.5 },

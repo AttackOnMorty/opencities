@@ -102,7 +102,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
   /** Circling is for pictures, so nobody moves. Someone on another's ride still goes where it goes. */
   const still = () => view === "orbit";
   /** The light on everybody, what this person says, and the other people here, once there are any. */
-  const lamp = lampOf(city.light), bubble = bubbleOf(), label = labelOf(), head = new THREE.Vector3();
+  const lamp = lampOf(city.light), bubble = bubbleOf(), label = labelOf(), head = new THREE.Vector3(), gaze = new THREE.Vector3();
   let others: ReturnType<typeof othersOf> | null = null, named = true;
   let drive = driveOf(world);
   const say = () => tell({ driving, hovering: pack, skiing: Boolean(skis), high, diving });
@@ -630,7 +630,9 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       const safe = ready(), before = at.y, { x: wasX, z: wasZ } = at;
       if (safe) refresh(at.x, at.z);
       streets.follow(at.x, at.z, contact);
-      streets.lights(city.nightLights(), city.cars, () => shops?.lights() ?? [], spot, at.x, at.z, city.closeUp.small);
+      // The lights ahead count, because nobody sees what a puddle behind them mirrors.
+      camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(12);
+      streets.lights(city.nightLights(), city.cars, () => shops?.lights() ?? [], spot, at.x + gaze.x, at.z + gaze.z, city.closeUp.small);
       // Only traffic that could be reached in this step.
       things.drive(city.cars, at);
       const ahead = Number(held.has("up")) - Number(held.has("down")) + forward, side = Number(held.has("right")) - Number(held.has("left")) + sideways, hovering = air && pack && rising < 3 && (soaring || at.y - world.floor(at.x, at.y, at.z) > 4), pressed = Math.hypot(ahead, side) > 0.15, flying = air && pack, going = !flying && !driving && pressed, fast = (held.has("fast") && !diving) || Math.hypot(sideways, forward) > 0.92 ? RUN : WALK;

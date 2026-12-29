@@ -148,7 +148,7 @@ const mistVertex = /* glsl */ `
 const mistFragment = (head: string) => /* glsl */ `
   ${head}
   uniform float uStorm; varying vec2 vAt; varying vec3 vColor;
-  void main() { float a = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vColor * a * a * uNight * uStorm * reach() * 0.18, 1.0); }
+  void main() { float a = max(0.0, 1.0 - dot(vAt, vAt)); gl_FragColor = vec4(vColor * a * a * uNight * mix(0.3, 1.0, uStorm) * reach() * 0.18, 1.0); }
 `;
 /** A shop window: bright under its ceiling, with posts between the panes and dark counters and shelves below. It only adds light to the wall or the room that is drawn there. */
 const frontFragment = (head: string) => /* glsl */ `

@@ -39,14 +39,25 @@ export function nightSources(lights: Lights, spot: (at: [number, number]) => rea
   return found;
 }
 
-/** Reserve space for both fixed signs and moving headlights. */
+/** How far a light still reaches a puddle, in meters. */
+const FAR = 80;
+
+/** The nearest few, each weaker the closer it comes to the first one left out, so none appears or goes all at once. */
+function nearest(sources: NightSource[], many: number, x: number, z: number): NightSource[] {
+  const near = sources.map((s) => ({ s, away: Math.hypot(s.x - x, s.z - z) })).filter((a) => a.away < FAR).sort((a, b) => a.away - b.away);
+  const end = near[many]?.away ?? FAR, soft = Math.max(1, end * 0.2);
+  return near.slice(0, many).map(({ s, away }) => ({ ...s, color: s.color.clone().multiplyScalar(Math.min(1, (end - away) / soft)) }));
+}
+
+/** The lights that puddles around a spot mirror: six fixed ones, and the headlights of two cars that come toward it. */
 export function nearbyLights(sources: NightSource[], cars: readonly VehicleSpot[], x: number, z: number): NightSource[] {
-  const near = (a: NightSource) => (a.x - x) ** 2 + (a.z - z) ** 2;
-  const fixed = sources.filter((a) => near(a) < 80 ** 2).sort((a, b) => near(a) - near(b)).slice(0, 6);
-  const moving = cars.filter((c) => c.y > -500 && (c.x - x) ** 2 + (c.z - z) ** 2 < 80 ** 2 && (x - c.x) * c.sin + (z - c.z) * c.cos > 0)
-    .map((c) => ({ x: c.x + c.sin * c.long / 2, y: c.y + 0.65, z: c.z + c.cos * c.long / 2, width: 0.8, color: new THREE.Color(1, 0.94, 0.8) }))
-    .sort((a, b) => near(a) - near(b)).slice(0, 2);
-  return [...fixed, ...moving];
+  const coming = cars.flatMap((c) => {
+    const away = Math.hypot(c.x - x, c.z - z), toward = ((x - c.x) * c.sin + (z - c.z) * c.cos) / Math.max(away, 0.001);
+    if (c.y <= NOTHING || away > FAR + c.long || toward <= 0) return [];
+    // A headlight dims as it turns away, like the lamp itself.
+    return { x: c.x + c.sin * c.long / 2, y: c.y + 0.65, z: c.z + c.cos * c.long / 2, width: 0.8, color: new THREE.Color(1, 0.94, 0.8).multiplyScalar(Math.min(1, toward / 0.45)) };
+  });
+  return [...nearest(sources, 6, x, z), ...nearest(coming, 2, x, z)];
 }
 
 /** How the ground lies at a spot: how fast it rises toward the east and the south, and how far it sinks below what is around it, in meters. Rain stands where it is level or sunken, and runs off everywhere else. */
