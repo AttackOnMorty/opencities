@@ -454,13 +454,13 @@ GitHub answers about 5,000 requests an hour for each account, and fewer when man
 
 ## The order of app-level pull requests
 
-An app-level pull request says which of [our four KPIs](../CONTRIBUTING.md#what-happens-to-your-pull-request) it moves, or that it is maintenance or stability. Claude checks that against the change, puts a label on it and gives the reason in its comment. Take them in this order, the oldest first in each group:
+An app-level pull request says which of [our five KPIs](../CONTRIBUTING.md#what-happens-to-your-pull-request) it moves, or that it is other maintenance. Claude checks that against the change, puts a label on it and gives the reason in its comment. Take them in this order, the oldest first in each group:
 
 | Label | What it is |
 | --- | --- |
 | `goes-first` | It clearly moves a KPI, repairs something that is broken for people now, or closes a security or privacy gap |
-| No label | Other maintenance and stability, and everything that Claude hasn't read yet |
-| `goes-later` | It moves the KPIs only in passing or not at all, or has many problems or risks. A repair, security or privacy never lands here |
+| No label | Other maintenance, and everything that Claude hasn't read yet |
+| `goes-later` | It moves the KPIs only in passing or not at all, or has many problems or risks. A big migration isn't a risk only because it is big. A repair, security or privacy never lands here |
 
 - **First-time contributors still go first,** whatever the label. Among several of them, the label decides
 - **It changes only the order.** The check `claude-review`, what may merge and the limit of 2 a day stay as they are. A missing or wrong claim never stops a pull request, and naming more KPIs doesn't help, because the change itself decides
