@@ -25,7 +25,7 @@ export default {
   whole: true, calm: true, step: 16, hilly: true,
   // The seats of the Roman theatre are cut into the slope under the Alcazaba, and both castles stand on terraces.
   finer: { spots: [[36.72115, -4.4160, 130], [36.7233, -4.4118, 130]], read: close },
-  // April 4, 2026 had no clouds, at the end of the rains. By June the grass is dry and brown.
-  greenery: { day: "S2A_MSIL2A_20260404T105711_R094_T30SUF_20260404T175010", cover: ["ESA_WorldCover_10m_2021_v200_N36W006"],
+  // April 4, 2026 had no clouds, at the end of the rains. By June the grass is dry and brown. The glitter on the sea looks like leaves, so nothing grows on water.
+  greenery: { day: "S2A_MSIL2A_20260404T105711_R094_T30SUF_20260404T175010", cover: ["ESA_WorldCover_10m_2021_v200_N36W006"], dry: true,
     source: { name: "Contains modified Copernicus Sentinel data 2026; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium", license: "CC BY 4.0", url: "https://esa-worldcover.org/en/data-access", used: "Where the ground is green, how close trees stand, and where there is farmland" } },
 };
