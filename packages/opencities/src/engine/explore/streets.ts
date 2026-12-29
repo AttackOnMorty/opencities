@@ -369,13 +369,13 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       if (moved) { cx = x; cz = z; build(); indexSides(); }
       if (moved || solids !== mirrored) { mirrored = solids; mirror.draw(solids, cx, cz); }
     },
-    lights(file: Lights | null, cars: readonly VehicleSpot[], spot: (at: [number, number]) => readonly [number, number], x: number, z: number, small: boolean) {
+    lights(file: Lights | null, cars: readonly VehicleSpot[], shops: () => NightSource[], spot: (at: [number, number]) => readonly [number, number], x: number, z: number, small: boolean) {
       if (small || skin.uniforms.uNight.value < 0.05 || skin.uniforms.uStorm.value * (1 - skin.uniforms.uSnow.value) < 0.01) { mirror.lights([]); return; }
       if (file !== sourceFile) { sourceFile = file; sources = file ? nightSources(file, spot, ground) : []; lastLights = -Infinity; }
       const now = performance.now();
       if (now - lastLights < 250) return;
       lastLights = now;
-      mirror.lights(nearbyLights(sources, cars, x, z));
+      mirror.lights(nearbyLights([...sources, ...shops()], cars, x, z));
     },
     dispose() { cells.clear(); mirror.dispose(); for (const m of layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
   };

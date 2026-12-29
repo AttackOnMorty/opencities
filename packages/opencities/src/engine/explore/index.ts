@@ -630,7 +630,7 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       const safe = ready(), before = at.y, { x: wasX, z: wasZ } = at;
       if (safe) refresh(at.x, at.z);
       streets.follow(at.x, at.z, contact);
-      streets.lights(city.nightLights(), city.cars, spot, at.x, at.z, city.closeUp.small);
+      streets.lights(city.nightLights(), city.cars, () => shops?.lights() ?? [], spot, at.x, at.z, city.closeUp.small);
       // Only traffic that could be reached in this step.
       things.drive(city.cars, at);
       const ahead = Number(held.has("up")) - Number(held.has("down")) + forward, side = Number(held.has("right")) - Number(held.has("left")) + sideways, hovering = air && pack && rising < 3 && (soaring || at.y - world.floor(at.x, at.y, at.z) > 4), pressed = Math.hypot(ahead, side) > 0.15, flying = air && pack, going = !flying && !driving && pressed, fast = (held.has("fast") && !diving) || Math.hypot(sideways, forward) > 0.92 ? RUN : WALK;
