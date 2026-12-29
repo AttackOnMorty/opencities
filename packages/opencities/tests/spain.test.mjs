@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addMeasured, ashore, missingFrom, readSheet, sheetsFor, topsFrom } from "../src/builder/spain.mjs";
+import { addMeasured, ashore, missingFrom, readSheet, sheetsFor, topsFrom, wholeSheet } from "../src/builder/spain.mjs";
 
 /** A sheet of whole meters in strips of two rows, as the mapping agency sends it. Its northwest corner is at 234000, 4142000. */
 function sheet(rows, cell = 2.5) {
@@ -25,31 +25,40 @@ test("a sheet of building heights, with its place on the ground", () => {
   assert.throws(() => readSheet(Buffer.from("<html>an error page</html>")), /another form/);
 });
 
-test("the sheets that cover a box, 2 km wide, in the zone of the place", () => {
-  assert.deepEqual(sheetsFor([37.38, -5.993, 37.381, -5.992], 30), [[234000, 4140000]]);
+test("the sheets that cover a box, 2 km wide, on the one grid of the whole country", () => {
+  assert.deepEqual(sheetsFor([37.38, -5.993, 37.381, -5.992]), [[234000, 4140000]]);
+  // Girona and Vigo lie in zones 31 and 29, but the service counts their meters in zone 30 too.
+  assert.deepEqual(sheetsFor([41.985, 2.82, 41.986, 2.821]), [[982000, 4664000]]);
+  assert.deepEqual(sheetsFor([42.235, -8.715, 42.236, -8.714]), [[28000, 4690000]]);
+});
+
+test("a sheet that was cut off on its way isn't whole, wherever it was cut", () => {
+  const b = sheet(field(8, 8, () => 5));
+  assert.equal(wholeSheet(b), true);
+  for (const size of [0, 2, 9, 60, 330, 402, b.length >> 1, b.length - 1]) assert.equal(wholeSheet(b.subarray(0, size)), false, `${size} of ${b.length} bytes`);
 });
 
 test("a building without a height gets the one measured inside its outline", () => {
-  const tops = topsFrom([readSheet(sheet(field(40, 40, (c, r) => (c >= 10 && c < 20 && r >= 10 && r < 20 ? 12 : 0))))], 30), b = house(tops, [10, 10, 20, 20]);
+  const tops = topsFrom([readSheet(sheet(field(40, 40, (c, r) => (c >= 10 && c < 20 && r >= 10 && r < 20 ? 12 : 0))))]), b = house(tops, [10, 10, 20, 20]);
   assert.equal(addMeasured([b], tops), 1);
   assert.equal(b.tags.height, "12");
 });
 
 test("a measured height is better than counted floors, but not where the building is newer than the flight", () => {
-  const tops = topsFrom([readSheet(sheet(field(40, 40, () => 14)))], 30);
+  const tops = topsFrom([readSheet(sheet(field(40, 40, () => 14)))]);
   const old = house(tops, [10, 10, 20, 20], { "building:levels": "4" }), tower = house(tops, [10, 10, 20, 20], { "building:levels": "20" }), dated = house(tops, [10, 10, 20, 20], { start_date: "2019" }), said = house(tops, [10, 10, 20, 20], { height: "13.2" });
   assert.equal(addMeasured([old, tower, dated, said], tops), 1);
   assert.deepEqual([old, tower, dated, said].map((b) => b.tags.height), ["14", undefined, undefined, "13.2"]);
 });
 
 test("a building that the survey saw as empty ground stays without a height", () => {
-  const tops = topsFrom([readSheet(sheet(field(40, 40, () => 0)))], 30), b = house(tops, [10, 10, 20, 20]);
+  const tops = topsFrom([readSheet(sheet(field(40, 40, () => 0)))]), b = house(tops, [10, 10, 20, 20]);
   assert.equal(addMeasured([b], tops), 0);
   assert.equal(b.tags.height, undefined);
 });
 
 test("a building that the map lacks gets an outline and a height, and one that it has doesn't", () => {
-  const tops = topsFrom([readSheet(sheet(field(60, 40, (c, r) => (r >= 10 && r < 20 && c >= 5 && c < 15 ? 9 : r >= 10 && r < 22 && c >= 30 && c < 50 ? 7 : 0))))], 30);
+  const tops = topsFrom([readSheet(sheet(field(60, 40, (c, r) => (r >= 10 && r < 20 && c >= 5 && c < 15 ? 9 : r >= 10 && r < 22 && c >= 30 && c < 50 ? 7 : 0))))]);
   const found = missingFrom(tops, [house(tops, [5, 10, 15, 20])]);
   assert.equal(found.length, 1);
   const [{ ring, m, main }] = found, xy = ring.map((p) => tops.flat(p));
@@ -61,12 +70,12 @@ test("a building that the map lacks gets an outline and a height, and one that i
 });
 
 test("the edge of a building that the map draws a little smaller is no building of its own", () => {
-  const tops = topsFrom([readSheet(sheet(field(60, 40, (c, r) => (r >= 8 && r < 30 && c >= 8 && c < 40 ? 9 : 0))))], 30);
+  const tops = topsFrom([readSheet(sheet(field(60, 40, (c, r) => (r >= 8 && r < 30 && c >= 8 && c < 40 ? 9 : 0))))]);
   assert.deepEqual(missingFrom(tops, [house(tops, [10, 10, 38, 28])]), []);
 });
 
 test("sheds under 60 square meters and tents of a fair are left out", () => {
-  const tops = topsFrom([readSheet(sheet(field(60, 40, (c, r) => (r >= 10 && r < 13 && c >= 5 && c < 8 ? 4 : r >= 10 && r < 20 && c >= 30 && c < 40 ? 4 : 0))))], 30);
+  const tops = topsFrom([readSheet(sheet(field(60, 40, (c, r) => (r >= 10 && r < 13 && c >= 5 && c < 8 ? 4 : r >= 10 && r < 20 && c >= 30 && c < 40 ? 4 : 0))))]);
   assert.deepEqual(missingFrom(tops, [house(tops, [30, 10, 40, 20], { building: "tent", temporary: "yes" })]), []);
 });
 
@@ -100,4 +109,13 @@ test("Seville draws the Giralda from its six bodies, and the Plaza de España in
   assert.deepEqual([wing.tags["building:colour"], wing.tags["roof:colour"]], ["#c39a80", "#b5735c"]);
   assert.deepEqual([whole, body].map((p) => p.tags["building:part"]), ["no", "yes"]);
   assert.deepEqual([body, tower, gray].map((p) => p.tags["building:colour"]), [undefined, "#c39a80", "#eeeeee"]);
+});
+
+test("what stands in any water that the map draws is left out, by how much of it is wet", () => {
+  const at = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [-6 + x / 1e4, 37 + y / 1e4]), way = (r, tags) => ({ type: "way", tags, geometry: [...at(r), at(r)[0]].map(([lon, lat]) => ({ lon, lat })) });
+  const ground = [way([0, 0, 40, 40], { waterway: "dock" }), way([100, 0, 110, 10], { leisure: "swimming_pool" }), way([200, 0, 210, 10], { leisure: "swimming_pool", location: "indoor" }), way([300, 0, 340, 40], { natural: "water", intermittent: "yes" }), way([400, 0, 440, 40], { natural: "water" })];
+  const pontoon = { ring: at([10, 10, 20, 12]) }, tent = { ring: at([99, 0, 110, 11]) }, baths = { ring: at([199, 0, 211, 11]) }, drySpell = { ring: at([310, 10, 320, 20]) };
+  // Many corners on the bank and few in the water, and the other way round.
+  const mostlyWet = { ring: [...at([398, 0, 430, 20]), ...[18, 16, 14, 12, 10, 8, 6, 4, 2].map((y) => [-6 + 398 / 1e4, 37 + y / 1e4])] }, mostlyDry = { ring: at([360, 0, 410, 20]) };
+  assert.deepEqual(ashore([pontoon, tent, baths, drySpell, mostlyWet, mostlyDry], ground), [baths, drySpell, mostlyDry]);
 });
