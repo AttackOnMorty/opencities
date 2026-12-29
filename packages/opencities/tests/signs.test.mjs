@@ -145,9 +145,15 @@ test("local plates stop at the city edge and historical examples are not default
   assert.equal(measure("warsaw", { name: "ulica Marszałkowska" }).width, 1.05);
 });
 
+test("Santiago keeps plain signs because the drawing only documents Ñuñoa", () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(`../../../places/cl/santiago/${f}.json`, import.meta.url)));
+  assert.equal(signStyle(read("place")), "generic");
+  assert.equal(read("signs").style, "generic");
+});
+
 test("generated street corners reach the local drawing instead of falling back to plain signs", () => {
   for (const [id, name, ink] of [
-    ["cl/santiago", "Avenida Santa Rosa", "#2b2c2e"], ["my/kuala-lumpur", "Jalan Imbi", "#14469a"],
+    ["my/kuala-lumpur", "Jalan Imbi", "#14469a"],
     ["fi/helsinki", "Mannerheimintie", "#20243a"], ["pl/krakow", "Floriana Straszewskiego", "#eeece6"],
     ["pl/gdansk", "Długa", "#f5eccd"],
   ]) {

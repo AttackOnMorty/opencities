@@ -42,8 +42,9 @@ the crossings and names, not the locations of the individual signs.
 - **Calgary and Montréal:** `northAmerica.ts` and `americas.ts`, with the
   street references below. Calgary's quadrant joins the uppercase line;
   Montréal separates the type and direction from the name.
-- **Santiago:** `americas.ts`, the framed Ñuñoa example used as an estimate
-  across this map. No direction panel without a signed direction.
+- **Santiago:** drawing only (`americas.ts`). The [library](https://github.com/andyszy/sheetmetalsigns/blob/09b7ddd/README.md)
+  cites a photo from Ñuñoa and says other communes differ. The map mainly
+  covers central Santiago and Providencia, so it uses plain signs.
 - **Helsinki:** `europe.ts`, modern centred plate with `name:sv` when available.
 - **Kuala Lumpur:** `cityPlates.ts`, rounded blue panel. Only a single valid
   Latin `old_name` on the mapped way gets a separate white panel. No postcode,

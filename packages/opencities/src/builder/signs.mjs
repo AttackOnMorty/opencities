@@ -21,7 +21,7 @@ const cityPlates = new Set([
   "beverly-hills", "santa-fe", "savannah", "toronto", "montreal", "vancouver", "mexico-city", "havana", "san-juan",
   "singapore", "bangkok", "taipei", "shanghai", "beijing", "macau", "mumbai", "jerusalem", "buenos-aires", "rio-de-janeiro",
   "sydney", "wellington", "cape-town", "warsaw", "osaka", "seoul", "sao-paulo", "ottawa", "calgary", "brasilia",
-  "oakland", "redwood-city", "bandung", "santiago", "kuala-lumpur", "krakow", "gdansk",
+  "oakland", "redwood-city", "bandung", "kuala-lumpur", "krakow", "gdansk",
 ]);
 
 export function signPlace(folder, place) {
@@ -139,7 +139,6 @@ export const english = new Set(["us", "gb", "ca", "au", "nz", "ie", "in", "sg", 
 // Omit the whole crossing rather than inventing a shorter inscription.
 const brazil = /^(?:ponte|viaduto|túnel|passarela|alça|acesso|saída) |^(?:(?:avenida|rua|praça|alameda|travessa|largo) )?(?:república d[oa] )?(?:Brasil|Peru|Portugal|Uruguai|México|Venezuela|Chile|Argentina|Estados Unidos|Colômbia|Bolívia|Japão|Alemanha|Itália)$/iu;
 const exclusions = {
-  santiago: /^(?:puente|túnel|paso (?:bajo|sobre) nivel|enlace|acceso|salida|ramal) /iu,
   "kuala-lumpur": /^(?:jambatan|terowong|susur|jalan layang|lebuh ?raya) | (?:flyover|tunnel|bridge)$/iu,
   helsinki: /(?:silta|tunneli|ramppi|bron|tunneln)$/iu,
   gdansk: /^kładka /iu,
