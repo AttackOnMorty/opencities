@@ -538,7 +538,7 @@ Clean up as soon as your work is in `main` and its check on GitHub has passed. D
 **If you merged someone else's pull request for a maintainer,** finish these too, without waiting to be asked:
 
 1. **Check that it is closed.** GitHub closes it when it merges.
-2. **Check the live site.** The change should be there, and https://opencities.dev/contributors should list the pull request. That page updates itself, usually within an hour. For a single building or landmark model that affects nothing else, skip the look at the live page, but still check the contributors page.
+2. **Check the live site.** The change should be there, and https://opencities.dev/contributors should list the pull request. The one exception is William's own work on the site, which that page leaves out. That page updates itself, usually within an hour. For a single building or landmark model that affects nothing else, skip the look at the live page, but still check the contributors page.
 3. **Thank the contributor** in a comment on the pull request. `npm run finish` posts a short one by itself, and `npm run thank -- 31` does it after a merge by hand. To write your own, say what got better, with a link to see it live. List anything you changed while merging, and why. Link their certificate, at `/contributors/USERNAME/NUMBER`, and suggest one thing they could do next. Pull requests #17 and #18 are good examples.
 
 **Leave everything else alone.** Several people and agents may be working at once. Never remove a branch or worktree that has changes not in `main`, that a program is still using, or that someone else made. Tell the person you are helping about it instead. Never delete `main`, `.env.local` or another contributor's fork.
