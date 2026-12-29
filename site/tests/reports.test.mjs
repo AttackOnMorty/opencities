@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DAY, HOUR } from "../src/lib/limits.ts";
 import { parse, TAGS } from "../src/lib/report.ts";
@@ -90,4 +91,9 @@ test("a building's page shows how often each tag was sent, until the building is
   assert.deepEqual(await reported(b.store, "pt/porto", none), {});
   assert.deepEqual(await reported(b.store, "pt/lisbon", new Map([["w123", b.clock + HOUR]])), { w7: { shape: 1, name: 1 } });
   assert.deepEqual(Object.keys(await reported(b.store, "pt/lisbon", new Map([["w123", b.clock - DAY]]))).sort(), ["w123", "w7"], "a report about the improved building counts");
+});
+test("the live server has the files that the reports of a place are made from", () => {
+  const settings = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8"), files = settings.match(/const CREDITS = \[(.*?)\]/s)?.[1] ?? "";
+  assert.match(settings, /"\/api\/reports\/\*\*": CREDITS/);
+  for (const f of ["index.json", "works.json", "merged.json"]) assert.ok(files.includes(f), f);
 });
