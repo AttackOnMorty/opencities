@@ -17,4 +17,13 @@
 | https://commons.wikimedia.org/wiki/File:Temple_of_The_Church_of_Jesus_Christ_of_Latter-Day_Saints_-_Bellevue,_Washington,_USA.jpg | Outdoorchronicle | CC BY-SA 4.0 | The front and the canopy's piers |
 | https://commons.wikimedia.org/wiki/File:Seattle_Temple.jpg | Antipus | CC BY-SA 2.0 | The steps of the tower |
 
-The sides, the back and its inscription follow the photos at https://churchofjesuschristtemples.org/seattle-washington-temple/photographs/, looked at December 28, 2026. They have no open license, so they were only looked at, and none is copied into the map.
+- **The back, the curved wall, its inscription and the rear part of the south side:** these photos on Mapillary, looked at December 29, 2026.
+
+| Photo | By | License | Used for |
+| --- | --- | --- | --- |
+| https://www.mapillary.com/app/?pKey=210019527400866 | evanderswar | CC BY-SA 4.0 | The back, the curved wall, the inscription, and the low walls and slots beside it |
+| https://www.mapillary.com/app/?pKey=320296022939375 | evanderswar | CC BY-SA 4.0 | The top of the back, the south-east corner, the rear part of the south side and the rear end of the south wing |
+| https://www.mapillary.com/app/?pKey=855486121707122 | evanderswar | CC BY-SA 4.0 | The ribs, joints and windows of the back |
+| https://www.mapillary.com/app/?pKey=382544673047465 | evanderswar | CC BY-SA 4.0 | The curved wall, the inscription and the walls beside it |
+
+The north side, the rest of the south side and the long faces of the two wings are plain, with their outline and height from the laser scan.

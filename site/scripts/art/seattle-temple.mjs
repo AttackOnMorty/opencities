@@ -2,18 +2,22 @@
 // Plan, roofs, tower steps and mast come from the public 2021 laser scan of King County. The rhythm of the panels, the ribs, the canopy and the entrance follow photos on Wikimedia Commons:
 //   "SeattleTempleFront" by Rjgalindo (public domain), "Seattle Mormon Temple 01" and "02" by Joe Mabel (CC BY-SA 3.0), "Seattle Temple in Bellevue" by Kpsudeep (CC BY-SA 4.0),
 //   "Temple of The Church of Jesus Christ of Latter-Day Saints - Bellevue" by Outdoorchronicle (CC BY-SA 4.0) and "Seattle Temple" by Antipus (CC BY-SA 2.0).
-// The sides, the back and its inscription follow the photos at https://churchofjesuschristtemples.org/seattle-washington-temple/photographs/, which were only looked at.
+// The back, the curved wall, its inscription and the rear part of the south side follow photos by evanderswar on Mapillary (CC BY-SA 4.0), linked in SOURCES.md.
+// The north side, the rest of the south side and the long faces of the two wings are plain, with their outline and height from the scan.
 //   node site/scripts/art/seattle-temple.mjs OUT.glb
 import { kit, rect } from "./temple-kit.mjs";
-import { outward } from "./south-jordan-parts.mjs";
 import { bold, levelOf } from "./seattle-temple-level.mjs";
+import { outward, text } from "./south-jordan-parts.mjs";
 
 const [out] = process.argv.slice(2), { PI, abs, cos, hypot, max, min, sign, sin } = Math;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/seattle-temple.mjs OUT.glb");
-const k = outward(kit()), WALL = "paint #e6e2d8", RIB = "paint #dcd7cb", TRIM = "paint #efece4", CAP = "metal #a9aaa8", JOINT = "paint #cfcabe", DARK = "glass #2d2825", BRONZE = "metal #4b3e35", PANE = "glass #8d8a80", SOFFIT = "paint #d6d0c3", ROOF = "dull #c9c5bb", TILE = "dull #d8d4ca", GEAR = "metal #b9bab7";
+const k = outward(kit()), WALL = "paint #e6e2d8", RIB = "paint #dcd7cb", TRIM = "paint #efece4", CAP = "metal #a9aaa8", JOINT = "paint #cfcabe", SHADE = "paint #a09b8d", DARK = "glass #2d2825", BRONZE = "metal #4b3e35", PANE = "glass #8d8a80", SOFFIT = "paint #d6d0c3", ROOF = "dull #c9c5bb", TILE = "dull #d8d4ca", GEAR = "metal #b9bab7";
 // Heights are the scan's own, so 4 is the paving at the doors. They are moved to the map's ground at the very end.
 const DOOR = 4, LOW = -4, YC = 0.2;
 const num = (v, z) => (typeof v === "function" ? v(z) : v);
+
+// The windows behind the slots of the back, measured in the photos.
+const REAR = [[13.35, 15.8], [17.9, 20.2]];
 
 // ---- Panels of stone in front of one long sheet of glass ----
 
@@ -49,13 +53,34 @@ function slots(w, u0, u1, z0, z1, { thin = 0.17, horn = 4.4, tip = 0.35 } = {}) 
   const c = (u0 + u1) / 2, h = (u1 - u0) / 2, from = z1 - horn, half = (z) => thin + (h - thin) * min(1, max(0, (z - from) / (horn - tip))) ** 1.9, zs = [z0, from, ...[0.25, 0.42, 0.56, 0.68, 0.78, 0.87, 0.94, 1].map((t) => from + (horn - tip) * t), z1];
   slab(w, (z) => c - half(z), (z) => c + half(z), zs, { front: -0.03 });
 }
-/** One wall from its parts, left to right as seen from outside: ["p", w] a panel, ["s", w] a pair of slots, ["f", w] a sheaf, ["k", w] a narrow sheaf, ["g", w] open glass. */
-function front(a, b, z0, z1, parts, { bands = [], joints = [], capped = true, horn, glass = true, rows } = {}) {
+/** A folded surface between straight or bending lines. `lines` are places along the wall, or functions of the height, from one edge to the other. Each fold rises from one line to the next and steps back there, with a thin shadow line at the step. `down` turns that around. */
+function folds(w, lines, zs, { deep = 0.13, near = 0.03, down = false, line = 0.045, m = [WALL, RIB] } = {}) {
+  const p = w.p;
+  for (let i = 0; i + 1 < zs.length; i++) for (let j = 0; j + 1 < lines.length; j++) {
+    const [z, q] = [zs[i], zs[i + 1]], [a0, a1, b0, b1] = [num(lines[j], z), num(lines[j], q), num(lines[j + 1], z), num(lines[j + 1], q)], [da, db] = down ? [-near, -deep] : [-deep, -near];
+    if (b0 - a0 > 1e-3 || b1 - a1 > 1e-3) k.quad(m[j % m.length], p(a0, z, da), p(b0, z, db), p(b1, q, db), p(a1, q, da));
+    // The step between two folds.
+    if (down) k.quad(RIB, p(a0, z, -deep), p(a0, z, -near), p(a1, q, -near), p(a1, q, -deep)); else k.quad(RIB, p(b0, z, -near), p(b0, z, -deep), p(b1, q, -deep), p(b1, q, -near));
+    if (b0 - a0 > 2 * line && b1 - a1 > 2 * line) { const o = 0.012; if (down) k.quad(SHADE, p(a0, z, -near + o), p(a0 + line, z, -near + o), p(a1 + line, q, -near + o), p(a1, q, -near + o)); else k.quad(SHADE, p(b0 - line, z, -near + o), p(b0, z, -near + o), p(b1, q, -near + o), p(b1 - line, q, -near + o)); }
+  }
+}
+/** The ribs of the back: a plain strip at each edge, broad faces, and a thin bundle in the middle whose lines leave it one after another and bend out to the edges near the top. */
+function leaf(w, u0, u1, z0, z1, { fan = true } = {}) {
+  const c = (u0 + u1) / 2, h = (u1 - u0) / 2, G = h - 0.3, ease = (z, a, b, from, to) => { const t = min(1, max(0, (z - a) / (b - a))); return from + (to - from) * t ** 1.5; };
+  const out = fan ? [(z) => ease(z, 14.8, 18.3, 0.46, G), (z) => ease(z, 17.9, 21.9, 0.28, G), (z) => ease(z, 21.4, z1, 0.12, G * 0.85)] : [0.46, 0.28, 0.12], zs = fan ? [z0, 14.8, 15.6, 16.4, 17.2, 17.9, 18.6, 19.4, 20.2, 21, 21.5, 22.2, 23, 23.8, 24.6, z1] : [z0, z1];
+  slab(w, u0, u0 + 0.3, [z0, z1]); slab(w, u1 - 0.3, u1, [z0, z1]);
+  folds(w, [c - G, ...out.map((f) => (z) => c - num(f, z)), c], zs); folds(w, [c, ...out.slice().reverse().map((f) => (z) => c + num(f, z)), c + G], zs, { down: true });
+}
+/** The ribs beside the two thin slots on the south side: an edge, one broad face, and two narrow folds next to the glass. */
+const reeds = (w, u0, u1, z0, z1, down) => { const l = u1 - u0, f = [0, 0.1, 0.66, 0.83, 1]; folds(w, down ? f.map((t) => u1 - t * l).reverse() : f.map((t) => u0 + t * l), [z0, z1], { down, deep: 0.2 }); };
+/** One wall from its parts, left to right as seen from outside: ["b", w] a plain wall, ["p", w] a panel, ["s", w] a pair of slots, ["t", w] a pair that stays straight, ["f", w] a sheaf, ["l", w] the ribs of the back, ["h", w] and ["i", w] the ribs left and right of a pair of slots, ["g", w] open glass. */
+function front(a, b, z0, z1, parts, { bands = [], joints = [], capped = true, horn, rows, fan = true } = {}) {
   const w = k.wall(WALL, a, b, z0, z1), q = w.long / parts.reduce((t, p) => t + p[1], 0); let u = 0;
   for (const [kind, wide] of parts) {
     const v = u + wide * q;
-    if (kind === "p") { slab(w, u, v, [z0, z1]); for (const z of joints) w.block(JOINT, u + 0.02, v - 0.02, z - 0.02, z + 0.02, 0.012); const many = Math.floor((v - u) / 3.2); for (let i = 1; i <= many; i++) { const x = u + ((v - u) * i) / (many + 1); w.block(JOINT, x - 0.018, x + 0.018, z0, z1 - 0.3, 0.012); } }
-    else if (kind === "f") sheaf(w, u, v, z0, z1, { ribs: 7, rows }); else if (kind === "k") sheaf(w, u, v, z0, z1, { ribs: 4, deep: 0.36, open: 0.3, from: 0.5, rows: 8 });
+    if (kind === "b") slab(w, u, v, [z0, z1]); else if (kind === "l") leaf(w, u, v, z0, z1, { fan }); else if (kind === "h" || kind === "i") reeds(w, u, v, z0, z1, kind === "i"); else if (kind === "t") { panes(w, u, v, z0, z1, bands); const c = (u + v) / 2; slab(w, c - 0.175, c + 0.175, [z0, z1], { front: -0.03 }); }
+    else if (kind === "p") { slab(w, u, v, [z0, z1]); for (const z of joints) w.block(JOINT, u + 0.02, v - 0.02, z - 0.02, z + 0.02, 0.012); const many = Math.floor((v - u) / 3.2); for (let i = 1; i <= many; i++) { const x = u + ((v - u) * i) / (many + 1); w.block(JOINT, x - 0.018, x + 0.018, z0, z1 - 0.3, 0.012); } }
+    else if (kind === "f") sheaf(w, u, v, z0, z1, { ribs: 7, rows });
     else { panes(w, u, v, z0, z1, bands); if (kind === "s") slots(w, u, v, z0, z1, { horn: horn ?? min(4.4, (z1 - z0) * 0.3) }); }
     u = v;
   }
@@ -64,26 +89,27 @@ function front(a, b, z0, z1, parts, { bands = [], joints = [], capped = true, ho
 }
 /** What stands behind the stone: dark bronze glass, and between it the curtained windows of each floor. */
 function panes(w, u, v, z0, z1, bands, back = -0.6) {
+  const pane = bands === REAR ? "glass #64625c" : PANE;
   let z = z0; const l = back ? 0.6 : 0, strip = (m, a, b) => k.quad(m, w.p(max(0, u - l), a, back), w.p(min(w.long, v + l), a, back), w.p(min(w.long, v + l), b, back), w.p(max(0, u - l), b, back));
-  for (const [a, b] of bands) { if (a > z) strip(DARK, z, a); strip(PANE, a, b); const c = (u + v) / 2, h = (v - u) * 0.3; k.quad("lamp #a09a8a", w.p(c - h, a + 0.12, back + 0.03), w.p(c + h, a + 0.12, back + 0.03), w.p(c + h, b - 0.12, back + 0.03), w.p(c - h, b - 0.12, back + 0.03)); for (const y of [a, b]) w.block(BRONZE, u, v, y - 0.05, y + 0.05, back + 0.07, { back }); z = b; }
+  for (const [a, b] of bands) { if (a > z) strip(DARK, z, a); strip(pane, a, b); const c = (u + v) / 2, h = (v - u) * 0.3; k.quad("lamp #a09a8a", w.p(c - h, a + 0.12, back + 0.03), w.p(c + h, a + 0.12, back + 0.03), w.p(c + h, b - 0.12, back + 0.03), w.p(c - h, b - 0.12, back + 0.03)); for (const y of [a, b]) w.block(BRONZE, u, v, y - 0.05, y + 0.05, back + 0.07, { back }); z = b; }
   strip(DARK, z, z1); for (let y = z + 2; y < z1 - 1; y += 2) w.block(BRONZE, u, v, y - 0.03, y + 0.03, back + 0.05, { back });
 }
 
 // ---- The upper hall ----
 
-const FOOT = 8.1, TOP = 25.3, FLOORS = [[11.6, 14.0], [16.6, 19.0]], JOINTS = [12.4, 16.7, 21], N = 14.7, S = -14.3, W = -16, E = 34.9;
-const hall = { bands: FLOORS, joints: JOINTS };
+const FOOT = 8.1, TOP = 25.3, FLOORS = [[11.6, 14.0], [16.6, 19.0]], JOINTS = [12.4, 16.7, 21], N = 14.7, S = -14.3, W = -16, E = 34.6;
+const hall = { bands: FLOORS, joints: JOINTS }, rear = { bands: REAR, joints: [13.1, 17.65, 21.25] };
 {
   const half = [["p", 1.9], ["s", 1.3], ["f", 3.2], ["s", 1.3], ["p", 1.6]];
   front([W, YC + 13], [W, YC + 4.15], FOOT, TOP, half, hall); front([W, YC - 4.15], [W, YC - 13], FOOT, TOP, half.slice().reverse(), hall);
-  const bay = [["s", 1.25], ["f", 3], ["s", 1.25]];
-  front([E, YC - 13], [E, YC + 13], FOOT, TOP, [["p", 1.8], ...bay, ["p", 3.1], ...bay, ["p", 3.1], ...bay, ["p", 1.8]], hall);
-  const long = [["p", 8.15], ["k", 1.9], ["p", 8.6], ["k", 1.9], ["p", 7.1], ["k", 1.9], ["p", 7.6], ["k", 1.9], ["p", 10.15]];
-  front([W + 0.8, S], [E - 0.8, S], FOOT, TOP, long, hall); front([E - 0.8, N], [W + 0.8, N], FOOT, TOP, long.slice().reverse(), hall);
+  const bay = [["s", 1.26], ["l", 3.02], ["s", 1.26]];
+  front([E, YC - 13], [E, YC + 13], FOOT, TOP, [["p", 1.58], ...bay, ["p", 3.26], ...bay, ["p", 3.26], ...bay, ["p", 1.58]], rear);
+  // The south side is plain up to the wing. Behind it come one band of ribs with two thin slots, and a long panel to the corner.
+  front([W + 0.8, S], [E - 0.8, S], FOOT, TOP, [["b", 35.4], ["p", 2.7], ["h", 1.35], ["s", 1.36], ["i", 1.35], ["p", 6.84]], rear); front([E - 0.8, N], [W + 0.8, N], FOOT, TOP, [["b", 1]]);
   // The corners: a tall slot of glass between the fronts and the sides, which end in a plain edge.
   for (const [x, d] of [[W, 1], [E, -1]]) for (const [y, e] of [[N, -1], [S, 1]]) {
     const y0 = YC + (e < 0 ? 13 : -13), xg = x + d * 1.45, [a, b] = [[xg, y], [xg, y0]], w = k.wall(DARK, ...((d > 0) === (e < 0) ? [a, b] : [b, a]), FOOT, TOP);
-    panes(w, 0, w.long, FOOT, TOP - 0.05, FLOORS, 0); k.box(WALL, x + d * 1.13, y + e * 0.31, 0.66, 0.62, FOOT, TOP); k.box(WALL, x + d * 0.72, y0 - e * -0.05, 1.44, 0.1, FOOT, TOP); k.box(CAP, x + d * 1.1, y + e * 0.85, 0.8, 1.75, TOP - 0.3, TOP + 0.06);
+    panes(w, 0, w.long, FOOT, TOP - 0.05, d > 0 ? FLOORS : REAR, 0); k.box(WALL, x + d * 1.13, y + e * 0.31, 0.66, 0.62, FOOT, TOP); k.box(WALL, x + d * 0.72, y0 - e * -0.05, 1.44, 0.1, FOOT, TOP); k.box(CAP, x + d * 1.1, y + e * 0.85, 0.8, 1.75, TOP - 0.3, TOP + 0.06);
   }
 }
 const deck = (m, x0, x1, y0, y1, z) => k.quad(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]);
@@ -94,10 +120,11 @@ for (const [a, b] of [[[E - 0.62, S + 0.62], [W + 0.62, S + 0.62]], [[W + 0.62, 
 // ---- The two side wings, four meters deep, and what stands on the roof ----
 
 for (const s of [1, -1]) {
-  const y1 = s > 0 ? 19 : -18.5, wall = s > 0 ? N : S, T = 21.7, z = { bands: FLOORS, joints: [12.4, 16.7] }, parts = [["p", 4.6], ["k", 1.7], ["p", 6.6], ["k", 1.7], ["p", 4.6]];
-  front(...(s > 0 ? [[19.7, y1], [0.1, y1]] : [[0.1, y1], [19.7, y1]]), FOOT, T, parts, z);
-  for (const [x, d] of [[-0.9, -1], [20.6, 1]]) { const a = [x, y1 - s * 0.62], b = [x, wall], end = [["g", 0.85], ["p", 1.75], ["g", 0.95]], left = (d < 0) === (s > 0); front(...(left ? [a, b] : [b, a]), FOOT, T, left ? end : end.slice().reverse(), { bands: FLOORS }); }
-  deck(ROOF, -0.5, 20.2, min(y1 - s * 0.5, wall), max(y1 - s * 0.5, wall), 21.3);
+  const y1 = s > 0 ? 19 : -18.5, wall = s > 0 ? N : S, T = 21.7, BACK = 20.1;
+  // The long faces are plain, and so is the rear end of the northern one.
+  front(...(s > 0 ? [[BACK, y1], [0.1, y1]] : [[0.1, y1], [BACK - 0.9, y1]]), FOOT, T, [["b", 1]]); if (s > 0) front([BACK, wall], [BACK, y1], FOOT, T, [["b", 1]]);
+  for (const [x, d] of s > 0 ? [[-0.9, -1]] : [[-0.9, -1], [BACK, 1]]) { const a = [x, y1 - s * 0.62], b = [x, wall], end = [["g", 0.85], ["p", 1.75], ["g", 0.95]], left = (d < 0) === (s > 0); front(...(left ? [a, b] : [b, a]), FOOT, T, left ? end : end.slice().reverse(), { bands: d < 0 ? FLOORS : REAR }); }
+  deck(ROOF, -0.5, BACK - 0.4, min(y1 - s * 0.5, wall), max(y1 - s * 0.5, wall), 21.3);
 }
 k.box(WALL, 10, YC, 6, 6.8, 24.7, 27.65); k.box(CAP, 10, YC, 6.2, 7, 27.65, 27.78); k.box(BRONZE, 6.97, YC - 1, 0.08, 1, 24.8, 26.9);
 for (const [x, y, w, d, h] of [[6, 9.5, 3, 3.6, 0.65], [8.5, -8.3, 6, 3.4, 0.95], [17, 0.4, 1.6, 1.4, 0.7], [-5, -4.4, 2.2, 1.4, 0.9], [25.5, -7.8, 1.6, 1.8, 1.2], [14, 11, 1.4, 1, 0.6], [28, 6, 1.2, 1.2, 0.5]]) { k.box(GEAR, x, y, w, d, 24.7, 24.75 + h); k.box("metal #9fa19f", x, y, w * 0.86, d * 0.86, 24.75 + h, 24.83 + h); }
@@ -105,16 +132,20 @@ for (const [x, y] of [[0, 7], [21, 9], [30, -3], [-8, 10], [3, -11], [19, -11.5]
 
 // ---- The ground floor ----
 
-const PX0 = -25.2, PX1 = 35, PN = 22.9, PS = -22.1, LIP = 8.6;
+const PX0 = -25.2, PX1 = 35, PN = 22.9, PS = -22.1, LIP = 8.6, ES = -20.8, EN = 20.95;
 {
   const ground = { bands: [], joints: [], horn: 1.3, rows: 6 }, group = [["s", 1.3], ["f", 3.2], ["s", 1.3]];
   front([PX0, 20.6], [PX0, YC + 4.7], LOW, LIP, [["p", 7.1], ...group, ["p", 2.4]], ground); front([PX0, YC - 4.7], [PX0, -20], LOW, LIP, [["p", 2.4], ...group, ["p", 7.1]], ground);
-  front([PX1, -20], [PX1, -8.4], LOW, LIP, [["p", 6.6], ["s", 1.3], ["p", 3.7]], ground); front([PX1, 8.6], [PX1, 20.6], LOW, LIP, [["p", 12]], ground);
-  k.box(WALL, PX1 - 1.5, 0.1, 0.5, 17.4, LOW, LIP); k.box(CAP, PX1 - 1.1, 0.1, 1.6, 17.4, LIP - 0.1, LIP + 0.09); for (const y of [-8.35, 8.55]) k.box(WALL, PX1 - 0.9, y, 1.7, 0.12, LOW, LIP);
-  const side = [["p", 11.5], ["k", 1.8], ["p", 9.6], ["k", 1.8], ["p", 9.6], ["k", 1.8], ["p", 7.6], ["k", 1.8], ["p", 10.5]];
-  front([PX0 + 1.5, PS], [PX1 - 1.5, PS], LOW, LIP, side, ground); front([PX1 - 1.5, PN], [PX0 + 1.5, PN], LOW, LIP, side.slice().reverse(), ground);
+  // The back: plain walls, and next to the curved wall two slots and ribs that end on a plain base. A low white wall stands before them.
+  for (const s of [1, -1]) {
+    const far = s > 0 ? EN : ES, a = YC + s * 11.65, b = YC + s * 7.28, SILL = 4.1, go = (y, q, z0, z1, parts, o) => front(...(s > 0 ? [[PX1, q], [PX1, y]] : [[PX1, y], [PX1, q]]), z0, z1, s > 0 ? parts.slice().reverse() : parts, o);
+    go(far, a, LOW, LIP, [["b", 1]]); go(a, b, LOW, SILL, [["b", 1]], { capped: false }); go(a, b, SILL, LIP, [["t", 1.26], ["l", 3.11]], { fan: false });
+    k.box(WALL, PX1 + 1.35, YC + s * 9.42, 2.7, 1.74, LOW, SILL - 0.06); k.box(TRIM, PX1 + 1.37, YC + s * 9.43, 2.74, 1.8, SILL - 0.1, SILL); k.box(WALL, PX1 - 0.4, b, 0.8, 0.12, LOW, LIP);
+  }
+  k.box(WALL, PX1 - 0.95, YC, 0.4, 14.6, LOW, LIP);
+  front([PX0 + 1.5, PS], [PX1 - 1.5, PS], LOW, LIP, [["b", 1]]); front([PX1 - 1.5, PN], [PX0 + 1.5, PN], LOW, LIP, [["b", 1]]);
   for (const [x, d] of [[PX0, 1], [PX1, -1]]) for (const [y, e] of [[PN, -1], [PS, 1]]) {
-    const y0 = e < 0 ? 20.6 : -20, xg = x + d * 2, [a, b] = [[xg, y], [xg, y0]], w = k.wall(DARK, ...((d > 0) === (e < 0) ? [a, b] : [b, a]), LOW, LIP);
+    const y0 = d > 0 ? (e < 0 ? 20.6 : -20) : e < 0 ? EN : ES, xg = x + d * 2, [a, b] = [[xg, y], [xg, y0]], w = k.wall(DARK, ...((d > 0) === (e < 0) ? [a, b] : [b, a]), LOW, LIP);
     panes(w, 0, w.long, LOW, LIP - 0.05, [], 0); k.box(WALL, x + d * 1.8, y + e * 0.31, 0.62, 0.62, LOW, LIP); k.box(WALL, x + d * 1, y0, 2, 0.12, LOW, LIP); k.box(CAP, x + d * 1.4, y + e * 1.1, 1.8, 2.2, LIP - 0.3, LIP + 0.05);
   }
   // Its roof, with rows of paving along the edge.
@@ -126,12 +157,21 @@ const PX0 = -25.2, PX1 = 35, PN = 22.9, PS = -22.1, LIP = 8.6;
 // ---- The curved wall at the back, with its inscription ----
 
 {
-  const R = 15.2, half = 8.3, sag = R - Math.sqrt(R * R - half * half), at = (t, o = 0) => { const a = t * Math.asin(half / R); return [36.75 - sag + R - (R - o) * cos(a) - o * 0, YC + (R - o) * sin(a)]; }, n = 18, H = 8.95;
-  // Seen from the garden it is hollow: its two ends stand farther out than its middle.
-  for (let i = 0; i < n; i++) { const [t, q] = [i, i + 1].map((j) => -1 + (2 * j) / n), [a, b, c, d] = [at(t, 0), at(q, 0), at(q, -0.4), at(t, -0.4)]; k.quad(WALL, [...a, LOW], [...b, LOW], [...b, H], [...a, H]); k.quad(WALL, [...c, LOW], [...d, LOW], [...d, H], [...c, H]); k.quad(CAP, [...a, H + 0.03], [...b, H + 0.03], [...c, H + 0.03], [...d, H + 0.03]); }
-  for (const t of [-1, 1]) { const [a, b] = [at(t, 0), at(t, -0.4)], P = [[...b, LOW], [...a, LOW], [...a, H], [...b, H]]; k.quad(WALL, ...(t < 0 ? P : P.reverse())); }
-  const put = (z) => (u, v) => { const a = u / (R - 0.03); return [36.75 - sag + R - (R - 0.03) * cos(a), YC + (R - 0.03) * sin(a), z + v]; };
-  for (const [words, high, z] of [["THE HOUSE OF THE LORD   HOLINESS TO THE LORD", 0.42, 7.75], ["THE CHURCH OF JESUS CHRIST OF LATTER-DAY SAINTS", 0.24, 7.3], ["SEATTLE TEMPLE", 0.32, 6.75]]) bold(k, "gold #a98f55", words, high, put(z), { gap: 0.09 });
+  // Its middle touches the hall's foot, and its two ends stand 2.3 m farther out.
+  const R = 17.3, half = 8.6, MID = 35.06, H = LIP + 0.03, at = (y, o = 0) => { const a = Math.asin(y / R); return [MID + R - (R - o) * cos(a), YC + (R - o) * sin(a)]; }, n = 24, ys = Array.from({ length: n + 1 }, (_, i) => -half + (2 * half * i) / n);
+  for (let i = 0; i < n; i++) {
+    const [y, q] = [ys[i], ys[i + 1]], [a, b, c, d] = [at(y), at(q), at(q, -0.38), at(y, -0.38)];
+    k.quad(WALL, [...a, LOW], [...b, LOW], [...b, H], [...a, H]); k.quad(WALL, [...c, LOW], [...d, LOW], [...d, H], [...c, H]);
+    const [e, f, g, h] = [at(y, 0.06), at(q, 0.06), at(q, -0.42), at(y, -0.42)]; k.quad(CAP, [...e, H + 0.08], [...f, H + 0.08], [...g, H + 0.08], [...h, H + 0.08]); k.quad(CAP, [...e, H - 0.04], [...f, H - 0.04], [...f, H + 0.08], [...e, H + 0.08]); k.quad(CAP, [...g, H - 0.04], [...h, H - 0.04], [...h, H + 0.08], [...g, H + 0.08]);
+    // The narrow roof between it and the hall.
+    if (abs((y + q) / 2) < 7.28) { const [g0, h0] = [c, d]; k.quad(ROOF, [E - 0.5, h0[1], 8.42], [h0[0] + 0.05, h0[1], 8.42], [g0[0] + 0.05, g0[1], 8.42], [E - 0.5, g0[1], 8.42]); }
+  }
+  for (const s of [-1, 1]) for (const [m, z0, z1, o, i] of [[WALL, LOW, H, 0, -0.38], [CAP, H - 0.04, H + 0.08, 0.06, -0.42]]) { const [a, b] = [at(s * half, o), at(s * half, i)], P = [[...b, z0], [...a, z0], [...a, z1], [...b, z1]]; k.quad(m, ...(s < 0 ? P : P.reverse())); }
+  const put = (z) => (u, v) => { const a = u / (R - 0.03); return [MID + R - (R - 0.03) * cos(a), YC + (R - 0.03) * sin(a), z + v]; };
+  // Each line has the width that it has in the photos.
+  for (const [words, high, z, wide] of [["THE HOUSE OF THE LORD   HOLINESS TO THE LORD", 0.44, 7.5, 16.2], ["THE CHURCH OF JESUS CHRIST OF LATTER-DAY SAINTS", 0.25, 7.1, 9], ["SEATTLE TEMPLE", 0.31, 6.62, 4.5]]) {
+    const long = (gap) => text({ tri() {} }, "", words, high, (u, v) => [u, v, 0], { gap }), l0 = long(0), gap = (wide - l0) / (long(1) - l0); bold(k, "gold #a98f55", words, high, put(z), { gap });
+  }
 }
 
 // ---- The tower: a cross of tall panels whose inner edges bend toward each other like the halves of an arch ----
