@@ -55,9 +55,9 @@ export const textIn = (words: Words, language: Language) => {
   const own = new Intl.NumberFormat(localeOf(language), { useGrouping: false }), said = (key: Key, values: Values) => (language === "ne" ? joined(words[key] ?? en[key], values) : words[key] ?? en[key]);
   const t = (key: Key, values: Values = {}) => fill(said(key, values), Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === "number" ? own.format(v) : v])));
   /** The same for a number of things, such as "1 bridge" or "2 bridges". Some languages have more forms, such as `bridges_few` in Polish. */
-  const count = (key: Counted<Key>, n: number) => {
+  const count = (key: Counted<Key>, n: number, values: Values = {}) => {
     const form = `${key}_${new Intl.PluralRules(localeOf(language)).select(n)}`;
-    return t((form in words ? form : `${key}_other`) as Key, { count: new Intl.NumberFormat(localeOf(language)).format(n) });
+    return t((form in words ? form : `${key}_other`) as Key, { ...values, count: new Intl.NumberFormat(localeOf(language)).format(n) });
   };
   return { t, count, language };
 };

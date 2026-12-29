@@ -5,6 +5,7 @@ import { withoutCountry } from "./countries.ts";
 import { github } from "./github.ts";
 import { filesOf, isGood, keep, listToSave, type Pull, SAVED } from "./merged.ts";
 import { pathOf } from "./language.ts";
+import { type Makers, makersOf } from "./makers.ts";
 import { allPlaces } from "./places";
 import { type Changed, ownOf, plain, tell, type Works } from "./pull";
 
@@ -74,6 +75,12 @@ export async function contributors(known?: Pull[]): Promise<Contributor[]> {
   }
   // The newest contributor comes first, and the founder last.
   return [...people.values()].sort((a, b) => Number(a.founder) - Number(b.founder) || (b.pulls[0]?.number ?? 0) - (a.pulls[0]?.number ?? 0));
+}
+
+/** Who built one place, or null when there is no such place. */
+export async function makers(id: string): Promise<Makers | null> {
+  const [credits, works, places] = await Promise.all([published("credits.json") as Promise<Credit[]>, published("works.json") as Promise<Works>, allPlaces()]);
+  return places.some((p) => p.id === id) ? makersOf(id, { added: credits.filter((c) => c.places[id]?.added).map((c) => c.user), works }) : null;
 }
 
 /** The general certificates to offer: only for work that no pull request of theirs already has one for. */
