@@ -14,12 +14,18 @@ export const afloat = ({ ring }) => {
   return Math.hypot((mean(1) + 26.80274) * 111320, (mean(0) + 65.22173) * 99340) < 30;
 };
 
+/** A satellite outline of more than 4,000 square meters where the heights of 2023 found nothing. The ones on these maps are lemon groves and sports pitches. A smaller one may be a newer roof. */
+export const bare = ({ ring, m }) => {
+  const twice = ring.reduce((sum, [x, y], i) => { const [a, b] = ring[(i + 1) % ring.length]; return sum + (x - ring[0][0]) * (b - ring[0][1]) - (a - ring[0][0]) * (y - ring[0][1]); }, 0);
+  return !m && (Math.abs(twice) / 2) * 111320 * 99340 > 4000;
+};
+
 /** Houses that the map lacks, and Google's satellite heights of 2023 for every building without a height or floors on the map. */
 async function roofs(buildings, box, { say }) {
   const pieces = unmapped(await overturePieces(box, say), [...buildings.map(lineOf).filter((l) => l.length > 3), CRISTO]);
   say("Reading building heights from Google's Open Buildings 2.5D Temporal...");
   const at = await openTops({ manifest: "95_EPSG_32720_2023_06_30.json", zone: 20, south: true }, box);
-  return { added: addTops(buildings, at), houses: withTops(pieces.filter((p) => !afloat(p)), at) };
+  return { added: addTops(buildings, at), houses: withTops(pieces.filter((p) => !afloat(p)), at).filter((p) => !bare(p)) };
 }
 
 /**

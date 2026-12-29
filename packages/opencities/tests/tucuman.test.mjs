@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { afloat, leveled } from "../src/builder/cities/ar-san-miguel-de-tucuman.mjs";
+import { afloat, bare, leveled } from "../src/builder/cities/ar-san-miguel-de-tucuman.mjs";
 
 // A hall of 283 by 126 m whose long side lies 74 degrees from the east, one of the roofs with a false hill.
 const [LAT, LON, TURN] = [-26.88306, -65.2085, (74 * Math.PI) / 180], KY = 111320, KX = KY * Math.cos((LAT * Math.PI) / 180);
@@ -32,4 +32,12 @@ test("three huts that a satellite saw in a big pool are left out, and the ones o
   const hut = (lat, lon) => ({ ring: [[lon, lat], [lon + 0.00004, lat], [lon, lat + 0.00004]] });
   for (const [lat, lon] of [[-26.80268, -65.22183], [-26.8027, -65.22169], [-26.80272, -65.22149]]) assert.ok(afloat(hut(lat, lon)));
   for (const [lat, lon] of [[-26.80239, -65.22182], [-26.80243, -65.22148]]) assert.ok(!afloat(hut(lat, lon)));
+});
+
+test("a huge outline where the satellite heights found nothing is a grove or a pitch, not a building", () => {
+  const field = (long, wide, m) => ({ ring: [[0, 0], [long, 0], [long, wide], [0, wide]].map(([x, y]) => [LON + x / KX, LAT + y / KY]), ...(m && { m }) });
+  assert.ok(bare(field(350, 140)), "a lemon grove below the mountains");
+  assert.ok(bare(field(52, 98)), "a hockey pitch");
+  assert.ok(!bare(field(350, 140, 9)), "a hall that the satellite measured");
+  assert.ok(!bare(field(40, 60)), "a smaller roof, which may be newer than the heights");
 });
