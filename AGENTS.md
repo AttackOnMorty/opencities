@@ -48,7 +48,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 
 ## Add a city in seven steps
 
-1. **Claim it.** Check `places/`, the open pull requests and the issues, then open a "Suggest or claim a place" issue. The site shows it as being built within about 15 minutes. That lasts a week, and then for as long as your pull request is open.
+1. **Claim it.** Check `places/`, the open pull requests and the issues, then open a "Suggest or claim a place" issue. The site shows it as being built within about 15 minutes. That lasts a week, and then for as long as your pull request is open. If a reviewer asks you for something and adds the label `waiting-on-contributor`, answer or push within a week, or it closes and the place is free again.
 2. **Build it:** `npm run new -- "Portland, Maine"`. See "Add a place" for a big city, a park or a different center.
 3. **Set three things in `place.json`:** `maintainers` with your person's GitHub username, `view` on the best-known landmark, and `landmarks`, the five for the tour.
 4. **Improve two or three landmarks.** Simple shapes are fine, and anyone can add detail later.
