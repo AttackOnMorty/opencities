@@ -65,17 +65,27 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
   /** The sharp squares that are loaded or on their way, by name. The one used last is at the end. */
   const squares = new Map<string, THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>>();
   const drop = (name: string) => { const s = squares.get(name)!; squares.delete(name); scene.remove(s); s.geometry.dispose(); s.material.uniforms.uMap.value?.dispose(); s.material.dispose(); };
+  /** How many squares are on their way, and the ones that failed: how often, and when. */
+  let coming = 0;
+  const failed = new Map<string, [number, number]>();
   /** Brings the squares in view once the camera is close enough to see the difference, and lets go of the others. */
   const sharpen = (dt: number) => {
-    if (cam.far < 1.6) for (const [x, y] of squaresNear(cam.lat, cam.lon, ((cam.far - 1) * Math.tan((camera.fov * D) / 2) * Math.max(1, camera.aspect) * 1.2) / D).reverse()) {
-      const name = `${x}-${y}`, had = squares.get(name);
-      if (had) { squares.delete(name); squares.set(name, had); continue; }
+    const names = cam.far < 1.6 ? squaresNear(cam.lat, cam.lon, ((cam.far - 1) * Math.tan((camera.fov * D) / 2) * Math.max(1, camera.aspect) * 1.2) / D) : [];
+    for (const [x, y] of [...names].reverse()) { const name = `${x}-${y}`, had = squares.get(name); if (had) { squares.delete(name); squares.set(name, had); } }
+    for (const [x, y] of names) {
+      const name = `${x}-${y}`, [tries, when] = failed.get(name) ?? [0, 0];
+      // Three at a time, so a fast move over the earth doesn't download everything on its way. One that failed gets one more try.
+      if (coming >= 3) break;
+      if (squares.has(name) || tries > 1 || (tries && performance.now() - when < 5000)) continue;
       // It has the same corners as the ball, so the two lie exactly on each other.
       const square = new THREE.Mesh(new THREE.SphereGeometry(1, 128 / ACROSS, 80 / DOWN, (x * 2 * Math.PI) / ACROSS, (2 * Math.PI) / ACROSS, (y * Math.PI) / DOWN, Math.PI / DOWN).rotateY(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: ballVertex, fragmentShader: squareFragment, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, uniforms: { uMap: { value: null }, uShow: { value: 0 } } }));
       square.visible = false; square.renderOrder = -1;
-      squares.set(name, square); scene.add(square);
-      // Without it the ground stays as it was, only less sharp.
-      new THREE.TextureLoader().load(`/brand/earth/${name}.webp`, (t) => { if (over || squares.get(name) !== square) return t.dispose(); t.anisotropy = 8; square.material.uniforms.uMap.value = t; square.visible = true; stir(); });
+      squares.set(name, square); scene.add(square); coming++;
+      new THREE.TextureLoader().load(`/brand/earth/${name}.webp`, (t) => {
+        coming--; stir();
+        if (over || squares.get(name) !== square) return t.dispose();
+        t.anisotropy = 8; square.material.uniforms.uMap.value = t; square.visible = true;
+      }, undefined, () => { coming--; failed.set(name, [tries + 1, performance.now()]); if (squares.get(name) === square) drop(name); stir(); });
     }
     while (squares.size > 8) drop(squares.keys().next().value!);
     for (const s of squares.values()) { const show = s.material.uniforms.uShow; if (s.visible && show.value < 1) { show.value = still ? 1 : Math.min(1, show.value + dt * 3); stir(); } }
@@ -211,8 +221,9 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
       if (!was) { const old = hover; hover = near(e); if (hover !== old) stir(); view.style.cursor = hover === null ? "grab" : "pointer"; return; }
       const before = fingers.size === 2 ? gap() : 0;
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
-      if (before) return zoom(before / gap());
-      const dx = e.clientX - was[0], dy = e.clientY - was[1], per = ((goal.far - 1) * 36) / height;
+      if (before) zoom(before / gap());
+      // Two fingers also move the globe, by the middle between them. On a phone that is the way north and south, because one finger scrolls the page.
+      const dx = (e.clientX - was[0]) / fingers.size, dy = (e.clientY - was[1]) / fingers.size, per = ((goal.far - 1) * 36) / height;
       moved += Math.abs(dx) + Math.abs(dy); touched = performance.now();
       goal.lon -= (dx * per) / Math.max(0.35, Math.cos(goal.lat * D)); goal.lat = Math.max(-75, Math.min(75, goal.lat + dy * per));
     },
@@ -221,8 +232,12 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     pointerleave: () => { if (hover !== null) stir(); hover = null; },
   };
   for (const [k, f] of Object.entries(on)) view.addEventListener(k, f as EventListener);
-  // A trackpad reports a pinch as a wheel with Ctrl, in smaller steps.
-  view.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }, { passive: false });
+  // The wheel alone scrolls the page, so nobody gets stuck on the globe. With Ctrl or Command it zooms. A trackpad reports a pinch as a wheel with Ctrl, in smaller steps.
+  view.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }, { passive: false });
+  // Safari on a Mac reports a pinch in its own way. On a phone the fingers above do it already.
+  let pinch = 1;
+  view.addEventListener("gesturestart", (e) => { e.preventDefault(); pinch = 1; });
+  view.addEventListener("gesturechange", (e) => { e.preventDefault(); const { scale } = e as Event & { scale: number }; if (!fingers.size) zoom(pinch / scale); pinch = scale; });
   // One finger may scroll the page, but two are always a pinch.
   view.addEventListener("touchstart", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
