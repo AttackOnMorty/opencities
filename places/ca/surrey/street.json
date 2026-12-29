@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-28","timeZone":"America/Vancouver","raised":{"w390957033":0,"w391276976":0,"w551323654":0,"w551324091":0,"w591255290":0,"w689527847":0,"w689527849":0,"w771789763":0,"w1528356613":0,"r17702603":6.8},"buried":["w83784698","w372493858"],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-29","timeZone":"America/Vancouver","raised":{"w390957033":0,"w391276976":0,"w551323654":0,"w551324091":0,"w591255290":0,"w689527847":0,"w689527849":0,"w771789763":0,"w1528356613":0,"r17702603":6.8},"buried":["w83784698","w372493858"],"shops":[
 {"id":"n10048139337","name":"Precision Locksmithing","kind":"locksmith","at":[49.22645,-122.84585],"address":"1550 Hartley Avenue","website":"https://www.precisionlock.com/","hours":"Mo-Fr 08:30-17:00"},
 {"id":"n10052271336","name":"Tri-City Power Equipment","kind":"hardware","at":[49.22838,-122.83477],"address":"98 Fawcett Road","website":"https://www.tricitype.com/","hours":"Mo-Fr 08:00-17:00; Sa 08:30-17:00"},
 {"id":"n10054519018","name":"Westley's Military Surplus","kind":"military_surplus","at":[49.20324,-122.90672],"address":"525 Front Street","website":"https://westleysurplus.com/","hours":"Tu-Sa 10:00-17:30; Su 11:00-17:00; PH off"},
@@ -1159,7 +1159,7 @@
 {"id":"w343136362","name":"Chris' Flowers","kind":"convenience","at":[49.22441,-122.8932],"address":"227 East Columbia Street"},
 {"id":"w365811398","name":"Go North Surrey GM","kind":"car","at":[49.19095,-122.79898],"address":"15250 104 Avenue"},
 {"id":"w365811401","name":"Mercedes-Benz Surrey","kind":"car","at":[49.19106,-122.7926],"address":"15508 104 Avenue"},
-{"id":"w365811410","name":"McDonald's","kind":"fast_food","at":[49.18925,-122.80029],"cuisine":"burger","address":"10250 152 Street","website":"http://www.mcdonalds.ca/","hours":"24/7","checked":"2024-04-02"},
+{"id":"w365811410","name":"McDonald's","kind":"fast_food","at":[49.18926,-122.80029],"cuisine":"burger","address":"10250 152 Street","website":"http://www.mcdonalds.ca/","hours":"24/7","checked":"2024-04-02"},
 {"id":"w367903557","name":"Greens & Beans Deli","kind":"cafe","at":[49.22267,-122.89322],"cuisine":"sandwich","address":"143 East Columbia Street","website":"https://greensandbeansdeli.com/","hours":"Mo-Fr 06:30-14:30; Sa 10:00-14:00"},
 {"id":"w367903558","name":"Holland Shopping Centre","kind":"deli","at":[49.22257,-122.89339],"address":"141 East Columbia Street","website":"https://hollandshop.com/"},
 {"id":"w368791718","name":"Tim Hortons","kind":"cafe","at":[49.17661,-122.84628],"cuisine":"coffee_shop","address":"9595 King George Boulevard","hours":"Mo-Su 05:00-23:00"},
