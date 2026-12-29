@@ -153,7 +153,8 @@ for (const [name, o] of [
   // Worn blocks where the northern seats fell down
   for (let i = 0; i < 26; i++) { const r = INNER + 1 + ((i * 7) % 11), a = 63 + ((i * 11) % 24), [u, v] = p(r, a), s = 0.6 + ((i * 5) % 7) / 10, y = max(up([u, v]), 0); k.box(RUIN, u - s, u + s, v - s * 0.7, v + s * 0.7, y - 1, y + 0.5 + ((i * 3) % 5) / 6); }
   k.s.skin(FLOOR, [Array.from({ length: 24 }, (_, i) => k.P([...p(INNER, -90 + (i / 23) * 180), 0.55]))], { cap: true });
-  const boards = over(-9.4, -1.2, -24, 27) + CLEAR; k.box(BOARD, -9.4, -1.2, -24, 27, -1, boards); k.box(RUIN, -11.2, -9.6, -23, 20, -1, boards + 0.55);
+  // The scan has the stage about 1.2 m high, between the two ends of the slope.
+  const boards = over(-9.4, -1.2, -16, 20) + CLEAR; k.box(BOARD, -9.4, -1.2, -16, 20, -1, boards); k.box(RUIN, -11.2, -9.6, -16, 20, -1, boards + 0.55);
   await put(k, { id: "roman-theatre", building: "r9932909", name: "Roman Theatre of Málaga", at, terrainFit: true, open: true, notes: "The outline and radius of 31 m are OpenStreetMap's, and the slope is the national laser scan's (IGN, CC BY 4.0). The rows were counted on open photos, and they start where the map's ground lets them. Their size, the fallen blocks and the colors are estimated." });
 }
 
