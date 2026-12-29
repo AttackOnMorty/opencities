@@ -13,7 +13,7 @@ const ROCKS = [[-4.40482, 36.73501], [-4.39432, 36.72837]];
 /** Leaves out rocks, and the walls and towers that the laser scan took for houses. `site/scripts/art/malaga.mjs` draws those. */
 export const outsideWalls = (houses) => houses.filter(({ ring }) => !ROCKS.some((r) => inside(r, ring))).filter(({ ring }) => { const q = [0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length); return !CASTLES.some((c) => inside(q, c)); });
 
-/** Five large industrial sheds and Terminal 3 of the airport, whose roofs are in both models of the bare ground, as tables 8 to 34 m high. Their corners, as [longitude, latitude], follow OpenStreetMap: w196820436, w753011337, w808778958, w889464562, w898405817 and r10285666, which has a long pier. */
+/** Large sheds, and the two terminals of the airport with their piers, whose roofs are in both models of the bare ground, as tables up to 34 m high. Their corners, as [longitude, latitude], are drawn by hand around the buildings of OpenStreetMap: w196820436, w753011337, w808778958, w889464562, w898405817, w759356776, w539984685 and r10285666 among them. */
 const SHEDS = [
   [[-4.49762, 36.70322], [-4.49526, 36.70341], [-4.49541, 36.70456], [-4.49777, 36.70436]],
   [[-4.46837, 36.69152], [-4.46771, 36.69247], [-4.46859, 36.69286], [-4.46925, 36.69192]],
@@ -26,6 +26,8 @@ const SHEDS = [
   [[-4.4886, 36.6751], [-4.4881, 36.6753], [-4.4867, 36.6741], [-4.4871, 36.6736]],
   [[-4.4898, 36.6741], [-4.4893, 36.6744], [-4.4872, 36.6731], [-4.4875, 36.6726]],
   [[-4.4813, 36.6944], [-4.4820, 36.6936], [-4.4833, 36.6943], [-4.4827, 36.6950]],
+  [[-4.4889, 36.6948], [-4.4871, 36.6948], [-4.4874, 36.6926], [-4.4889, 36.6928]],
+  [[-4.4668, 36.6990], [-4.4658, 36.6990], [-4.4658, 36.6980], [-4.4668, 36.6980]],
 ];
 /** Spots all over each shed, close enough that `bareGround` drops every height on its roof. */
 const ROOFS = SHEDS.flatMap(([a, b, c, d]) => Array.from({ length: 49 }, (_, i) => { const u = (i % 7) / 6, v = Math.floor(i / 7) / 6; return [...[0, 1].map((k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v), 0]; }));
