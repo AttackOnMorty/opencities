@@ -108,8 +108,10 @@ export function fitPieces(buildings, pieces, { center, half, ground = () => null
         const base = q.base - zero, rise = up(q) - Math.max(0, base), shape = ROOF[q.roof], corners = (r) => [...r, r[0]].map(p.from), holes = q.rings.slice(1).filter((r) => area(r) >= 6), wide = Math.sqrt(area(q.rings[0]));
         const spire = holy && q.size < 260 && up(q) > typical * 1.6 && up(q) > wide * 2.6;
         const tags = { "building:part": "yes", height: up(q).toFixed(1), ...(base > 2.5 && { min_height: base.toFixed(1) }), ...paint, ...(shape && q.size > 25 && rise > 2 && { "roof:shape": shape, "roof:height": Math.min(rise * 0.6, wide * 0.3).toFixed(1) }) };
+        // A needle such as the steel spire of the Arts Centre: under 60 square meters, and far taller than wide.
+        if (q.size < 60 && rise > 60) Object.assign(tags, { "roof:shape": "pyramidal", "roof:height": (rise * 0.95).toFixed(1), "building:colour": "#c4c8ca", "building:material": "metal", "roof:colour": "#c4c8ca" });
         // Only the point of a spire is measured. Most stand on a tower for about half their height.
-        if (spire) Object.assign(tags, { "roof:shape": "pyramidal", "roof:height": (up(q) * 0.5).toFixed(1) });
+        else if (spire) Object.assign(tags, { "roof:shape": "pyramidal", "roof:height": (up(q) * 0.5).toFixed(1) });
         const crown = PAINT[b.id]?.[2], add = (tags) => sections.push(holes.length ? { type: "relation", id: id++, tags, members: [{ type: "way", role: "outer", geometry: corners(q.rings[0]) }, ...holes.map((r) => ({ type: "way", role: "inner", geometry: corners(r) }))] } : { type: "way", id: id++, tags, geometry: corners(q.rings[0]) });
         if (crown && up(q) > crown.from) {
           if (base < crown.from - 1) add({ ...tags, height: `${crown.from}` });
@@ -171,7 +173,7 @@ export function awayFrom(spots, others, far) {
 export const MELBOURNE = [-37.95, 144.8, -37.7, 145.1];
 const TILES = "https://tiles.arcgis.com/tiles/KGdHCCUjGBpOPPac/arcgis/rest/services/Imagery_2018/MapServer/tile", TILE = 256, WORLD = 20037508.342789244;
 const mercator = (lat, lon) => [(lon / 180) * WORLD, (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) * WORLD];
-/** The photo is from May, when the planes and elms were orange and red, and long shadows were nearly black. This turns those colors into the green of summer and lifts deep shade to a dull gray. Roof tiles, sand and rails keep their color. */
+/** The photo is from May, when the planes and elms were orange and red, and long shadows were nearly black. This turns those colors into the green of summer, brightens dark lawns and lifts deep shade to a dull gray. Roof tiles, sand and rails keep their color. */
 export function summer(r, g, b) {
   const high = Math.max(r, g, b), low = Math.min(r, g, b), wide = high - low, soft = (v, from, to) => Math.min(1, Math.max(0, (v - from) / (to - from))), light = (r + g + b) / 3;
   let much = 0;
@@ -183,8 +185,21 @@ export function summer(r, g, b) {
     much = Math.max(orange, red);
   }
   const shade = 0.75 * (1 - soft(light, 12, 72)), gray = 52 + light * 0.3, leaf = Math.max(high, 58), own = [r, g, b], green = [leaf * 0.6, leaf * 0.7, leaf * 0.38], dull = [gray, gray, gray * 1.03];
-  return own.map((v, q) => { const lit = v + (dull[q] - v) * shade; return Math.round(lit + (green[q] - lit) * much); });
+  // Grass and leaves in the low sun of May are nearly black, and here they are as bright as on a summer's day.
+  const lawn = high === g && wide > 3 ? soft((60 * (b - r)) / wide + 120, 58, 72) * (1 - soft((60 * (b - r)) / wide + 120, 140, 165)) * soft(wide / high, 0.12, 0.28) * (1 - soft(high, 95, 120)) : 0, up = 62 + high * 0.5, fresh = [up * 0.74, up * 0.88, up * 0.48].map((v, q) => (v + (own[q] * up) / Math.max(1, high)) / 2);
+  return own.map((v, q) => { const dim = v + (dull[q] - v) * shade, lit = dim + (fresh[q] - dim) * lawn; return Math.round(lit + (green[q] - lit) * much); });
 }
+/** From so high up, streets and roofs run together into brown, like bare earth. This takes half of the color out of all that isn't green. */
+export function suburb(r, g, b) {
+  const gray = r * 0.3 + g * 0.59 + b * 0.11, keep = 0.5 + 0.5 * Math.min(1, Math.max(0, (g - Math.max(r, b)) / 12));
+  return [r, g, b].map((v) => Math.round(gray + (v - gray) * keep));
+}
+/** Central Pier and its platforms in Victoria Harbour, which are gone since the photo. Corners as [latitude, longitude]. */
+const PIER = [[-37.81723, 144.94116], [-37.81627, 144.94257], [-37.81535, 144.94459], [-37.81603, 144.94503], [-37.81648, 144.94512], [-37.81697, 144.94388], [-37.81755, 144.94366], [-37.81778, 144.94158]];
+const inside = (ring, y, x) => ring.reduce((is, [y0, x0], i) => { const [y1, x1] = ring[(i + 1) % ring.length]; return y0 > y !== y1 > y && x < x0 + ((x1 - x0) * (y - y0)) / (y1 - y0) ? !is : is; }, false);
+/** Whether a spot of the photo shows something in the water that is gone. */
+export const isGone = (lat, lon) => lat > -37.8178 && lat < -37.8153 && lon > 144.941 && lon < 144.9452 && inside(PIER, lat, lon);
+const WATER = [38, 46, 53];
 /** How much of the city's photo shows at each pixel, from 0 to 1. It is white outside the council's area, so it melts into the picture below over `soft` pixels. White roofs are small, and stay. */
 export function photoShare(rgba, size, soft) {
   const step = Math.max(1, Math.round(size / 512)), m = Math.ceil(size / step), empty = new Uint8Array(m * m), out = new Float32Array(m * m), far = Math.max(2, Math.ceil(soft / step));
@@ -213,7 +228,8 @@ export const melbournePhoto = (around) => async ([w, s, e, n], size) => {
   const out = await sharp(await getBytes(address, { timeout: 120_000 })).removeAlpha().resize(size, size, { kernel: "cubic", fit: "fill" }).raw().toBuffer(), share = photoShare(own, size, 60 / meters);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const much = share(x, y), k = y * size + x;
-    if (much && own[k * 4 + 3] > 127) summer(own[k * 4], own[k * 4 + 1], own[k * 4 + 2]).forEach((v, q) => { out[k * 3 + q] = Math.round(out[k * 3 + q] * (1 - much) + v * much); });
+    if (much < 1) suburb(out[k * 3], out[k * 3 + 1], out[k * 3 + 2]).forEach((v, q) => { out[k * 3 + q] = v; });
+    if (much && own[k * 4 + 3] > 127) (isGone(n - ((n - s) * y) / size, w + ((e - w) * x) / size) ? WATER : summer(own[k * 4], own[k * 4 + 1], own[k * 4 + 2])).forEach((v, q) => { out[k * 3 + q] = Math.round(out[k * 3 + q] * (1 - much) + v * much); });
   }
   // A touch softer. The grain of roofs and leaves made the three photos 9 MB, and nobody sees the difference.
   return sharp(out, { raw: { width: size, height: size, channels: 3 } }).blur(0.7).png({ compressionLevel: 1 }).toBuffer();

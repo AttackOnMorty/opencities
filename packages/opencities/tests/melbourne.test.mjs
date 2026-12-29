@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { awayFrom, fitPieces, photoShare, piecesOf, summer, treeOf } from "../src/builder/melbourne.mjs";
+import { awayFrom, fitPieces, isGone, photoShare, piecesOf, suburb, summer, treeOf } from "../src/builder/melbourne.mjs";
 import { project } from "../src/builder/geo.mjs";
 import { photoKey, PHOTOS } from "../src/builder/ground.mjs";
 import { measuredPaths, roadSurveyIn } from "../src/builder/records.mjs";
@@ -53,6 +53,11 @@ test("120 Collins Street gets its mast, and its height reaches the mast's top", 
   const tower = building(66210449, [770, 60, 810, 100]), { sections } = fit([tower], [piece([770, 60, 810, 100], 10, 40), piece([775, 65, 805, 95], 40, 245)], { half: 900 }), mast = sections.at(-1).tags;
   assert.deepEqual([mast.min_height, mast.height, tower.tags.height], ["235.0", "279.3", "279.3"]);
 });
+test("a thin steel needle gets a point", () => {
+  const hall = building(1, [0, 0, 50, 50]), { sections } = fit([hall], [piece([0, 0, 50, 50], 10, 30), piece([22, 22, 28, 28], 30, 160)]), needle = sections.at(-1).tags;
+  assert.deepEqual([needle.height, needle["roof:shape"]], ["150.0", "pyramidal"]);
+  assert.ok(sections.slice(0, -1).every((s) => s.tags["roof:shape"] !== "pyramidal"));
+});
 test("bridges and broken entries are not buildings", () => {
   assert.deepEqual(piecesOf(piece([0, 0, 9, 9], 10, 20, { footprint_type: "Bridge" })), []);
   assert.deepEqual(piecesOf(piece([0, 0, 9, 9], 20, 20)), []);
@@ -89,6 +94,19 @@ test("only Melbourne reads the city's photo", () => {
   assert.equal(photoKey("au", CENTER), "melbourne");
   assert.ok(PHOTOS.melbourne.source.url.startsWith("https://"));
   for (const at of [[-33.8568, 151.2153], [-27.4705, 153.026]]) assert.notEqual(photoKey("au", at), "melbourne");
+});
+test("a dark lawn is brighter and still green", () => {
+  const [r, g, b] = summer(28, 45, 20);
+  assert.ok(g > 70 && g > r && r > b, `${r}, ${g}, ${b}`);
+});
+test("streets seen by the satellite lose some brown, and parks stay green", () => {
+  const street = suburb(130, 112, 95), park = suburb(60, 90, 50);
+  assert.ok(street[0] - street[2] < 20, street.join());
+  assert.deepEqual(park, [60, 90, 50]);
+});
+test("Central Pier is taken out of the photo, and the shore beside it stays", () => {
+  assert.equal(isGone(-37.8163, 144.9435), true);
+  for (const at of [[-37.8163, 144.9456], [-37.8180, 144.9430], [-37.8145, 144.9440]]) assert.equal(isGone(...at), false);
 });
 test("Princes Bridge runs high over the river, at the height that the city measured", () => {
   const p = project(CENTER), [x, y] = p.exact({ lat: -37.8193, lon: 144.96822 }).map((v) => v / 2), up = roadSurveyIn(CENTER, p, -5)(52137279, x, y);
