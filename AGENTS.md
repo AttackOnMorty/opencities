@@ -99,7 +99,9 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run ready -- us/portland` | Do everything a new or changed place needs before its pull request, and write the description. The site may be running already, or it starts it |
 | `npm run review -- 31` | For maintainers: prepare the review of a pull request, or of every one that only changes buildings with `npm run review -- buildings`. See [docs/reviewing.md](docs/reviewing.md) |
 | `npm run finish -- 31` | For whoever may merge it: merge a reviewed pull request, push, check the live pages and clean up. With `--train` it pushes nothing and clears the reviewed commit for the next merge train, and `--not` takes that back. See "Who can merge" in [docs/reviewing.md](docs/reviewing.md) |
+| `npm run decided -- decisions.json` | For maintainers: take the choices copied on `/dev/decisions`, and say which commits with a Go may be cleared for the next merge train, which have to be read first and which are left alone. `--go 31@COMMIT` says so on that pull request and clears it. See "Land what got a Go" in [docs/decision-cards.md](docs/decision-cards.md) |
 | `npm run thank -- 31 32` | For whoever merged by hand: thank the contributors, with links to their work and their certificates. `npm run finish` does it by itself. `--show` only prints the words |
+| `npm run reports` | For maintainers: read what visitors reported as wrong, building by building. See [docs/reports.md](docs/reports.md) |
 | `npm run check` | Check every place. Add `-- places/us/chicago` for one |
 | `npm test` | Run the tests |
 
@@ -145,6 +147,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `site/src/lib/makers.ts` | Who built each place and whose 3D model each building has, for the city's panel and the building's page. It comes from `by` on each file and `maintainers` in `place.json`, so there is no list to edit |
 | `site/src/lib/merged.ts`, `site/scripts/merged.mjs` | Saves the list of merged pull requests and the files that their certificates need each time the site is built, so the contributors pages and the certificates never wait for GitHub. Only a pull request that merged after the last build is asked for, and its certificate says "ready soon" if GitHub refuses. An empty or broken list is never saved |
 | `site/src/lib/claims.ts` | Reads which places people are building now from the open issues and pull requests, for the search and the list of places |
+| `site/src/lib/daily.ts` | The cities that the home page opens on, a different one each day and the same one for everybody, from midnight UTC. No deploy is needed for it: the page knows all of them and chooses by the date. Links to a place and "Closest to me" come first. Only add a city that is well within the limits for speed on a first visit, and whose first view people know |
 | `site/src/lib/find.ts`, `site/src/components/finds.ts` | What the search finds besides places: the five landmarks of every place, and the buildings, streets and shops of the city on the screen, also with a typing mistake. It all happens in the browser. **Never send what someone types anywhere**, because the privacy page promises that. `site/scripts/prepare.mjs` makes the lists: `shops.json` for each place and one `landmarks/<language>.json` for all of them. They load only once someone types |
 | `site/src/i18n/` | Every word on the site, one file per language |
 | `live/` | The small Cloudflare server that lets people who roam the same map see each other. `live/src/rules.ts` holds the message format, the limits and the list of emoji. See [live/README.md](live/README.md) |
@@ -154,6 +157,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `site/src/components/guide.tsx` | The hints a first-time visitor gets: the roam button, then jumping, then a building, then a short word that they can explore on their own. Shown once on each device, and never in a browser that a script steers. Roaming keeps the panel beside the city, and only the full screen button fills the screen. On a phone the header and the panel wait out of sight while someone roams, and the panel comes back when they choose a building |
 | `site/src/lib/roaming.ts` | What keeps someone in avatar mode: how they get to the next city, and what Escape closes. Only "Back to map view" ends it |
 | `site/src/lib/analytics.ts` | Counts visits to opencities.dev with PostHog, without cookies or recordings. It is off unless `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST` are set, so forks and local copies send nothing. Never send what a visitor types: put `ph-no-capture` on anything that shows it. If you change what is sent, change the `privacy.count` lines in every language too. It also counts each browser once as a new explorer (`explorers.ts`, `privacy.count`), and the home page shows the total when `POSTHOG_READ_KEY` is set (`api/explorers`) |
+| `site/src/lib/versions.ts` | A/B tests: which ones run, and which version of one a visitor sees. With none in `RUNNING`, nothing about tests is loaded or sent. Only a maintainer starts one. See [docs/ab-tests.md](docs/ab-tests.md) |
 | `site/src/lib/mcp-count.ts` | Counts how often apps connect to the MCP server at `/api/mcp` and which tools they call, with the same two PostHog settings, so forks send nothing. Only names from our own lists go out, **never what an app asks for or the name exactly as it gives it**. If you change what is sent, change `privacy.count.connector` in every language too |
 
 ## Rules on sources
@@ -260,6 +264,7 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 - Use meters, with up as +Y, east as +X and north as -Z. Put its base at height 0. Use `--scale` and `--turn` (clockwise degrees) if it was made another way.
 - Its origin goes in the middle of the building. Use `--at "lat, lon"` to put it somewhere else. A tower that the map doesn't count as a building always needs it.
 - Name the materials after what they are, because the name decides the surface: `brick`, `ashlar` (stone blocks), `stone`, `concrete`, `slate`, `lead`, `copper`, `metal`, `gold`, `glass`, `paint`, `lamp`, `neon` or `flood`. Stone joints, bricks and weathering are drawn for you, so plain colors are enough. `neon` glows after dark in its own color. `flood` is stone blocks by day that stand in white floodlight after dark, for a temple, church or capitol lit from below. A picture on that material replaces the floodlight, so use a plain color. Anything made of `lamp` glows after dark in a warm tone, from far away too, so it suits a tower that is lit at night.
+- **Check the greenery against an open photo or a planting plan.** In a model, name a grass surface exactly `lawn` and the plants in a bed or planter `planting` (in art scripts, `lawn #6f8449` or `planting #55713e`). Give the rim, walls, soil, gravel and water their own materials. Keep the local colors, heights and spacing: a watered lawn beside dry planting is possible, as in Mesa. Don't guess species or decide from green paint, a roof, a playing field or the word `grass`. For ordinary mapped plants use [Hedges and flower beds](#hedges-and-flower-beds) instead; don't draw them twice. See [BUILDING.md](BUILDING.md#ground-photos-and-trees).
 - Use pictures for things such as clock faces and signs. A texture can repeat, up to 32 times across one triangle, and a model can have 16 pictures.
 - Use as much detail as you like. The command simplifies it to about 250,000 triangles for computers and 45,000 for phones. `npm run check` allows at most 1,200 KB for the full file, and 600 KB for the phone file.
 
@@ -464,7 +469,7 @@ This shows two of Tokyo's five.
 
 ## No new music
 
-Don't add or suggest any music, not even as a link in a pull request. The site has its own, and a new place needs nothing.
+Don't add or suggest any music, not even as a link in a pull request. The site has none, and a new place needs none.
 
 ## Improve the look
 
@@ -533,7 +538,7 @@ Clean up as soon as your work is in `main` and its check on GitHub has passed. D
 **If you merged someone else's pull request for a maintainer,** finish these too, without waiting to be asked:
 
 1. **Check that it is closed.** GitHub closes it when it merges.
-2. **Check the live site.** The change should be there, and https://opencities.dev/contributors should list the pull request. That page updates itself, usually within an hour. For a single building or landmark model that affects nothing else, skip the look at the live page, but still check the contributors page.
+2. **Check the live site.** The change should be there, and https://opencities.dev/contributors should list the pull request. The one exception is William's own work on the site, which that page leaves out. That page updates itself, usually within an hour. For a single building or landmark model that affects nothing else, skip the look at the live page, but still check the contributors page.
 3. **Thank the contributor** in a comment on the pull request. `npm run finish` posts a short one by itself, and `npm run thank -- 31` does it after a merge by hand. To write your own, say what got better, with a link to see it live. List anything you changed while merging, and why. Link their certificate, at `/contributors/USERNAME/NUMBER`, and suggest one thing they could do next. Pull requests #17 and #18 are good examples.
 
 **Leave everything else alone.** Several people and agents may be working at once. Never remove a branch or worktree that has changes not in `main`, that a program is still using, or that someone else made. Tell the person you are helping about it instead. Never delete `main`, `.env.local` or another contributor's fork.
