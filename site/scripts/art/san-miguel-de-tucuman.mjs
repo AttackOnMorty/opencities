@@ -1,4 +1,5 @@
 // Three buildings of San Miguel de Tucumán in simple shapes: the grounds of its two big football clubs, both with the same plain stands, and the Teatro San Martín.
+// It also corrects blocks around Plaza Independencia that the satellites got wrong.
 //   node site/scripts/art/san-miguel-de-tucuman.mjs places/ar/san-miguel-de-tucuman
 // Run it again after the place is built again. Doing it twice changes nothing.
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -48,15 +49,31 @@ drawGrounds(folder, (b) => save({
   notes: "Plain stands, drawn the same way for the city's two big football clubs, without colors or badges. The outline and the pitch are the map's. No source we could open gives a height, so the high west stand, the lower stands around the pitch and their steps are estimated from photos and satellite heights. The roofs, the columns, the lights and the walls on the street aren't drawn.",
 }), pathToFileURL(file).href, "San Miguel de Tucumán");
 rmSync(scratch, { recursive: true });
-// The satellites took a strip behind the west stand of La Ciudadela, 3 m wide, for a house of 39 m. Remember where it was, so every other building keeps its look.
-const STRIP = [-26.836222, -65.230482], scene = read("scene.json"), { center } = read("place.json"), gone = [...(scene.gone ?? [])], left = new Set(gone);
-const spot = [(STRIP[1] - center[1]) * 2 * METERS * cos((center[0] * PI) / 180), (STRIP[0] - center[0]) * 2 * METERS], mean = (flat, k) => flat.reduce((t, n, i) => (i % 2 === k ? t + n : t), 0) / (flat.length / 2);
+// Blocks the satellites got wrong. They have no id on the map, so each is found by its middle, `at`, in half meters from the center like everything in scene.json, heights too.
+// A removed one leaves its slot in `gone`, so every other building keeps its look.
+const scene = read("scene.json"), { center } = read("place.json"), gone = [...(scene.gone ?? [])], left = new Set(gone);
+const half = ([lat, lon]) => [(lon - center[1]) * 2 * METERS * cos((center[0] * PI) / 180), (lat - center[0]) * 2 * METERS];
+const FIXES = [
+  // A strip 3 m wide behind the west stand of La Ciudadela, taken for a house about 20 m tall.
+  { at: half([-26.836222, -65.230482]), near: 8, over: 30, gone: true },
+  // Casa Padilla, beside the Casa de Gobierno, has one floor. It had the 61 m of the tower next to it, and the rooms behind it had 36 m.
+  { at: [-171.8, 6], tall: 14 },
+  { at: [-208, 18], tall: 14 },
+  // That tower is one building, about 13 floors, but it was four blocks of 54 to 63 m.
+  { at: [-172, -23], tall: 80, ring: [-161, -36, -159, -12, -184, -10, -184, 1, -194, 3, -197, -2, -206, 0, -208, -8, -222, -9, -230, -7, -233, -17, -219, -20, -189, -28, -185, -34] },
+  { at: [-187.2, -1.5], gone: true }, { at: [-204, -13.2], gone: true }, { at: [-227.2, -13], gone: true },
+  // The white building on the southwest corner of the square is one too, about 11 floors, but it was two blocks of 30 and 41 m.
+  { at: [-137, -154], tall: 74, ring: [-131, -165, -128, -145, -143, -143, -144, -142, -155, -142, -155, -154, -145, -154, -146, -163] },
+  { at: [-149.5, -148], gone: true },
+];
+const mean = (flat, k) => flat.reduce((t, n, i) => (i % 2 === k ? t + n : t), 0) / (flat.length / 2);
 let slot = -1;
-scene.buildings = scene.buildings.filter(([id, tall, ...flat]) => {
+scene.buildings = scene.buildings.flatMap((row) => {
   do slot++; while (left.has(slot));
-  const strip = !id && tall > 30 && hypot(mean(flat, 0) - spot[0], mean(flat, 1) - spot[1]) < 8;
-  if (strip) gone.push(slot);
-  return !strip;
+  const [id, tall, ...flat] = row, fix = !id && FIXES.find((f) => tall > (f.over ?? 0) && hypot(mean(flat, 0) - f.at[0], mean(flat, 1) - f.at[1]) < (f.near ?? 0.5));
+  if (!fix) return [row];
+  if (fix.gone) { gone.push(slot); return []; }
+  return [[id, fix.tall, ...(fix.ring ?? flat)]];
 });
 if (gone.length) scene.gone = gone.sort((a, b) => a - b);
 writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
