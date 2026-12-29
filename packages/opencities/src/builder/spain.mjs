@@ -92,7 +92,9 @@ export const lowerGround = (scan, own) => (lat, lon) => {
   const [p, q, r, s] = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([c, d]) => own.known((i + c + 0.5) * cell, (j + d + 0.5) * cell));
   if ([p, q, r, s].some((h) => !(h > 0))) return z;
   const low = (p * (1 - u) + q * u) * (1 - v) + (r * (1 - u) + s * u) * v;
-  return z - (z - low) * Math.min(1, Math.max(0, z - low - 1));
+  // A false hill stands on level ground. Where the agency's own ground is uneven within 20 m, it may have kept part of a road's bank or bridge.
+  const near = [-4, 0, 4].flatMap((c) => [-4, 0, 4].map((d) => own.known((i + c + 0.5) * cell, (j + d + 0.5) * cell))).filter((h) => h > 0), uneven = Math.max(...near) - Math.min(...near), level = Math.min(1, Math.max(0, 3 - uneven / 2));
+  return z - (z - low) * level * Math.min(1, Math.max(0, z - low - 1));
 };
 
 /** `spainGround` without the roofs that the agency's own model of the ground doesn't have. */

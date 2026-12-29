@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { bareGround } from "../bare.mjs";
 import { METERS, inside } from "../geo.mjs";
 import { SPAIN, SPAIN_TOPS, spainGround, spainOpenGround, spainRoofs } from "../spain.mjs";
@@ -25,6 +26,26 @@ const SHEDS = [
 /** Spots all over each shed, close enough that `bareGround` drops every height on its roof. */
 const ROOFS = SHEDS.flatMap(([a, b, c, d]) => Array.from({ length: 49 }, (_, i) => { const u = (i % 7) / 6, v = Math.floor(i / 7) / 6; return [...[0, 1].map((k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v), 0]; }));
 
+/** Bridges over valleys whose deck is in the models of the bare ground, as a wall under it, from end to end as [longitude, latitude]. They follow OpenStreetMap. */
+const BRIDGES = JSON.parse(readFileSync(new URL("es-malaga-bridges.json", import.meta.url), "utf8"));
+/** Lowers the ground under each bridge to a line between the lowest spots 30 to 50 m to its left and right. It never raises any, and leaves the last 9 m at each end, where the road comes back to the ground. `up` is the grid that `hillsFor` settles. */
+export function underBridges(up, across, half, [lat0, lon0], bridges) {
+  const cell = (2 * half) / (across - 1), kx = METERS * Math.cos((lat0 * Math.PI) / 180), out = Array.from(up), WIDE = 18, END = 9;
+  const at = (x, y) => { const a = Math.min(across - 1.001, Math.max(0, (x + half) / cell)), b = Math.min(across - 1.001, Math.max(0, (half - y) / cell)), i = Math.floor(a), j = Math.floor(b), k = j * across + i, u = a - i, v = b - j; return (up[k] * (1 - u) + up[k + 1] * u) * (1 - v) + (up[k + across] * (1 - u) + up[k + across + 1] * u) * v; };
+  for (const line of bridges) line.map(([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * METERS]).forEach(([x, y], n, all) => {
+    if (!n) return;
+    const [px, py] = all[n - 1], long = Math.hypot(x - px, y - py) || 1, dx = (x - px) / long, dy = (y - py) / long;
+    for (let j = Math.max(0, Math.floor((half - Math.max(y, py) - WIDE) / cell)); j <= Math.min(across - 1, (half - Math.min(y, py) + WIDE) / cell); j++) for (let i = Math.max(0, Math.floor((Math.min(x, px) - WIDE + half) / cell)); i <= Math.min(across - 1, (Math.max(x, px) + WIDE + half) / cell); i++) {
+      const cx = i * cell - half - px, cy = half - j * cell - py, s = cx * dx + cy * dy, off = cy * dx - cx * dy;
+      if (s < (n === 1 ? END : 0) || s > long - (n === all.length - 1 ? END : 0) || Math.abs(off) > WIDE) continue;
+      const [l, r] = [1, -1].map((k) => [30, 40, 50].map((o) => [at(px + s * dx - k * o * dy, py + s * dy + k * o * dx), k * o]).sort((a, b) => a[0] - b[0])[0]);
+      const k = j * across + i, low = r[0] + ((l[0] - r[0]) * (off - r[1])) / (l[1] - r[1]);
+      out[k] = Math.min(out[k], low);
+    }
+  });
+  return out;
+}
+
 const roofs = async (...all) => { const got = await spainRoofs(...all); return { ...got, houses: outsideWalls(got.houses) }; };
 
 /** The bare ground around one spot, for `finer`: from meters east and north of it. */
@@ -39,7 +60,7 @@ export default {
   groundSource: { ...SPAIN, name: "Instituto Geográfico Nacional, PNOA-LiDAR through Mapterhorn, and MDT05, CC BY 4.0 scne.es" },
   // Streets climb the hills of the east and north, and the Castle of Gibralfaro stands 130 m over the harbor. The survey left bridges over the bed of the Guadalmedina.
   whole: true, calm: true, step: 16, hilly: true,
-  settle: (up, across, half, center) => bareGround(up, across, half, center, ROOFS),
+  settle: (up, across, half, center) => underBridges(bareGround(up, across, half, center, ROOFS), across, half, center, BRIDGES),
   // The seats of the Roman theatre are cut into the slope under the Alcazaba, and both castles stand on terraces.
   finer: { spots: [[36.72115, -4.4160, 130], [36.7233, -4.4118, 130]], read: close },
   // April 4, 2026 had no clouds, at the end of the rains. By June the grass is dry and brown. The glitter on the sea looks like leaves, so nothing grows on water.

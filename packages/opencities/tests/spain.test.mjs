@@ -182,6 +182,9 @@ test("ground that stands on a forgotten roof comes down to the agency's own mode
   assert.ok(Math.abs(at(25, 20) - 8.3) < 0.01, `on the plain: ${at(25, 20)}`);
   assert.ok(Math.abs(at(45, 20) - 37.7) < 0.01, `on the hill: ${at(45, 20)}`);
   assert.equal(at(2, 20), null, "water stays water");
+  // Under a road on a bank, the agency keeps some of the bank. Half a wall would be worse than a whole one.
+  const bank = topsFrom([readSheet(sheet(field(60, 40, (c, r) => (c > 27 && c < 33 && r % 6 < 3 ? 40 : 10)), 5))]);
+  assert.equal(lowerGround(() => 40, bank)(...spot(30, 22).reverse()), 40, "a bank stays whole");
   const sea = topsFrom([readSheet(sheet(field(60, 40, () => 0), 5))]);
   assert.equal(lowerGround(() => 2.6, sea)(...spot(15, 20).reverse()), 2.6, "a quay stays above the sea");
   // Without a sheet there, the agency says nothing and the scan stays.

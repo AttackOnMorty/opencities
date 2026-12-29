@@ -33,3 +33,14 @@ test("no roof of a large shed or of the airport is left in the ground", () => {
     assert.ok(Math.abs(at - up) < 2.5, `under ${name}: ${at.toFixed(1)} m, not ${up} m`);
   }
 });
+
+test("the highest bridges of the motorways cross open valleys, not walls", () => {
+  const ground = groundFrom(scene.hills, true), { center: [lat, lon] } = JSON.parse(readFileSync(new URL("../../places/es/malaga/place.json", import.meta.url), "utf8")), kx = 222640 * Math.cos((lat * Math.PI) / 180);
+  for (const [a, b] of [[36.73855, -4.39098], [36.73167, -4.37083], [36.76406, -4.48816], [36.77549, -4.47997], [36.7433, -4.4482]]) {
+    const x = (b - lon) * kx, y = (a - lat) * 222640;
+    let top = -Infinity, near = Infinity;
+    for (const d of scene.decks) for (let i = 1; i + 5 < d.length; i += 3) for (let t = 0; t <= 1; t += 0.05) { const off = Math.hypot(d[i] + (d[i + 3] - d[i]) * t - x, d[i + 1] + (d[i + 4] - d[i + 1]) * t - y); if (off < near) [near, top] = [off, (d[i + 2] + (d[i + 5] - d[i + 2]) * t) / 2]; }
+    assert.ok(near < 40, `a bridge at ${a}, ${b}`);
+    assert.ok(top - ground([x, y]) > 12, `${a}, ${b}: the road is only ${(top - ground([x, y])).toFixed(1)} m over the ground`);
+  }
+});
