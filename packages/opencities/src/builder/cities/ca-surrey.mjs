@@ -20,12 +20,14 @@ const RIVERVIEW = {
   path2: [[49.209599, -122.89695, 43.2], [49.20802, -122.8924, 49.0], [49.20747, -122.890814, 44.9], [49.207118, -122.8898, 40.2], [49.206275, -122.887372, 29.0]],
 };
 
-// The five roads and paths over the Port Mann Bridge, by map id, as [latitude, longitude, meters above the sea]. site/scripts/art/surrey-decks.mjs reads them from the scan, because the ordinary way needs the ground under a bridge, and over a river there is none.
-const { roads: PORT_MANN } = JSON.parse(readFileSync(new URL("./ca-surrey-decks.json", import.meta.url), "utf8"));
+// The five roads and paths over the Port Mann Bridge, the highway's own way up to it from the west, and the railway viaduct at New Westminster, by map id, as [latitude, longitude, meters above the sea]. site/scripts/art/surrey-decks.mjs reads them from the scan, because the ordinary way needs the ground under a bridge, and over a river there is none.
+const { roads: MEASURED } = JSON.parse(readFileSync(new URL("./ca-surrey-decks.json", import.meta.url), "utf8"));
+// The map doesn't call the highway's way up from the west a bridge, so `roadSurvey` isn't asked about it. A measured line that reaches onto the bridge is.
+const WAY_UP = { portMannWest: MEASURED[194384507].slice(0, 6) };
 
 /** The height of a measured road, by its map id, at a point in meters from the map's center. Undefined for every other road. */
 function roadSurvey(p, low) {
-  const lines = Object.fromEntries(Object.entries(PORT_MANN).map(([id, l]) => [id, l.map(([lat, lon, up]) => [...p.exact({ lat, lon }).map((v) => v / 2), up - low])]));
+  const lines = Object.fromEntries(Object.entries(MEASURED).map(([id, l]) => [id, l.map(([lat, lon, up]) => [...p.exact({ lat, lon }).map((v) => v / 2), up - low])]));
   return (id, x, y) => {
     let best;
     for (const [i, [bx, by, b]] of (lines[id] ?? []).entries()) if (i) {
@@ -37,7 +39,7 @@ function roadSurvey(p, low) {
 }
 
 export default {
-  box: [49.13, -122.94, 49.25, -122.755], mostTrees: 60000, ground: scan.ground, whole: true, step: 16, hilly: true, joins: true, rails: true, roofs: scan.roofs, bridges: scan.bridges, footbridges: RIVERVIEW, roadSurvey,
+  box: [49.13, -122.94, 49.25, -122.755], mostTrees: 60000, ground: scan.ground, whole: true, step: 16, hilly: true, joins: true, rails: true, roofs: scan.roofs, bridges: scan.bridges, footbridges: { ...RIVERVIEW, ...WAY_UP }, roadSurvey,
   groundSource: { ...LIDARBC, used: "Bare ground, bridges, and heights and shapes of roofs, from the surveys of 2024 and 2025" },
   source: OVERTURE,
   // The taller a tree, the more often it is a Douglas fir or a cedar. Which ones is a guess.

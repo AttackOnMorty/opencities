@@ -13,7 +13,11 @@
 - **The map's zero is 5 m below the sea.** Heights in `bridges/` count from there, so they are 5 m more than the scan's.
 - **Central City is three things in one outline:** a flat mall 8 m high, a raised hall and campus of 24 to 31 m, and the tower. The scan's middle height drew it all as a flat mall, so it has a section for each.
 - **The usual way to measure a bridge needs the ground under it,** and over a river the scan has none. So Port Mann's road was drawn 5 m too low, and SkyTrain ran 40 m below the cables of its own bridge. `site/scripts/art/surrey-decks.mjs` reads both along the map's lines, into `builder/cities/ca-surrey-decks.json`. It takes the one gentle line that most of the scan agrees with, so the roof of a station doesn't count.
-- **A flat row of cable ends doesn't fit a road that arches.** Around a single tower, cables follow the road as it is drawn, so Port Mann has a file in `bridges/` for each of its two towers. SkyBridge carries only tracks, which cables can't follow yet, so theirs end up to 3 m below the track in the middle and 6 m above it at the ends.
+- **A flat row of cable ends doesn't fit a road that arches.** Around a single tower, cables follow the road as it is drawn, so Port Mann has a file in `bridges/` for each of its two towers.
+- **The builder hangs those cables from the nearest corner of any raised road.** A straight road keeps few corners, so 28 of Riverview's 80 cables ended on the low railway bridge beside it, 40 m under their own road. More points in the road's line don't help, because the builder leaves out those on a straight line. `site/scripts/art/surrey-cables.mjs` hangs each cable from the piece of road beside it.
+- **Give a measured height only to the railway it was measured on.** A freight track that passes near SkyTrain took its height at one point, and jumped up by 15 m and back.
+- **The way up to a bridge isn't a bridge on the map,** so `roadSurvey` isn't asked about it, and the highway stood 6 m above the end of Port Mann. A line in `footbridges` that reaches onto the bridge covers it.
+- **SkyBridge carries only tracks**, which cables can't follow yet, so theirs end up to 3 m below the track in the middle and 6 m above it at the ends.
 - **SkyTrain's bridge got a row of posts in the river,** until `builder/trains.mjs` learned that tracks on a bridge in `bridges/` need none.
 - **Trees hide roofs.** They were taken off 11,302 roofs. Another 3,767 are too deep under trees to see.
 
@@ -21,6 +25,7 @@ The landmarks are in `buildings/` and `bridges/`, so they stay when the map is b
 
 ```sh
 npm run new -- "Surrey, British Columbia" --at "49.189,-122.848" --reach 4500
+node site/scripts/art/surrey-cables.mjs
 node site/scripts/art/surrey-rails.mjs places/ca/surrey
 npm run dev
 ```
