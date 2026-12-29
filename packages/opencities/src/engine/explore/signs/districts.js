@@ -57,13 +57,6 @@ export function projectedDistricts(id, spot) {
 }
 
 export function districtSign(id, lat, lon, name) {
-  if (id === "pl/warsaw") {
-    if (lat >= 52.2297 && lat <= 52.2471 && lon >= 21.0133 && lon <= 21.0224 &&
-        (name === "Krakowskie Przedmieście" || name === "Nowy Świat")) return { style: "warsaw-old-town" };
-    if (lat >= 52.2469 && lat <= 52.2505 && lon >= 21.0095 && lon <= 21.0142 &&
-        (name === "Plac Zamkowy" || name === "Świętojańska" || name === "Szeroki Dunaj" ||
-         name === "Zapiecek" || name === "Piwna")) return { style: "warsaw-old-town" };
-  }
   // Only the Zaa'beel 1 crossing of these two roads, allowing for map refinements.
   if (id === "ae/dubai" && Math.abs(lat - 25.220382) < .0001 && Math.abs(lon - 55.300058) < .0001 &&
       (name === "شارع 49" || name === "شارع المجلس")) return { style: "dubai-zaabeel" };

@@ -37,26 +37,8 @@ and [its photograph-based corrections](https://github.com/andyszy/sheetmetalsign
 These are estimates of local designs, not an inventory. OpenStreetMap supplies
 the crossings and names, not the locations of the individual signs.
 
-- **Warsaw:** [ZDM, O systemie MSI](https://zdm.waw.pl/miejski-system-informacji/o-systemie-msi/)
-  describes brown street plates in the Old Town zone and along the Royal Route
-  (wall category 13, post 1213), with the area on a red strip. Category 14 is
-  the related address plate, with the property number and direction of increasing
-  numbers. Use only the brown street-name section of `poland.ts` here: no
-  address, range, direction or area label in the corner records.
-  [The Royal Route](https://en.wikipedia.org/wiki/Royal_Route,_Warsaw) starts
-  at Plac Zamkowy and runs down Krakowskie Przedmieście and Nowy Świat.
-  Limit those streets to the mapped stretch south to Książęca.
-  [Stare Miasto](https://pl.wikipedia.org/wiki/Stare_Miasto_w_Warszawie)
-  names Plac Zamkowy, Świętojańska, Szeroki Dunaj and Zapiecek;
-  [Piwna](https://pl.wikipedia.org/wiki/Ulica_Piwna_w_Warszawie) explicitly
-  places that street in Stare Miasto. Match only these names in small windows
-  around the mapped corners. Cross streets keep their normal blue plates.
 - **Philadelphia:** `americas.ts` and [Signs of Change](https://hiddencityphila.org/2013/06/signs-of-change/).
-  Six-sided green blades, without the bell or inferred block numbers. The article
-  confirms red Chinese riders but doesn't give the inscriptions by street.
-  No Han lettering appeared in the 261 named highway ways queried in
-  [Chinatown](https://www.openstreetmap.org/#map=16/39.955/-75.155)
-  (39.951–39.959, −75.161–−75.149). No Chinatown override.
+  Six-sided green blades, without the bell or inferred block numbers.
 - **Calgary and Montréal:** `northAmerica.ts` and `americas.ts`, with the
   street references below. Calgary's quadrant joins the uppercase line;
   Montréal separates the type and direction from the name.

@@ -19,7 +19,6 @@ test("the corrected blades keep directions from the street name in their local p
   assert.deepEqual(lettering.letteringFor("philadelphia", { name }), ["Drawn lettering"]);
   assert.match(lettering.toSVG("calgary", { name: "17 Avenue SW" }), />17 AVE SW</);
   assert.match(lettering.toSVG("montreal", { name: "Rue Sainte-Catherine Est" }), />Rue<.*>est<.*>Sainte-Catherine</);
-  assert.match(lettering.toSVG("warsaw-old-town", { name: "Nowy Świat" }), /Tenor Sans.*>Nowy Świat</);
 });
 
 test("wall plates use the same lettering and proportions as street posts", () => {

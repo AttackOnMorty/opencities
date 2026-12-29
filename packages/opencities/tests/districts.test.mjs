@@ -20,19 +20,6 @@ for (const [id, name, style, name2, inside, outside] of [
   });
 }
 
-test("Warsaw's historic plates follow named Old Town and Royal Route streets only", () => {
-  for (const [lat, lon, name, other] of [
-    [52.248932, 21.011856, "Piwna", "Piekarska"],
-    [52.246056, 21.013486, "Krakowskie Przedmieście", "Miodowa"],
-    [52.237024, 21.017937, "Nowy Świat", "Świętokrzyska"],
-  ]) {
-    assert.deepEqual(districtSign("pl/warsaw", lat, lon, name), { style: "warsaw-old-town" });
-    assert.equal(districtSign("pl/warsaw", lat, lon, other), undefined);
-    assert.equal(districtSign("pl/warsaw", 52.21, 21.01, name), undefined);
-    assert.equal(districtSign("pl/gdansk", lat, lon, name), undefined);
-  }
-});
-
 test("a signed corner does not confer its style on another street or place", () => {
   assert.equal(districtSign("us/los-angeles", 34.064026, -118.237482, "North Broadway"), undefined);
   assert.equal(districtSign("us/los-angeles", 34.064026, -118.237482, "East College Street"), undefined);

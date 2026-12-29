@@ -2,7 +2,7 @@ export function outerRight(sign) {
     return (sign.outer ?? sign.arrow) === 'right';
 }
 const cities = {
-    krakow: ['cracow'], gdansk: ['danzig'], 'warsaw-old-town': [],
+    krakow: ['cracow'], gdansk: ['danzig'],
     santiago: ['santiago de chile', 'nunoa'], 'kuala-lumpur': ['kl', '吉隆坡'],
     bandung: ['kota bandung', 'bandoeng'], oakland: ['oakland ca'], 'redwood-city': ['redwood city ca'],
     'san-francisco-chinatown': ['sf chinatown'], 'new-york-chinatown': ['manhattan chinatown'],
@@ -56,7 +56,7 @@ const cities = {
     'buenos-aires': [], 'rio-de-janeiro': ['rio'], sydney: ['city of sydney', 'city of sydney council'], wellington: [], 'cape-town': ['kaapstad'],
 };
 const countries = {
-    krakow: 'pl', gdansk: 'pl', 'warsaw-old-town': 'pl', santiago: 'cl', 'kuala-lumpur': 'my',
+    krakow: 'pl', gdansk: 'pl', santiago: 'cl', 'kuala-lumpur': 'my',
     melbourne: 'au', brisbane: 'au', perth: 'au', adelaide: 'au',
     auckland: 'nz', christchurch: 'nz', 'hamilton-nz': 'nz', tauranga: 'nz',
     houston: 'us', phoenix: 'us', calgary: 'ca', ottawa: 'ca', edmonton: 'ca',

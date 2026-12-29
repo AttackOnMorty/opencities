@@ -1,7 +1,6 @@
-import { center, frame, path, plate, put, rect } from './drawing.js';
+import { frame, plate, put, rect } from './drawing.js';
 import { polishStreet } from './europe.js';
 import { label } from './fonts.js';
-const white = '#fafbfa';
 const text = (value) => String(value ?? '').trim().replace(/\s+/g, ' ');
 // "Floriana Straszewskiego" puts the surname on the large line.
 function person(street) {
@@ -52,35 +51,4 @@ function gdansk(sign) {
     }
     return d;
 }
-// The Old Town's square plates: street, house number and district.
-function warsawOldTown(sign) {
-    const { kind, street } = polishStreet(sign);
-    const short = kind.toLowerCase().replace(/^ulica$/, 'Ul.').replace(/^aleja$/, 'Al.').replace(/^plac$/, 'Pl.');
-    const fit = (value, cap) => {
-        const run = label(value, 'Tenor Sans', cap);
-        return run.width > 330 ? label(value, 'Tenor Sans', cap * 330 / run.width) : run;
-    };
-    const main = fit([short, street].filter(Boolean).join(' '), 32);
-    const number = label(text(sign.block), 'Tenor Sans', 148);
-    const area = fit(text(sign.district), 31);
-    const w = Math.max(376, number.width + 130);
-    const middle = number.width ? 218 : 0, foot = area.width ? 72 : 0, h = 72 + middle + foot;
-    const d = plate(w, h, .4 * h / 362, '#35282a', 4);
-    frame(d, 1.5, '#1a1213', 3, 3);
-    center(d, main, 49);
-    if (middle) {
-        rect(d, 3, 69, w - 6, 3, 0, white);
-        center(d, number, 250, white, w / 2 + (sign.arrow ? 14 : 0));
-        const left = 'M42 0H2M20 -17L1 0L20 17';
-        if (sign.arrow === 'left')
-            path(d, left, white, 5, 32, 112);
-        else if (sign.arrow === 'right')
-            path(d, 'M0 0H40M22 -17L41 0L22 17', white, 5, w - 74, 112);
-    }
-    if (foot) {
-        path(d, `M3 0H${w - 3}V${foot - 6}Q${w - 3} ${foot - 3} ${w - 6} ${foot - 3}H6Q3 ${foot - 3} 3 ${foot - 6}Z`, '#b8263f', 0, 0, h - foot);
-        center(d, area, h - 22);
-    }
-    return d;
-}
-export const poland = { krakow, gdansk, 'warsaw-old-town': warsawOldTown };
+export const poland = { krakow, gdansk };
