@@ -77,7 +77,7 @@ banks = unite(line(north).buffer(5).difference(inside.buffer(.5)).difference(law
               line(low[10:]).buffer(4.7).difference(east).difference(lawn),
               line(stair[10:]).buffer(3.1).difference(west),overlook.buffer(2.1),
               patch([[8,-21],[13,-19],[18,-12],[17,-6],[12,-11],[7,-17]]))
-# Retain pockets of turf beside the lower asphalt, as in the aerial.
+# Retain the turf beside the lower walk visible in IMG_9575.jpg (see SOURCES.md).
 banks = banks.difference(line(low[10:19]).buffer(2.56))
 beds = unite(border,slope,east,grove,corner,southbed,banks,
              Point(-47.9,-6.4).buffer(6.75),line(circle).buffer(3)).simplify(.055)
