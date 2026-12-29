@@ -1,4 +1,4 @@
-import { GEDTM, bareGround, townGround } from "../gedtm.mjs";
+import { GEDTM, townGround } from "../gedtm.mjs";
 import { addTops, openTops, withTops } from "../openbuildings.mjs";
 import { overturePieces } from "../overture.mjs";
 import { unmapped } from "../rio.mjs";
@@ -56,18 +56,48 @@ function lowered(under, [lat0, lon0, angle, long, wide], { flat, edge, past, lev
   };
 }
 
-/** The same ground around one spot, for `finer`: from meters east and north of it. */
-const close = async ([lat, lon], half) => {
-  const dy = half / K, kx = K * Math.cos((lat * Math.PI) / 180), at = leveled(await bareGround([lat - dy, lon - half / kx, lat + dy, lon + half / kx]));
-  return (x, y) => at(lat + y / K, lon + x / kx) ?? undefined;
+/**
+ * Corners of the 50 m squares of ground under three bridges, two on the Panamericana and one by the Acceso Este, and how many meters each moves.
+ * A square is drawn as two triangles, and on uneven slopes they stood up to 1.5 m above the ends of these bridges, which the builder sets on the exact ground. These are the least changes that make the squares nearly flat.
+ * They belong to this grid: after a change of the map's middle or of `step`, find them again.
+ */
+const CORNERS = [
+  [-32.894890, -68.833367, 1],
+  [-32.894890, -68.832832, -1],
+  [-32.895339, -68.833367, -1],
+  [-32.895339, -68.832832, 1],
+  [-32.979780, -68.886856, 3.2],
+  [-32.979780, -68.886321, -3.2],
+  [-32.980229, -68.886856, -2],
+  [-32.980229, -68.886321, 2],
+  [-32.980679, -68.886856, -1.2],
+  [-32.980679, -68.886321, 1.2],
+  [-32.993704, -68.900763, 0.8],
+  [-32.993704, -68.900228, -0.8],
+  [-32.994153, -68.901298, 0.7],
+  [-32.994153, -68.900763, -1.5],
+  [-32.994153, -68.900228, 0.8],
+  [-32.994602, -68.901833, 1.2],
+  [-32.994602, -68.901298, -1.4],
+  [-32.994602, -68.900763, 0.2],
+  [-32.995052, -68.901833, -1.2],
+  [-32.995052, -68.901298, 0.6],
+  [-32.995052, -68.900763, 0.5],
+  [-32.995501, -68.902368, 0.5],
+  [-32.995501, -68.901833, -0.5],
+  [-32.995950, -68.902368, -0.5],
+  [-32.995950, -68.901833, 0.5],
+];
+/** Moves the ground at those corners. Each change fades out within 40 m, before the next corner. */
+export const evened = (ground) => (lat, lon) => {
+  const z = ground(lat, lon);
+  return z === null ? null : CORNERS.reduce((h, [a, b, up]) => h + up * Math.max(0, 1 - Math.hypot((lat - a) * K, (lon - b) * K * Math.cos((a * Math.PI) / 180)) / 40), z);
 };
 
 // Mendoza lies at about 750 m, on a dry plain that rises to the first hills of the Andes in the west. No open laser scan covers it.
 export default {
   box: [-33.03, -68.99, -32.75, -68.7], roofs, lighter: { stray: 6, least: 40 }, step: 50, mountains: true,
-  ground: async (box, say, ways, options) => leveled(await townGround(box, say, ways, options)), groundSource: { ...GEDTM, used: "Ground heights, with the land under wide roofs laid on the slope around them, and one sports ground cut into its hillside" },
-  // Squares of 50 m, drawn as two triangles, stood up to 1.5 m above the ends of these bridges on uneven slopes: two of the Panamericana's, a ramp to it, one by the Acceso Este, and one in Godoy Cruz.
-  finer: { spots: [[-32.98035, -68.88665, 110], [-32.99465, -68.90135, 80], [-32.8951, -68.83292, 50], [-32.9446, -68.86585, 160]], read: close },
+  ground: async (box, say, ways, options) => evened(leveled(await townGround(box, say, ways, options))), groundSource: { ...GEDTM, used: "Ground heights, with the land under wide roofs laid on the slope around them, one sports ground cut into its hillside, and the squares under three bridges made nearly flat" },
   // Street trees, gardens and vineyards that nobody has mapped. November 27, 2026 had no clouds, late in spring.
   // The size of the plots is typical, not measured.
   greenery: { plot: [150, 90], tile: 15, day: "S2A_MSIL2A_20261127T142801_R053_T19HED_20261127T222514", cover: ["ESA_WorldCover_10m_2021_v200_S33W069", "ESA_WorldCover_10m_2021_v200_S36W069"],
