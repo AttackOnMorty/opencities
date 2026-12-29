@@ -402,7 +402,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
   // Trees have a normal at each corner, which makes a program of its own.
   const leaf = nothing.clone().setAttribute("normal", new THREE.BufferAttribute(new Float32Array(3), 3));
-  early.add(...detail.sample(leaf));
+  early.add(...detail.sample(leaf, nothing));
   /** Squares that just arrived, on their way to fully visible. */
   const arriving = new Set<Standing>();
   const compactOf = (g: THREE.BufferGeometry) => compact(bounds(g));
