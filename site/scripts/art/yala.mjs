@@ -61,20 +61,16 @@ const slope = (a, u0, u1, v0, v1, low, h0, h1, color) => { const p = (u, v, z) =
   for (const [b, u, w, n] of [[a, U, V, 6], [axis(m, [0, 0], t + PI), U, V, 6], [axis(m, [0, 0], t + PI / 2), V, U, 4], [axis(m, [0, 0], t - PI / 2), V, U, 4]]) {
     const k = (2 * w) / (2 * n);
     for (let i = 0; i <= 2 * n; i++) { const v = Math.max(-w + 0.3, Math.min(w - 0.3, -w + k * i)); b.box(u - 0.6, u, v - 0.3, v + 0.3, -1, R, WHITE); }
-    for (let i = 0; i < 2 * n; i++) { const v = -w + k * (i + 0.5); if (b === a && Math.abs(v) < 6) continue; panel(b, u - 1.1, pointed(v, k * 0.32, F + 0.9, R - 2.9, R - 0.6), K); }
+    for (let i = 0; i < 2 * n; i++) { const v = -w + k * (i + 0.5); if (b === a && Math.abs(v) < 6) continue; panel(b, u - 1.1, [[v - k * 0.3, F + 1], [v + k * 0.3, F + 1], [v + k * 0.3, R - 1.6], [v - k * 0.3, R - 1.6]], K); }
   }
-  // The middle of the front, with three doors under pointed arches.
-  a.box(U - 1, U + 0.4, -5.8, 5.8, F, R, P); for (const v of [-3.7, 0, 3.7]) { panel(a, U + 0.5, pointed(v, 1.75, F, F + 2.4, F + 5.4), WHITE); panel(a, U + 0.6, pointed(v, 1.4, F, F + 2.4, F + 4.8), K); }
+  // The middle of the front, with three plain doors.
+  a.box(U - 1, U + 0.4, -5.8, 5.8, F, R, P); for (const v of [-3.7, 0, 3.7]) panel(a, U + 0.5, [[v - 1.3, F], [v + 1.3, F], [v + 1.3, F + 4], [v - 1.3, F + 4]], K);
   // The landing on its posts and the broad stairs.
   a.box(U, U + 5, -7, 7, F - 0.6, F, WHITE, T); for (const v of [-6.6, 6.6]) { a.box(U + 4, U + 4.6, v - 0.3, v + 0.3, -1, F, WHITE); a.box(U, U + 5, v - 0.2, v + 0.2, F, F + 1, WHITE); }
-  steps(a, U + 5, U + 17, 6.2, 0, F, T, 15); for (const s of [-1, 1]) slope(a, U + 5, U + 17.4, Math.min(s * 6.2, s * 6.8), Math.max(s * 6.2, s * 6.8), -1, F + 1, 0.9, WHITE);
-  // The dome is an opening bud: green petals around a white middle.
-  const z = R + 1.5; tower(m, [0, 0], 16, 0, [[z - 0.1, 5.7, WHITE], [z + 0.5, 5.7, WHITE], [z + 0.5, 4.6, WHITE], [z + 3, 4.7, WHITE], [z + 5.2, 3.9, WHITE], [z + 7, 2.5, WHITE], [z + 8.4, 1.1, WHITE], [z + 9.3, 0.15, GOLD], [z + 10.6, 0.05, GOLD]]);
-  for (let i = 0; i < 4; i++) {
-    const b = axis(m, [0, 0], t + (i * PI) / 2), n = 8, rows = Array.from({ length: n + 1 }, (_, j) => { const q = j / n; return [5.3 * Math.sin(((0.62 + 0.38 * Math.min(1, q * 3)) * PI) / 2) * (1 - Math.max(0, q - 0.25) ** 1.35 * 1.47), z + 0.4 + 7.2 * q, 5.5 + 0.35 * Math.sin(q * PI) - 2.6 * q ** 2]; });
-    for (let j = 0; j < n; j++) { const [w0, z0, u0] = rows[j], [w1, z1, u1] = rows[j + 1], w = Math.max(0.02, w1), pull = (u, v) => u - v * v * 0.045; for (const [p, q] of [[-1, 0], [0, 1]]) { const f = [b.at(pull(u0, p * w0), p * w0, z0), b.at(pull(u0, q * w0), q * w0, z0), b.at(pull(u1, q * w), q * w, z1), b.at(pull(u1, p * w), p * w, z1)]; m.face(f, E); m.face(f.map((x) => x).reverse(), "#17664f"); } }
-  }
-  m.save("w1564662719", "Yala Central Mosque", "A simple shape, because the building is from 1979 or later. The outline and the line of the stairs are from OpenStreetMap. The three floors and the broad stairs of about 30 steps are from https://yala.mots.go.th/news_view.php?nid=630. The arches, the green petals of the dome, the colors, the roof at about 16 m and the top at about 27 m are estimated from the photo there, against the mapped width. The writing over the doors is left out.");
+  steps(a, U + 5, U + 17, 6.2, 0, F, T, 6); for (const s of [-1, 1]) slope(a, U + 5, U + 17.4, Math.min(s * 6.2, s * 6.8), Math.max(s * 6.2, s * 6.8), -1, F + 1, 0.9, WHITE);
+  // A plain dome with a green foot.
+  const z = R + 1.5; tower(m, [0, 0], 16, 0, [[z - 0.1, 5.2, E], [z + 1.4, 5.2, E], [z + 1.4, 4.7, WHITE], [z + 3.6, 4.5, WHITE], [z + 5.6, 3.6, WHITE], [z + 7.2, 2.2, WHITE], [z + 8.4, 0.8, WHITE], [z + 9.1, 0.15, GOLD], [z + 10.6, 0.05, GOLD]]);
+  m.save("w1564662719", "Yala Central Mosque", "A simple shape, because the building is from 1979 or later. The outline and the line of the stairs are from OpenStreetMap. The three floors and the broad stairs of about 30 steps are from https://yala.mots.go.th/news_view.php?nid=630. The dome with its green foot, the colors, the roof at about 16 m and the top at about 27 m are estimated from the photo there, against the mapped width. The arches, the petals on the dome and the writing are left out.");
 }
 
 // Yala City Pillar Shrine, from 1962. A simple shape, please keep it plain.
