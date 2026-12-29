@@ -80,9 +80,6 @@ writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
 // One fact on each line, as the file had them.
 const facts = { ...read("facts.json"), [STADIUM]: { ...before, ...read("facts.json")[STADIUM] } };
 writeFileSync(join(folder, "facts.json"), `{\n${Object.entries(facts).map(([id, f]) => `${JSON.stringify(id)}:${JSON.stringify(f)}`).join(",\n")}\n}\n`);
-// The stadium of the tour is a building that people can click now, so it needs no invisible block.
-const place = readFileSync(join(folder, "place.json"), "utf8"), mark = read("place.json").landmarks.find((l) => l.id === STADIUM);
-if (mark?.shape) writeFileSync(join(folder, "place.json"), place.replace(/("id":\s*"w615748755".*?),\s*"shape":\s*\[\{.*?\}\]/s, "$1"));
 
 // The theater. `u` runs east along its front on Avenida Sarmiento and `v` into the building, both from its southwest corner.
 const { at, wide } = frame([-26.818032, -65.203528], [-26.818075, -65.203283]), deep = 54.5, mid = wide / 2;
