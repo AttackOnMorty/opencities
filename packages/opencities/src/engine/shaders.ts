@@ -1351,7 +1351,7 @@ const wet = /* glsl */ `
     return 1.0;
   }
   /** Signs, shop windows and headlights in the water: sharp in a puddle, and long soft streaks on damp asphalt. */
-  vec3 reflectedLights(vec3 at, vec3 r, float still) {
+  vec3 reflectedLights(vec3 at, vec3 r, float still, float strength) {
     vec3 sum = vec3(0.0);
     vec2 way = r.xz / max(length(r.xz), 0.001);
     float climb = r.y / max(length(r.xz), 0.001);
@@ -1363,8 +1363,11 @@ const wet = /* glsl */ `
       if (away <= 1.0 || away > 100.0) continue;
       float beside = (delta.x * way.y - delta.y * way.x) / (source.w + away * mix(0.05, 0.025, still));
       float rise = (climb - (source.y - at.y) / away) / mix(0.65, 0.32, still);
-      float much = exp(-beside * beside - rise * rise) / (1.0 + away * 0.025);
-      if (much < 0.004) continue;
+      float off = beside * beside + rise * rise;
+      if (off > 5.5) continue;
+      float much = exp(-off) / (1.0 + away * 0.025) * strength;
+      // Too faint to see, so it isn't worth looking for buildings in between.
+      if (much < 0.002) continue;
       sum += uNightColors[i] * much * clearTo(at, source.xyz);
     }
     return sum;
@@ -1417,7 +1420,7 @@ const wet = /* glsl */ `
     c = mix(c, seen, shine);
     if (uNight > 0.05 && vWay.z > 0.0) c += uNight * lamplight(across, along, half_, r, rain.y) * mix(0.45 * damp + 0.2 * runs, 1.0, rain.y) * (0.12 + 0.88 * much);
     #ifndef SMALL
-    if (uNight > 0.05 && uNightCount > 0) c += reflectedLights(vPos, r, rain.y) * uNight * mix(0.7 * damp + 0.2 * runs, 1.0, rain.y) * (0.3 + 0.7 * much);
+    if (uNight > 0.05 && uNightCount > 0) c += reflectedLights(vPos, r, rain.y, uNight * mix(0.7 * damp + 0.2 * runs, 1.0, rain.y) * (0.3 + 0.7 * much));
     #endif
     return c;
   }

@@ -143,7 +143,15 @@ const airFragment = (head: string) => /* glsl */ `${head} varying vec2 vAt; vary
 const mistVertex = /* glsl */ `
   attribute vec2 aAt; attribute vec3 aColor; attribute vec2 aSize;
   varying vec2 vAt; varying vec3 vColor; varying float vDist;
-  void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; vAt = aAt; vColor = aColor; mv.xy += aAt * aSize; gl_Position = projectionMatrix * mv; }
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; vAt = aAt;
+    // Someone right beside a sign stands in its glow, and a sheet across the whole screen would only cost time.
+    float away = smoothstep(3.0, 14.0, vDist); vColor = aColor * away;
+    mv.xy += aAt * aSize * step(0.001, away); gl_Position = projectionMatrix * mv;
+    // Compared as if it hung in front of its wall, or the wall would cut it off along a hard edge.
+    vec4 front = projectionMatrix * vec4(mv.xy, mv.z + min(max(aSize.x, aSize.y), vDist * 0.5), 1.0);
+    gl_Position.z = front.z / front.w * gl_Position.w;
+  }
 `;
 const mistFragment = (head: string) => /* glsl */ `
   ${head}
