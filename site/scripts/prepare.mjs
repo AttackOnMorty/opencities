@@ -1,6 +1,6 @@
 // Copies the places into the site, gathers contributors' files, and bundles the viewer other sites can load.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { build } from "esbuild";
@@ -10,7 +10,8 @@ import { LANGUAGES as OTHERS } from "../../packages/opencities/src/builder/langu
 import { withLook } from "../../packages/opencities/src/look.mjs";
 import { PHOTO_BANDS } from "../../packages/opencities/src/engine/scenery-format.mjs";
 import { prepareScenery } from "./scenery.mjs";
-import { sendMaps } from "./maps.mjs";
+import { bring, slimOf } from "./bring.mjs";
+import { isLarge, sendMaps } from "./maps.mjs";
 import { fingerprintOf, keeperOf, keptOrMade } from "./kept.mjs";
 import { joined } from "./joined.mjs";
 import { sendCities } from "./cities.mjs";
@@ -57,7 +58,7 @@ cpSync(join(root, "packages/opencities/src/engine/surfaces.webp"), join(to, "sur
 // What makes one place, in one piece with the viewer's own code that it uses, so the site and the viewer always agree. Its text is also part of what a saved place is known by.
 const { outputFiles: [maker] } = await build({ entryPoints: [join(site, "scripts/place.mjs")], bundle: true, minify: true, format: "esm", platform: "node", write: false });
 const { makePlace } = await import(`data:text/javascript;base64,${Buffer.from(maker.contents).toString("base64")}`);
-const list = [], credits = {}, works = {}, came = joined(root), known = [];
+const list = [], credits = {}, works = {}, slim = slimOf(root), came = slim ? slim.joined : joined(root), known = [];
 // GitHub usernames ignore capitals, so the same person always lands on one line.
 const credit = (user, place, kind) => { const u = (credits[user.toLowerCase()] ??= { user, places: {} }), p = (u.places[place] ??= {}); p[kind] = (p[kind] ?? 0) + 1; return p; };
 /** Every contributed building and where its map is. A building on two maps, such as a bridge tower, looks the same on both. */
@@ -89,19 +90,33 @@ const make = (id) => {
 };
 // Small releases of Node keep the same engine, so GitHub's checks can use what Vercel made.
 const machine = [createHash("sha256").update(maker.contents).digest("hex"), process.versions.v8.split(".").slice(0, 2).join("."), process.platform, process.arch, sharp.versions], keeper = preview ? null : keeperOf();
-await keptOrMade(here.map(([id, folder]) => ({ id, fingerprint: keeper && fingerprintOf(folder, machine, given(id)) })), make, async (id, made) => {
+/** A place's large files that the slim copy of the project leaves out, as { path: code }. */
+const left = (id) => { const at = `${relative(root, folders.get(id)).replaceAll("\\", "/")}/`; return Object.entries(slim?.files ?? {}).filter(([path]) => path.startsWith(at)).map(([path, code]) => [path.slice(at.length), code, path]); };
+const fetchFor = async (ids) => { if (slim) await bring(root, slim.commit, ids.flatMap((id) => left(id).map(([, , path]) => path))); };
+const places = here.map(([id, folder]) => ({ id, fingerprint: keeper && fingerprintOf(folder, Object.fromEntries(left(id)), machine, given(id)) }));
+// In the slim copy, a place that didn't change needs only the address of its large files on R2. The others get their files from GitHub first, all at once.
+const sent = new Map();
+if (slim && keeper && process.env.MAPS_ONLY === "1") {
+  const rest = [...places];
+  await Promise.all(Array.from({ length: 16 }, async () => { while (rest.length) { const { id, fingerprint } = rest.shift(), at = await keeper.sentTo(id, fingerprint).catch(() => null); if (at) sent.set(id, at); } }));
+}
+await fetchFor(places.map((p) => p.id).filter((id) => !sent.has(id)));
+await keptOrMade(places, make, async (id, made) => {
   const target = join(to, id);
-  cpSync(folders.get(id), target, { recursive: true, filter: (f) => !/\/(buildings|businesses|bridges|models|about\.json|border\.json|sites\.json|style\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
-  for (const [name, data] of made.files) { mkdirSync(dirname(join(target, name)), { recursive: true }); writeFileSync(join(target, name), data); }
+  // `data` is there only for a saved result. A place that was made again shows its address anew.
+  if (!made.data) sent.delete(id);
+  const small = (name) => !sent.has(id) || !isLarge(name);
+  cpSync(folders.get(id), target, { recursive: true, filter: (f) => small(relative(folders.get(id), f).replaceAll("\\", "/")) && !/\/(buildings|businesses|bridges|models|about\.json|border\.json|sites\.json|style\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
+  for (const [name, data] of made.files) if (small(name)) { mkdirSync(dirname(join(target, name)), { recursive: true }); writeFileSync(join(target, name), data); }
   facts[id] = made.facts;
-}, { keeper });
+}, { keeper, before: fetchFor });
 for (const [id, folder] of here) {
   const place = withLook(folder, json(join(folder, "place.json")));
   if (place.preferred !== undefined && (!isLink(id) || !validOutline(place.preferred, place.center))) throw new Error(`${id} can only use preferred on a link with a simple outline of [latitude, longitude] points`);
   if (preview && place.id !== id) throw new Error(`Expected Bay preview place ${id}, found ${place.id}`);
   const read = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
   // What each contributed file is called, so a pull request's certificate can name what it changed.
-  for (const kind of ["buildings", "bridges", "businesses", "models"]) if (existsSync(join(folder, kind))) for (const f of readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json"))) { const x = json(join(folder, kind, f)); works[`${place.id}/${kind}/${f.slice(0, -5)}`] = { name: x.name, id: kind === "models" ? x.building : x.id ?? f, size: x.faces?.reduce((n, q) => n + q.length, 0) ?? x.sections?.length ?? 0 }; }
+  for (const kind of ["buildings", "bridges", "businesses", "models"]) if (existsSync(join(folder, kind))) for (const f of readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json"))) { const x = json(join(folder, kind, f)); works[`${place.id}/${kind}/${f.slice(0, -5)}`] = { name: x.name, id: kind === "models" ? x.building : x.id ?? f, size: x.faces?.reduce((n, q) => n + q.length, 0) ?? x.sections?.length ?? 0, by: x.by }; }
   const areaInfo = { id, name: place.name, center: place.center, reach: place.reach, ...(isLink(id) && { link: true, preferred: place.preferred }) };
   if (preview) { areas.push({ ...areaInfo, spots: facts[id].spots }); continue; }
   // A border is sent only where another map is close enough to matter.
@@ -139,7 +154,7 @@ if (!preview) {
   for (const l of ["en", ...OTHERS]) writeFileSync(join(to, "landmarks", `${l}.json`), JSON.stringify(Object.fromEntries(list.filter((p) => facts[p.id].landmarks).map((p) => [p.id, facts[p.id].landmarks.map(({ id, name, names }) => (names?.[l] && names[l] !== name ? [id, name, names[l]] : [id, name]))]))));
   writeFileSync(join(to, "credits.json"), JSON.stringify(Object.values(credits)));
   writeFileSync(join(to, "works.json"), JSON.stringify(works));
-  await sendMaps(to, source.map(([id]) => id).filter((id) => existsSync(join(to, id, "place.json"))));
+  await sendMaps(to, source.map(([id]) => id).filter((id) => existsSync(join(to, id, "place.json"))), process.env, console.log, { known: sent, tell: async (id, at) => { if (slim && keeper) await keeper.noteSent(id, places.find((p) => p.id === id).fingerprint, at).catch((error) => console.log(`! ${id}: its address wasn't saved: ${error.message}`)); } });
 }
 // Walking is in files of its own, so a site that only shows a map never downloads it.
 if (!preview) rmSync(join(output, "viewer"), { recursive: true, force: true });

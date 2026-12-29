@@ -513,7 +513,6 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
           <option value="">{t("walk.name.none")}</option>
           {names.map((x, n) => <option key={x} value={n}>{x}</option>)}
         </select>
-        <span className="mt-1 w-full text-[13px]">{t("walk.name.note")}</span>
       </label>
       <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 rounded-b-xl bg-[#0a0a0a] px-4 pt-3 pb-4">
       {LIVE && !dressing && <div>
