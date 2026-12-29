@@ -1,0 +1,111 @@
+{
+  "id": "np/dolakha",
+  "name": "Dolakha",
+  "region": "Bagamati Province",
+  "country": "Nepal",
+  "names": {
+    "ja": {
+      "name": "ドラカ",
+      "region": "バグマティ州"
+    },
+    "hi": {
+      "name": "दोलखा जिल्ला",
+      "region": "बागमती प्रदेश"
+    },
+    "ne": {
+      "name": "दोलखा जिल्ला",
+      "region": "बागमती प्रदेश"
+    }
+  },
+  "kind": "city",
+  "center": [
+    27.67,
+    86.06
+  ],
+  "reach": 12000,
+  "population": 186557,
+  "populationSource": "https://www.openstreetmap.org/relation/4589411",
+  "qualifies": "Dolakha has about 186,557 people.",
+  "osm": "relation/4589411",
+  "wikidata": "Q28621",
+  "style": "city",
+  "maintainers": [
+    "meravi"
+  ],
+  "private": [
+    "w341823158",
+    "w342450042",
+    "w409727488",
+    "w910337796",
+    "w910771030",
+    "w1010267297",
+    "w1228442697"
+  ],
+  "photos": null,
+  "counts": {
+    "mapped": 46933,
+    "drawn": 44200,
+    "recorded": 0,
+    "floors": 4,
+    "guessed": 44196,
+    "sections": 1,
+    "bridges": 1,
+    "trees": 51935,
+    "mappedTrees": 2
+  },
+  "relief": 2291,
+  "built": "2026-12-29",
+  "added": "2026-12-29",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    }
+  ],
+  "view": {
+    "at": [
+      27.66838,
+      86.04993
+    ],
+    "facing": 45,
+    "distance": 1200,
+    "rise": 0.3
+  },
+  "walk": {
+    "at": [
+      27.66838,
+      86.0505
+    ],
+    "facing": 45
+  },
+  "landmarks": [
+    {
+      "id": "w203557310",
+      "name": "District Court"
+    },
+    {
+      "id": "w286867321",
+      "name": "KYC Community Building"
+    },
+    {
+      "id": "w1154761028",
+      "name": "Gaurishankar Conservation Area Project Office"
+    },
+    {
+      "id": "w341845196",
+      "name": "Kalinchowk Gaunpalika Office"
+    },
+    {
+      "id": "w341694601",
+      "name": "Shailung Gaunpalika Office"
+    }
+  ]
+}
