@@ -5,15 +5,15 @@
   "country": "Spain",
   "names": {
     "zh": {
-      "name": "Málaga",
-      "region": "安达鲁西亚"
+      "name": "马拉加",
+      "region": "安达卢西亚"
     },
     "es": {
       "name": "Málaga",
       "region": "Andalucía"
     },
     "fr": {
-      "name": "Málaga",
+      "name": "Malaga",
       "region": "Andalousie"
     },
     "ja": {
@@ -33,11 +33,11 @@
       "region": "Andalusia"
     },
     "ko": {
-      "name": "Málaga",
+      "name": "말라가",
       "region": "안달루시아"
     },
     "hi": {
-      "name": "Málaga",
+      "name": "मालागा",
       "region": "Andalucía"
     },
     "pl": {
@@ -49,12 +49,12 @@
       "region": "Андалусия"
     },
     "he": {
-      "name": "Málaga",
+      "name": "מלגה",
       "region": "אנדלוסיה"
     },
     "fi": {
       "name": "Málaga",
-      "region": "Andalucia"
+      "region": "Andalusia"
     },
     "ar": {
       "name": "مالقة",
@@ -62,22 +62,22 @@
     },
     "id": {
       "name": "Málaga",
-      "region": "Andalucía"
+      "region": "Andalusia"
     },
     "tr": {
       "name": "Málaga",
-      "region": "Andalucía"
+      "region": "Endülüs"
     },
     "vi": {
       "name": "Málaga",
-      "region": "Andalucía"
+      "region": "Andalusia"
     },
     "ne": {
-      "name": "Málaga",
+      "name": "मालागा",
       "region": "Andalucía"
     },
     "th": {
-      "name": "Málaga",
+      "name": "มาลากา",
       "region": "Andalucía"
     }
   },
@@ -123,11 +123,84 @@
     "rise": 0.3
   },
   "landmarks": [
-    {"id":"w436786724","name":"Alcazaba of Málaga","wikidata":"Q3127243","names":{"zh":"马拉加城堡","es":"Alcazaba de Málaga","fr":"Alcazaba","ja":"アルカサバ","de":"Alcazaba","it":"Alcazaba di Málaga","hi":"अलकसबा","pl":"Alcazaba w Maladze","ru":"Крепость Малага","ar":"قصبة مالقة","id":"Alcazaba Málaga","tr":"Alkazaba"}},
-    {"id":"r9932909","name":"Roman Theatre of Málaga","wikidata":"Q3849447","names":{"es":"Teatro romano","fr":"Teatro romano","de":"Teatro romano","it":"Teatro romano di malaga","pl":"Teatr rzymski w Maladze","he":"התאטרון הרומי במאלאגה","tr":"Roma Tiyatrosu, Malaca"}},
-    {"id":"w1015333951","name":"Málaga Cathedral","wikidata":"Q1582758","names":{"zh":"马拉加主教座堂","es":"Iglesia Catedral de la Encarnación","fr":"Iglesia Catedral de la Encarnación","ja":"マラガ大聖堂","de":"Iglesia Catedral de la Encarnación","it":"Cattedrale di Málaga","hi":"मलागा गिरजाघर","pl":"Katedra w Maladze","ru":"Малагский собор","id":"Katedral Málaga","tr":"Málaga Katedrali","vi":"Nhà thờ chính tòa Málaga"}},
-    {"id":"w153212848","name":"La Farola","wikidata":"Q5669119","names":{"es":"La Farola de Málaga","fr":"Phare de Malaga","de":"La Farola"}},
-    {"id":"w403541689","name":"Castle of Gibralfaro","wikidata":"Q1049197","names":{"es":"Castillo de Gibralfaro","fr":"Château du Gibralfaro","ja":"ヒブラルファロ城","de":"Burg von Gibralpharo","it":"Castello di Gibralfaro","pl":"Zamek Gibralfaro","ru":"Хибральфаро","ar":"قلعة جبل فاره","tr":"Gibralfaro Kalesi"}}
+    {
+      "id": "w436786724",
+      "name": "Alcazaba of Málaga",
+      "wikidata": "Q3127243",
+      "names": {
+        "zh": "马拉加城堡",
+        "es": "Alcazaba de Málaga",
+        "fr": "Alcazaba",
+        "ja": "アルカサバ",
+        "de": "Alcazaba",
+        "it": "Alcazaba di Málaga",
+        "hi": "अलकसबा",
+        "pl": "Alcazaba w Maladze",
+        "ru": "Крепость Малага",
+        "ar": "قصبة مالقة",
+        "id": "Alcazaba Málaga",
+        "tr": "Alkazaba"
+      }
+    },
+    {
+      "id": "r9932909",
+      "name": "Roman Theatre of Málaga",
+      "wikidata": "Q3849447",
+      "names": {
+        "es": "Teatro romano de Málaga",
+        "fr": "Théâtre romain de Malaga",
+        "de": "Römisches Theater von Málaga",
+        "it": "Teatro romano di Málaga",
+        "pl": "Teatr rzymski w Maladze",
+        "he": "התאטרון הרומי במאלאגה",
+        "tr": "Roma Tiyatrosu, Malaca"
+      }
+    },
+    {
+      "id": "w1015333951",
+      "name": "Málaga Cathedral",
+      "wikidata": "Q1582758",
+      "names": {
+        "zh": "马拉加主教座堂",
+        "es": "Catedral de Málaga",
+        "fr": "Cathédrale de Malaga",
+        "ja": "マラガ大聖堂",
+        "de": "Kathedrale von Málaga",
+        "it": "Cattedrale di Málaga",
+        "hi": "मलागा गिरजाघर",
+        "pl": "Katedra w Maladze",
+        "ru": "Малагский собор",
+        "id": "Katedral Málaga",
+        "tr": "Málaga Katedrali",
+        "vi": "Nhà thờ chính tòa Málaga"
+      }
+    },
+    {
+      "id": "w153212848",
+      "name": "La Farola",
+      "wikidata": "Q5669119",
+      "names": {
+        "es": "La Farola de Málaga",
+        "fr": "Phare de Malaga",
+        "de": "La Farola"
+      }
+    },
+    {
+      "id": "w403541689",
+      "name": "Castle of Gibralfaro",
+      "wikidata": "Q1049197",
+      "names": {
+        "es": "Castillo de Gibralfaro",
+        "fr": "Château du Gibralfaro",
+        "ja": "ヒブラルファロ城",
+        "de": "Burg von Gibralpharo",
+        "it": "Castello di Gibralfaro",
+        "pl": "Zamek Gibralfaro",
+        "ru": "Хибральфаро",
+        "ar": "قلعة جبل فاره",
+        "tr": "Gibralfaro Kalesi"
+      }
+    }
   ],
   "private": [
     "w340256327",
