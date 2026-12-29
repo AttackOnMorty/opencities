@@ -1,7 +1,5 @@
 import { SPAIN, SPAIN_TOPS, spainGround, spainRoofs } from "../spain.mjs";
 
-const measured = spainRoofs(30);
-
 /** The map has about a thousand tents of the April Fair, which stand for a few weeks a year. The rest of the year the ground is empty. */
 export function withoutFair(buildings) {
   for (const b of buildings) if (b.tags?.building === "tent" && b.tags.temporary === "yes") b.tags = { ...b.tags, building: "no" };
@@ -17,7 +15,7 @@ export function dressed(parts) {
 }
 
 // The tents go last, because the laser scan saw them too, and would bring them back as buildings that the map lacks.
-const roofs = async (buildings, box, more) => { const got = await measured(buildings, box, more); withoutFair(buildings); dressed(more.drawn); return got; };
+const roofs = async (buildings, box, more) => { const got = await spainRoofs(buildings, box, more); withoutFair(buildings); dressed(more.drawn); return got; };
 
 // Seville lies flat in the valley of the Guadalquivir. OpenStreetMap has its old town, but few of the houses and halls in the east.
 export default {

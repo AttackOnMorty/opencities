@@ -9,8 +9,7 @@ const CASTLES = [
 /** Leaves out walls and towers that the laser scan took for houses. `site/scripts/art/malaga.mjs` draws them. */
 export const outsideWalls = (houses) => houses.filter(({ ring }) => { const q = [0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length); return !CASTLES.some((c) => inside(q, c)); });
 
-const measured = spainRoofs(30);
-const roofs = async (...all) => { const got = await measured(...all); return { ...got, houses: outsideWalls(got.houses) }; };
+const roofs = async (...all) => { const got = await spainRoofs(...all); return { ...got, houses: outsideWalls(got.houses) }; };
 
 /** The bare ground around one spot, for `finer`: from meters east and north of it. */
 const close = async ([lat, lon], half) => {

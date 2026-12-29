@@ -13,6 +13,8 @@ export const spainGround = (box, say) => mapterhornGround(box, say, "Spain");
 /** How high each building stands above the ground, in whole meters every 2.5 m, from the first flights, between 2009 and 2015. What was built later isn't in it. */
 export const SPAIN_TOPS = { name: "Instituto Geográfico Nacional, MDSn Edificación (PNOA-LiDAR, first coverage), CC BY 4.0 scne.es, edited by OpenCities", license: "CC BY 4.0", url: "https://wcs-mds.idee.es/mds?service=WCS&request=GetCapabilities", used: "Heights of buildings that the map has no height for, and rough outlines of buildings that it lacks" };
 const SHEET = 2000;
+/** The service has one grid for the whole country, in meters of UTM zone 30 (EPSG:3042), also where another zone would be usual, such as Girona or Vigo. */
+const GRID = gridOf({ zone: 30 });
 /** A building that the map dates from this year on may have been built after its flight. */
 const NEWER = 2010;
 /** Lower than this, in meters, is a wall, a car or a hedge. */
@@ -36,36 +38,41 @@ export function readSheet(b) {
   return { width, height, cell, west: place[3], north: place[4], up };
 }
 
-/** The southwest corners of the sheets that cover a box of [south, west, north, east], in meters on the grid of a UTM zone. */
-export function sheetsFor([s, w, n, e], zone) {
-  const grid = gridOf({ zone }), c = [[w, s], [e, s], [w, n], [e, n]].map((p) => grid.forward(p)), out = [];
+/** Whether all of a sheet arrived. Its last rows lie at the end of the file, so reading them all tells. */
+export function wholeSheet(b) {
+  try { return readSheet(b).up.length > 0; } catch { return false; }
+}
+
+/** The southwest corners of the sheets that cover a box of [south, west, north, east], in meters on the agency's grid. */
+export function sheetsFor([s, w, n, e]) {
+  const c = [[w, s], [e, s], [w, n], [e, n]].map((p) => GRID.forward(p)), out = [];
   const [x0, y0] = [0, 1].map((k) => Math.floor((Math.min(...c.map((p) => p[k])) - 20) / SHEET)), [x1, y1] = [0, 1].map((k) => Math.floor((Math.max(...c.map((p) => p[k])) + 20) / SHEET));
   for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) out.push([i * SHEET, j * SHEET]);
   return out;
 }
 
 /** Joins sheets into one way to ask for heights. `flat` and `spot` turn [longitude, latitude] into meters on the grid and back. */
-export function topsFrom(sheets, zone) {
-  const grid = gridOf({ zone }), by = new Map(sheets.map((s) => [`${Math.floor((s.west + 1) / SHEET)},${Math.floor((s.north - 1) / SHEET)}`, s]));
+export function topsFrom(sheets) {
+  const by = new Map(sheets.map((s) => [`${Math.floor((s.west + 1) / SHEET)},${Math.floor((s.north - 1) / SHEET)}`, s]));
   const over = (x, y) => {
     const s = by.get(`${Math.floor(x / SHEET)},${Math.floor(y / SHEET)}`);
     if (!s) return 0;
     return s.up[Math.min(s.height - 1, Math.max(0, Math.floor((s.north - y) / s.cell))) * s.width + Math.min(s.width - 1, Math.max(0, Math.floor((x - s.west) / s.cell)))];
   };
-  return { sheets, over, flat: (p) => grid.forward(p), spot: (x, y) => grid.inverse([x, y]) };
+  return { sheets, over, flat: (p) => GRID.forward(p), spot: (x, y) => GRID.inverse([x, y]) };
 }
 
 /** Reads the heights of all buildings in a box of [south, west, north, east]. */
-export async function spainTops(box, zone, say = () => {}) {
-  const wanted = sheetsFor(box, zone), sheets = [];
+export async function spainTops(box, say = () => {}) {
+  const wanted = sheetsFor(box), sheets = [];
   say(`Reading ${wanted.length} sheets of building heights from Spain's laser scan...`);
   await Promise.all(Array.from({ length: 3 }, async () => {
     for (let q; (q = wanted.pop()); ) {
       const [x, y] = q, ask = `service=WCS&version=2.0.1&request=GetCoverage&CoverageId=mdsn_e025&format=image/tiff&subset=x(${x},${x + SHEET})&subset=y(${y},${y + SHEET})`;
-      sheets.push(readSheet(await getBytes(`https://wcs-mds.idee.es/mds?${ask}`, { timeout: 90_000, whole: (b) => b.toString("latin1", 0, 2) === "II" })));
+      sheets.push(readSheet(await getBytes(`https://wcs-mds.idee.es/mds?${ask}`, { timeout: 90_000, whole: wholeSheet })));
     }
   }));
-  return topsFrom(sheets, zone);
+  return topsFrom(sheets);
 }
 
 const ringOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((p) => [p.lon, p.lat]);
@@ -154,10 +161,20 @@ function around(mine, wide) {
 /** How far the edge of a road's bridge can lie from the middle of the road, in meters. */
 const DECK = 12;
 
-/** Leaves out boats, cranes and bridges, which the survey took for buildings. `ground` is the map's own water and roads. */
+/** What the map draws as water, as `scene.mjs` does: also docks and open-air pools, and not what is dry for part of the year. */
+const isWater = (t = {}) => ((t.natural === "water" || t.water === "reflecting_pool") && t.intermittent !== "yes") || (t.waterway === "dock" && !/^(dry|graving|floating)/.test(t.dock ?? "")) || (t.leisure === "swimming_pool" && t.location !== "indoor" && t.location !== "roof" && t.covered !== "yes");
+
+/** The squares of 2 m inside an outline of [longitude, latitude], as their middles. */
+function squares(ring) {
+  const [w, e, s, n] = [0, 1].flatMap((k) => [Math.min(...ring.map((p) => p[k])), Math.max(...ring.map((p) => p[k]))]), up = 2 / 111320, side = up / Math.cos((s * Math.PI) / 180), out = [];
+  for (let y = s + up / 2; y < n; y += up) for (let x = w + side / 2; x < e; x += side) if (inside([x, y], ring)) out.push([x, y]);
+  return out;
+}
+
+/** Leaves out boats, cranes and bridges, which the survey took for buildings, and whatever else lies more than half in the water. `ground` is the map's own water and roads. */
 export function ashore(houses, ground) {
   const lines = (list) => list.map((l) => l.filter(Boolean).map((p) => (Array.isArray(p) ? p : [p.lon, p.lat]))).filter((l) => l.length > 1).map((line) => ({ line, box: [0, 1].flatMap((k) => [Math.min(...line.map((p) => p[k])), Math.max(...line.map((p) => p[k]))]) }));
-  const areas = ground.filter((e) => e.tags?.natural === "water"), members = areas.flatMap((e) => e.members ?? []);
+  const areas = ground.filter((e) => isWater(e.tags)), members = areas.flatMap((e) => e.members ?? []);
   const wet = lines([...areas.filter((e) => e.geometry).map((e) => e.geometry), ...areas.filter((e) => e.members).flatMap((e) => ringsOf(e.members))]);
   const dry = lines(ringsOf(members.filter((m) => m.role === "inner").map((m) => ({ ...m, role: "outer" }))));
   const roads = lines(ground.filter((e) => e.geometry && e.tags?.bridge && e.tags.bridge !== "no" && (e.tags.highway || e.tags.railway)).map((e) => e.geometry));
@@ -170,12 +187,18 @@ export function ashore(houses, ground) {
       return Math.hypot(ax + dx * t, ay + dy * t) < DECK;
     }));
   };
-  return houses.filter(({ ring }) => { const q = [0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length); return !(holds(wet, q) && !holds(dry, q)) && !near(q); });
+  const swims = (ring) => {
+    const [w, e, s, n] = [0, 1].flatMap((k) => [Math.min(...ring.map((p) => p[k])), Math.max(...ring.map((p) => p[k]))]), by = wet.filter(({ box: [a, b, c, d] }) => a < e && b > w && c < n && d > s);
+    if (!by.length) return false;
+    const all = squares(ring);
+    return all.filter((q) => holds(by, q) && !holds(dry, q)).length > all.length / 2;
+  };
+  return houses.filter(({ ring }) => !swims(ring) && !near([0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length)));
 }
 
-/** Heights for the map's buildings, and the buildings it lacks, for a place's file in `cities/`. The zone is 30 for most of the mainland. */
-export const spainRoofs = (zone = 30) => async (buildings, box, { ground = [], say } = {}) => {
-  const tops = await spainTops(box, zone, say), houses = ashore(missingFrom(tops, buildings), ground);
+/** Heights for the map's buildings, and the buildings it lacks, as `roofs` in a place's file in `cities/`. */
+export const spainRoofs = async (buildings, box, { ground = [], say } = {}) => {
+  const tops = await spainTops(box, say), houses = ashore(missingFrom(tops, buildings), ground);
   say?.(`The laser scan has ${houses.length} buildings here that OpenStreetMap lacks.`);
   return { added: addMeasured(buildings, tops), houses };
 };
