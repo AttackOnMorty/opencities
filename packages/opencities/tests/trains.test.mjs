@@ -177,3 +177,32 @@ test("the slope to one hill leaves the mouth of another tunnel where a train fit
   const net = raised(ways, (x, y) => (x > 5 ? 8 : y > 5 ? 6 : 0), { measured: (x) => (x < -71 ? 8 : null) }), mouth = net.nodes.find((n) => Math.abs(n.x + 36) < 1 && Math.abs(n.y) < 1);
   assert.ok(mouth.up < 1.5, `the mouth is ${mouth.up.toFixed(1)} m up`);
 });
+test("where a bridge branches to a second hill, each branch goes down as gently as it can", () => {
+  const over = { ...rail, bridge: "yes", layer: "1" }, under = { ...rail, tunnel: "yes" };
+  const ways = [way(1, under, [[-400, 0], [0, 0, 7]]), way(2, over, [[0, 0, 7], [48, 0, 5]]), way(3, over, [[48, 0, 5], [250, 0, 6]]), way(4, over, [[48, 0, 5], [96, -4, 9]]), way(5, under, [[96, -4, 9], [396, -104]]), way(6, over, [[250, 0, 6], [600, 0]])];
+  for (const order of [ways, [...ways].reverse()]) {
+    const net = raised(order, (x, y) => (x < -3 || (x > 100 && y < -5) ? 6 : 0), { measured: (x, y) => (x >= 249 && y > -2 ? 8 : null) });
+    for (const l of net.links) { const [a, b] = [net.nodes[l.a], net.nodes[l.b]], climb = Math.abs(a.up - b.up) / l.long; if (l.bridge) assert.ok(climb < 0.06, `it climbs ${climb.toFixed(2)} at ${a.x.toFixed(0)}, ${a.y.toFixed(0)}`); }
+  }
+});
+test("where two tunnels start at one mouth, the lower ground counts, in any order of the map's tracks", () => {
+  const under = { ...rail, tunnel: "yes" }, ways = [way(1, { ...rail, bridge: "yes", layer: "1" }, [[-360, 0], [0, 0, 7]]), way(2, under, [[0, 0, 7], [200, 20]]), way(3, under, [[0, 0, 7], [200, -20]])];
+  for (const order of [[0, 1, 2], [2, 1, 0]]) {
+    const mouth = raised(order.map((i) => ways[i]), (x, y) => (x < 3 ? 0 : y > 0 ? 8.6 : 5.5)).nodes.find((n) => Math.hypot(n.x, n.y) < 1);
+    assert.ok(mouth.up < 1.5, `the mouth is ${mouth.up.toFixed(1)} m up`);
+  }
+});
+
+test("a track that goes under a road stays under it on its way to a hillside", () => {
+  const over = { a: -150, b: -50, c: -150, d: 50, up: 7, to: 7, width: 8 }, bridge = { ...rail, bridge: "yes", layer: "1" };
+  const net = raised([way(1, bridge, [[-360, 0], [0, 0, 7]]), way(2, { ...rail, tunnel: "yes" }, [[0, 0, 7], [300, 0]])], (x) => (x > 5 ? 6 : 0), { roads: { near: (ax, ay, bx, by) => (Math.min(ax, bx) <= -150 && Math.max(ax, bx) >= -150 ? [over] : []) }, bridges: { near: () => [{ layer: 2, a: -150, b: -50, c: -150, d: 50 }] } });
+  const under = net.nodes.filter((n) => Math.abs(n.x + 150) < 12);
+  assert.ok(under.length && under.every((n) => n.up < 1.5), under.map((n) => n.up.toFixed(1)).join(" "));
+});
+
+test("tunnels that part and meet again give one mouth, whichever the map lists first", () => {
+  const tunnel = { ...rail, tunnel: "yes" }, ground = (x, y) => (x < 2 ? 0 : x > 5 && x < 15 && y > 0.5 ? 6 : 10);
+  const ways = [way(1, { ...rail, bridge: "yes", layer: "1" }, [[-300, 0], [0, 0, 7]]), way(2, tunnel, [[0, 0, 7], [10, 1], [20, 0, 8]]), way(3, tunnel, [[0, 0, 7], [10, -1], [20, 0, 8]]), way(4, tunnel, [[20, 0, 8], [300, 0]])];
+  const mouth = (w) => raised(w, ground).nodes.find((n) => Math.hypot(n.x, n.y) < 0.1).up;
+  assert.ok(Math.abs(mouth(ways) - mouth([ways[0], ways[2], ways[1], ways[3]])) < 0.01, `${mouth(ways)} ${mouth([ways[0], ways[2], ways[1], ways[3]])}`);
+});

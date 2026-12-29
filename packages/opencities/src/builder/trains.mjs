@@ -190,11 +190,19 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet, measured,
     else if (river.length) for (const k of group) need[k] = max(need[k], nodes[k].under + min(VIADUCT, 2 + long * 0.05));
   });
   // A bridge that ends in a hillside goes in with room for a train under the ground there, and comes down to it no steeper than a track can. A road that it crosses keeps its `OVER` meters wherever that slope leaves room. Closer to the hill the hill wins, and the road gets what is left, because a train that drives through a hillside looks worse than a low bridge.
-  const low = [];
+  const low = [], ceiling = cap.slice();
   nodes.forEach((n, i) => {
     if (n.tunnel || most.has(i) || !n.links.some((l) => links[l].tunnel) || !n.links.some((l) => links[l].bridge)) return;
     // The ground can still be low right behind the mouth, where a model draws a hall. The first ground that covers the tunnel counts.
-    let roof = null; for (let at = i, last = null, far = 0; roof === null && far < 30; ) { const l = nodes[at].links.find((k) => links[k].tunnel && k !== last); if (l === undefined) break; const a = nodes[at], o = links[l].a === at ? links[l].b : links[l].a, b = nodes[o]; for (const s of [0.5, 1]) { const v = ground(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s); if (roof === null && v > n.under + INTO) roof = v; } far += links[l].long; last = l; at = o; }
+    // Where two tunnels start at one mouth, the lower ground counts.
+    let roof = null;
+    const near = new Map([[i, 0]]), ways = [i];
+    for (const at of ways) for (const k of nodes[at].links) {
+      const l = links[k], o = l.a === at ? l.b : l.a, a = nodes[at], b = nodes[o], far = near.get(at) + l.long;
+      if (!l.tunnel) continue;
+      const v = [0.5, 1].map((s) => ground(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s)).find((h) => h > n.under + INTO);
+      if (v !== undefined) roof = min(roof ?? Infinity, v); else if (far < 30 && far < (near.get(o) ?? Infinity) - 0.01) { near.set(o, far); ways.push(o); }
+    }
     if (roof !== null) { cap[i] = min(cap[i], max(n.low, roof - INTO)); low.push(i); }
   });
   const hills = [...low];
@@ -210,10 +218,17 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet, measured,
     }
     return far;
   };
+  // Where a spot leads to several hills, the lowest of their slopes counts, so a branch to one hill isn't lifted for another.
+  const gentle = new Map();
   for (const m of hills) {
-    const down = walk(m);
-    for (const i of down.keys()) if (most.has(i)) { const up = walk(i); for (const [n, d] of down) if (up.has(n) && !most.has(n) && !hill.has(n)) cap[n] = max(cap[n], cap[m] + ((most.get(i) - cap[m]) * d) / (d + up.get(n))); }
+    const down = walk(m), known = [...down.keys()].filter((i) => most.has(i)).map((i) => [most.get(i), walk(i)]);
+    for (const [n, d] of down) {
+      let v = cap[m] + STEEPEST * d;
+      for (const [top, up] of known) if (up.has(n)) v = max(v, cap[m] + ((top - cap[m]) * d) / (d + up.get(n)));
+      gentle.set(n, min(gentle.get(n) ?? Infinity, v));
+    }
   }
+  for (const [n, v] of gentle) if (!most.has(n) && !hill.has(n)) cap[n] = min(ceiling[n], max(cap[n], v));
   nodes.forEach((_, i) => { need[i] = min(need[i], cap[i]); });
   const other = (n, l) => (links[l].a === n ? links[l].b : links[l].a);
   for (let k = 0; k < 300; k++) for (let i = 0; i < nodes.length; i++) { const n = nodes[k % 2 ? nodes.length - 1 - i : i]; if (!n.inner) continue; let sum = 0, all = 0; for (const l of n.links) { const w = 1 / max(1, links[l].long), o = nodes[links[l].a] === n ? nodes[links[l].b] : nodes[links[l].a]; sum += o.up * w; all += w; } n.up = max(n.low - (n.bridge ? 0 : 99), sum / all); }
