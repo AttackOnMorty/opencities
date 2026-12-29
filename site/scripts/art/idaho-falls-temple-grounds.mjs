@@ -14,7 +14,7 @@ const [file, part = "garden"] = process.argv.slice(2), { PI, abs, atan2, cos, fl
 if (!file) throw new Error("Say where to save it: node site/scripts/art/idaho-falls-temple-grounds.mjs OUT.glb");
 const plan = JSON.parse(readFileSync(new URL("idaho-falls-temple-grounds.json", import.meta.url), "utf8"));
 const k = grounds(...IDAHO_FALLS, { land: terraces() }), UP = lift(), Z = (v) => v + UP;
-const LAWN = "dull #55823a", PAVE = "concrete #d5d0c5", BRICK = "dull #8d8580", ASPHALT = "dull #56575b", SOIL = "dull #4a382b", KERB = "concrete #cdc8bd", WHITE = "neon #c0beb8", CAP = "neon #c7c5bf", GRANITE = "stone #a5a7a6", ROUGH = "stone #979b98", STEPS = "concrete #c4c1b8", STEEL = "metal #c3c7c9", IRON = "metal #202427", WATER = "metal #5f7f8c";
+const LAWN = "dull #55823a", PAVE = "concrete #d5d0c5", BRICK = "dull #8d8580", ASPHALT = "dull #56575b", SOIL = "dull #4a382b", KERB = "concrete #cdc8bd", WHITE = "concrete #dedad1", CAP = "concrete #e8e4dc", GRANITE = "stone #a5a7a6", ROUGH = "stone #979b98", STEPS = "concrete #c4c1b8", STEEL = "metal #c3c7c9", IRON = "metal #202427", WATER = "metal #5f7f8c";
 const GOLD = ["paint #f0a51f", "paint #e8752a", "paint #f6c93a"], PANSY = ["paint #6a4fa3", "paint #f3efe6", "paint #f0c43c", "paint #8b64bd"], ROSE = ["paint #d3476f", "paint #f4e9ea", "paint #c62f45"], MEADOW = ["paint #b8527f", "paint #7a5db0", "paint #f2d04a", "paint #f3efe6"];
 const GREENS = ["paint #3e6334", "paint #4c7439", "paint #5b7f43", "paint #6b8a4a", "paint #45684a"], BOX = "paint #38592f";
 const ring = (r) => r.map(W), mid = (r) => r.reduce((t, p) => [t[0] + p[0] / r.length, t[1] + p[1] / r.length], [0, 0]), area = (r) => abs(r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
@@ -54,7 +54,7 @@ if (part === "north") {
 
 /** The black iron fence with pointed bars and rings between two rails, in places on a low white wall. */
 function fence(line, { wall = 0 } = {}) {
-  const pts = line.map(W); if (wall) k.hold(pts, (x, y) => k.ground(x, y) + wall, { m: WHITE, cap: CAP, thick: 0.3, every: 3, deep: 0.6, joint: "neon #96897a" });
+  const pts = line.map(W); if (wall) k.hold(pts, (x, y) => k.ground(x, y) + wall, { m: WHITE, cap: CAP, thick: 0.3, every: 3, deep: 0.6, joint: "concrete #a89d8e" });
   k.along(pts, 2.4, (a, b) => {
     const l = hypot(b[0] - a[0], b[1] - a[1]), g = (t, h) => { const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return [...q, k.ground(...q) + wall + h]; }; k.bar(IRON, g(0, -0.1), g(0, 1.72), 0.09); k.bar(IRON, g(0, 1.72), g(0, 1.86), 0.05);
     for (const h of [0.16, 1.3, 1.52]) k.bar(IRON, g(0, h), g(1, h), 0.045); const n = max(1, Math.round(l / 0.24)); for (let i = 1; i < n; i++) { const t = i / n; k.bar(IRON, g(t, 0.1), g(t, 1.64), 0.022); const top = g(t, 1.64); k.bar(IRON, top, [top[0], top[1], top[2] + 0.12], 0.045); }
@@ -108,7 +108,7 @@ function garden() {
   }
   // The name wall, with clipped hedges behind it, before the front of the hall.
   const FACE = 41.72, C = -13.45; solid(WHITE, FACE - 0.4, FACE, -20.3, -4.6, Z(1.6), Z(3.52)); solid(CAP, FACE - 0.44, FACE + 0.04, -20.34, -4.56, Z(3.52), Z(3.6));
-  for (let v = -19.6; v < -5; v += 2.24) k.quad("neon #96897a", at(FACE + 0.006, v, Z(2.6)), at(FACE + 0.006, v + 0.025, Z(2.6)), at(FACE + 0.006, v + 0.025, Z(3.52)), at(FACE + 0.006, v, Z(3.52)));
+  for (let v = -19.6; v < -5; v += 2.24) k.quad("concrete #a89d8e", at(FACE + 0.006, v, Z(2.6)), at(FACE + 0.006, v + 0.025, Z(2.6)), at(FACE + 0.006, v + 0.025, Z(3.52)), at(FACE + 0.006, v, Z(3.52)));
   soil(box(39.95, 41.3, -20.2, -4.7), 0.08); for (const [a, b] of [[-19.8, -17.6], [-16.9, -14.9], [-14.1, -12.7], [-12, -10], [-9.3, -7.1], [-6.6, -4.9]]) k.leafy([at(40.65, a).slice(0, 2), at(40.65, b).slice(0, 2)], { wide: 0.95, high: 1.0, m: BOX });
   strokes(k, "metal #5d564f", "IDAHO FALLS TEMPLE", 0.3, (u, h) => at(FACE + 0.03, C + u, Z(3.14) + h), { deep: 0.03, thick: 0.13 }); strokes(k, "metal #5d564f", "THE CHURCH OF JESUS CHRIST OF LATTER-DAY SAINTS", 0.135, (u, h) => at(FACE + 0.03, C + u, Z(2.92) + h), { deep: 0.025, thick: 0.15 });
   // The water wall: split granite in courses, bowed a little, under a rounded cap, with a sheet of water and a trough of small jets at its foot.
@@ -134,7 +134,7 @@ function garden() {
   for (const v of [-15.5, -9.1]) solid(WHITE, 65.4, 67.4, v - 0.2, v + 0.2, Z(0), Z(1.45));
 
   // ---- Walls, stairs, the pergola ----
-  for (const w of plan.walls) { const [u] = mid(w), low = u < -45 ? 0.4 : 0.34, top = (x, y) => { let h = -9; for (const [a, b] of [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]]) h = max(h, k.ground(x + a, y + b)); return h + low; }; k.hold(w.map(W), top, { m: WHITE, cap: CAP, thick: 0.34, every: 3, deep: 1.6, joint: "neon #96897a" }); }
+  for (const w of plan.walls) { const [u] = mid(w), low = u < -45 ? 0.4 : 0.34, top = (x, y) => { let h = -9; for (const [a, b] of [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]]) h = max(h, k.ground(x + a, y + b)); return h + low; }; k.hold(w.map(W), top, { m: WHITE, cap: CAP, thick: 0.34, every: 3, deep: 1.6, joint: "concrete #a89d8e" }); }
   for (const v of [-16.4, -9.45]) { const a = W([-52.2, v]), b = W([-49.4, v]); k.stairs(a, b, 2.6, { m: STEPS, rail: STEEL, from: k.ground(...W([-53, v])) + 0.05, to: k.ground(...W([-48.6, v])) + 0.05 }); }
   { const a = W([4.8, -50.4]), b = W([4.9, -47.6]); k.stairs(a, b, 2.6, { m: STEPS, rail: STEEL, from: k.ground(...W([4.8, -51])) + 0.05, to: k.ground(...W([4.9, -46.9])) + 0.05 }); }
   { const g = k.ground(...W([-11.2, -46])) + 0.05, [u0, u1, v0, v1] = [-14.7, -7.7, -47.8, -44.7]; for (const u of [u0, (u0 + u1) / 2, u1]) for (const v of [v0, v1]) { solid(CAP, u - 0.17, u + 0.17, v - 0.17, v + 0.17, g - 0.2, g + 0.35); solid(CAP, u - 0.11, u + 0.11, v - 0.11, v + 0.11, g + 0.35, g + 2.55); } for (const v of [v0, v1]) solid(CAP, u0 - 0.5, u1 + 0.5, v - 0.09, v + 0.09, g + 2.55, g + 2.8); for (let u = u0 - 0.3; u < u1 + 0.35; u += 0.42) solid(CAP, u - 0.04, u + 0.04, v0 - 0.5, v1 + 0.5, g + 2.8, g + 2.98); for (let v = v0 - 0.3; v < v1 + 0.4; v += 0.38) solid(CAP, u0 - 0.5, u1 + 0.5, v - 0.025, v + 0.025, g + 2.98, g + 3.03); }
