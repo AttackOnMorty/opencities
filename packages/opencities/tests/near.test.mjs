@@ -197,6 +197,32 @@ test("near a lawn the smallest-looking landmark gives its room to the grass once
   close.dispose();
 });
 
+test("a large building outranks a park across the water, and the park doesn't come and go", async (t) => {
+  const data = readFileSync(new URL("../../../places/pl/warsaw/near/saxon-garden-small.bin", import.meta.url));
+  const fetches = t.mock.method(globalThis, "fetch", async () => new Response(data));
+  const at = new THREE.Vector3(), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(10, 10, 10));
+  const { grass, head } = readNear(new Uint8Array(gunzipSync(data)).buffer), feet = new THREE.Vector3(0, 0, grass.max.z * head.step + head.low[2] + 60);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), renderer = { info: {}, async compileAsync() {} }, away = t.mock.fn(), get = t.mock.fn(async () => []);
+  const palace = { index: 1, name: "palace", at, box: new THREE.Box3().setFromCenterAndSize(feet, new THREE.Vector3(80, 12, 30)).translate(new THREE.Vector3(0, 0, 60)), sections: { triangles: 70000, known: 0, get } };
+  const spots = [{ index: 0, name: "garden", at, box }];
+  let loaded = Promise.withResolvers();
+  const close = nearby(spots, "/near", { scene, small: true, skin: { defines: {}, uniforms: { uSun: { value: at }, uSnow: { value: 0 } } }, swap() {}, sections: () => away }, () => { if (scene.children.length) loaded.resolve(); });
+  close.step(renderer, camera);
+  await loaded.promise;
+  camera.position.copy(feet);
+  spots.push(palace);
+  for (let i = 0; i < 60; i++) {
+    camera.rotation.y += Math.PI / 6;
+    camera.updateMatrixWorld();
+    close.step(renderer, camera, feet, 0.016);
+    await new Promise(setImmediate);
+  }
+  assert.equal(get.mock.callCount(), 1);
+  assert.equal(away.mock.callCount(), 0);
+  assert.equal(fetches.mock.callCount(), 1);
+  close.dispose();
+});
+
 test("overlapping Saxon lawns share a patch through jumps and small steps in either order", async (t) => {
   t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/pl/warsaw${url}`, import.meta.url))));
   const feet = new THREE.Vector3(-281.6, 39.86, -166.7), camera = new THREE.PerspectiveCamera();

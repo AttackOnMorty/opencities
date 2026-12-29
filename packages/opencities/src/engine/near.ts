@@ -72,8 +72,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const spared = new Map<Spot, number>();
   /** Where a landmark's lawns lie. Its own box is only the plain shape's, such as one flagpole for a whole park. */
   const parks = new Map<Spot, THREE.Box3>();
-  /** How large a landmark looks from someone's feet, whichever way they face. */
-  const looks = (s: Spot, feet: THREE.Vector3) => { const box = parks.get(s) ?? s.box; return box.getSize(size).length() / Math.max(1, box.distanceToPoint(feet)); };
+  /** How large a landmark looks from someone's feet, whichever way they face. Its lawns count as 40 m, because from farther away they look much like the plain ground. */
+  const looks = (s: Spot, feet: THREE.Vector3) => Math.max(s.box.getSize(size).length() / Math.max(1, s.box.distanceToPoint(feet)), 40 / Math.max(1, parks.get(s)?.distanceToPoint(feet) ?? Infinity));
   let loading: { spot: Spot; stop: AbortController } | null = null, gone = false;
   const away = (s: Spot) => s.box.distanceToPoint(eye);
   const size = new THREE.Vector3(), projection = new THREE.Matrix4(), ranks = new Map<Spot, number>();
@@ -348,7 +348,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
 
   /** Keeps room for the grass. Detail goes to the landmarks that look largest from someone's feet, whichever way they face. Those within 50 m may use the grass's room too. */
   const makeTurf = (feet?: THREE.Vector3) => {
-    turf = feet && [...shown.values()].some(({ own }) => own?.grass?.wanted(feet)) ? patches.small.cost : undefined;
+    // Whether a lawn is near can't depend on what is shown, or a park would come and go: it brings the lawn that then takes its room.
+    turf = feet && [...parks.values()].some((lawn) => lawn.distanceToPoint(feet) <= (turf ? 120 : 80)) ? patches.small.cost : undefined;
     if (!turf || !feet) return spared.clear();
     for (const [s, was] of spared) if (looks(s, feet) > was * 1.5) spared.delete(s);
     const all = spots.filter((s) => shown.has(s.index) || ((s.sections || costs.has(s.index)) && !spared.has(s) && !failed.has(s.index) && away(s) < reach(s)));
