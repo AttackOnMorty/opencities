@@ -189,7 +189,7 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet, measured,
     if (long >= 160) for (const k of group) need[k] = max(need[k], nodes[k].under + VIADUCT);
     else if (river.length) for (const k of group) need[k] = max(need[k], nodes[k].under + min(VIADUCT, 2 + long * 0.05));
   });
-  // A bridge that ends in a hillside goes in with room for a train under the ground there, and comes down to it no steeper than a track can.
+  // A bridge that ends in a hillside goes in with room for a train under the ground there, and comes down to it no steeper than a track can. A road that it crosses keeps its `OVER` meters wherever that slope leaves room. Closer to the hill the hill wins, and the road gets what is left, because a train that drives through a hillside looks worse than a low bridge.
   const low = [];
   nodes.forEach((n, i) => {
     if (n.tunnel || !n.links.some((l) => links[l].tunnel) || !n.links.some((l) => links[l].bridge)) return;
@@ -220,11 +220,28 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet, measured,
   const floorOf = nodes.map((n, i) => (n.tunnel ? -Infinity : most.has(i) ? n.up : max(n.low, need[i])));
   for (let k = 0; k < 24; k++) for (let i = 0; i < nodes.length; i++) { const j = k % 2 ? nodes.length - 1 - i : i, n = nodes[j]; if (n.tunnel || most.has(j) || n.links.length < 2) continue; let sum = 0, all = 0; for (const l of n.links) { const o = nodes[other(j, l)]; if (o.tunnel) continue; const w = 1 / max(1, links[l].long); sum += o.up * w; all += w; } if (all) n.up = min(cap[j], max(floorOf[j], n.up * 0.4 + (sum / all) * 0.6)); }
   // A tunnel goes down from its mouth, so trains sink into the ground instead of vanishing.
-  const deep = new Map(), mouth = new Map(); let edge = nodes.flatMap((n, i) => (!n.tunnel && n.links.some((l) => links[l].tunnel) ? [i] : []));
-  for (const i of edge) { deep.set(i, 0); mouth.set(i, nodes[i].up); }
-  while (edge.length) { const next = []; for (const i of edge) for (const l of nodes[i].links) { const o = other(i, l), d = deep.get(i) + links[l].long; if (nodes[o].tunnel && d < (deep.get(o) ?? 160)) { deep.set(o, d); mouth.set(o, mouth.get(i)); next.push(o); } } edge = next; }
-  // It never climbs with the hill above it: a train goes on at the height of the mouth.
-  nodes.forEach((n, i) => { if (!n.tunnel) return; const d = deep.get(i) ?? 160, m = mouth.get(i) ?? n.under; n.up = min(m, (d < 40 ? max(m, n.under) : n.under) - min(8, d * 0.05)); });
+  // The two nearest mouths of every spot in a tunnel, as [mouth, meters].
+  const near = new Map(); let edge = nodes.flatMap((n, i) => (!n.tunnel && n.links.some((l) => links[l].tunnel) ? [i] : []));
+  for (const i of edge) near.set(i, [[i, 0]]);
+  while (edge.length) {
+    const next = new Set();
+    for (const i of edge) for (const l of nodes[i].links) {
+      const o = other(i, l); if (!links[l].tunnel || !nodes[o].tunnel) continue;
+      for (const [m, d] of near.get(i)) { const had = near.get(o) ?? [], far = d + links[l].long, same = had.find((v) => v[0] === m); if (same ? far >= same[1] - 0.01 : had.length > 1 && far >= had[1][1]) continue; near.set(o, [...had.filter((v) => v !== same), [m, far]].sort((p, q) => p[1] - q[1]).slice(0, 2)); next.add(o); }
+    }
+    edge = [...next];
+  }
+  // It never climbs with the hill above it: a train goes on at the height of the mouth, and from one mouth to the other in one even slope.
+  const slope = nodes.map(() => 0.05);
+  nodes.forEach((n, i) => {
+    if (!n.tunnel) return;
+    const [[p, d] = [], [q, e] = []] = near.get(i) ?? []; if (p === undefined) { n.up = n.under - 8; return; }
+    const level = q === undefined ? nodes[p].up : (nodes[p].up * e + nodes[q].up * d) / (d + e); if (q !== undefined) slope[i] += abs(nodes[p].up - nodes[q].up) / (d + e);
+    n.up = min(level, d < 40 ? max(level, n.under) : n.under) - min(8, d * 0.05);
+  });
+  // Where the ground over it dips, it comes down to the dip and up again no steeper than that.
+  let sunk = nodes.flatMap((n, i) => (n.tunnel ? [i] : []));
+  while (sunk.length) { const next = new Set(); for (const i of sunk) for (const l of nodes[i].links) { const o = other(i, l), v = nodes[i].up + max(slope[i], slope[o]) * links[l].long; if (nodes[o].tunnel && nodes[o].up > v + 0.01) { nodes[o].up = v; next.add(o); } } sunk = [...next]; }
   return tracks;
 }
 /** How high the bridges are, where a laser scan of the place says so: [point, height]. The map can end a bridge a little before the ground is as high as the tracks, so it goes on along them until it is. */

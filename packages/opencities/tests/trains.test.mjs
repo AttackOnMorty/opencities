@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Vector2 } from "three";
-import { chainsOf, colorOf, cutFree, intervalOf, layRails, netOf } from "../src/builder/trains.mjs";
+import { chainsOf, colorOf, cutFree, intervalOf, layRails, netOf, raise } from "../src/builder/trains.mjs";
 import { checkRails } from "../src/check.mjs";
 import { gatesOf } from "../src/engine/gates.ts";
 import { buildRails, lineOf } from "../src/engine/rails.ts";
@@ -120,11 +120,24 @@ test("no posts stand under a railway bridge that has a model of its own", () => 
   const net = [way(1, rail, [[-900, 0, 1], [-100, 0, 2]]), way(2, { ...rail, bridge: "yes" }, [[-100, 0, 2], [100, 0, 3]]), way(3, rail, [[100, 0, 3], [900, 0, 4]])], kinds = (models) => new Set(layRails([net, [], [], [], []], { center, reach }, scene(), () => {}, { models }).tracks.map((t) => t[0]));
   assert.ok(kinds([]).has(2)); assert.ok(!kinds([{ road: { along: [[0, -100 / M, 9], [0, 100 / M, 9]] } }]).has(2));
 });
-test("a bridge that ends in a hillside comes down far enough to go in under it", () => {
-  // Low ground in the west, and a hill 12 m high from x = 120 on.
+/** How high the rails are at x. */
+const railAt = (rails, x) => { const all = rails.tracks.map((t) => lineOf(t, 1)); for (const l of all) for (let i = 1; i < l.length; i++) { const [p, q] = [l[i - 1], l[i]]; if ((p.x - x) * (q.x - x) <= 0 && p.x !== q.x) return p.y + ((q.y - p.y) * (x - p.x)) / (q.x - p.x); } return null; };
+/** Low ground in the west, and a hill 12 m high from x = 120 on. A bridge crosses a road at `road` and ends in the hill at x = 70. */
+const intoHill = (road) => {
   const across = 51, half = 1500, up = Array.from({ length: across * across }, (_, i) => ((i % across) * 60 - half >= 120 ? 120 : 0)), steps = up.map((v, i) => v - (up[i - 1] ?? 0));
-  const rails = lay([way(1, { ...rail, bridge: "yes", layer: "1" }, [[-900, 0], [-300, 0], [70, 0, 7]]), way(2, { ...rail, tunnel: "yes" }, [[70, 0, 7], [140, 0], [700, 0]])], [], [], { hills: { half, across, low: 0, steps }, roads: [[14, 40, -400, 40, 400]] });
-  const [mouth] = rails.tracks.flatMap((t) => lineOf(t, 1)).filter((p) => p.x > 60);
-  assert.ok(mouth && mouth.y < 3.5, `the tracks reach the hill ${mouth?.y} m up`);
-  assert.ok(highest(rails) > 5.5, "and still clear the road before it");
+  return lay([way(1, { ...rail, bridge: "yes", layer: "1" }, [[-900, 0], [-300, 0], [70, 0, 7]]), way(2, { ...rail, tunnel: "yes" }, [[70, 0, 7], [140, 0], [700, 0]])], [], [], { hills: { half, across, low: 0, steps }, roads: [[14, road * 2, -400, road * 2, 400]] });
+};
+test("a bridge that ends in a hillside goes in under it, and keeps its height over a road where the slope leaves room", () => {
+  for (const road of [-150, -90, -41, -33, -27]) { const rails = intoHill(road); assert.ok(railAt(rails, 69) < 3.5, `at the hill ${railAt(rails, 69)}`); assert.ok(railAt(rails, road) > 5.9, `over a road at ${road} m: ${railAt(rails, road)}`); }
+});
+test("a road close to the hill gets the room that is left, because the hill wins", () => {
+  const rails = intoHill(20), mouth = railAt(rails, 69.5), over = railAt(rails, 20);
+  assert.ok(mouth < 3.5, `at the hill ${mouth}`); assert.ok(over > mouth + 49 * 0.045 - 0.3 && over < 6, `over the road ${over}`);
+});
+test("the tracks in a long tunnel go from one mouth to the other in one gentle slope, even when the mouths are at different heights", () => {
+  // Low ground, a hill 40 m high with a valley in it, and ground at 12 m behind it.
+  const ground = (x) => (x > 590 ? 12 : x < -590 ? 0 : Math.abs(x) < 60 ? 6 : 40), ways = [way(1, rail, [[-1200, 0], [-600, 0, 7]]), way(2, { ...rail, tunnel: "yes" }, [[-600, 0, 7], [600, 0, 8]]), way(3, rail, [[600, 0, 8], [1200, 0]])];
+  const net = netOf(ways, ({ lat, lon }) => [lon * M, lat * M], reach), none = { near: () => [] }; raise(net, { ground, roads: none, bridges: none, wet: () => false });
+  for (const l of net.links) { const [a, b] = [net.nodes[l.a], net.nodes[l.b]], climb = Math.abs(a.up - b.up) / l.long; assert.ok(climb < 0.07, `it climbs ${climb.toFixed(2)} at ${a.x.toFixed(0)}`); }
+  for (const n of net.nodes) if (n.tunnel && Math.abs(n.x) < 540) assert.ok(n.up < n.under - 3, `it comes out of the ground at ${n.x.toFixed(0)}`);
 });
