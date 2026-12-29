@@ -70,14 +70,14 @@ function findRegions(signal: AbortSignal, found: (areas: Region[]) => void) {
   void load();
 }
 
-/** The way in, on the map itself, so it shows whatever the panel does. It looks like the button for the ways to move, which takes its place once someone roams. */
+/** The way in, on the map itself, so it shows whatever the panel does. It looks like the button for the ways to move, and is as tall as the buttons beside it. A phone gets a shorter name for it. */
 export const WalkButton = ({ id, place, onClick }: { id: string; place: string; onClick: () => void }) => {
   const { t, count } = useText(), people = useHere().places[id] ?? 0, others = people > 0 ? count("walk.with", people) : "";
   return (
-    <button onClick={onClick} onMouseDown={(e) => e.preventDefault()} aria-label={`${t("walk.in", { place })}${others && `, ${others}`}`} className="flex min-h-11 max-w-full items-center gap-2 rounded-lg bg-white ps-3 pe-4 text-start text-[15px] font-semibold whitespace-nowrap text-black shadow-lg select-none hover:bg-[#fff3d9] lg:min-h-12 lg:text-[17px]">
-      <svg className="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={DRAWN.walk} /></svg>
-      <span className="truncate">{t("walk")}</span>
-      {others && <span className="truncate text-[13px] font-medium text-black/65 lg:text-[14px]">{others}</span>}
+    <button onClick={onClick} onMouseDown={(e) => e.preventDefault()} aria-label={`${t("walk.in", { place })}${others && `, ${others}`}`} className="flex h-11.5 max-w-full items-center gap-1.5 rounded-lg bg-white px-2.5 text-start text-[14px] font-semibold whitespace-nowrap text-black shadow-lg select-none hover:bg-[#fff3d9] sm:gap-2 sm:px-3.5 sm:text-[15px]">
+      <svg className="shrink-0 max-sm:size-4.5 max-[359px]:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={DRAWN.walk} /></svg>
+      <span className="truncate lg:hidden">{t("walk.short")}</span><span className="truncate max-lg:hidden">{t("walk")}</span>
+      {others && <span className="truncate text-[13px] font-medium text-black/65 max-xl:hidden">{others}</span>}
     </button>
   );
 };

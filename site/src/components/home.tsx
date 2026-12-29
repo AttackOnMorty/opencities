@@ -507,14 +507,14 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           </div>}
           {/* Hidden rather than removed, so the tour keeps its place. */}
           <div hidden={photo}>
-          {/* Both ways into the city stand together under its name, and beside it on a phone held sideways, where they would cover the credits. While someone roams, each button finds its own place. */}
-          <div className={walk === "walk" ? "contents" : "absolute top-3 left-3 flex max-w-[calc(100%-5.5rem)] flex-col items-start gap-2 rtl:items-end landscape:max-lg:flex-row short:max-w-[calc(100%-8.5rem)]"}>
-          <button hidden={walk === "walk"} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className="z-20 flex min-w-0 [&[hidden]]:hidden max-w-full items-center gap-2.5 glass rounded-lg px-4 py-2 text-start max-lg:min-h-9 max-lg:gap-1.5 max-lg:px-2.5 max-lg:py-1">
+          {/* One row across the top: the city, both ways into it, and the map's tools in the corner, all as tall as each other. On a phone it reaches from edge to edge, and a long name of a city gives way first. While someone roams, each button finds its own place. */}
+          <div className={walk === "walk" ? "contents" : `pointer-events-none absolute top-3 left-3 flex gap-1.5 *:pointer-events-auto rtl:flex-row-reverse sm:gap-2 ${folded === false ? "right-16 sm:right-16.5 short:right-27.5" : "right-16 sm:right-16.5"}`}>
+          <button hidden={walk === "walk"} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className={`z-20 flex h-11.5 min-w-16 shrink-[4] [&[hidden]]:hidden items-center gap-1.5 glass rounded-lg px-2.5 text-start sm:gap-2.5 sm:px-3.5 ${state === "ready" ? "max-sm:grow" : ""}`}>
             <span className="max-lg:hidden"><Ball /></span>
-            <span className="min-w-0"><b className="block truncate text-xl leading-tight font-semibold max-lg:text-[15px]">{place.name}</b>{where(place) && <span className="label block truncate max-lg:hidden">{where(place)}</span>}</span>
-            <svg className="shrink-0 max-lg:size-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
+            <span className="flex min-w-0 flex-1 items-baseline gap-2"><b className="truncate text-[14px] font-semibold sm:text-[15px] lg:text-[17px]">{place.name}</b>{where(place) && <span className="label truncate max-xl:hidden">{where(place)}</span>}</span>
+            <svg className="size-3 shrink-0 lg:size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
           </button>
-          {walk !== "walk" && !world && <div ref={roam} className="z-20 max-w-full landscape:max-lg:shrink-0"><WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} /></div>}
+          {walk !== "walk" && !world && <div ref={roam} className="z-20 min-w-0"><WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} /></div>}
           {state === "ready" && !world && !worn && <TourButton key={tour.id} city={city} roaming={walk === "walk"} place={tour.id} stops={tour.stops} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
           </div>
           <JumpHint show={guide === "jump" && walk === "walk" && !worn} onSkip={() => setGuide(null)} />
