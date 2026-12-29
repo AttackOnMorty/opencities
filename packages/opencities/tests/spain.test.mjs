@@ -101,3 +101,12 @@ test("Seville draws the Giralda from its six bodies, and the Plaza de España in
   assert.deepEqual([whole, body].map((p) => p.tags["building:part"]), ["no", "yes"]);
   assert.deepEqual([body, tower, gray].map((p) => p.tags["building:colour"]), [undefined, "#c39a80", "#eeeeee"]);
 });
+
+test("the walls and towers of Málaga's castles aren't added as houses, and the houses beside them are", async () => {
+  const { outsideWalls } = await import("../src/builder/cities/es-malaga.mjs");
+  const house = (lat, lon) => ({ m: 9, ring: [[lon - 5e-5, lat - 5e-5], [lon + 5e-5, lat - 5e-5], [lon + 5e-5, lat + 5e-5], [lon - 5e-5, lat + 5e-5]] });
+  const keep = house(36.71931, -4.4201), hotel = house(36.7228, -4.4108);
+  // The keep of the Alcazaba, the long walls up the hill, and the northern gate of Gibralfaro
+  const walls = [house(36.72155, -4.41515), house(36.7224, -4.4137), house(36.7239, -4.4110)];
+  assert.deepEqual(outsideWalls([walls[0], keep, walls[1], hotel, walls[2]]), [keep, hotel]);
+});
