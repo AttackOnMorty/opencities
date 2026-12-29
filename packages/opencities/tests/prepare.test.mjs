@@ -3,7 +3,7 @@ import test from "node:test";
 import { awaited, caughtUp, drawing, handed, prepare, taking } from "../src/engine/prepare.ts";
 
 /** A graphics chip that is done after it was asked a number of times. */
-const chip = (busy, { lost = false, fence = {} } = {}) => { const calls = []; return { calls, SIGNALED: 1, fenceSync: () => { calls.push("fence"); return fence; }, flush: () => calls.push("flush"), getSyncParameter: () => { calls.push("ask"); return busy-- > 0 ? 0 : 1; }, isContextLost: () => lost, deleteSync: () => calls.push("gone") }; };
+const chip = (busy, { lost = false, fence = {} } = {}) => { const calls = []; return { calls, UNSIGNALED: 0, SIGNALED: 1, fenceSync: () => { calls.push("fence"); return fence; }, flush: () => calls.push("flush"), getSyncParameter: () => { calls.push("ask"); return busy-- > 0 ? 0 : 1; }, isContextLost: () => lost, deleteSync: () => calls.push("gone") }; };
 
 test("a photo waits until the graphics chip has drawn what came before", async () => {
   const gl = chip(3);
@@ -15,6 +15,14 @@ test("a picture drawn meanwhile is waited for too", async () => {
   drawing(gl);
   await done;
   assert.equal(gl.calls.filter((c) => c === "fence").length, 2);
+});
+test("a chip that gets a new picture during every wait is waited for twice at most", async () => {
+  const gl = chip(0), ask = gl.getSyncParameter, since = performance.now();
+  gl.getSyncParameter = () => { drawing(gl); return ask(); };
+  await caughtUp(gl);
+  assert.equal(gl.calls.filter((c) => c === "fence").length, 2);
+  assert.ok(performance.now() - since < 1000, "and not until the time is up");
+  assert.equal(awaited(gl), false);
 });
 test("the map knows while something waits for the graphics chip", async () => {
   const gl = chip(2);
@@ -64,7 +72,7 @@ test("street preparation releases a frame that never arrives in a hidden tab", a
 
 test("a program is asked about only once the graphics chip has nothing left to draw", async () => {
   let left = 3, fences = 0;
-  const gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_STATUS: 2, SIGNALED: 3, fenceSync: () => (fences++, {}), flush() {}, isContextLost: () => false, getSyncParameter: () => (left-- > 1 ? 0 : 3), deleteSync() {} };
+  const gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_STATUS: 2, UNSIGNALED: 0, SIGNALED: 3, fenceSync: () => (fences++, {}), flush() {}, isContextLost: () => false, getSyncParameter: () => (left-- > 1 ? 0 : 3), deleteSync() {} };
   const asked = [], program = (name) => ({ name, isReady: () => name !== "late", getUniforms: () => asked.push([name, left <= 0]) });
   const renderer = { info: { programs: [program("a"), program("b"), program("late")] }, compileAsync: async () => {}, getContext: () => gl };
   await prepare(renderer, null, null, null, () => false);
@@ -88,4 +96,12 @@ test("the map knows while the graphics chip takes in a photo, without waiting fo
   const none = chip(9, { fence: null });
   handed(none);
   assert.equal(taking(none), false);
+});
+
+test("a fence from before the graphics chip was lost and came back holds nothing up", async () => {
+  const gl = { ...chip(9), getSyncParameter: () => null }, since = performance.now();
+  handed(gl);
+  assert.equal(taking(gl), false);
+  await caughtUp(gl);
+  assert.ok(performance.now() - since < 1000);
 });

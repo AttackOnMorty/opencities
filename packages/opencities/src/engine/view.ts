@@ -817,7 +817,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const flare = sunFlare(renderer, city.pictures.uniforms);
   /** When the last picture was drawn. */
   let drawnAt = 0;
-  const draw = (now: number) => {
+  /** `must` draws even while the graphics chip is busy, for a picture that is needed right away. */
+  const draw = (now: number, must = false) => {
     frame = 0;
     // Render once to start streaming, then skip hidden intermediate renders.
     if (!revealed && !releaseDraw && coming && !coming.covered()) {
@@ -825,12 +826,13 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     }
     // A photo or a program waits for the graphics chip, or the chip still takes in a large photo. So leave the last picture up until that is done, for 0.06 s and 0.4 s at most. A headset needs every picture.
     const chip = renderer.getContext() as WebGL2RenderingContext;
-    if (!headset && !shot && ((now - drawnAt < 60 && awaited(chip)) || (now - drawnAt < 400 && taking(chip)))) {
+    if (!must && !headset && !shot && ((now - drawnAt < 60 && awaited(chip)) || (now - drawnAt < 400 && taking(chip)))) {
       frame = requestAnimationFrame(draw);
       return;
     }
     drawnAt = now;
-    drawing(chip);
+    // A headset draws all the time, so nobody waits for its pictures.
+    if (!headset) drawing(chip);
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
     before = now;
     if (inside) {
@@ -1695,7 +1697,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         // elapsed in this map while it was parked at its starting position.
         view.style.transition = "none";
         before = performance.now();
-        draw(before);
+        draw(before, true);
       } else wake();
     },
     /** The person as another map needs them: where they are on Earth, and everything they are doing. */

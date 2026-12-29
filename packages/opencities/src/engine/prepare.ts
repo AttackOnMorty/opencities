@@ -36,6 +36,9 @@ export const awaited = (gl: WebGL2RenderingContext) => (queue.get(gl) ?? 0) > 0;
 /** The map says so before it draws a picture. Whoever waits then waits for that one too. */
 export const drawing = (gl: WebGL2RenderingContext) => { pictures.set(gl, (pictures.get(gl) ?? 0) + 1); };
 
+/** Whether the chip hasn't reached this fence yet. A fence from before the chip was lost and came back answers null, and nothing is left to wait for then. */
+const busy = (gl: WebGL2RenderingContext, fence: WebGLSync) => !gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.UNSIGNALED;
+
 /** The end of the last photo that each graphics chip was given. */
 const photos = new WeakMap<WebGL2RenderingContext, WebGLSync>();
 /** Whoever hands over a large photo says so. The chip takes up to 0.3 s for it on a phone, and a picture drawn meanwhile would freeze the page. */
@@ -49,7 +52,7 @@ export const handed = (gl: WebGL2RenderingContext) => {
 export const taking = (gl: WebGL2RenderingContext) => {
   const end = photos.get(gl);
   if (!end) return false;
-  if (!gl.isContextLost() && gl.getSyncParameter(end, gl.SYNC_STATUS) !== gl.SIGNALED) return true;
+  if (busy(gl, end)) return true;
   gl.deleteSync(end);
   photos.delete(gl);
   return false;
@@ -58,20 +61,21 @@ export const taking = (gl: WebGL2RenderingContext) => {
 /**
  * Waits until the graphics chip has finished everything it was asked for so far, while the page keeps answering.
  * A picture sent while it still draws the first view would freeze the page until that is done, up to 0.2 s on a phone. After `most` milliseconds it goes on anyway.
+ * It waits a second time for a picture that was drawn meanwhile, and no more, because a slow chip gets a new one during every wait.
  */
 export async function caughtUp(gl: WebGL2RenderingContext, most = 1500) {
   const since = performance.now(), late = () => performance.now() - since >= most;
   queue.set(gl, (queue.get(gl) ?? 0) + 1);
-  let before: number | undefined;
+  let before: number | undefined, waits = 0;
   do {
     before = pictures.get(gl);
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!fence) break;
     gl.flush();
     do await new Promise((r) => setTimeout(r, 8));
-    while (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && !late());
+    while (busy(gl, fence) && !late());
     gl.deleteSync(fence);
-  } while (pictures.get(gl) !== before && !gl.isContextLost() && !late());
+  } while (++waits < 2 && pictures.get(gl) !== before && !gl.isContextLost() && !late());
   queue.set(gl, queue.get(gl)! - 1);
 }
 
