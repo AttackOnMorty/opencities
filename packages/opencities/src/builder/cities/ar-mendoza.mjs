@@ -26,29 +26,34 @@ const WIDE_ROOFS = [
   [-32.934482, -68.741798, 60, 272, 176], // 163964688, an industrial hall
   [-32.906882, -68.838677, 8, 74, 100], // 189353687, a hall
   [-32.907954, -68.83866, 4, 54, 124], // 200167164, the hall south of it
+  [-32.939226, -68.777661, 75, 87, 94], // 188593758, a hall
+  [-32.945711, -68.764195, 64, 90, 70], // a row of halls that only the satellite outlines have
 ];
 /** How far around a roof its hill is taken off whole, and where the land's own height begins again, in meters. */
 const FLAT = 25, EDGE = 90;
+/** An open sports ground on a hillside, 1587635895, as the same kind of box. Its higher side buried the stands, so it is cut down to the middle height of the box's own edge, and the hillside begins again within 50 m. */
+const ON_A_HILLSIDE = [-32.884208, -68.863724, 78, 148, 139], CUT = 50;
 
-/** Lowers the ground under those roofs to the slope of the land around them, which is the plane closest to 32 spots just past each false hill. */
-export function leveled(ground) {
-  return WIDE_ROOFS.reduce((under, [lat0, lon0, angle, long, wide]) => {
-    const kx = K * Math.cos((lat0 * Math.PI) / 180), c = Math.cos((angle * Math.PI) / 180), s = Math.sin((angle * Math.PI) / 180);
-    const around = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16 + 0.05).map((a) => {
-      const u = Math.sign(Math.cos(a)) * (long / 2) + EDGE * Math.cos(a), v = Math.sign(Math.sin(a)) * (wide / 2) + EDGE * Math.sin(a);
-      return [u, v, under(lat0 + (u * s + v * c) / K, lon0 + (u * c - v * s) / kx)];
-    }).filter(([, , z]) => z !== null);
-    if (around.length < 32) return under;
-    // The spots lie evenly on both sides, so each slope can be found alone.
-    const sum = (f) => around.reduce((n, q) => n + f(q), 0), level = sum(([, , z]) => z) / 32, along = sum(([u, , z]) => u * z) / sum(([u]) => u * u), aside = sum(([, v, z]) => v * z) / sum(([, v]) => v * v);
-    return (lat, lon) => {
-      const z = under(lat, lon), x = (lon - lon0) * kx, y = (lat - lat0) * K, u = x * c + y * s, v = y * c - x * s;
-      const far = Math.hypot(Math.max(0, Math.abs(u) - long / 2), Math.max(0, Math.abs(v) - wide / 2));
-      if (z === null || far >= EDGE) return z;
-      const t = Math.min(1, (EDGE - far) / (EDGE - FLAT));
-      return z + Math.min(0, level + along * u + aside * v - z) * t * t * (3 - 2 * t);
-    };
-  }, ground);
+/** Lowers the ground under those roofs to the slope of the land around them, and the higher side of that sports ground to its middle height. */
+export const leveled = (ground) => lowered(WIDE_ROOFS.reduce((under, box) => lowered(under, box, { flat: FLAT, edge: EDGE, past: EDGE }), ground), ON_A_HILLSIDE, { flat: 0, edge: CUT, past: 0, level: true });
+
+/** Lowers the ground in one box to the plane closest to 32 spots `past` meters outside it, or to their middle height if it should be `level`. It is lowered whole up to `flat` meters around the box, and not at all from `edge`. */
+function lowered(under, [lat0, lon0, angle, long, wide], { flat, edge, past, level: even }) {
+  const kx = K * Math.cos((lat0 * Math.PI) / 180), c = Math.cos((angle * Math.PI) / 180), s = Math.sin((angle * Math.PI) / 180);
+  const around = Array.from({ length: 32 }, (_, i) => (i * Math.PI) / 16 + 0.05).map((a) => {
+    const u = Math.sign(Math.cos(a)) * (long / 2) + past * Math.cos(a), v = Math.sign(Math.sin(a)) * (wide / 2) + past * Math.sin(a);
+    return [u, v, under(lat0 + (u * s + v * c) / K, lon0 + (u * c - v * s) / kx)];
+  }).filter(([, , z]) => z !== null);
+  if (around.length < 32) return under;
+  // The spots lie evenly on both sides, so each slope can be found alone.
+  const sum = (f) => around.reduce((n, q) => n + f(q), 0), level = sum(([, , z]) => z) / 32, along = even ? 0 : sum(([u, , z]) => u * z) / sum(([u]) => u * u), aside = even ? 0 : sum(([, v, z]) => v * z) / sum(([, v]) => v * v);
+  return (lat, lon) => {
+    const z = under(lat, lon), x = (lon - lon0) * kx, y = (lat - lat0) * K, u = x * c + y * s, v = y * c - x * s;
+    const far = Math.hypot(Math.max(0, Math.abs(u) - long / 2), Math.max(0, Math.abs(v) - wide / 2));
+    if (z === null || far >= edge) return z;
+    const t = Math.min(1, (edge - far) / (edge - flat));
+    return z + Math.min(0, level + along * u + aside * v - z) * t * t * (3 - 2 * t);
+  };
 }
 
 /** The same ground around one spot, for `finer`: from meters east and north of it. */
@@ -60,7 +65,7 @@ const close = async ([lat, lon], half) => {
 // Mendoza lies at about 750 m, on a dry plain that rises to the first hills of the Andes in the west. No open laser scan covers it.
 export default {
   box: [-33.03, -68.99, -32.75, -68.7], roofs, lighter: { stray: 6, least: 40 }, step: 50, mountains: true,
-  ground: async (box, say, ways, options) => leveled(await townGround(box, say, ways, options)), groundSource: { ...GEDTM, used: "Ground heights, with the land under five wide roofs laid on the slope around them" },
+  ground: async (box, say, ways, options) => leveled(await townGround(box, say, ways, options)), groundSource: { ...GEDTM, used: "Ground heights, with the land under wide roofs laid on the slope around them, and one sports ground cut into its hillside" },
   // Squares of 50 m, drawn as two triangles, stood up to 1.5 m above the ends of these bridges on uneven slopes: two of the Panamericana's, a ramp to it, one by the Acceso Este, and one in Godoy Cruz.
   finer: { spots: [[-32.98035, -68.88665, 110], [-32.99465, -68.90135, 80], [-32.8951, -68.83292, 50], [-32.9446, -68.86585, 160]], read: close },
   // Street trees, gardens and vineyards that nobody has mapped. November 27, 2026 had no clouds, late in spring.
