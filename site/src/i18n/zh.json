@@ -569,6 +569,7 @@
   "dev.behind_other": "release 分支落后 main {count} 个提交。",
   "dev.merged": "最近一天已合并",
   "dev.newest": "只列出最新的 {count} 个。",
+  "dev.partial": "打开的拉取请求超过了本页读取的数量，这里只列出最早的 {count} 个。",
   "dev.queue.note": "这里只显示标题和公开的用户名，和 GitHub 上一样。pull request 在这个列表中的位置是根据它的标签、检查和审核得出的，并不说明它何时会合并。",
   "dev.chart.opened": "每天打开的数量",
   "dev.chart.merged": "每天合并的数量",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "新开的 pull request",
   "dev.flow.people": "新贡献者",
   "dev.flow.far": "只向 GitHub 查询最近 {days} 天的数据，因此此时段仅显示下列日期。",
-  "dev.open.now": "目前有 {n} 个打开的 pull request"
+  "dev.flow.from": "GitHub 上的内容太多，无法一次读完，因此 {when} 及之前的部分情况没有计入。",
+  "dev.open.now": "目前有 {n} 个打开的 pull request",
+  "dev.open.more": "现在打开的拉取请求至少有 {n} 个"
 }

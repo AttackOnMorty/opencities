@@ -569,6 +569,7 @@
   "dev.behind_other": "Nhánh release chậm hơn main {count} commit.",
   "dev.merged": "Đã gộp trong ngày qua",
   "dev.newest": "Chỉ liệt kê {count} mục mới nhất.",
+  "dev.partial": "Số pull request đang mở nhiều hơn số trang này đọc. Chỉ liệt kê {count} pull request cũ nhất.",
   "dev.queue.note": "Chỉ hiển thị tiêu đề và tên người dùng công khai, như trên GitHub. Vị trí của một pull request trong danh sách này được đọc từ nhãn, các bước kiểm tra và lượt xem xét của nó, và không nói gì về lúc nào nó sẽ được gộp.",
   "dev.chart.opened": "Mở mỗi ngày",
   "dev.chart.merged": "Gộp mỗi ngày",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "Pull request đã mở",
   "dev.flow.people": "Người đóng góp mới",
   "dev.flow.far": "Chỉ lấy dữ liệu từ GitHub cho {days} ngày gần nhất, nên khoảng này chỉ hiển thị các ngày bên dưới.",
-  "dev.open.now": "Hiện có {n} pull request đang mở"
+  "dev.flow.from": "Có quá nhiều dữ liệu trên GitHub để đọc một lần, nên một phần những gì diễn ra đến {when} không có ở đây.",
+  "dev.open.now": "Hiện có {n} pull request đang mở",
+  "dev.open.more": "Ít nhất {n} pull request đang mở"
 }

@@ -569,6 +569,7 @@
   "dev.behind_other": "La branche release a {count} commits de retard sur main.",
   "dev.merged": "Fusionnées au cours du dernier jour",
   "dev.newest": "Seules les {count} plus récentes sont affichées.",
+  "dev.partial": "Il y a plus de pull requests ouvertes que cette page n’en lit. Seules les {count} plus anciennes sont affichées.",
   "dev.queue.note": "Seuls les titres et les noms d'utilisateur publics sont affichés, comme sur GitHub. La place d'une pull request dans cette liste vient de ses étiquettes, de ses vérifications et de ses relectures, et ne dit rien de la date de sa fusion.",
   "dev.chart.opened": "Ouvertes chaque jour",
   "dev.chart.merged": "Fusionnées chaque jour",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "Pull requests ouvertes",
   "dev.flow.people": "Nouveaux contributeurs",
   "dev.flow.far": "GitHub n’est interrogé que sur les {days} derniers jours. Cette période couvre donc les jours indiqués ci-dessous.",
-  "dev.open.now": "{n} pull requests ouvertes actuellement"
+  "dev.flow.from": "Il y avait trop à lire sur GitHub en une fois : une partie de ce qui s’est passé jusqu’au {when} manque ici.",
+  "dev.open.now": "{n} pull requests ouvertes actuellement",
+  "dev.open.more": "Au moins {n} pull requests ouvertes en ce moment"
 }

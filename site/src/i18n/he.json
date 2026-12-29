@@ -580,6 +580,7 @@
   "dev.behind_other": "הענף release מפגר ב-{count} commits אחרי main.",
   "dev.merged": "מוזגו ביום האחרון",
   "dev.newest": "מוצגים רק {count} החדשים ביותר.",
+  "dev.partial": "יש יותר בקשות משיכה פתוחות ממה שהדף הזה קורא. מוצגות רק {count} הישנות ביותר.",
   "dev.queue.note": "מוצגים רק כותרות ושמות משתמש ציבוריים, כמו ב-GitHub. מקומו של pull request ברשימה נקבע לפי התוויות, הבדיקות והסקירות שלו, ואינו אומר דבר על מתי יתמזג.",
   "dev.chart.opened": "נפתחו בכל יום",
   "dev.chart.merged": "מוזגו בכל יום",
@@ -646,5 +647,7 @@
   "dev.flow.opened": "Pull requests שנפתחו",
   "dev.flow.people": "תורמים חדשים",
   "dev.flow.far": "אנחנו מבקשים מ־GitHub נתונים רק על {days} הימים האחרונים, ולכן בתקופה הזאת מוצגים הימים שלמטה.",
-  "dev.open.now": "כרגע יש {n} pull requests פתוחים"
+  "dev.flow.from": "היה ב-GitHub יותר מדי לקריאה בבת אחת, ולכן חלק ממה שקרה עד {when} חסר כאן.",
+  "dev.open.now": "כרגע יש {n} pull requests פתוחים",
+  "dev.open.more": "לפחות {n} בקשות משיכה פתוחות כעת"
 }

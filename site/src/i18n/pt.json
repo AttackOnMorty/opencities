@@ -569,6 +569,7 @@
   "dev.behind_other": "O branch release está {count} commits atrás de main.",
   "dev.merged": "Mesclados no último dia",
   "dev.newest": "Só os {count} mais recentes são listados.",
+  "dev.partial": "Há mais pull requests abertos do que esta página lê. Só os {count} mais antigos aparecem.",
   "dev.queue.note": "Só aparecem títulos e nomes de usuário públicos, como no GitHub. O lugar de um pull request nesta lista vem de seus rótulos, verificações e revisões, e não diz nada sobre quando será mesclado.",
   "dev.chart.opened": "Abertos por dia",
   "dev.chart.merged": "Mesclados por dia",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "Pull requests abertos",
   "dev.flow.people": "Novos colaboradores",
   "dev.flow.far": "Só consultamos o GitHub sobre os últimos {days} dias, por isso este período mostra os dias abaixo.",
-  "dev.open.now": "{n} pull requests abertos agora"
+  "dev.flow.from": "Havia coisas demais no GitHub para ler de uma vez, então falta aqui parte do que aconteceu até {when}.",
+  "dev.open.now": "{n} pull requests abertos agora",
+  "dev.open.more": "Pelo menos {n} pull requests abertos agora"
 }

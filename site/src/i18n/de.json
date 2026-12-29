@@ -569,6 +569,7 @@
   "dev.behind_other": "Der Branch release liegt {count} Commits hinter main.",
   "dev.merged": "Im letzten Tag gemergt",
   "dev.newest": "Nur die neuesten {count} sind aufgeführt.",
+  "dev.partial": "Es sind mehr Pull Requests offen, als diese Seite liest. Nur die ältesten {count} sind aufgeführt.",
   "dev.queue.note": "Es werden nur Titel und öffentliche Benutzernamen gezeigt, wie auf GitHub. Der Platz eines Pull Requests in dieser Liste ergibt sich aus seinen Labels, Prüfungen und Reviews und sagt nichts darüber, wann er gemergt wird.",
   "dev.chart.opened": "Täglich geöffnet",
   "dev.chart.merged": "Täglich gemergt",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "Geöffnete Pull Requests",
   "dev.flow.people": "Neue Mitwirkende",
   "dev.flow.far": "GitHub wird nur zu den letzten {days} Tagen abgefragt. Daher zeigt dieser Zeitraum nur die unten aufgeführten Tage.",
-  "dev.open.now": "Derzeit {n} offene Pull Requests"
+  "dev.flow.from": "Auf GitHub gab es zu viel, um alles auf einmal zu lesen. Deshalb fehlt hier ein Teil dessen, was bis {when} geschah.",
+  "dev.open.now": "Derzeit {n} offene Pull Requests",
+  "dev.open.more": "Mindestens {n} Pull Requests sind gerade offen"
 }

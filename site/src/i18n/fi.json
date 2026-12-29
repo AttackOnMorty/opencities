@@ -569,6 +569,7 @@
   "dev.behind_other": "release-haara on {count} commitin jäljessä main-haarasta.",
   "dev.merged": "Yhdistetty viimeisen vuorokauden aikana",
   "dev.newest": "Vain {count} uusinta näytetään.",
+  "dev.partial": "Avoimia pull requesteja on enemmän kuin tämä sivu lukee. Luettelossa ovat vain vanhimmat: {count}.",
   "dev.queue.note": "Vain otsikot ja julkiset käyttäjänimet näytetään, kuten GitHubissa. Pull requestin paikka tällä listalla luetaan sen tunnisteista, tarkistuksista ja arvioista, eikä se kerro, milloin se yhdistetään.",
   "dev.chart.opened": "Avattu päivittäin",
   "dev.chart.merged": "Yhdistetty päivittäin",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "Avatut pull requestit",
   "dev.flow.people": "Uudet tekijät",
   "dev.flow.far": "GitHubista kysytään vain viimeisten {days} päivän tiedot, joten tällä aikavälillä näkyvät alla olevat päivät.",
-  "dev.open.now": "Avoimia pull requesteja nyt: {n}"
+  "dev.flow.from": "GitHubissa oli liikaa luettavaa yhdellä kertaa, joten osa tapahtumista tähän päivään asti puuttuu: {when}.",
+  "dev.open.now": "Avoimia pull requesteja nyt: {n}",
+  "dev.open.more": "Avoimia pull requesteja nyt vähintään {n}"
 }

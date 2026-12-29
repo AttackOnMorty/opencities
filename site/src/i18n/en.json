@@ -569,6 +569,7 @@
   "dev.behind_other": "The release branch is {count} commits behind main.",
   "dev.merged": "Merged in the last day",
   "dev.newest": "Only the newest {count} are listed.",
+  "dev.partial": "More pull requests are open than this page reads. Only the oldest {count} are listed.",
   "dev.queue.note": "Only titles and public usernames are shown, as on GitHub. A pull request's place in this list is read from its labels, checks and reviews, and says nothing about when it will merge.",
   "dev.chart.opened": "Opened each day",
   "dev.chart.merged": "Merged each day",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "Pull requests opened",
   "dev.flow.people": "New contributors",
   "dev.flow.far": "GitHub is only asked about the last {days} days, so this window shows the days below.",
-  "dev.open.now": "{n} pull requests open now"
+  "dev.flow.from": "There was too much on GitHub to read at once, so some of what happened until {when} is missing here.",
+  "dev.open.now": "{n} pull requests open now",
+  "dev.open.more": "At least {n} pull requests open now"
 }

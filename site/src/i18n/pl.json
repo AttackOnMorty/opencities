@@ -591,6 +591,7 @@
   "dev.behind_other": "Gałąź release jest {count} commita za main.",
   "dev.merged": "Scalone w ostatnim dniu",
   "dev.newest": "Pokazano tylko {count} najnowszych.",
+  "dev.partial": "Otwartych pull requestów jest więcej, niż czyta ta strona. Lista zawiera tylko najstarsze: {count}.",
   "dev.queue.note": "Widać tylko tytuły i publiczne nazwy użytkowników, jak na GitHubie. Miejsce pull requesta na tej liście wynika z jego etykiet, sprawdzeń i przeglądów i nic nie mówi o tym, kiedy zostanie scalony.",
   "dev.chart.opened": "Otwarte każdego dnia",
   "dev.chart.merged": "Scalone każdego dnia",
@@ -657,5 +658,7 @@
   "dev.flow.opened": "Otwarte pull requesty",
   "dev.flow.people": "Nowi współtwórcy",
   "dev.flow.far": "Pobieramy z GitHuba dane tylko za ostatnie {days} dni, dlatego w tym okresie widać dni wymienione poniżej.",
-  "dev.open.now": "Otwarte teraz pull requesty: {n}"
+  "dev.flow.from": "Na GitHubie było zbyt wiele, by przeczytać wszystko naraz, więc brakuje tu części zdarzeń do tego dnia: {when}.",
+  "dev.open.now": "Otwarte teraz pull requesty: {n}",
+  "dev.open.more": "Otwarte pull requesty: co najmniej {n}"
 }

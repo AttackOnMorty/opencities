@@ -569,6 +569,7 @@
   "dev.behind_other": "release dalı main'in {count} commit gerisinde.",
   "dev.merged": "Son bir günde birleştirilenler",
   "dev.newest": "Yalnızca en yeni {count} tanesi listelenir.",
+  "dev.partial": "Bu sayfanın okuduğundan daha fazla açık pull request var. Yalnızca en eskileri listeleniyor: {count}.",
   "dev.queue.note": "GitHub'daki gibi yalnızca başlıklar ve herkese açık kullanıcı adları gösterilir. Bir pull request'in bu listedeki yeri etiketlerinden, kontrollerinden ve incelemelerinden okunur ve ne zaman birleştirileceği hakkında bir şey söylemez.",
   "dev.chart.opened": "Her gün açılan",
   "dev.chart.merged": "Her gün birleştirilen",
@@ -635,5 +636,7 @@
   "dev.flow.opened": "Açılan pull request’ler",
   "dev.flow.people": "Yeni katkıda bulunanlar",
   "dev.flow.far": "GitHub’dan yalnızca son {days} günün verileri istendiği için bu dönemde aşağıdaki günler gösterilir.",
-  "dev.open.now": "Şu anda {n} açık pull request var"
+  "dev.flow.from": "GitHub'da bir seferde okunamayacak kadar çok şey vardı. Bu yüzden şu tarihe kadar olanların bir kısmı burada yok: {when}.",
+  "dev.open.now": "Şu anda {n} açık pull request var",
+  "dev.open.more": "Şu anda açık pull request sayısı: en az {n}"
 }
