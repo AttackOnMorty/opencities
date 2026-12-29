@@ -152,13 +152,7 @@
     {"id":"w183060777","name":"Commerzbank Tower","wikidata":"Q151765","names":{"zh":"商业银行大厦","es":"Torre Commerzbank","fr":"Commerzbank Tower","ja":"コメルツ銀行タワー","de":"Commerzbank Tower","pt":"Commerzbank Tower","it":"Commerzbank Tower","ko":"코메르츠방크 타워","pl":"Commerzbank Tower","ru":"Коммерцбанк-Тауэр","he":"מגדל קומרצבנק","fi":"Commerzbank Tower","ar":"برج التجاري","id":"Commerzbank Tower","tr":"Commerzbank Kulesi","vi":"Commerzbank Tower","th":"คอมเมิร์ซแบงค์ทาวเวอร์"}},
     {"id":"r3690311","name":"Bad Homburg Castle","wikidata":"Q880310","names":{"es":"Castillo de Bad Homburg","fr":"Château de Bad Homburg","ja":"バート・ホンブルク城","de":"Schloss Bad Homburg","it":"Castello di Bad Homburg","pl":"Pałac Bad Homburg","ru":"Гомбургский дворец","he":"טירת באד הומבורג"}}
   ],
-  "private": [
-    "w94102655",
-    "w43407677",
-    "w34212685",
-    "w137018646",
-    "w58555244"
-  ],
+  "private": ["w94102655", "w43407677", "w34212685", "w137018646", "w58555244", "w89965248", "w1009835232", "w94102808", "w241334943", "w1378146103", "w84944617", "w93808796", "w249902679", "w44149209", "w156831083", "w289448702"],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
