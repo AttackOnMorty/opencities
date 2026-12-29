@@ -100,15 +100,15 @@
   "most": 40000,
   "counts": {
     "mapped": 27520,
-    "drawn": 35859,
-    "recorded": 34773,
+    "drawn": 35852,
+    "recorded": 34766,
     "floors": 395,
     "guessed": 691,
     "sections": 2129,
     "bridges": 717,
     "trees": 78618,
     "mappedTrees": 18618,
-    "canopy": 379061
+    "canopy": 379058
   },
   "relief": 74,
   "built": "2026-12-29",
