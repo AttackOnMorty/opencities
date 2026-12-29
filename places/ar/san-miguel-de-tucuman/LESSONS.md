@@ -16,3 +16,5 @@ To rebuild, run
 - **No source we could open gives the height of the Casa de Gobierno or the cathedral.** Both are estimated from photos.
 - **One clear day of Sentinel-2 made it green.** OpenStreetMap has only 54 single trees here, so gardens and groves were bare ground. The picture is from May 1, 2026, after the rains. In September the same ground is dry.
 - **Look for homes with a person's name after every build.** One was on the map. It is in `private` in `place.json`.
+- **The ground had false hills of 6 to 12 m under 19 wide roofs,** because the world's heights took halls and supermarkets for land. `leveled` in the city's file lays them on the slope around them. One level for each roof, as on flat land, would be wrong here: the plain rises up to 3 m every 100 m. Three of those roofs lie only on Yerba Buena's map, and that map still has its hills until it is built again. Smaller hills, under 6 m, remain under other roofs.
+- **Satellites saw three huts in a swimming pool of 4,300 m².** `afloat` leaves them out.

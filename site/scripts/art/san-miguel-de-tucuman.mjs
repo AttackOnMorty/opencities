@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { METERS } from "../../../packages/opencities/src/builder/geo.mjs";
 import { drawGrounds } from "./football-grounds.mjs";
 
-const folder = process.argv[2], BY = "gonzalolebron", STADIUM = "w615748755", THEATER = "w97329684";
+const folder = process.argv[2], BY = "gonzalolebron", STADIUM = "w615748755", THEATER = "w97329684", CATHEDRAL = "w98348068";
 if (!folder) throw new Error("Say which place: node site/scripts/art/san-miguel-de-tucuman.mjs places/ar/san-miguel-de-tucuman");
 const { cos, sin, PI, hypot } = Math, six = (n) => Math.round(n * 1e6) / 1e6, commons = (f) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replaceAll(" ", "_"))}`;
 const read = (f) => JSON.parse(readFileSync(join(folder, f), "utf8"));
@@ -81,8 +81,8 @@ scene.buildings = scene.buildings.flatMap((row) => {
 });
 if (gone.length) scene.gone = gone.sort((a, b) => a - b);
 writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
-// One fact on each line, as the file had them.
-const facts = { ...read("facts.json"), [STADIUM]: { ...before, ...read("facts.json")[STADIUM] } };
+// One fact on each line, as the file had them. The cathedral has no name on OpenStreetMap, so the map would leave its panel empty.
+const facts = { [CATHEDRAL]: { name: "Catedral de San Miguel de Tucumán", use: "church" }, ...read("facts.json"), [STADIUM]: { ...before, ...read("facts.json")[STADIUM] } };
 writeFileSync(join(folder, "facts.json"), `{\n${Object.entries(facts).map(([id, f]) => `${JSON.stringify(id)}:${JSON.stringify(f)}`).join(",\n")}\n}\n`);
 
 // The theater. `u` runs east along its front on Avenida Sarmiento and `v` into the building, both from its southwest corner.
