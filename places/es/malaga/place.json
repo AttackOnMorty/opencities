@@ -101,14 +101,14 @@
   "counts": {
     "mapped": 46220,
     "drawn": 40000,
-    "recorded": 32753,
+    "recorded": 32750,
     "floors": 6821,
-    "guessed": 426,
-    "sections": 72773,
+    "guessed": 429,
+    "sections": 72778,
     "bridges": 795,
     "trees": 96243,
     "mappedTrees": 36243,
-    "canopy": 444963
+    "canopy": 444962
   },
   "relief": 479,
   "built": "2026-12-29",

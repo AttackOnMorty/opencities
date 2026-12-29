@@ -6,6 +6,8 @@ import { getBytes } from "./net.mjs";
 import { gridOf } from "./openbuildings.mjs";
 import { ringsOf } from "./areas.mjs";
 import { mapterhornGround } from "./portugal.mjs";
+import { heightOf, LEVEL } from "./sections.mjs";
+import { landFrom } from "./shapes.mjs";
 
 export const SPAIN = { name: "Instituto Geográfico Nacional, PNOA-LiDAR, CC BY 4.0 scne.es, through Mapterhorn", license: "CC BY 4.0", url: "https://centrodedescargas.cnig.es/CentroDescargas/", used: "Ground heights on land" };
 export const spainGround = (box, say) => mapterhornGround(box, say, "Spain");
@@ -107,6 +109,22 @@ export function addMeasured(buildings, tops) {
   return added;
 }
 
+/** Lowers rooms and tanks on a roof onto the roof that was measured. The map often gives only their floor, which would leave them in the air above it. */
+export function onRoofs(parts, buildings) {
+  const from = (t) => parseFloat(t.min_height) || (parseFloat(t["building:min_level"]) || 0) * LEVEL, middle = (r) => [0, 1].map((k) => r.slice(1).reduce((s, p) => s + p[k], 0) / (r.length - 1));
+  const all = parts.map((p) => ({ p, ring: ringOf(p) })).filter(({ ring }) => ring.length > 3).map((q) => ({ ...q, at: middle(q.ring) })).sort((a, b) => from(a.p.tags) - from(b.p.tags));
+  for (const b of buildings) {
+    if (!b.middle) continue;
+    const ring = ringOf(b), [w, e, s, n] = [0, 1].flatMap((k) => [Math.min(...ring.map((p) => p[k])), Math.max(...ring.map((p) => p[k]))]);
+    const mine = all.filter(({ at }) => at[0] >= w && at[0] <= e && at[1] >= s && at[1] <= n && inside(at, ring));
+    for (const { p, at } of mine) {
+      const t = p.tags, base = from(t), under = Math.max(parseFloat(b.tags.height), ...mine.filter((q) => q.p !== p && from(q.p.tags) < base && inside(at, q.ring)).map((q) => heightOf(q.p.tags, 0)[0]));
+      if (t.height || t.min_height || base - under < 1) continue;
+      p.tags = { ...t, min_height: String(under), height: String(Math.round((under + heightOf(t, 0)[0] - base) * 10) / 10) };
+    }
+  }
+}
+
 /** The smallest building to add, in squares of the survey: 60 square meters. */
 const SMALL = 10;
 
@@ -171,12 +189,20 @@ function squares(ring) {
   return out;
 }
 
-/** Leaves out boats, cranes and bridges, which the survey took for buildings, and whatever else lies more than half in the water. `ground` is the map's own water and roads. */
-export function ashore(houses, ground) {
+/** Whether a spot of [longitude, latitude] lies in the sea, which the map draws only by its coastline. `box` is the map's own. Null where no coast reaches it. */
+function seaIn(ground, [s, w, n, e]) {
+  const half = ((n - s) * 111320) / 2, to = ([lon, lat]) => [((2 * (lon - w)) / (e - w) - 1) * half, ((2 * (lat - s)) / (n - s) - 1) * half];
+  const land = landFrom(ground.filter((g) => g.tags?.natural === "coastline" && g.geometry).map((g) => g.geometry.filter(Boolean).map((p) => to([p.lon, p.lat]))), half);
+  return land?.length ? (q) => { const p = to(q); return p.every((v) => Math.abs(v) < half) && !land.some((ring) => inside(p, ring)); } : null;
+}
+
+/** Leaves out boats, cranes and bridges, which the survey took for buildings, and whatever else lies more than half in the water. `ground` is the map's own water, coast and roads. */
+export function ashore(houses, ground, box) {
   const lines = (list) => list.map((l) => l.filter(Boolean).map((p) => (Array.isArray(p) ? p : [p.lon, p.lat]))).filter((l) => l.length > 1).map((line) => ({ line, box: [0, 1].flatMap((k) => [Math.min(...line.map((p) => p[k])), Math.max(...line.map((p) => p[k]))]) }));
   const areas = ground.filter((e) => isWater(e.tags)), members = areas.flatMap((e) => e.members ?? []);
   const wet = lines([...areas.filter((e) => e.geometry).map((e) => e.geometry), ...areas.filter((e) => e.members).flatMap((e) => ringsOf(e.members))]);
   const dry = lines(ringsOf(members.filter((m) => m.role === "inner").map((m) => ({ ...m, role: "outer" }))));
+  const sea = box ? seaIn(ground, box) : null, piers = sea ? lines(ground.filter((e) => e.tags?.man_made === "pier").flatMap((e) => (e.members ? ringsOf(e.members) : e.geometry ? [e.geometry] : []))).filter(({ line }) => line[0].join() === line.at(-1).join()) : [];
   const roads = lines(ground.filter((e) => e.geometry && e.tags?.bridge && e.tags.bridge !== "no" && (e.tags.highway || e.tags.railway)).map((e) => e.geometry));
   const holds = (list, q) => list.some(({ line, box: [w, e, s, n] }) => q[0] >= w && q[0] <= e && q[1] >= s && q[1] <= n && inside(q, line));
   const near = ([lon, lat]) => {
@@ -189,16 +215,18 @@ export function ashore(houses, ground) {
   };
   const swims = (ring) => {
     const [w, e, s, n] = [0, 1].flatMap((k) => [Math.min(...ring.map((p) => p[k])), Math.max(...ring.map((p) => p[k]))]), by = wet.filter(({ box: [a, b, c, d] }) => a < e && b > w && c < n && d > s);
-    if (!by.length) return false;
+    if (!by.length && !sea) return false;
     const all = squares(ring);
-    return all.filter((q) => holds(by, q) && !holds(dry, q)).length > all.length / 2;
+    return all.filter((q) => (holds(by, q) && !holds(dry, q)) || (sea?.(q) && !holds(piers, q))).length > all.length / 2;
   };
   return houses.filter(({ ring }) => !swims(ring) && !near([0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length)));
 }
 
 /** Heights for the map's buildings, and the buildings it lacks, as `roofs` in a place's file in `cities/`. */
-export const spainRoofs = async (buildings, box, { ground = [], say } = {}) => {
-  const tops = await spainTops(box, say), houses = ashore(missingFrom(tops, buildings), ground);
+export const spainRoofs = async (buildings, box, { drawn = [], ground = [], say } = {}) => {
+  const tops = await spainTops(box, say), houses = ashore(missingFrom(tops, buildings), ground, box);
   say?.(`The laser scan has ${houses.length} buildings here that OpenStreetMap lacks.`);
-  return { added: addMeasured(buildings, tops), houses };
+  const added = addMeasured(buildings, tops);
+  onRoofs(drawn, buildings);
+  return { added, houses };
 };

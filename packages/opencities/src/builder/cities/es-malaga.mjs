@@ -1,3 +1,4 @@
+import { bareGround } from "../bare.mjs";
 import { METERS, inside } from "../geo.mjs";
 import { SPAIN, SPAIN_TOPS, spainGround, spainRoofs } from "../spain.mjs";
 
@@ -8,6 +9,17 @@ const CASTLES = [
 ];
 /** Leaves out walls and towers that the laser scan took for houses. `site/scripts/art/malaga.mjs` draws them. */
 export const outsideWalls = (houses) => houses.filter(({ ring }) => { const q = [0, 1].map((k) => ring.reduce((t, p) => t + p[k], 0) / ring.length); return !CASTLES.some((c) => inside(q, c)); });
+
+/** Five large industrial sheds whose roofs the scan left in its bare ground, as tables 8 to 14 m high. Their corners, as [longitude, latitude], follow OpenStreetMap: w196820436, w753011337, w808778958, w889464562 and w898405817. */
+const SHEDS = [
+  [[-4.49762, 36.70322], [-4.49526, 36.70341], [-4.49541, 36.70456], [-4.49777, 36.70436]],
+  [[-4.46837, 36.69152], [-4.46771, 36.69247], [-4.46859, 36.69286], [-4.46925, 36.69192]],
+  [[-4.42005, 36.70666], [-4.41989, 36.70767], [-4.42061, 36.70774], [-4.42076, 36.70673]],
+  [[-4.47069, 36.70064], [-4.46938, 36.70066], [-4.4694, 36.7014], [-4.4707, 36.70138]],
+  [[-4.47715, 36.71258], [-4.47713, 36.71367], [-4.47869, 36.71369], [-4.47871, 36.7126]],
+];
+/** Spots all over each shed, close enough that `bareGround` drops every height on its roof. */
+const ROOFS = SHEDS.flatMap(([a, b, c, d]) => Array.from({ length: 49 }, (_, i) => { const u = (i % 7) / 6, v = Math.floor(i / 7) / 6; return [...[0, 1].map((k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v), 0]; }));
 
 const roofs = async (...all) => { const got = await spainRoofs(...all); return { ...got, houses: outsideWalls(got.houses) }; };
 
@@ -22,6 +34,7 @@ export default {
   box: [36.63, -4.54, 36.815, -4.31], roofs, source: SPAIN_TOPS, ground: spainGround, groundSource: SPAIN,
   // Streets climb the hills of the east and north, and the Castle of Gibralfaro stands 130 m over the harbor. The survey left bridges over the bed of the Guadalmedina.
   whole: true, calm: true, step: 16, hilly: true,
+  settle: (up, across, half, center) => bareGround(up, across, half, center, ROOFS),
   // The seats of the Roman theatre are cut into the slope under the Alcazaba, and both castles stand on terraces.
   finer: { spots: [[36.72115, -4.4160, 130], [36.7233, -4.4118, 130]], read: close },
   // April 4, 2026 had no clouds, at the end of the rains. By June the grass is dry and brown. The glitter on the sea looks like leaves, so nothing grows on water.

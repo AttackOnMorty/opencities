@@ -128,3 +128,47 @@ test("what stands in any water that the map draws is left out, by how much of it
   const mostlyWet = { ring: [...at([398, 0, 430, 20]), ...[18, 16, 14, 12, 10, 8, 6, 4, 2].map((y) => [-6 + 398 / 1e4, 37 + y / 1e4])] }, mostlyDry = { ring: at([360, 0, 410, 20]) };
   assert.deepEqual(ashore([pontoon, tent, baths, drySpell, mostlyWet, mostlyDry], ground), [baths, drySpell, mostlyDry]);
 });
+
+test("a ship in the harbor is left out, because the sea has only a coastline on the map", () => {
+  const box = [36.98, -6.02, 37.02, -5.98], at = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [-6 + x / 1e4, 37 + y / 1e4]), way = (points, tags) => ({ type: "way", tags, geometry: points.map(([lon, lat]) => ({ lon, lat })) }), closed = (r) => [...at(r), at(r)[0]];
+  // Land lies on the left of a coastline: north of the first one, and inside the island.
+  const coast = [way([[-6.05, 37], [-6, 37]], { natural: "coastline" }), way([[-6, 37], [-5.95, 37]], { natural: "coastline" }), way(closed([50, -80, 80, -50]), { natural: "coastline" })];
+  const pier = way(closed([-60, -40, -40, 0]), { man_made: "pier" });
+  const ship = { ring: at([0, -40, 4, -10]) }, house = { ring: at([0, 10, 4, 14]) }, quay = { ring: at([10, -2, 14, 6]) }, islander = { ring: at([60, -70, 64, -66]) }, onPier = { ring: at([-55, -30, -45, -10]) };
+  assert.deepEqual(ashore([ship, house, quay, islander, onPier], [...coast, pier], box), [house, quay, islander, onPier]);
+  // A pier can also be a bent line, and the water inside its bend stays water.
+  const bent = way([[-6 - 5 / 1e4, 37 - 50 / 1e4], [-6 - 5 / 1e4, 37 - 5 / 1e4], [-6 + 10 / 1e4, 37 - 5 / 1e4], [-6 + 10 / 1e4, 37 - 50 / 1e4]], { man_made: "pier" });
+  assert.deepEqual(ashore([ship, house], [...coast, bent], box), [house]);
+  // A coast that never reaches the map says nothing about it.
+  assert.deepEqual(ashore([ship, house], [way([[-6.05, 36.9], [-5.95, 36.9]], { natural: "coastline" })], box), [ship, house]);
+});
+
+test("large sheds in Málaga whose roofs stayed in the bare ground stand on the ground around them", async () => {
+  const { default: malaga } = await import("../src/builder/cities/es-malaga.mjs");
+  const center = [36.7072, -4.4204], half = 640, cell = 16, across = (2 * half) / cell + 1;
+  // A gentle slope, with the roof of w808778958 on it as a table 13 m high, and a real hill 500 m away.
+  const spot = (k) => [(k % across) * cell - half, half - Math.floor(k / across) * cell], slope = ([x]) => 5 + x / 100, shed = ([x, y]) => Math.abs(x) < 40 && Math.abs(y) < 62, hill = ([x, y]) => Math.max(0, 30 - Math.hypot(x + 500, y) / 4);
+  const up = Array.from({ length: across * across }, (_, k) => slope(spot(k)) + (shed(spot(k)) ? 13 : 0) + hill(spot(k)));
+  const out = malaga.settle(up, across, half, center);
+  out.forEach((v, k) => {
+    const q = spot(k);
+    if (Math.hypot(...q) < 100) assert.ok(Math.abs(v - slope(q)) < 2, `${q}: ${v} on ground of ${slope(q)}`);
+    if (Math.hypot(...q) > 300) assert.ok(Math.abs(v - up[k]) < 1e-6, `${q}: ${v}, not ${up[k]}`);
+  });
+});
+
+test("rooms on a roof stand on the measured roof, not on the floors that the map counts", async () => {
+  const { onRoofs } = await import("../src/builder/spain.mjs");
+  const box = (tags, [x0, y0, x1, y1]) => ({ type: "way", tags, geometry: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => ({ lon: -4 + x / 1e4, lat: 36 + y / 1e4 })) });
+  // Ten floors measured at 29 m, and a base of three floors with a tower on it.
+  const flats = { ...box({ building: "apartments", "building:levels": "10", height: "29" }, [0, 0, 4, 4]), middle: true }, base = { ...box({ building: "yes", "building:levels": "3", height: "9" }, [10, 0, 16, 6]), middle: true }, known = box({ building: "yes", "building:levels": "10", height: "29" }, [20, 0, 24, 4]);
+  const part = (levels, min, at, more) => box({ "building:part": "yes", "building:levels": String(levels), ...(min && { "building:min_level": String(min) }), ...more }, at);
+  const room = part(11, 10, [1, 1, 2, 2]), tank = part(12, 11, [1.2, 1.2, 1.8, 1.8]), tower = part(12, 0, [11, 1, 14, 4]), above = part(13, 12, [12, 2, 13, 3]), said = part(11, 10, [2.5, 2.5, 3.5, 3.5], { min_height: "33", height: "36" }), other = part(11, 10, [21, 1, 22, 2]);
+  const keep = [tower, above, said, other].map((p) => ({ ...p.tags }));
+  onRoofs([tank, room, tower, above, said, other], [flats, base, known]);
+  assert.equal(parseFloat(room.tags.min_height), 29);
+  assert.ok(Math.abs(room.tags.height - 33) < 0.1);
+  assert.equal(tank.tags.min_height, room.tags.height);
+  // A tower keeps its own top, and so do a height that the map gives and a building that wasn't measured here.
+  assert.deepEqual([tower, above, said, other].map((p) => p.tags), keep);
+});

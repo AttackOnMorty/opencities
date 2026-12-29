@@ -182,4 +182,4 @@ for (const [id, more] of Object.entries({
 })) facts[id] = { ...facts[id], ...more };
 writeFileSync(join(folder, "facts.json"), `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);
 mkdirSync(join(folder, "buildings"), { recursive: true });
-writeFileSync(join(folder, "buildings", "w1015333951.json"), `${JSON.stringify({ id: "w1015333951", name: "Málaga Cathedral", by: BY, facts: { height: { value: 84, source: "https://es.wikipedia.org/wiki/Catedral_de_M%C3%A1laga", checked: CHECKED } }, notes: "The north tower, without the rod on its top, which reaches 92 m." }, null, 1)}\n`);
+writeFileSync(join(folder, "buildings", "w1015333951.json"), `${JSON.stringify({ id: "w1015333951", name: "Málaga Cathedral", by: BY, facts: { height: { value: 84, source: "https://es.wikipedia.org/wiki/Catedral_de_M%C3%A1laga", checked: CHECKED } }, notes: "The north tower, without the rod on its top. The same page gives 92 m with the rod." }, null, 1)}\n`);
