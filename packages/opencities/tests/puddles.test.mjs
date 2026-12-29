@@ -49,3 +49,12 @@ test("nearby reflections are bounded and headlights must point toward the viewer
   assert.equal(mirror.uniforms.uNightCount.value, 0);
   mirror.dispose();
 });
+
+test("only glowing marquee boxes contribute their own color", () => {
+  const found = nightSources({ pylons: [{ at: [10, 20], turn: 90, boxes: [
+    { x: 2, y: 3, w: 4, d: 1, low: 2, high: 6, color: "#ff0000", glow: 0.5 },
+    { w: 4, d: 1, low: 2, high: 6, color: "#ffffff" },
+  ] }] }, (at) => at, () => 10);
+  assert.equal(found.length, 1);
+  near(found[0].x, 13); near(found[0].z, 18); near(found[0].y, 14); near(found[0].color.r, 0.5);
+});
