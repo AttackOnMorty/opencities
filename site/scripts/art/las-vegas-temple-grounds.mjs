@@ -11,7 +11,7 @@ const [out, part] = process.argv.slice(2), { PI, abs, atan2, ceil, cos, floor, h
 if (!out) throw new Error("Say where to save it: node site/scripts/art/las-vegas-temple-grounds.mjs OUT.glb");
 const AT = [36.174609, -115.019989], p = site({ place: "us/sunrise-manor", at: AT, from: AT, land: (g) => g + 0.15 }), { k } = p, g = k.ground;
 const PINK = "stone #b88f81", PINKTOP = "stone #c49c8d", WALK = "concrete #d3cec4", JOINT = "concrete #b5afa4", PAVER = "concrete #bfa592", PALE = "concrete #dccfc0", GRAVEL = "dull #c0a184", ROSE = "dull #b98c74", ASPHALT = "dull #77767a", CURB = "concrete #cbc6bc", IRON = "metal #2c2b2c", FENCE = "paint #e8ebec", GOLD = "gold #a9853f", STONE = "stone #ac8974", WHITE = "paint #e7e5de";
-const DESERT = ["paint #7f8f66", "paint #93a07c", "paint #6b8350", "paint #a0a583", "paint #5f7a45"], CLIPPED = ["paint #5d7a3c", "paint #6c8744", "paint #53703a"], YELLOW = ["paint #f0b323", "paint #f4c63c", "paint #e99b1e"], PANSY = ["paint #6b2f6e", "paint #f3efe6", "paint #f0c22e", "paint #a02846", "paint #52408c"], RED = ["paint #c0203a", "paint #d8405c", "paint #a9182f", "paint #e58aa0"];
+const DESERT = ["planting #7f8f66", "planting #93a07c", "planting #6b8350", "planting #a0a583", "planting #5f7a45"], CLIPPED = ["planting #5d7a3c", "planting #6c8744", "planting #53703a"], YELLOW = ["planting #f0b323", "planting #f4c63c", "planting #e99b1e"], PANSY = ["planting #6b2f6e", "planting #f3efe6", "planting #f0c22e", "planting #a02846", "planting #52408c"], RED = ["planting #c0203a", "planting #d8405c", "planting #a9182f", "planting #e58aa0"];
 const arc = (x, y, r, a0, a1, n = 16, ry = r) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * PI) / 180; return [x + r * cos(a), y + ry * sin(a)]; });
 
 // ---- What lies on the ground ----
@@ -23,13 +23,13 @@ const inner = beside(DRIVE, -4.2).filter(([, y]) => y > -57 && y < 43), LAWNS = 
   [[0, -57], [0, -47.4], [9.4, -44.3], [14.4, -37], [18.4, -31], [25.3, -26.7], [36, -24.8], [44, -21], [48, -16], [52, -12.5], [56, -10], [57, -7], [52, -6.4], [47.5, -4.5], [47, -1], [65.6, -1], [65.6, -48], [62.5, -54], [56, -57]],
   [[47, 3], [65.6, 3], [65.6, 21], [57.5, 21], [58, 12], [55, 8.6], [50, 8]],
 ];
-for (const l of LAWNS) p.lawn(l, { tones: ["dull #5e8038", "dull #64873d", "dull #61833b"] });
+for (const l of LAWNS) p.lawn(l, { tones: ["lawn #5e8038", "lawn #64873d", "lawn #61833b"] });
 for (const l of [[[66.6, -57], [73, -57], [73, -1], [66.6, -1]], [[66.6, 3], [73, 3], [73, 21.5], [66.6, 21.5]]]) p.area(GRAVEL, l, 0.07);
 p.area(GRAVEL, [[-56, -62.2], [70, -62.2], [74.6, -60.6], [74.6, -57], [66.6, -57], [66.1, -51.5], [59.4, -58.3], [-56, -58.3]], 0.06);
 p.area(GRAVEL, [[-54.5, 46], [-47.5, 40.6], [-35.4, 28.6], [-28, 24], [-20, 34], [-13.5, 42.4], [-8, 46.8], [-2, 48.8], [4, 58], [-24, 80], [-39, 65.5]], 0.05);
 // The garden of trees west of the drive: rose-colored gravel around a long lawn.
 p.area(ROSE, [[-115, -62], ...beside(DRIVE, 4.2).filter(([, y]) => y > -62 && y < 60), [-54, 66], [-78, 92], [-96, 104], [-114, 112]], 0.05);
-p.lawn(smooth([[-103, -57], [-80, -57], [-82, -40], [-90, -20], [-92, 4], [-90, 24], [-92, 44], [-79, 62], [-90, 80], [-102, 92]], 6, true), { h: 0.1, tones: ["dull #5e8038", "dull #64873d", "dull #61833b"] });
+p.lawn(smooth([[-103, -57], [-80, -57], [-82, -40], [-90, -20], [-92, 4], [-90, 24], [-92, 44], [-79, 62], [-90, 80], [-102, 92]], 6, true), { h: 0.1, tones: ["lawn #5e8038", "lawn #64873d", "lawn #61833b"] });
 // Desert beds between the walks and the walls.
 const BEDS = [[[-28, -21], [-19.5, -17], [-21, -21.5], [-14, -28.6], [0, -40], [13, -28.5], [21, -21], [28, -18.8], [32.5, -14], [37, -18.5], [36, -23], [25, -25], [17.3, -29.6], [13, -35.8], [8.4, -42.6], [0, -45.4], [-9, -44], [-15.2, -39], [-18.4, -33.6], [-22.2, -27]], [[-26.5, 23], [-21, 21.5], [-14, 29.5], [0, 41], [12.5, 30], [20, 22], [28, 19], [32, 14.5], [34, 16.4], [26.4, 22.6], [19.4, 28.6], [13.8, 34.6], [8.8, 40.4], [3.6, 45], [-2, 46.4], [-7.4, 44.8], [-12.2, 40.7], [-17, 33.4]], [[17, -16], [23.5, -8], [23.5, 8], [17, 16]]];
 for (const b of BEDS) p.area(GRAVEL, b, 0.08);
@@ -48,7 +48,7 @@ for (const s of [1, -1]) {
 }
 /** Low flowers: a few small heads of one color over leaves. `z` is how high the soil is. */
 function bloom(x, y, m, z = 0.2, r = 0.2) {
-  const h = g(x, y) + z, v = roll(x * 7 + y * 3), R = r * (0.9 + 0.3 * v), a = v * TAU, ring = (cx, cy, q, up, n = 5) => [Array.from({ length: n }, (_, i) => [cx + q * cos(a + (i / n) * TAU), cy + q * sin(a + (i / n) * TAU)]), h + up]; k.skin("paint #4d6b38", [ring(x, y, R * 0.8, -0.05), ring(x, y, R, 0.09), ring(x, y, R * 0.5, 0.17)]);
+  const h = g(x, y) + z, v = roll(x * 7 + y * 3), R = r * (0.9 + 0.3 * v), a = v * TAU, ring = (cx, cy, q, up, n = 5) => [Array.from({ length: n }, (_, i) => [cx + q * cos(a + (i / n) * TAU), cy + q * sin(a + (i / n) * TAU)]), h + up]; k.skin("planting #4d6b38", [ring(x, y, R * 0.8, -0.05), ring(x, y, R, 0.09), ring(x, y, R * 0.5, 0.17)]);
   for (let i = 0; i < 4; i++) { const b = a + i * 1.7, q = i ? R * 0.62 : 0, up = 0.15 + 0.07 * roll(x * 5 + i * 3 + y), cx = x + q * cos(b), cy = y + q * sin(b), [base] = ring(cx, cy, R * 0.44, up, 5); base.forEach((c, n) => k.tri(m, [...c, h + up], [...base[(n + 1) % 5], h + up], [cx, cy, h + up + 0.075])); }
 }
 /** A round planter of rose-colored stone, with a soft rim. */
@@ -80,12 +80,12 @@ function scatter(ring, many, colors, r = 0.5, high = 0.7, { keep = () => true, s
 /** A shrub clipped to a ball. */
 const ball = (x, y, r = 0.62) => k.post(CLIPPED[floor(roll(x + y * 3) * 3)], x, y, [[r * 0.55, 0.05], [r * 0.93, r * 0.42], [r, r * 0.85], [r * 0.86, r * 1.35], [r * 0.45, r * 1.7], [0.05, r * 1.8]], 10);
 /** An agave: a rosette of stiff pointed leaves. */
-function agave(x, y, r = 0.7) { const b = g(x, y) + 0.12; for (let i = 0; i < 16; i++) { const a = i * 2.4, up = 0.25 + 0.75 * (i / 16), c = [cos(a), sin(a)], d = [-c[1], c[0]], q = (t, w, z) => [x + c[0] * t + d[0] * w, y + c[1] * t + d[1] * w, b + z], tip = q(r * (1.05 - up * 0.6), 0, r * up * 1.05), L = q(r * 0.3, -0.09, r * up * 0.4), R = q(r * 0.3, 0.09, r * up * 0.4), O = q(0.04, 0, 0); for (const t of [[O, R, L], [L, R, tip]]) { k.tri("paint #8ba394", ...t); k.tri("paint #7a9283", ...t.reverse()); } } }
+function agave(x, y, r = 0.7) { const b = g(x, y) + 0.12; for (let i = 0; i < 16; i++) { const a = i * 2.4, up = 0.25 + 0.75 * (i / 16), c = [cos(a), sin(a)], d = [-c[1], c[0]], q = (t, w, z) => [x + c[0] * t + d[0] * w, y + c[1] * t + d[1] * w, b + z], tip = q(r * (1.05 - up * 0.6), 0, r * up * 1.05), L = q(r * 0.3, -0.09, r * up * 0.4), R = q(r * 0.3, 0.09, r * up * 0.4), O = q(0.04, 0, 0); for (const t of [[O, R, L], [L, R, tip]]) { k.tri("planting #8ba394", ...t); k.tri("planting #7a9283", ...t.reverse()); } } }
 /** A low date palm: a short trunk under a wide fountain of drooping fronds. */
 function date(x, y, r = 2.7, trunk = 0.9) {
   const b = g(x, y); k.post("paint #7d6349", x, y, [[0.34, -0.1], [0.4, trunk * 0.7], [0.3, trunk + 0.15]], 9);
   for (let i = 0; i < 30; i++) {
-    const a = i * 2.3999 + x, up = 1.5 - 1.55 * (i / 30), c = [cos(a), sin(a)], d = [-c[1], c[0]], R = r * (0.72 + 0.34 * (i / 30)), at = (t) => [R * t, trunk + 0.1 + r * 0.95 * (up * t - 0.95 * t * t)], N = 5, m = i % 3 ? "paint #54743c" : "paint #668648";
+    const a = i * 2.3999 + x, up = 1.5 - 1.55 * (i / 30), c = [cos(a), sin(a)], d = [-c[1], c[0]], R = r * (0.72 + 0.34 * (i / 30)), at = (t) => [R * t, trunk + 0.1 + r * 0.95 * (up * t - 0.95 * t * t)], N = 5, m = i % 3 ? "planting #54743c" : "planting #668648";
     for (let j = 0; j < N; j++) { const [q, z] = at(j / N), [q1, z1] = at((j + 1) / N), w = 0.34 * sin(PI * (0.14 + 0.8 * (j / N))), w1 = j === N - 1 ? 0.02 : 0.34 * sin(PI * (0.14 + 0.8 * ((j + 1) / N))), P = (t, v, h) => [x + c[0] * t + d[0] * v, y + c[1] * t + d[1] * v, b + h]; for (const s of [-1, 1]) { const f = [P(q, 0, z), P(q1, 0, z1), P(q1, s * w1, z1 - w1 * 0.55), P(q, s * w, z - w * 0.55)]; k.quad(m, ...f); k.quad(m, ...f.reverse()); } }
   }
 }
@@ -99,7 +99,7 @@ for (const y of [...Array(13)].map((_, i) => -16 + i * 2.6)) if (abs(y) > 3.6) {
 scatter(BEDS[0], 60, DESERT, 0.42, 0.5, { keep: (x, y) => reachTo([x, y], SOUTH, false) > 1.7 && !(abs(x) < 11 && y > -36), seed: 5 }); scatter(BEDS[1], 60, DESERT, 0.45, 0.55, { keep: (x, y) => reachTo([x, y], NORTH, false) > 1.7 && !(abs(x) < 11 && y < 37), seed: 8 }); scatter(BEDS[2], 26, CLIPPED, 0.6, 0.9, { keep: (x) => x > 18.4, seed: 3 });
 for (const { at: q, n, t } of walked(SOUTH, 0.55, { from: 3 })) if (t < 76 && floor(t / 7) % 2 === 0) for (const o of [1.45, 1.85]) bloom(q[0] - n[0] * -o, q[1] - n[1] * -o, (floor(t / 14) % 2 ? YELLOW : PANSY)[floor(t * 1.8 + o * 3) % 3], 0.2);
 // Red flowers in a curve before the carved front, with gray leaves at their edge.
-{ const cx = 30.9, cy = 0.3; p.area("dull #6d5340", [...arc(cx, cy, 10.5, -46, 46, 20), ...arc(cx, cy, 12.7, 42, -42, 20)], 0.16); for (const [r, m, s] of [[10.95, RED, 0.46], [11.45, RED, 0.46], [11.9, ["paint #e58aa0", "paint #f3efe6"], 0.46], [12.35, ["paint #9aa58d", "paint #a9b39c"], 0.5]]) for (const [i, { at: q }] of walked(arc(cx, cy, r, -41, 41, 40), s).entries()) bloom(q[0], q[1], m[i % m.length], 0.34, 0.23); }
+{ const cx = 30.9, cy = 0.3; p.area("dull #6d5340", [...arc(cx, cy, 10.5, -46, 46, 20), ...arc(cx, cy, 12.7, 42, -42, 20)], 0.16); for (const [r, m, s] of [[10.95, RED, 0.46], [11.45, RED, 0.46], [11.9, ["planting #e58aa0", "planting #f3efe6"], 0.46], [12.35, ["planting #9aa58d", "planting #a9b39c"], 0.5]]) for (const [i, { at: q }] of walked(arc(cx, cy, r, -41, 41, 40), s).entries()) bloom(q[0], q[1], m[i % m.length], 0.34, 0.23); }
 for (const s of [1, -1]) for (let i = 0; i < 9; i++) { ball(48.5 + i * 1.9, 1 + s * 2.7, 0.42); for (const d of [0.7, 1.2]) bloom(48.5 + i * 1.9 + d, 1 + s * 2.6, RED[i % 4], 0.22); }
 // Creosote, sage and rocks in the gravel by the street and in the west garden.
 for (const [r, n, s] of [[[[66.9, -56], [72.6, -56], [72.6, -1.5], [66.9, -1.5]], 44, 11], [[[66.9, 3.5], [72.6, 3.5], [72.6, 21], [66.9, 21]], 18, 12], [[[-114, -60], [-104, -60], [-104, 90], [-114, 106]], 60, 13], [[[-78, -56], [-68, -56], [-79, 0], [-76, 30], [-66, 52], [-74, 58], [-88, 40], [-88, 0]], 40, 14]]) scatter(r, n, DESERT, 0.6, 0.75, { seed: s });
@@ -107,7 +107,7 @@ for (const [r, n, s] of [[[[66.9, -56], [72.6, -56], [72.6, -1.5], [66.9, -1.5]]
 // ---- Walls of rose-colored stone ----
 
 stoneWall([[-30, -26.4], [-27.4, -30.6], [-23.4, -32.6], [-21, -31.4]], 0.7); stoneWall([[-26.4, -22], [-23.4, -24.8], [-20.6, -28.8]], 0.55); stoneWall([[18.6, -28.4], [24.6, -24.7], [30, -23.2], [35.4, -22.9]], 0.65);
-for (const [x, y] of [[17.4, -27.2], [20, -25.2], [22.7, -23.4], [26.2, -20.6], [30.4, -19.6]]) { stoneRing(x, y, 1.15, 0.5); k.disc("dull #6d5340", x, y, 0, 0.95, 0.46, 14); p.bush(x, y, 0.85, 1.35, { m: "paint #4d6b38" }); }
+for (const [x, y] of [[17.4, -27.2], [20, -25.2], [22.7, -23.4], [26.2, -20.6], [30.4, -19.6]]) { stoneRing(x, y, 1.15, 0.5); k.disc("dull #6d5340", x, y, 0, 0.95, 0.46, 14); p.bush(x, y, 0.85, 1.35, { m: "planting #4d6b38" }); }
 stoneWall(arc(51, 14, 7.2, -30, 62, 10), 0.6); for (const [x, y, t] of [[53.6, 17.4, -48], [55.2, 12.6, 82], [51.4, -9.4, -30], [47.2, -16.6, 60], [41.6, 19.4, 75]]) stoneBench(x, y, t);
 // A long raised bed on the south lawn, near the fence.
 { const r = [[-12, -56.4], [11.5, -56.4], [11.5, -53.6], [-12, -53.6]]; for (let i = 0; i < 4; i++) stoneWall([r[i], r[(i + 1) % 4]], 0.5); p.area("dull #6d5340", [[-11.8, -56.2], [11.3, -56.2], [11.3, -53.8], [-11.8, -53.8]], 0.2); for (let x = -11.4; x < 11.2; x += 0.56) for (const [j, y] of [-55.9, -55.4, -54.9, -54.4].entries()) bloom(x + (j % 2) * 0.26, y, (floor((x + 12) / 3.4) % 2 ? YELLOW : PANSY)[floor((x + 12) * 3 + j) % 3], 0.42, 0.24); }
