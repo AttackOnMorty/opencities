@@ -6,7 +6,7 @@ import { kit } from "./temple-kit.mjs";
 
 const [out] = process.argv.slice(2);
 if (!out) throw new Error("Say where to save it: node site/scripts/art/johannesburg-temple.mjs OUT.glb");
-const k = kit(), BRICK = "brick #b89a78", BASE = "ashlar #9c8b74", BAND = "paint #d9c9ae", SLATE = "slate #54575b", WHITE = "paint #f1f0ec", DOOR = "paint #4a4038";
+const k = kit(), BRICK = "brick #b89a78", BASE = "ashlar #9c8b74", BAND = "paint #d9c9ae", SLATE = "slate #54575b", WHITE = "neon #e4e6e6", DOOR = "paint #4a4038";
 const ring = (list) => list.map(([u, v]) => L(u, v)), rect = (u, v, w, d) => ring([[u - w / 2, v - d / 2], [u + w / 2, v - d / 2], [u + w / 2, v + d / 2], [u - w / 2, v + d / 2]]);
 const EAVE = 9.2, RIDGE = 15.6, END = 20.5, SIDE = 10.8;
 
