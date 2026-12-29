@@ -200,17 +200,18 @@ export function checkModel(m, file, { center, reach, outlines, low = 0 }) {
 }
 
 export function checkFurniture(file, place) {
-  const { source, license, read, fill, typed, pillars, paint, spots } = file ?? {};
+  const { source, license, read, fill, typed, pillars, paint, bins, spots } = file ?? {};
   if (place.kind !== "city" || source !== "OpenStreetMap contributors" || license !== "ODbL" || !DAY.test(read ?? "") || !Array.isArray(fill) ||
     ![typed, pillars].every((n) => Number.isSafeInteger(n) && n >= 0) || pillars > typed || !spots || Object.keys(spots).length !== FURNITURE.length || !FURNITURE.every((k) => Array.isArray(spots[k]))) return ["must be made with npm run furniture"];
   const bad = [], ids = new Set(), [lat, lon] = place.center, wide = METERS * Math.cos(lat * Math.PI / 180);
   if (new Set(fill).size !== fill.length || !fill.every((k) => FURNITURE.includes(k) && mayFill(k, spots[k].length, place.reach, typed, pillars))) bad.push("fill needs enough examples of each kind");
+  if (bins && !(text(bins.name, 200) && text(bins.license, 100) && /^https:\/\//.test(bins.url) && !fill.includes("bin"))) bad.push("a city's own bins need their source, and nothing is added to them");
   if (paint !== null && !PAINTS.includes(paint)) bad.push("paint needs a color from the list, or null");
   if (spots.hydrant.length > pillars && (typed < 20 || pillars * 10 < typed * 9)) bad.push("too few pillars to include hydrants without a type");
   for (const k of FURNITURE) for (const row of spots[k]) {
     if (!Array.isArray(row) || row.length !== (k === "bench" ? 5 : 3)) { bad.push(`wrong row for ${k}`); continue; }
     const [id, a, b, direction, back] = row;
-    if (typeof id !== "string" || !/^[nwr][1-9]\d*$/.test(id) || !Number.isSafeInteger(+id.slice(1)) || ids.has(id)) bad.push(`${k} needs its own map id`);
+    if (typeof id !== "string" || !(k === "bin" && bins ? /^c[1-9]\d*$/ : /^[nwr][1-9]\d*$/).test(id) || !Number.isSafeInteger(+id.slice(1)) || ids.has(id)) bad.push(`${k} needs its own map id`);
     ids.add(id);
     if (!spot([a, b]) || Math.max(Math.abs(a - lat) * METERS, Math.abs(b - lon) * wide) > place.reach) bad.push(`${id} is outside this map`);
     if (k === "bench" && direction !== null && !(Number.isFinite(direction) && direction >= 0 && direction < 360)) bad.push(`${id} needs a direction in degrees or null`);
@@ -291,6 +292,16 @@ const STREET = {
   way: (v) => [1, -1, 0, "varies"].includes(v), lanes: (v) => whole(v, 1, 99) || (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every((n) => whole(n, 0, 99)) && v.some(Boolean)),
   mph: (v, kind) => whole(v, 1, 160) && kind.kmh === undefined, kmh: (v) => whole(v, 1, 160), sidewalk: sides, bikeLane: sides, drives: (v) => v === "left" || v === "right",
 };
+/** An empty object enables the recorded sides alone. Quays use exact street names. */
+export function checkMappedSidewalks(options) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) return ['"mappedSidewalks" must be an object'];
+  const bad = Object.keys(options).filter((k) => k !== "quays").map((k) => `"mappedSidewalks" has no field "${k}"`);
+  const { quays } = options;
+  if (quays !== undefined && (!Array.isArray(quays) || !quays.length || !quays.every((name) => text(name, 300) && name === name.trim()) || new Set(quays).size !== quays.length)) {
+    bad.push('"mappedSidewalks.quays" must list distinct street names of up to 300 characters without surrounding spaces');
+  }
+  return bad;
+}
 /** `road-facts.json` is made by a command for one list of streets. With any other list, every fact would be about the wrong street. */
 export function checkRoadFacts({ source, license, read, drives, fits, names, kinds, roads, decks }, scene) {
   if (!/OpenStreetMap/.test(source ?? "") || license !== "ODbL" || !DAY.test(read ?? "") || !STREET.drives(drives) || !Array.isArray(names) || !Array.isArray(kinds)) return ["must be made with npm run road-facts"];
@@ -680,6 +691,7 @@ export function checkPlace(folder) {
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
   if (place.blossoms) for (const m of checkBlossoms(place.blossoms)) say("place.json", m);
   if (place.named) for (const m of checkNamed(place.named)) say("place.json", m);
+  if (place.mappedSidewalks !== undefined) for (const m of checkMappedSidewalks(place.mappedSidewalks)) say("place.json", m);
   if (!spot(place.center)) say("place.json", "\"center\" must be [latitude, longitude]");
   if (place.kind === "city" && !(place.population >= MIN_PEOPLE) && !/college town|^Approved in /.test(place.qualifies ?? "")) say("place.json", `needs ${MIN_PEOPLE.toLocaleString("en-US")} people or more, a college, or a maintainer's approval`);
   if (!place.sources?.some((s) => /OpenStreetMap/.test(s.name))) say("place.json", "must credit OpenStreetMap in \"sources\"");
