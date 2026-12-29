@@ -240,6 +240,7 @@
       "facing": 300
     }
   ],
+  "private": ["w468613515"],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
