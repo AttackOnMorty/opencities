@@ -101,7 +101,7 @@ The order matters: when two of them pull against each other, the higher one wins
 - **Ben, Boxuan, Rafael, AnushkCoder, szewong and derlewis take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
 - **Never merge your own.** Ask one of the others. Only Andy and William may.
-- **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies.
+- **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies. Among app-level ones, [Claude's order](#the-order-of-app-level-pull-requests) comes after this.
 - **There is no limit for cities and buildings** (William, December 27, 2026). **Review at most 2 app-level changes a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn.
   - **City:** a new place, or a change to a whole place, such as its streets.
   - **Building:** only buildings, landmark models or businesses in a place that is already live.
@@ -349,6 +349,7 @@ Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read 
 - **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this
 - **When it passes or isn't sure, it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
 - **It reads text only,** so it never replaces a look at the map
+- **It also says which app-level pull requests go first.** See [the order of app-level pull requests](#the-order-of-app-level-pull-requests)
 - **It can write a decision card too,** for pull requests that a person decides about, while the repository variable `DECISION_CARDS` is `on`. The card is marked as Claude's on `/dev/decisions` and changes nothing about the check or what may merge. See [decision-cards.md](decision-cards.md#cards-by-claude)
 - **To run it again,** open "Claude review" under Actions and type the number
 - **When it can't answer,** nothing breaks: the pull request waits for a person
@@ -451,11 +452,27 @@ GitHub answers about 5,000 requests an hour for each account, and fewer when man
 - **When GitHub refuses,** do something else for 10 minutes. Don't try again in a loop. `gh api rate_limit` shows what is left and costs nothing
 - **A script that waits for something** asks at most once every 30 seconds, and stops after a set time
 
+## The order of app-level pull requests
+
+An app-level pull request says which of [our five KPIs](../CONTRIBUTING.md#what-happens-to-your-pull-request) it moves, or that it is other maintenance. Claude checks that against the change, puts a label on it and gives the reason in its comment. Take them in this order, the oldest first in each group:
+
+| Label | What it is |
+| --- | --- |
+| `goes-first` | It clearly moves a KPI, repairs something that is broken for people now, or closes a security or privacy gap |
+| No label | Other maintenance, and everything that Claude hasn't read yet |
+| `goes-later` | It moves the KPIs only in passing or not at all, or has many problems or risks. A big migration isn't a risk only because it is big. A repair, security or privacy never lands here |
+
+- **First-time contributors still go first,** whatever the label. Among several of them, the label decides
+- **It changes only the order.** The check `claude-review`, what may merge and the limit of 2 a day stay as they are. A missing or wrong claim never stops a pull request, and naming more KPIs doesn't help, because the change itself decides
+- **Cities, buildings and changes to how the map itself looks or works** get no label. Andy takes the look of the map, as before
+- **To see them:** `gh pr list -R william-wei-zhu/opencities --label goes-first`
+- **When Claude is wrong,** change the label. It stays until Claude reads a new version
+
 ## The order of work
 
 The checks themselves are under "Our six principles".
 
-1. **Pick one.** First-time contributors first, then the oldest open pull request: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
+1. **Pick one.** First-time contributors first, then [Claude's order](#the-order-of-app-level-pull-requests) for app-level ones, then the oldest open pull request: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
 2. **Read before you run.** Read the description, and every change outside `places/`. See what changed in the rules since the branch started: `git fetch upstream main && git diff $(git merge-base upstream/main <branch>) upstream/main -- AGENTS.md BUILDING.md`
 3. **Merge `main` into it, in a separate worktree.** Fix conflicts by keeping both sides' intent. Run `npm ci` in the worktree, because a link to another folder's `node_modules` tests that folder's code instead
 4. **Run the checks and look at the pictures.** Bring it up to today's rules where `npm run check` fails. Its warnings and ideas can wait
