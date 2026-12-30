@@ -7,6 +7,8 @@ import { headlightOf, nearest, type NightSource } from "./puddles.ts";
 /** A light that rain and snow fall past. `ahead` is where it shines, and `edge` the cosine of the angle where its beam ends. Without them it shines all around. */
 export type Beam = { x: number; y: number; z: number; r: number; g: number; b: number; kind: Kind; ahead?: [x: number, y: number, z: number] };
 type Kind = keyof typeof KINDS;
+/** What a car's headlights need to know about it. */
+export type Headlights = Pick<VehicleSpot, "x" | "y" | "z" | "sin" | "cos" | "pitch" | "long">;
 
 /** The box of air that each kind lights, half its width and height, how far along the beam its middle lies, how fast the light fades, and where the beam ends. All in meters but the last. */
 const KINDS = {
@@ -21,7 +23,7 @@ const RAIN = 9, SNOW = 1.3;
 const MANY = { lamp: 5, sign: 5, car: 4 }, FEW = { lamp: 2, sign: 2, car: 2 };
 
 /** Chooses the lights around a spot that rain and snow show up in. */
-export function beamsNear(lamps: readonly LampSpot[], signs: readonly NightSource[], cars: readonly VehicleSpot[], own: VehicleSpot | null, x: number, z: number, many: Record<Kind, number> = MANY): Beam[] {
+export function beamsNear(lamps: readonly LampSpot[], signs: readonly NightSource[], cars: readonly Headlights[], own: Headlights | null, x: number, z: number, many: Record<Kind, number> = MANY): Beam[] {
   const away = (o: { x: number; z: number }) => Math.hypot(o.x - x, o.z - z), out: Beam[] = [];
   for (const [[lx, y, lz], s] of nearest(lamps, many.lamp, ([lx, , lz]) => Math.hypot(lx - x, lz - z))) out.push({ x: lx, y: y - 0.05, z: lz, r: s, g: 0.72 * s, b: 0.4 * s, kind: "lamp", ahead: [0, -1, 0] });
   for (const [{ x, y, z, color }, s] of nearest(signs, many.sign, (o) => away(o) * (o.counts ?? 1))) out.push({ x, y, z, r: color.r * s, g: color.g * s, b: color.b * s, kind: "sign" });
@@ -109,7 +111,7 @@ export function glintsOf(scene: THREE.Scene, light: Record<string, THREE.IUnifor
       for (const a of Object.values(held)) a.needsUpdate = true;
       for (const { g } of made) g.instanceCount = count;
     },
-    choose: (lamps: readonly LampSpot[], signs: readonly NightSource[], cars: readonly VehicleSpot[], own: VehicleSpot | null, x: number, z: number) => beamsNear(lamps, signs, cars, own, x, z, many),
+    choose: (lamps: readonly LampSpot[], signs: readonly NightSource[], cars: readonly Headlights[], own: Headlights | null, x: number, z: number) => beamsNear(lamps, signs, cars, own, x, z, many),
     dispose() { for (const { o, g, m } of made) { o.removeFromParent(); g.dispose(); m.dispose(); } },
   };
 }

@@ -98,7 +98,7 @@ export function nearest<T>(all: readonly T[], many: number, awayOf: (one: T) => 
 const towardOf = (c: VehicleSpot, x: number, z: number) => Math.max(0, Math.min(1, ((x - c.x) * c.sin + (z - c.z) * c.cos) / Math.max(Math.hypot(c.x - x, c.z - z), 0.001) / 0.45));
 
 /** The middle between a car's headlights. `long` is half its length, and the lamps sit just inside its front, where vehicles.ts draws them. */
-export function headlightOf(car: VehicleSpot) {
+export function headlightOf(car: Pick<VehicleSpot, "x" | "y" | "z" | "sin" | "cos" | "pitch" | "long">) {
   const c = Math.cos(car.pitch), s = Math.sin(car.pitch), ahead = c * (car.long - 0.14) - s * LAMP;
   return { x: car.x + car.sin * ahead, y: car.y + c * LAMP + s * (car.long - 0.14), z: car.z + car.cos * ahead };
 }

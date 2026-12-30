@@ -47,7 +47,7 @@ export const fog = /* glsl */ `
 `;
 
 /** The real ground from above, sharpest near the center, or wherever the sharper photos were taken. Used only where a city has photos. */
-const photo = /* glsl */ `
+export const photo = /* glsl */ `
   #ifdef PHOTO
   uniform sampler2D uPhotoNear; uniform sampler2D uPhotoMid; uniform sampler2D uPhotoFar; uniform float uPhoto; uniform float uTown; uniform float uOpen; uniform vec3 uWidth; uniform vec2 uNearAt; uniform vec2 uMidAt;
   #ifdef STREAMED_SCENERY
@@ -561,7 +561,7 @@ export const buildingFragment = /* glsl */ `
     #endif
     lit *= mix(0.72, 1.0, smoothstep(0.0, 14.0, over));
     // Snow in a yard lies in the same light as the snow on the ground around it, see terrainFragment.
-    if (yard) lit = mix(lit, mix(paint * mix(1.0, clamp(dot(n, uSun) / uSun.y, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6)), vec3(0.13, 0.16, 0.24), uDark * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround, uSnow);
+    if (yard) lit = mix(lit, mix(paint * mix(1.0, clamp(dot(n, uSun) / uSun.y, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6)), vec3(0.13, 0.16, 0.24), uDark * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround, frostAt(vPos.y));
     // Sunny streets throw warm light back up the walls.
     if (!roof) lit += paint * uBeam * vec3(0.12, 0.10, 0.07) * exp(-max(over, 0.0) / 24.0) * (1.0 - pane) * (1.0 - uNight) * (1.0 - uStorm);
     // Street lamps wash the lowest floors, and the windows across the street light them.
