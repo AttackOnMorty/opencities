@@ -51,8 +51,14 @@ export function hang(scene, bridges, center) {
   // One old cable can run over two bridges in a row, with an anchorage between them.
   const mine = (points) => points.filter((q) => over.some((on) => on(q))).length > points.length * 0.8;
   const colors = scene.deckColors ?? scene.decks.map(() => ""), keep = scene.decks.map((d) => d[0] >= 2 || !mine(pairs(d.slice(1), 3)));
-  // Cables come last in the list, so the numbers of the roads stay the same.
   counts.kept = keep;
+  // Other lists name a road by its place in this one, so they move with it.
+  const moved = new Map();
+  keep.forEach((k, i) => k && moved.set(i, moved.size));
+  const again = (list) => list.filter((i) => moved.has(i)).map((i) => moved.get(i));
+  if (scene.banks) scene.banks = again(scene.banks);
+  if (scene.oneWay?.decks) scene.oneWay.decks = again(scene.oneWay.decks);
+  if (scene.deckPaths) scene.deckPaths = Object.fromEntries(Object.entries(scene.deckPaths).flatMap(([i, kind]) => (moved.has(Number(i)) ? [[moved.get(Number(i)), kind]] : [])));
   scene.decks = scene.decks.filter((_, i) => keep[i]);
   scene.deckColors = colors.filter((_, i) => keep[i]);
   scene.beams = (scene.beams ?? []).filter((r) => !mine([[r[2], r[3]], [r[5], r[6]]]));
