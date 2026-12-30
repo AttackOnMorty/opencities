@@ -108,6 +108,30 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-francisco-mission-high.mjs",
       "used": "Shape of Mission High School"
+    },
+    {
+      "name": "OpenCities contributors",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-francisco-mission-high-field.mjs",
+      "used": "Athletic field of Mission High School"
+    },
+    {
+      "name": "OpenCities contributors",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-francisco-light-house.mjs",
+      "used": "Shape of The Light House"
+    },
+    {
+      "name": "OpenCities contributors",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-francisco-mission-dolores.mjs",
+      "used": "Shapes of Mission Dolores and its basilica"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints",
+      "license": "ODbL-1.0",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Outlines of a few hundred houses that OpenStreetMap doesn't have"
     }
   ]
 }
