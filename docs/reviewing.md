@@ -53,7 +53,7 @@ The order matters: when two of them pull against each other, the higher one wins
 
 - [ ] The speed in the report is within every [speed limit](../README.md#keep-every-place-fast)
 - [ ] Any speed test is two runs before and two after, on a computer that isn't busy. If one is over a limit, say so in the report instead of measuring again
-- [ ] A city that changes nothing shared needs no speed test of your own, however big it is. Take the contributor's own numbers as they are (William and Andy, December 31, 2026). A slow city slows nobody else down, and anyone can make it faster later
+- [ ] A city that changes nothing shared needs no speed test of your own, however big it is. Take the contributor's own numbers as they are. A slow city slows nobody else down, and anyone can make it faster later
   - If the numbers are missing, or one is over a limit, ask the contributor to measure or to make the place lighter
   - If it also changes something shared, such as the engine or the builder, the next point counts
   - Find the sizes under **Sizes** in the pull request's checks. They only inform you and never block a merge. GitHub's computers have no graphics card, so they can't say how fast a place opens or whether it freezes
