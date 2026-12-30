@@ -117,3 +117,10 @@ test("a large bridge that the map keeps as a relation is found by its outline", 
   assert.equal(b.id, "r7");
   assert.equal(hangFromMap([whole, ...pylons], p, center, road).drawn.length, 1);
 });
+
+test("a nameless block that stands for an anchorage goes, and its neighbors stay", () => {
+  const spec = { type: "suspension", deck: 40, width: 20, color: "#999999", clear: [[at(500).lat, at(500).lon]], towers: [-250, 250].map((x) => ({ at: [at(x).lat, at(x).lon], top: 100 })), ends: [at(-500), at(500)].map((q) => [q.lat, q.lon]) };
+  const ring = (x) => [x - 40, -40, x + 40, -40, x + 40, 40, x - 40, 40], scene = { decks: structuredClone(decks), beams: [], buildings: [[0, 160, ...ring(1000)], ["w5", 160, ...ring(1000)], [0, 160, ...ring(1300)]] };
+  hang(scene, [spec], center);
+  assert.deepEqual(scene.buildings.map((r) => [r[0], r[2]]), [["w5", 960], [0, 1260]]);
+});
