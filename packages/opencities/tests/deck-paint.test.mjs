@@ -3,6 +3,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { deckPaint, stripsOf } from "../src/engine/explore/deck-paint.ts";
 import { decksOf } from "../src/engine/hills.ts";
+import { boxesOf } from "../src/engine/own-lines.ts";
 import { marksOf } from "../src/engine/road-marks.ts";
 
 const main = [12, -400, 0, 40, 0, 0, 40, 400, 40, 44], ramp = [7, 0, 0, 40, 100, -300, 4], path = [3, -400, 90, 40, 400, 90, 40];
@@ -42,4 +43,25 @@ test("ramps get asphalt but no lines, and roads that meet overlap a little", () 
   assert.deepEqual([a.line[0].x, a.line[1].x, a.at[1]], [0, 100.5, 100.5]);
   assert.equal(b.at[0], -0.5);
   assert.equal(ramp.line[1].x, 100);
+});
+
+test("a bridge that paints its own lines gets asphalt only", () => {
+  // Corners are east, up and north in decimeters, each as the change from the one before: a bridge 200 m long, askew.
+  const box = [-1000, 0, -1100, 2000, 0, 2000, 0, 0, 200, -2000, 0, -2000], own = { name: "golden-gate-middle", corners: box }, other = { ...own, name: "some-bridge" };
+  assert.equal(boxesOf([own, other]).length, 1);
+  assert.equal(boxesOf([other]), undefined);
+  const lines = (models) => {
+    const paint = deckPaint(new THREE.Scene(), [[12, -400, -400, 40, 400, 400, 40]], { defines: {}, uniforms: {} }, marksOf("us/boston"), { ownLines: boxesOf(models) });
+    try { paint.follow(0, 0); const { aRoad, position } = paint.mesh.geometry.attributes; return Array.from({ length: aRoad.count }, (_, i) => [Math.round((position.getX(i) + -position.getZ(i)) / 2), aRoad.getZ(i) / 128]); } finally { paint.dispose(); }
+  };
+  assert.ok(lines([other]).every(([, free]) => free === 99));
+  const at = lines([own]);
+  assert.ok(at.some(([, free]) => free === 6) && at.filter(([, free]) => free === 6).every(([spot]) => Math.abs(spot) <= 106));
+  assert.ok(at.filter(([spot]) => Math.abs(spot) > 110).every(([, free]) => free === 99));
+});
+
+test("a piece that carries on from a one-way road is one-way too, up to the next junction", () => {
+  const road = (from, to, width = 12) => [width, from, 0, 40, to, 0, 40], side = [12, 600, 0, 40, 600, 300, 40];
+  assert.deepEqual(stripsOf([road(0, 200), road(200, 400), road(400, 600), road(600, 800), side], new Set([0])).map((s) => s.oneWay), [1, 1, 1, 0, 0]);
+  assert.deepEqual(stripsOf([road(0, 200), road(200, 400, 9)], new Set([0])).map((s) => s.oneWay), [1, 0]);
 });
