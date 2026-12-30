@@ -23,4 +23,5 @@
 - **The map's streets are often wider than the real ones,** so real hedges and garden walls stood on them and stopped people. Everything within a mapped street is left out.
 - Paving on top of a mapped street hides its markings when it lies high, and flickers from the air when it lies low. So the streets stay the map's own.
 - The scan is from 2020. Homes built since then keep the plain block or the older roof.
+- **Leave the underside of a flat roof out of the light version.** Making it lighter melts the two together, and the roof turns black from far away.
 - The light version of each block has only roofs, plain walls and the larger lawns, because it loads with the city.
