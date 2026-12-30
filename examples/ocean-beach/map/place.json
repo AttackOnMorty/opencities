@@ -6,12 +6,25 @@
   "country": "United States",
   "kind": "city",
   "center": [
-    37.771,
-    -122.503
+    37.7722,
+    -122.509
   ],
-  "reach": 2600,
-  "elevation": 0,
-  "photos": [520, 1196, 2730],
+  "reach": 1950,
+  "photos": [
+    520,
+    1196,
+    2047.5
+  ],
+  "photoSpots": {
+    "near": [
+      37.771,
+      -122.503
+    ],
+    "mid": [
+      37.771,
+      -122.503
+    ]
+  },
   "style": "san-francisco",
   "view": {
     "at": [
@@ -46,7 +59,31 @@
       "name": "San Francisco Public Works, Street Tree List",
       "license": "Open Data Commons Public Domain Dedication and License",
       "url": "https://data.sf.gov/d/tkzw-k3nq",
-      "used": "Positions and species of street trees. Their heights are estimated from the trunk size"
+      "used": "Species of street trees"
+    },
+    {
+      "name": "US Geological Survey 3DEP",
+      "license": "Public domain",
+      "url": "https://www.usgs.gov/3d-elevation-program",
+      "used": "Building heights, ground heights and trees from the 2023 and 2018 and 2017 laser scans"
     }
-  ]
+  ],
+  "counts": {
+    "mapped": 12184,
+    "drawn": 12184,
+    "recorded": 11518,
+    "floors": 17,
+    "guessed": 649,
+    "sections": 219,
+    "bridges": 9,
+    "trees": 11313,
+    "mappedTrees": 7149,
+    "canopy": 30118,
+    "measured": 12081,
+    "notMeasured": 97
+  },
+  "relief": 103,
+  "built": "2026-12-30",
+  "heights": "Measured by the 2023 and 2018 and 2017 laser scans where possible, otherwise from OpenStreetMap or estimated",
+  "measured": "2026-12-30"
 }

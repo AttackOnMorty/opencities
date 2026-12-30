@@ -2,7 +2,7 @@
 //
 //   node examples/ocean-beach/fetch.mjs OUT_FOLDER
 //
-// It needs only a network connection and writes about 6 MB. build.mjs reads the folder.
+// The photos belong in map/ and the rest in data/. README.md says more.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -14,10 +14,10 @@ import { halfOf } from "../../packages/opencities/src/builder/scene.mjs";
 
 const out = process.argv[2];
 if (!out) throw new Error("Say where to write: node examples/ocean-beach/fetch.mjs OUT_FOLDER");
-const { center, reach } = JSON.parse(readFileSync(new URL("place.json", import.meta.url), "utf8")), half = halfOf(reach);
+const { center, reach, photoSpots = {} } = JSON.parse(readFileSync(new URL("map/place.json", import.meta.url), "utf8")), half = halfOf(reach);
 mkdirSync(out, { recursive: true });
 
-console.log("Photo half-widths in meters:", await photosFor(center, reach, out, { country: "us" }));
+console.log("Photo half-widths in meters:", await photosFor(center, reach, out, { country: "us", at: photoSpots }));
 
 const treetop = await canopyFor(center, half, [[-half * 2, -half * 2, half * 2, half * 2]], { country: "us" }), n = Math.ceil(half), dots = Buffer.alloc(n * n);
 // One pixel for every 2 meters, from the northwest.
