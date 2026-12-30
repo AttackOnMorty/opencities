@@ -92,10 +92,13 @@ export function hang(scene, bridges, center) {
   return counts;
 }
 
-export function hangBridges(folder, say = () => {}) {
+/** With `only`, the files to draw, every other bridge stays as it is. */
+export function hangBridges(folder, say = () => {}, only = []) {
   const from = join(folder, "bridges");
   if (!existsSync(from)) throw new Error(`${folder} has no bridges folder. AGENTS.md says how to write one, under "Add a famous bridge".`);
-  const read = (f) => JSON.parse(readFileSync(f, "utf8")), bridges = readdirSync(from).filter((f) => f.endsWith(".json")).sort().map((f) => read(join(from, f)));
+  const read = (f) => JSON.parse(readFileSync(f, "utf8")), files = readdirSync(from).filter((f) => f.endsWith(".json")).sort(), named = only.map((f) => f.replace(/^.*\//, "").replace(/(\.json)?$/, ".json")), missing = named.find((f) => !files.includes(f));
+  if (missing) throw new Error(`${from} has no ${missing}.`);
+  const bridges = files.filter((f) => !named.length || named.includes(f)).map((f) => read(join(from, f)));
   const place = read(join(folder, "place.json")), file = join(folder, "scene.json"), scene = read(file), listed = join(folder, "road-facts.json"), about = existsSync(listed) ? read(listed) : null, fits = about?.fits === fingerprint(scene), counts = hang(scene, bridges, place.center);
   writeFileSync(file, JSON.stringify(scene));
   // The facts of each street are listed in the order of the roads. The cables have none.

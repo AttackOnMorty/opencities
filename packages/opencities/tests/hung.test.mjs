@@ -201,3 +201,15 @@ test("a carriageway drawn too low beside a high one is lifted, and a lower deck 
   assert.equal(liftRoads(scene, b, center), 1);
   assert.deepEqual(scene.decks.map((d) => d[3]), [80, 80, 40]);
 });
+
+test("one bridge can be drawn while the others stay as they are", () => {
+  const folder = mkdtempSync(join(tmpdir(), "bridge-")), write = (f, v) => writeFileSync(join(folder, f), JSON.stringify(v));
+  const spec = (x) => ({ type: "stayed", deck: 40, width: 20, color: "#999999", towers: [{ at: [at(x).lat, at(x).lon], top: 100 }], ends: [at(x - 150), at(x + 150)].map((q) => [q.lat, q.lon]) }), old = ["#999999", 0.16, -4000, 0, 80, -4100, 0, 180];
+  mkdirSync(join(folder, "bridges")); write("bridges/a.json", spec(-2000)); write("bridges/b.json", spec(0)); write("place.json", { center }); write("scene.json", { roads: [], decks: structuredClone(decks), beams: [old], buildings: [] });
+  hangBridges(folder, undefined, ["b"]);
+  const { beams } = JSON.parse(readFileSync(join(folder, "scene.json"), "utf8"));
+  assert.deepEqual(beams[0], old);
+  assert.ok(beams.length > 1 && beams.slice(1).every((r) => Math.abs(r[2]) < 400));
+  assert.throws(() => hangBridges(folder, undefined, ["c"]), /has no c\.json/);
+  rmSync(folder, { recursive: true });
+});

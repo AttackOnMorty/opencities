@@ -77,7 +77,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run road-facts -- places/us/boston` | Read what the map says about a place's streets again: names, one-way streets, lanes, speed limits, sidewalks and bike lanes. It changes nothing else. `npm run new` and `npm run roads` already do this |
 | `npm run trains -- places/us/boston` | Lay a place's railways again, with their platforms, lines and trains. It changes only `rails.json`. `npm run new` already does this. Run it again after `npm run roads` or a change of the ground. See "Tracks and trains" |
 | `npm run viaducts -- places/fr/paris` | Put a place's metro viaducts at the right height again after its ground has changed. `npm run trains` already does this. See "Tracks and trains" |
-| `npm run bridges -- places/us/pittsburgh` | Draw the bridges in a place's `bridges/` folder on the map it already has. It changes nothing else. `npm run new` already does this. See "Add a famous bridge" |
+| `npm run bridges -- places/us/pittsburgh` | Draw the bridges in a place's `bridges/` folder on the map it already has. It changes nothing else. Add file names, such as `kosciuszko-bridge-eastbound`, to draw only those. `npm run new` already does this. See "Add a famous bridge" |
 | `npm run beaches -- places/us/honolulu` | Read a place's sandy beaches again. `npm run new` already does this |
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
