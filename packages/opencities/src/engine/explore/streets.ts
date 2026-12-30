@@ -501,7 +501,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     },
     /** Whether the streets mirror lights now: only after dark in the rain, and never on a phone. */
     shiny() {
-      const is = !small && skin.uniforms.uNight.value >= 0.05 && skin.uniforms.uStorm.value * (1 - skin.uniforms.uSnow.value) >= 0.01;
+      const is = !small && skin.uniforms.uNight.value >= 0.05 && skin.uniforms.uRain.value * (1 - skin.uniforms.uSnow.value) >= 0.01;
       if (!is) mirror.dark();
       return is;
     },
