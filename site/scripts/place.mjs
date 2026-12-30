@@ -21,14 +21,15 @@ import { withLook } from "../../packages/opencities/src/look.mjs";
 import { STREAMED } from "../../packages/opencities/src/streamed.mjs";
 import { sizeOf } from "../../packages/opencities/src/weight.mjs";
 import { shopList } from "../src/lib/shops.ts";
+import { spotsOf } from "./parts.mjs";
 import { shareDecks } from "./shared-decks.mjs";
 
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const integrity = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
 
 /** The files that a place adds to its own folder, by name, and what the other places and lists need to know about it.
- *  `near` are the contributed buildings of the maps it touches, `spans` the decks it shares, and `touches` says whether another map is close. */
-export async function makePlace({ id, folder, near, spans, touches, preview, sharp, makeScenery }) {
+ *  `near` are the contributed buildings of the maps it touches, `spans` the decks it shares, and `touches` says whether another map is close, and `shared` whether its city has two maps. */
+export async function makePlace({ id, folder, shared: whole, near, spans, touches, preview, sharp, makeScenery }) {
   const files = new Map(), place = withLook(folder, json(join(folder, "place.json")));
   const read = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
   const edits = { buildings: Object.fromEntries(read("buildings").map((b) => [b.id, b])), businesses: read("businesses") };
@@ -109,5 +110,5 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   // The building panel downloads one small piece of what is known, and never the whole file.
   piecesOf(folder).forEach((p, i) => files.set(`about/${i}.json`, JSON.stringify(p)));
   // The viewer draws as many neighbors as fit into its memory limit, so it has to know their sizes before it loads them.
-  return { files, facts: { landmarks, spots: spots.length, ...(touches && { size: await sizeOf(drawn, place.center, lookOf(place), stream) }) } };
+  return { files, facts: { landmarks, spots: spots.length, ...(whole && { where: spotsOf(original, place.center, facts) }), ...(touches && { size: await sizeOf(drawn, place.center, lookOf(place), stream) }) } };
 }

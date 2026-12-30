@@ -1,0 +1,21 @@
+/** Where each building with facts stands, as [lat, lon], from the corners in `scene.json`. */
+export function spotsOf(scene, [lat, lon], facts) {
+  const spots = {}, wide = 111320 * Math.cos((lat * Math.PI) / 180), round = (n) => Math.round(n * 1e5) / 1e5;
+  for (const [id, line] of [...scene.buildings.map((b) => [b[0], b.slice(2)]), ...(scene.parts ?? []).map((p) => [p[9], p.slice(10)])]) {
+    if (!facts[id] || spots[id] || line.length < 6) continue;
+    const mid = (k) => { const all = line.filter((_, i) => i % 2 === k); return (Math.min(...all) + Math.max(...all)) / 2; };
+    // The corners are in half meters from the center.
+    spots[id] = [round(lat + mid(1) / 2 / 111320), round(lon + mid(0) / 2 / wide)];
+  }
+  return spots;
+}
+
+/** The facts of one map of a city together with those of its other map. A building that stands only on the other one says where, so a search or a link leads there. */
+export function withOther(own, other, spots) {
+  const all = { ...own };
+  for (const [id, fact] of Object.entries(other)) if (!all[id] && spots[id]) all[id] = { ...fact, at: spots[id] };
+  return all;
+}
+
+/** `facts.json` as the viewer reads it, one building on each line. */
+export const factsText = (facts) => `{\n${Object.entries(facts).map(([id, f]) => `${JSON.stringify(id)}:${JSON.stringify(f)}`).join(",\n")}\n}\n`;
