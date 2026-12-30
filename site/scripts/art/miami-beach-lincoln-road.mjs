@@ -31,19 +31,20 @@ for (let k = 0; k < PIECES; k++) {
   const mine = (s) => Math.min(PIECES - 1, Math.floor(s / half)) === k;
   await place.model({
     at: middle.at((k + 0.5) * half, 0), id: `lincoln-road-${k + 1}`, name: "Lincoln Road", building: "w1028137797",
-    notes: `Half ${k + 1} of ${PIECES} of Lincoln Road's black and white "piano key" paving, from Lenox to Washington Avenue. The pattern is from openly licensed photos on Wikimedia Commons. Each key is taken as 3 feet wide, and the paved middle as 17 m, estimated from people and shopfronts in the photos. The planters stand where OpenStreetMap has them. Their white rims and plants are simple. Left out: the pavilions, fountains and cafe tables, and the block west of Lenox, which has stone waves.`,
+    notes: `Half ${k + 1} of ${PIECES} of Lincoln Road's black and white "piano key" paving, from Lenox to Washington Avenue. The pattern is from openly licensed photos on Wikimedia Commons. Each key is taken as 3 feet wide, and the paved middle as 17 m, estimated from people and shopfronts in the photos. The planters stand where OpenStreetMap has them. Their white rims and plants are simple, and lower than the real ones, because people walk across them. Left out: the pavilions, fountains and cafe tables, and the block west of Lenox, which has stone waves.`,
   }, ({ near, far, put }) => {
     const quad = (to, paint, s0, s1, u0, u1, h) => { const c = [[s0, u0], [s1, u0], [s1, u1], [s0, u1]].map(([s, u]) => put(...middle.at(s, u), h)); to.tri(paint, c[0], c[3], c[2]); to.tri(paint, c[0], c[2], c[1]); };
     for (const i of keys) if (mine(i * KEY)) for (let j = 0; j < 4; j++) quad(near, i % 2 ? "concrete #dedbd2" : "concrete #4b4b49", i * KEY, (i + 1) * KEY, -HALF + (HALF / 2) * j, -HALF + (HALF / 2) * (j + 1), UP);
     for (const [a, b] of runs) { const s0 = Math.max(a * KEY, k * half), s1 = Math.min(b * KEY, (k + 1) * half), n = Math.ceil((s1 - s0) / 12); for (let i = 0; i < n; i++) quad(far, "concrete #96948f", s0 + ((s1 - s0) * i) / n, s0 + ((s1 - s0) * (i + 1)) / n, -HALF, HALF, 0.2); }
     for (const { ring, spots: q } of planters) if (mine(q[0][0])) {
-      const c = ring.map(([x, y]) => new Vector2(x, y)), turn = ShapeUtils.isClockWise(c) ? -1 : 1, rim = 0.4;
-      for (const t of ShapeUtils.triangulateShape(c, [])) { const p = t.map((i) => put(...ring[i], 0.3)); near.tri("planting #55713e", ...(turn > 0 ? p : [p[0], p[2], p[1]])); }
+      // People can step across a planter, so its plants lie no higher than their shoes.
+      const c = ring.map(([x, y]) => new Vector2(x, y)), turn = ShapeUtils.isClockWise(c) ? -1 : 1, rim = 0.25;
+      for (const t of ShapeUtils.triangulateShape(c, [])) { const p = t.map((i) => put(...ring[i], 0.12)); near.tri("planting #55713e", ...(turn > 0 ? p : [p[0], p[2], p[1]])); }
       ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (l < 0.05) return;
         const n = [((b[1] - a[1]) / l) * turn, (-(b[0] - a[0]) / l) * turn], o = (p, m) => [p[0] + n[0] * m, p[1] + n[1] * m], wall = (p, r, h0, h1) => { const v = [put(...p, h0), put(...r, h0), put(...r, h1), put(...p, h1)]; for (const f of [[0, 1, 2], [0, 2, 3]]) near.tri("paint #e8e6df", ...(turn > 0 ? f : [f[0], f[2], f[1]]).map((j) => v[j])); };
-        wall(o(a, 0.15), o(b, 0.15), 0, rim); wall(o(b, -0.15), o(a, -0.15), 0.2, rim);
+        wall(o(a, 0.15), o(b, 0.15), 0, rim); wall(o(b, -0.15), o(a, -0.15), 0.1, rim);
         const v = [put(...o(a, 0.15), rim), put(...o(b, 0.15), rim), put(...o(b, -0.15), rim), put(...o(a, -0.15), rim)];
         for (const f of [[0, 1, 2], [0, 2, 3]]) near.tri("paint #e8e6df", ...(turn > 0 ? f : [f[0], f[2], f[1]]).map((j) => v[j]));
       });
