@@ -5,6 +5,7 @@ import type { Model } from "./models.ts";
 import type { TilePalette } from "./house-roofs.ts";
 import type { Part } from "./parts.ts";
 import { hutsIn, roofed } from "./huts.ts";
+import { boxesOf } from "./own-lines.ts";
 import { tileOf } from "./grid.ts";
 import { type Heavy, lighten } from "./heavy.ts";
 import type { Marks, Styled } from "./houses.ts";
@@ -95,7 +96,7 @@ export function cut(data: SceneData, center: [lat: number, lon: number], tiles?:
   for (const t of things) { const k = `${Math.floor(t.x / down)},${Math.floor(t.y / down)}`, l = widest.get(k); if (l) l.push(t); else widest.set(k, [t]); }
   for (const [k, list] of widest) { const [x, y] = k.split(",").map(Number); divide(list, WIDEST, x, y); }
   const { gone: _, ...rest } = data;
-  return { base: { ...rest, buildings: [], parts: [], models: [] }, spots, rows, details: new Map([...light.details.values()].map((d) => [d.id, d.parts])) };
+  return { base: { ...rest, buildings: [], parts: [], models: [], ownLines: boxesOf(data.models) }, spots, rows, details: new Map([...light.details.values()].map((d) => [d.id, d.parts])) };
 }
 
 /** The buildings of a square as the whole map lists them, for finding what someone tapped. */
