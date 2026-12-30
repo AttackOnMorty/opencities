@@ -22,7 +22,10 @@ const worthLogging = ({ low, doubt, still }) => low > 0 || doubt || still >= MOS
 /** The chip may rest anywhere but in a flight, so elsewhere a reading is only low with new work of its own. */
 const isLow = (reading, part) => part && part.name !== "opens" ? reading.lowIfDrawing : reading.low;
 
-/** Reads lines such as "util1 99". Throws unless each is there exactly once. `busy` and `jobs` are running totals. */
+/** Heat and power, as the driver names them. They only go in the log, to tell a hot chip from one that is slow for another reason. */
+const EXTRA = ["temperature_raw", "power_mw"];
+
+/** Reads lines such as "util1 99". Throws unless each is there exactly once, except for heat and power. `busy` and `jobs` are running totals. */
 export function parseStats(text) {
   const read = (name) => {
     const found = [...text.matchAll(new RegExp(`^[ \\t]*${name}[ \\t]+(\\d+)[ \\t]*$`, "gm"))];
@@ -31,7 +34,8 @@ export function parseStats(text) {
   };
   const util = read("util1"), pstate = read("pstate");
   if (util > 100) throw Error(`Impossible util1 in agx_stats: ${util}`);
-  return { util, pstate, busy: read("busy_ns"), jobs: read("jobs") };
+  const extra = Object.fromEntries(EXTRA.map((name) => [name, Number(text.match(new RegExp(`^[ \\t]*${name}[ \\t]+(\\d+)[ \\t]*$`, "m"))?.[1] ?? NaN)]));
+  return { util, pstate, busy: read("busy_ns"), jobs: read("jobs"), extra };
 }
 
 /** What the readings looked like in each part with a low one or with unseen time, and when the low ones came, for the log. */
@@ -52,7 +56,8 @@ function describe(readings, parts, began) {
     const times = [];
     all.forEach((r, i) => { if (isLow(r, part)) i && isLow(all[i - 1], part) ? times.at(-1).push(r) : times.push([r]); });
     // Every time in a timed part, because those can change a number. The others may come by the hundred.
-    const shown = part ? times : times.slice(0, 8), states = (list) => `util1 ${span(list, (r) => r.util)}, pstate ${span(list, (r) => r.pstate)}`;
+    const shown = part ? times : times.slice(0, 8), states = (list) => `util1 ${span(list, (r) => r.util)}, pstate ${span(list, (r) => r.pstate)}`
+      + EXTRA.map((name) => list.filter((r) => r.extra[name] >= 0)).map((has, i) => has.length ? `, ${EXTRA[i]} ${span(has, (r) => r.extra[EXTRA[i]])}` : "").join("");
     return `\n  ${where}: ${low.length} of ${all.length} readings low${late ? ` (${late} without new work yet)` : ""}${low.length ? `, ${states(low)}` : ""}`
       + (looked.length ? `; ${looked.length} looked low without new work, ${states(looked)}` : "")
       + (rest.length ? `; the others ${states(rest)}` : "")

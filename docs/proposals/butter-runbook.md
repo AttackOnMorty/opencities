@@ -284,7 +284,10 @@ visit over twice its seven-visit median on any measure still invalidates the com
 
 The log says what was seen in every visit with a low reading, with time that counts as low,
 or with a reading in a timed part that only looked low or was left open, kept or not. It
-lists every low time in a timed part, and the first eight elsewhere. The numbers in this
+lists every low time in a timed part, and the first eight elsewhere. Next to each `pstate`
+it also says `temperature_raw` and `power_mw`, if the driver gives them. They decide nothing,
+but they can tell whether heat made the chip slow. In a run on Butter on December 30, 2026, it
+started several flights fast, dropped to `pstate` 1 and stayed there. The numbers in this
 example are made up, and `low` is also the name of the second flight:
 
 ```

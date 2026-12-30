@@ -108,6 +108,14 @@ test("a low chip in the opening is kept and logged, because it always wakes from
   }
 });
 
+test("heat and power go in the log, and never decide anything", async (t) => {
+  const hot = (gpu, raw, mw) => () => `${gpu()}temperature_raw ${raw}\npower_mw ${mw}\n`;
+  const { log, lowState } = await watched(t, route({ turn: [{ ms: 100, gpu: hot(fine, 61000, 9000) }, { ms: 100, gpu: hot(fine, 64000, 9500) }, { ms: 100, gpu: hot(low, 71000, 2000) }] }));
+  assert.equal(lowState, true);
+  assert.match(log, /pstate 3, temperature_raw 71000, power_mw 2000; the others util1 97, pstate 4, temperature_raw 61000 to 64000, power_mw 9000 to 9500; new work/);
+  assert.equal((await watched(t, route({ turn: { ms: 3000, gpu: hot(fine, 99000, 1) } }))).lowState, false);
+});
+
 test("a start or an end that is heard late still counts from when it was", async (t) => {
   const [opens, rest] = [route().slice(0, 1), route().slice(2)];
   const start = (ago, skip = 0) => watched(t, [...opens, { part: "", ms: 990 }, { ms: 10, gpu: low }, { skip, part: "turn", ago, ms: 3000 }, ...rest.slice(1)]);
