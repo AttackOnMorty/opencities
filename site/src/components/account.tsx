@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { HEAD } from "@/components/bar";
 import { useText } from "@/components/text";
 
 // "Sign in" in the header, and the small menu of somebody who is signed in. See lib/sign-in.ts.
@@ -53,7 +54,7 @@ export function AccountMenu() {
   const sorry = failed && <p role="alert" className="px-3 py-2 text-base text-bad">{t("account.failed")}</p>;
   if (!who) return (
     <div className="relative shrink-0">
-      <SignIn className="flex min-h-11 items-center rounded-lg border border-line bg-page px-3 font-medium whitespace-nowrap hover:bg-surface">{t("account.in")}</SignIn>
+      <SignIn className={HEAD}>{t("account.in")}</SignIn>
       {sorry && <div className="absolute top-full end-0 z-50 mt-2 w-max max-w-64 rounded-lg border border-line bg-page shadow-2xl">{sorry}</div>}
     </div>
   );

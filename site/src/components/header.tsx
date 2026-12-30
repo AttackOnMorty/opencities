@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { AccountMenu } from "./account";
+import { HEAD } from "./bar";
 import { LanguagePicker } from "./language";
 import { useText } from "./text";
 import { addressIn } from "@/lib/language";
@@ -13,16 +14,16 @@ import { DISCORD, GITHUB, LINKEDIN, X } from "@/lib/logos";
 export const Header = ({ middle, github = true, account = false }: { middle?: React.ReactNode; github?: boolean; account?: boolean }) => {
   const { t, language } = useText();
   return (
-  <header className="flex h-16 shrink-0 items-center gap-4 max-sm:gap-2 border-b border-line bg-page px-4 sm:px-5">
-    <Link href={addressIn(language, "/")} className="flex shrink-0 items-center gap-2.5 max-sm:min-w-0 max-sm:shrink">
+  <header className="flex h-16 shrink-0 items-center gap-4 max-md:gap-0 border-b border-line bg-page px-4 sm:px-5">
+    <Link href={addressIn(language, "/")} className="flex shrink-0 items-center gap-2.5 max-md:me-2 max-sm:min-w-0 max-sm:shrink">
       <Image src="/brand/logo.png" alt="" width={36} height={36} priority unoptimized className="shrink-0" />
       <span className="text-xl font-semibold tracking-tight break-keep max-sm:leading-tight max-[360px]:text-base">{t("name").split(/(?<=オープン)/).map((part) => <Fragment key={part}>{part}<wbr /></Fragment>)}</span>
     </Link>
     {middle}
-    <div className="ms-auto flex shrink-0 items-center gap-2.5 max-sm:gap-2">
+    <div className="-me-2.5 flex shrink-0 items-center md:ms-auto max-md:[a+&]:ms-auto">
       <LanguagePicker />
       {account && <AccountMenu />}
-      {github && <a href={REPO} target="_blank" rel="noopener noreferrer" aria-label={t("header.github")} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-line px-4 max-sm:px-2 font-medium hover:bg-surface">
+      {github && <a href={REPO} target="_blank" rel="noopener noreferrer" aria-label={t("header.github")} className={HEAD}>
         <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d={GITHUB} /></svg>
         <span className="max-sm:hidden xl:hidden">{t("header.open")}</span><span className="max-xl:hidden">{t("header.github")}</span>
       </a>}
