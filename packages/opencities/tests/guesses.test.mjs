@@ -56,11 +56,13 @@ test("where a satellite looked, its heights replace the guesses, also for blocks
   const old = Array.from({ length: 60 }, (_, i) => way(200 + i, i)), scene = { buildings: [...old.map((b, i) => row(b.id, i, varied(52, b.id))), row(0, 60, 8), row(0, 61, 8), row(300, 62, 33)] };
   // Nothing stood at the last block's spot in the satellite's year.
   const tops = (ring) => (ring[0][0] / M > 61 * 40 - 4 ? null : 12), mapped = old.map((b, i) => (i ? { ...b, tags: { ...b.tags, height: "12" }, middle: "rough" } : b));
-  const { heights, seen, named } = guessesFor(scene, mapped, { center: [0, 0], code: "xx", tops });
+  const { heights, seen, named, guessed } = guessesFor(scene, mapped, { center: [0, 0], code: "xx", tops });
   assert.equal(heights.get(1), 12);
   assert.equal(heights.get(60), 12);
   assert.ok(!heights.has(61) && !heights.has(62));
   assert.deepEqual([seen, named], [60, 59]);
+  // Over a house under a raised road the satellite saw the road, so its height is no record either.
+  assert.ok(guessed.has("w201") && !guessed.has("w300"));
 });
 
 test("place.json keeps its layout when heights come from the satellite", () => {
