@@ -8,7 +8,7 @@
     "https://registry.opendata.aws/usgs-lidar/",
     "https://commons.wikimedia.org/wiki/File:Santa_Barbara_Maritime_Museum.JPG"
   ],
-  "notes": "The outline follows OpenStreetMap, and each roof's height is from the USGS laser scan of 2018 (USGS_LPC_CA_SoCal_Wildfires_B4_2018_LAS_2019). The highest point is the roof structure at the northeast end, about 13.8 m above the ground. Work began in 1940, and another source says that the building was about 90% complete when the United States entered the war. Colors are estimated from one photo of the front, and the windows are simplified.",
+  "notes": "The outline follows OpenStreetMap, and each roof's height is from the USGS laser scan of 2018 (USGS_LPC_CA_SoCal_Wildfires_B4_2018_LAS_2019). The highest point is the roof structure at the northeast end, about 13.8 m above the ground. Colors are estimated from one photo of the front, and the windows are simplified.",
   "sections": [
     {
       "outline": [
