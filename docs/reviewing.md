@@ -259,15 +259,16 @@ While the repository variable `RULES` is `on`, more than small changes can land 
 | Kind | What it changes | Until somebody chooses |
 | --- | --- | --- |
 | Small changes to one place | What the rules above allow | Lands by itself |
-| Guides and words | `docs/`, the guides in the main folder and the site's texts, except those about privacy, signing in and decisions | Asks a person |
+| The site's words by anybody, and guides by people who can merge everything | `site/src/i18n/`, except the lines about privacy, signing in, decisions and the prompts for coding agents. `docs/` and the guides in the main folder | Asks a person |
 | Tests and drawing scripts, by people who can merge everything | `tests/` and `site/scripts/art/`, except the tests of whatever decides what lands | Asks a person |
 | Detailed 3D models | `models/`, `near/` and `interiors/` of one live place | Asks a person |
 | A live place's map and facts | Its other files | Asks a person |
 | Site and map code, by people who can merge everything | `site/src/` and the viewer and builder in `packages/opencities/src/`. It also needs [the second read](#the-second-read) | Asks a person |
-| New places, code by everyone else, and whatever always asks | Licenses, privacy, secrets, costs, new packages, sign-in, and whatever decides what lands, such as this page and `site/scripts/` | Always asks a person |
+| New places, guides, tests and code by everyone else, and whatever always asks | Licenses, privacy, secrets, costs, new packages, sign-in, and whatever decides what lands, such as this page and `site/scripts/` | Always asks a person |
 
 - **The kind comes from the list of files,** never from the title or the description. One of several kinds needs all of them to land by themselves. One that deletes or renames a file or changes two places asks, and so does any file that `site/scripts/kinds.mjs` doesn't know
 - **Everything else stays as for small changes:** GitHub's checks, Claude's review, `hold`, and that no maintainer has written on it. Only the limit of 40 files doesn't count. `site/scripts/by-rule.mjs` also looks inside: a link to a closed map, a phone number, an email address, a private home, a place's `maintainers` or code that reads the computer's settings asks a person. The page doesn't read files, so such a pull request is under "Automatic" for an hour, and then under "Needs a person"
+- **Guides, tests and code land by themselves only when their author can merge everything,** because people and coding agents run them, or do what they say, on their own computers. For the same reason, a change to a prompt in the site's texts asks, whoever made it
 - **When one is taken back,** its kinds ask again until somebody chooses again. Small changes don't, as before. Two among the last ten stop everything, as above
 - **"Ask me first"** keeps a single pull request until somebody gives it a Go
 - **"Only this question"** gives Claude one sentence, such as "A road that moves less than a meter is fine." Claude reads the newest 50 with every pull request. They never change what always asks

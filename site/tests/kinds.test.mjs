@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { importsOf } from "../scripts/place-lane.mjs";
-import { asks, brakeOf, byAuthor, CHOICES, firstContext, firstWords, kindsOf, knownContext, readRules, readTakenBack, ruleContext, RULES_AT, RULES_URL, rulesOf, ruleWords, sentenceOf, textAsks } from "../scripts/kinds.mjs";
+import { asks, brakeOf, byAuthor, CHOICES, firstContext, firstWords, kindsIf, kindsOf, knownContext, readRules, readTakenBack, ruleContext, RULES_AT, RULES_URL, rulesOf, ruleWords, sentenceOf, textAsks } from "../scripts/kinds.mjs";
 
 const people = new Map([["andyszy", "all"], ["mia", "places"]]), live = (id) => id === "us/boston";
 const kinds = (files, author = "andyszy") => kindsOf(files, { author, people, live });
@@ -29,10 +29,10 @@ test("the kind comes from the files, and whatever isn't known asks a person", ()
   assert.deepEqual(kindsOf(["places/us/boston/buildings/w1.json", "places/us/oslo/buildings/w1.json"], { author: "mia", people, live: () => true }), ["small", "always"]);
 });
 
-test("code and tests are only those of somebody who can merge everything", () => {
-  for (const author of ["mia", "stranger", null, undefined, ""]) for (const file of ["site/src/lib/badge.ts", "site/tests/shaders.test.mjs"]) assert.deepEqual(kindsOf([file], { author, people, live }), ["others"], `${author} ${file}`);
+test("guides, tests and code are only those of somebody who can merge everything", () => {
+  for (const author of ["mia", "stranger", null, undefined, ""]) for (const file of ["site/src/lib/badge.ts", "site/tests/shaders.test.mjs", "README.md", "BUILDING.md", "docs/contributing/README.fr.md"]) assert.deepEqual(kindsOf([file], { author, people, live }), ["others"], `${author} ${file}`);
   assert.deepEqual(kinds(["site/src/lib/badge.ts"], "AndySzy"), ["code"]);
-  assert.deepEqual(kinds(["BUILDING.md"], "stranger"), ["words"]);
+  assert.deepEqual([kinds(["site/src/i18n/fr.json"], "stranger"), kinds(["site/src/i18n/fr.json", "BUILDING.md"], "stranger"), kinds(["site/src/i18n/fr.json", "BUILDING.md"])], [["words"], ["words", "others"], ["words"]]);
 });
 
 test("until somebody chooses, only small changes land by themselves", () => {
@@ -71,6 +71,9 @@ test("somebody can ask to decide about one of them, whatever its kind", () => {
 test("a list that doesn't know who can merge is put right by its author", () => {
   assert.deepEqual(byAuthor(["words", "tests", "code", "always"], "AndySzy", people), ["words", "tests", "code", "always"]);
   for (const author of ["mia", null]) assert.deepEqual([byAuthor(["words", "code"], author, people), byAuthor(["tests", "always"], author, people), byAuthor(["map"], author, people)], [["words", "others"], ["others", "always"], ["map"]]);
+  // Until then a guide isn't the same as a translation.
+  const list = [["BUILDING.md"], ["site/src/i18n/fr.json"], ["BUILDING.md", "site/src/i18n/fr.json"]].map((files) => kindsIf(files, true));
+  assert.deepEqual(["andyszy", "mia", null].map((author) => list.map((k) => byAuthor(k, author, people))), [[["words"], ["words"], ["words"]], ...Array(2).fill([["others"], ["words"], ["words", "others"]])]);
 });
 
 test("one taken back makes its own kind ask, until somebody chooses again", () => {

@@ -1,4 +1,4 @@
-import { asks, brakeOf, byAuthor, CHOICES, FIXED, sentenceOf, type Choice, type Kind, type Rules, type TakenBack } from "../../scripts/kinds.mjs";
+import { asks, brakeOf, byAuthor, CHOICES, FIXED, sentenceOf, type Choice, type FileKind, type Kind, type Rules, type TakenBack } from "../../scripts/kinds.mjs";
 import type { Item } from "./decisions.ts";
 import { LONG, REQUIRED, type QueuePull } from "./queue.ts";
 
@@ -31,21 +31,21 @@ const people = (now: RulesNow) => new Map(now.everything.map((who) => [who, "all
 /** Whether somebody may choose: anybody who can write to the repository on GitHub. */
 export const mayChoose = (who: { writes?: boolean } | null | undefined): boolean => !!who?.writes;
 /** The kinds of a pull request on the page's lists, which don't know who can merge. */
-export const kindsBy = (p: { kinds?: Kind[]; author: string | null }, now: RulesNow): Kind[] => byAuthor(p.kinds?.length ? p.kinds : ["always"], p.author, people(now));
+export const kindsBy = (p: { kinds?: FileKind[]; author: string | null }, now: RulesNow): Kind[] => byAuthor(p.kinds?.length ? p.kinds : ["always"], p.author, people(now));
 /** Whether a kind lands by itself now, and the number that was taken back if that made it ask again. */
 export function standsNow(kind: Choice, now: RulesNow): { on: boolean; back: number | null } {
   const rule = now.rules.kinds[kind], back = brakeOf(kind, rule, now.back)?.number ?? null;
   return { on: rule.on && !back && (kind !== "code" || now.secondRead), back };
 }
 /** Whether a pull request lands by itself once its checks and Claude pass. `plus` are kinds as if somebody had just chosen them, for the question before that. Somebody who wrote on it or took it off a train decides about it. */
-export function byItself(p: Pick<QueuePull, "number" | "author" | "helper"> & { kinds?: Kind[] }, now: RulesNow | null, plus: Choice[] = []): boolean {
+export function byItself(p: Pick<QueuePull, "number" | "author" | "helper"> & { kinds?: FileKind[] }, now: RulesNow | null, plus: Choice[] = []): boolean {
   if (!now || p.helper) return false;
   const kinds = kindsBy(p, now), rules = { ...now.rules, kinds: { ...now.rules.kinds } };
   for (const k of plus) rules.kinds[k] = { on: true, by: null, at: Infinity };
   return (now.secondRead || !kinds.includes("code")) && asks(p.number, kinds, rules, now.back) === null;
 }
 /** Why one that could land by itself waits for a person after all: the second read left it to one, or nothing has come of it for over an hour since its checks passed and its kinds were chosen. Some things only show inside its files, such as an email address, and the page doesn't read those. */
-export function stopped(p: Pick<QueuePull, "author" | "since" | "second"> & { kinds?: Kind[] }, now: RulesNow, at: number): "second" | "slow" | null {
+export function stopped(p: Pick<QueuePull, "author" | "since" | "second"> & { kinds?: FileKind[] }, now: RulesNow, at: number): "second" | "slow" | null {
   const kinds = kindsBy(p, now), chosen = kinds.map((k) => now.rules.kinds[k as Choice]?.at ?? 0);
   return leftBySecond(p, kinds) ? "second" : at - Math.max(p.since ?? at, ...chosen) > LONG ? "slow" : null;
 }
@@ -54,7 +54,7 @@ const leftBySecond = (p: Pick<QueuePull, "second">, kinds: Kind[]) => !!p.second
 export const letsIn = (list: Item[], now: RulesNow, plus: Choice[]): number[] => list.filter((i) => !["hold", "author", "train"].includes(i.state ?? "") && i.claude === "pass" && REQUIRED.every((name) => i.checks.find((c) => c.name === name)?.result === "pass")
   && !byItself(i, now) && byItself(i, now, plus) && !leftBySecond(i, kindsBy(i, now))).map((i) => i.number);
 /** The kinds that a Go could stop asking about: those of this pull request that ask now, or null when one of them always does. */
-export function offers(p: { kinds?: Kind[]; author: string | null }, now: RulesNow): Choice[] | null {
+export function offers(p: { kinds?: FileKind[]; author: string | null }, now: RulesNow): Choice[] | null {
   const kinds = kindsBy(p, now), left = kinds.filter((k): k is Choice => (CHOICES as readonly Kind[]).includes(k));
   return left.length < kinds.length || (kinds.includes("code") && !now.secondRead) ? null : left.filter((k) => !standsNow(k, now).on);
 }

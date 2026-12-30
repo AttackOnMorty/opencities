@@ -22,32 +22,44 @@ const ask = (paths, on, { chosen, texts = {}, old = {}, mode = "100644", second 
   read: async () => paths.map((path) => ({ path, change: "MODIFIED", mode, text: texts[path] ?? (path.endsWith(".json") ? "{}" : "words") })), texts: async () => new Map(Object.entries(old)), ...how,
 });
 const why = async (...a) => (await ask(...a))?.why ?? null;
+/** A translation lands by itself whoever its author is, and a guide doesn't. */
+const FRENCH = "site/src/i18n/fr.json";
 
 test("a kind that somebody chose goes on to the checks, and any other asks a person", async () => {
-  assert.deepEqual(await ask(["BUILDING.md"], ["words"]), { why: null, kinds: ["words"] });
-  assert.deepEqual(await ask(["BUILDING.md", "places/us/boston/scene.json"], ["words", "map"]), { why: null, kinds: ["words", "map"] });
+  assert.deepEqual(await ask([FRENCH], ["words"]), { why: null, kinds: ["words"] });
+  assert.deepEqual(await ask([FRENCH, "places/us/boston/scene.json"], ["words", "map"]), { why: null, kinds: ["words", "map"] });
   assert.equal(await ask(["places/us/boston/buildings/w1.json"], ["small"]), null);
   assert.match(await why(["places/us/boston/buildings/w1.json"], []), /small changes ask a person/);
-  assert.match(await why(["BUILDING.md"], ["map"]), /guides and words ask/);
-  assert.match(await why(["BUILDING.md", "places/us/boston/scene.json"], ["words"]), /map and facts ask/);
+  assert.match(await why([FRENCH], ["map"]), /guides and words ask/);
+  assert.match(await why([FRENCH, "places/us/boston/scene.json"], ["words"]), /map and facts ask/);
   for (const path of ["LICENSE", "package.json", "docs/reviewing.md", ".github/workflows/check.yml", "site/scripts/by-rule.mjs"]) assert.match(await why([path], CHOICES), /always asks/, path);
   assert.match(await why(["places/us/oslo/scene.json"], CHOICES), /adds a place/);
   for (const login of ["cat", "mia"]) assert.match(await why(["site/src/lib/badge.ts"], CHOICES, { author: { login } }), /can't merge everything/);
 });
+test("a guide lands by itself only by somebody who can merge everything, and a translation by anybody", async () => {
+  const lands = { why: null, kinds: ["words"] }, guides = ["README.md", "BUILDING.md", "STYLE.md", "docs/package.md", "docs/contributing/README.fr.md"];
+  for (const path of guides) {
+    for (const login of ["cat", "mia"]) assert.match(await why([path], CHOICES, { author: { login } }), /changes a guide.*can't merge everything/, `${login} ${path}`);
+    assert.deepEqual(await ask([path], ["words"], { author: { login: "Ann" } }), lands, path);
+  }
+  for (const login of ["cat", "mia", "ann"]) assert.deepEqual(await ask([FRENCH], ["words"], { author: { login } }), lands, login);
+  assert.match(await why([FRENCH, "BUILDING.md"], CHOICES), /can't merge everything/);
+  assert.deepEqual(await ask([FRENCH, "BUILDING.md"], ["words"], { author: { login: "ann" } }), lands);
+});
 test("one that somebody wants to see first waits, also when it takes a change back, and so does a kind after one of it was taken back", async () => {
-  for (const paths of [["BUILDING.md"], ["places/us/boston/buildings/w1.json"]]) assert.match(await why(paths, CHOICES, { chosen: { first: [7] } }), /asked about it first/);
+  for (const paths of [[FRENCH], ["places/us/boston/buildings/w1.json"]]) assert.match(await why(paths, CHOICES, { chosen: { first: [7] } }), /asked about it first/);
   assert.match(await why(["LICENSE"], [], { chosen: { first: [7] }, how: { back: true } }), /asked about it first/);
   assert.equal(await ask(["LICENSE"], [], { how: { back: true } }), null);
-  assert.match(await why(["BUILDING.md"], ["words"], { chosen: { back: [{ number: 5, kinds: ["words"], at: Date.parse(day(21)) }] } }), /#5 was taken back/);
+  assert.match(await why([FRENCH], ["words"], { chosen: { back: [{ number: 5, kinds: ["words"], at: Date.parse(day(21)) }] } }), /#5 was taken back/);
 });
 test("only plain files that GitHub lists in full, and that git agrees with", async () => {
-  const one = ["BUILDING.md"], says = (more) => why(one, ["words"], more), node = { path: one[0], changeType: "MODIFIED" };
+  const one = [FRENCH], says = (more) => why(one, ["words"], more), node = { path: one[0], changeType: "MODIFIED" };
   assert.match(await says({ files: { totalCount: 61, nodes: [node] } }), /always asks/);
   for (const changeType of ["DELETED", "RENAMED", "COPIED", "CHANGED", null]) assert.match(await says({ files: list({ ...node, changeType }) }), /always asks/, changeType);
   for (const mode of ["100755", "120000", ""]) assert.match(await says({ mode }), /link or a program/);
   assert.match(await says({ how: { changed: null } }), /cleanly/);
-  assert.match(await says({ how: { changed: [{ path: "BUILDING.md", mode: "100644" }, { path: "package.json", mode: "100644" }] } }), /package\.json, which isn't among/);
-  assert.match(await says({ how: { changed: [{ path: "BUILDING.md", mode: "000000" }] } }), /isn't among/);
+  assert.match(await says({ how: { changed: [{ path: FRENCH, mode: "100644" }, { path: "package.json", mode: "100644" }] } }), /package\.json, which isn't among/);
+  assert.match(await says({ how: { changed: [{ path: FRENCH, mode: "000000" }] } }), /isn't among/);
   assert.match(await says({ how: { read: async () => [] } }), /just changed/);
 });
 test("site and map code needs the second read too", async () => {
@@ -56,7 +68,7 @@ test("site and map code needs the second read too", async () => {
   assert.match(await why(code, ["code"], { ...mine, second: async () => "the second read hasn't passed it" }), /second read hasn't/);
   let asked = 0; const second = async () => { asked++; return null; };
   assert.match(await why(code, ["code"], { ...mine, second, chosen: { secondRead: false } }), /switched off/);
-  await ask(["BUILDING.md"], ["words"], { second }); await ask(code, ["code"], { ...mine, second, how: { quick: true } });
+  await ask([FRENCH], ["words"], { second }); await ask(code, ["code"], { ...mine, second, how: { quick: true } });
   assert.equal(asked, 0);
 });
 
@@ -82,6 +94,9 @@ test("words and code can ask a person too, but not for what main had before", ()
   assert.match(inside("site/src/lib/badge.ts", "const k = process.env.KEY", ""), /settings/);
   assert.match(inside("site/src/i18n/fr.json", '{"privacy.live":"b"}', '{"privacy.live":"a"}'), /privacy/);
   assert.match(inside("site/src/i18n/fr.json", '{"account.in":"b"}', '{"account.in":"a"}'), /signing in/);
+  // People paste these into a coding agent, which then does what they say.
+  assert.match(inside("site/src/i18n/fr.json", '{"prompt.clone":"b"}', '{"prompt.clone":"a"}'), /coding agents/);
+  assert.equal(inside("site/src/i18n/fr.json", '{"copy.prompt":"b","prompt.clone":"a"}', '{"copy.prompt":"a","prompt.clone":"a"}'), null);
   assert.match(insideAsks([{ path: "BUILDING.md", text: null }], new Map(), "cat"), /can't be read/);
   assert.match(inside("BUILDING.md", "x".repeat(2_000_001), ""), /large/);
 });
@@ -97,13 +112,13 @@ test("without the variable RULES there are no rules, and with it each is asked o
 });
 test("a round also reads the ones whose kinds land by themselves", async () => {
   const seen = [], node = (number, path, author = "cat") => ({ number, author: { login: author }, files: list({ path }), commits: { nodes: [{ commit: { status: null } }] } });
-  const asks = async (q) => { seen.push(q); return { pullRequests: { nodes: [node(1, "BUILDING.md"), node(2, "site/src/lib/badge.ts"), node(3, "places/pl/krakow/buildings/w1.json"), node(4, "site/src/lib/badge.ts", "ann")], pageInfo: {} } }; };
-  assert.deepEqual(await smallOnes({ trains: true, asks, rules: chose(["words", "code"]) }), [1, 3, 4]);
+  const asks = async (q) => { seen.push(q); return { pullRequests: { nodes: [node(1, FRENCH), node(2, "site/src/lib/badge.ts"), node(3, "places/pl/krakow/buildings/w1.json"), node(4, "site/src/lib/badge.ts", "ann"), node(5, "BUILDING.md"), node(6, "BUILDING.md", "ann")], pageInfo: {} } }; };
+  assert.deepEqual(await smallOnes({ trains: true, asks, rules: chose(["words", "code"]) }), [1, 3, 4, 6]);
   assert.deepEqual(await smallOnes({ trains: true, asks }), [3]);
   assert.deepEqual(await smallOnes({ asks, rules: chose(["words"]) }), [3], "only trains know the rules");
   assert.deepEqual(await smallOnes({ trains: true, asks, rules: async () => { throw new Error("HTTP 502"); } }), [3]);
   assert.deepEqual(seen.map((q) => q.includes("author { login }")), [true, false, false, false]);
-  assert.equal(worthReading({ ...node(1, "BUILDING.md"), files: { totalCount: 2, nodes: [{ path: "BUILDING.md" }] } }, await chose(CHOICES)()), false);
+  assert.equal(worthReading({ ...node(1, FRENCH), files: { totalCount: 2, nodes: [{ path: FRENCH }] } }, await chose(CHOICES)()), false);
 });
 
 const checks = ["places", "tests", "build"].map((name) => ({ name, conclusion: "SUCCESS", checkSuite: { app: { slug: "github-actions" }, workflowRun: { event: "pull_request", workflow: { resourcePath: "/william-wei-zhu/opencities/actions/workflows/check.yml" } } } }));
@@ -148,7 +163,7 @@ test("main's own texts and places come from git, at the main that the train star
   try {
     git("init", "-q");
     const place = { name: "Boston", landmarks: [1, 2, 3, 4, 5] }, at = "places/us/boston/", main = save({ [`${at}place.json`]: JSON.stringify(place), "BUILDING.md": "one\nme@example.org" }); save({ "places/us/oslo/place.json": "{}", "BUILDING.md": "later" });
-    const says = (path, text, where = main) => byRule(pull([path]), { rules: chose(["map", "words"]), changed: [{ path, mode: "100644" }], main: where, cwd, second: async () => null, read: async () => [{ path, mode: "100644", text }] });
+    const says = (path, text, where = main) => byRule(pull([path], path === "BUILDING.md" ? { author: { login: "ann" } } : {}), { rules: chose(["map", "words"]), changed: [{ path, mode: "100644" }], main: where, cwd, second: async () => null, read: async () => [{ path, mode: "100644", text }] });
     assert.deepEqual(await says(`${at}place.json`, JSON.stringify({ ...place, view: {} })), { why: null, kinds: ["map"] });
     assert.match((await says(`${at}place.json`, JSON.stringify({ ...place, private: ["w1"] }))).why, /"private"/);
     assert.deepEqual(await says("BUILDING.md", "two\nme@example.org"), { why: null, kinds: ["words"] });

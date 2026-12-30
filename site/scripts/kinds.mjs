@@ -5,16 +5,19 @@
 export const RULES_AT = "f2a0243e5700c4959fc96e01f9196a80592254c7", RULES_URL = "https://opencities.dev/dev/queue/rules";
 /** The kinds that somebody can choose about, in the order of the page. Small changes land by themselves until somebody says otherwise, and all others ask until then. */
 export const CHOICES = /** @type {const} */ (["small", "words", "tests", "models", "map", "code"]);
-/** The kinds that always ask. `new` is a place that isn't on the map yet, `others` is code by somebody who can't merge everything, and `always` is everything else. */
+/** The kinds that always ask. `new` is a place that isn't on the map yet, `others` is a guide, a test or code by somebody who can't merge everything, and `always` is everything else. */
 export const FIXED = /** @type {const} */ (["new", "others", "always"]);
 /** @typedef {typeof CHOICES[number]} Choice */
 /** @typedef {Choice | typeof FIXED[number]} Kind */
+/** A kind before anybody asked who the author is. A guide only counts as `words` by somebody who can merge everything, so until then it has a name of its own.
+ *  @typedef {Kind | "guides"} FileKind */
 
 const PLACE = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(.+)$/;
 const SMALL = /^(?:(?:buildings|bridges|businesses)\/[a-z0-9-]+\.json|postboxes\.json|SOURCES\.md|LESSONS\.md)$/;
 const MODELS = /^(?:models\/[a-z0-9-]+\.json|near\/[a-z0-9-]+\.bin|interiors\/[a-z0-9-]+\.(?:json|glb))$/;
 const MAP = /^(?:(?:place|scene|facts|street|furniture|signs|road-facts|about|border|sights|sites|christmas|rails|gardens|style|lights)\.json|trees\.bin|lights-[a-z]+(?:-small)?\.webp|(?:near|mid|far|beyond)(?:-small)?\.webp|preview(?:-small\.webp|\.jpg))$/;
-const WORDS = /^(?:(?:README|BUILDING|STYLE)\.md|docs\/(?:[a-z0-9-]+\/)*[A-Za-z0-9.-]+\.md|site\/src\/i18n\/[a-z-]+\.json)$/;
+const GUIDES = /^(?:(?:README|BUILDING|STYLE)\.md|docs\/(?:[a-z0-9-]+\/)*[A-Za-z0-9.-]+\.md)$/;
+const WORDS = /^site\/src\/i18n\/[a-z-]+\.json$/;
 const TESTS = /^(?:(?:site|packages\/opencities)\/tests\/[a-z0-9-]+\.test\.mjs|site\/scripts\/art\/[a-z0-9./-]+\.(?:mjs|json))$/;
 const CODE = /^(?:site\/src\/(?:app|components|lib)|packages\/opencities\/src\/(?:engine|builder|plants))\/[a-z0-9./[\]_-]+\.(?:ts|tsx|mjs|css)$/i;
 /** What always asks among those: whatever decides what lands, signs people in, keeps or counts something about visitors, holds a secret or costs money. A file that reads the computer's settings asks too, which `textAsks` finds. */
@@ -29,33 +32,37 @@ const ALWAYS = [
 ];
 const odd = (path) => path.split("/").some((part) => part === "" || part === "." || part === "..");
 
-/** The kind of one file. Only its path and the author count, never what the pull request says about itself. */
-function kindOfFile(path, mine, live) {
+/** The kind of one file. Only its path counts, never what the pull request says about itself.
+ *  @returns {FileKind} */
+function kindOfFile(path, live) {
   if (odd(path)) return "always";
   const place = PLACE.exec(path);
   if (place) return !live(place[1]) ? "new" : SMALL.test(place[2]) ? "small" : MODELS.test(place[2]) ? "models" : MAP.test(place[2]) ? "map" : "always";
   if (ALWAYS.some((x) => x.test(path))) return "always";
-  if (WORDS.test(path)) return "words";
-  // Tests and drawing scripts are programs too, and people run them on their own computers.
-  return TESTS.test(path) ? (mine ? "tests" : "others") : CODE.test(path) ? (mine ? "code" : "others") : "always";
+  return WORDS.test(path) ? "words" : GUIDES.test(path) ? "guides" : TESTS.test(path) ? "tests" : CODE.test(path) ? "code" : "always";
 }
-/** Every kind that a pull request is, in the order above. `files` are all its paths, or null when they aren't all known. `people` are those of "Who can merge", and `live` says whether main has a place.
+/** What a pull request's files are, whoever its author is. The site's lists keep this, because they don't know who can merge. `whole` says that these are all its files and that each was only added or changed.
+ *  @param {string[]} files @param {boolean} whole @param {(id: string) => boolean} [live] @returns {FileKind[]} */
+export function kindsIf(files, whole, live = () => true) {
+  if (!whole || !files.length) return ["always"];
+  const all = new Set(files.map((f) => kindOfFile(f, live)));
+  // Each place is somebody's own work, so one that changes two isn't only what its files are.
+  if (new Set(files.flatMap((f) => PLACE.exec(f)?.[1] ?? [])).size > 1) all.add("always");
+  return [...all];
+}
+/** What people run on their own computers, or follow there, such as the commands in a guide. It lands by itself only when its author can merge everything. */
+const TRUSTED = ["guides", "tests", "code"];
+/** Every kind that a pull request is, in the order above, now that its author is known. Nothing else looks at the author, so the merge trains and the site's lists can't disagree about one.
+ *  @param {FileKind[]} kinds @param {string | null | undefined} author @param {Map<string, string>} people those of "Who can merge" @returns {Kind[]} */
+export function byAuthor(kinds, author, people) {
+  const mine = !!author && people.get(author.toLowerCase()) === "all", all = new Set(kinds.map((k) => (!mine && TRUSTED.includes(k) ? "others" : k === "guides" ? "words" : k)));
+  return [...CHOICES, ...FIXED].filter((k) => all.has(k));
+}
+/** The kinds of a pull request. `files` are all its paths, or null when they aren't all known, and `live` says whether main has a place.
  *  @param {string[] | null} files
  *  @param {{ author: string | null | undefined, people: Map<string, string>, live: (id: string) => boolean }} about
  *  @returns {Kind[]} */
-export function kindsOf(files, { author, people, live }) {
-  if (!files?.length) return ["always"];
-  const mine = !!author && people.get(author.toLowerCase()) === "all", all = new Set(files.map((f) => kindOfFile(f, mine, live)));
-  // Each place is somebody's own work, so one that changes two isn't only what its files are.
-  if (new Set(files.flatMap((f) => PLACE.exec(f)?.[1] ?? [])).size > 1) all.add("always");
-  return [...CHOICES, ...FIXED].filter((k) => all.has(k));
-}
-
-/** The kinds of a pull request as if its author could merge everything. `whole` says that these are all its files and that each was only added or changed.
- *  @param {string[]} files @param {boolean} whole @param {(id: string) => boolean} [live] @returns {Kind[]} */
-export const kindsIf = (files, whole, live = () => true) => kindsOf(whole ? files : null, { author: "x", people: new Map([["x", "all"]]), live });
-/** The kinds of a pull request, when `kinds` was worked out as if its author could merge everything. The site's lists do that, because they don't know who can. */
-export const byAuthor = (kinds, author, people) => (!!author && people.get(author.toLowerCase()) === "all" ? kinds : [...CHOICES, ...FIXED].filter((k) => (k === "others" ? kinds.some((x) => x === k || x === "code" || x === "tests") : k !== "code" && k !== "tests" && kinds.includes(k))));
+export const kindsOf = (files, { author, people, live }) => byAuthor(kindsIf(files ?? [], !!files, live), author, people);
 
 /** The context of a rule about a kind, and what its status has to say, word for word. */
 export const ruleContext = (kind) => `rule/${kind}`;
@@ -98,7 +105,7 @@ export function rulesOf(statuses) {
  *  @param {Choice} kind @param {Rule} rule @param {TakenBack[]} back */
 export const brakeOf = (kind, rule, back) => (kind === "small" || !rule.on ? null : back.find((b) => b.kinds.includes(kind) && !(b.at < (rule.at ?? 0))) ?? null);
 
-const WHY = { new: "it adds a place", others: "it changes code, and its author can't merge everything", always: "it changes something that always asks a person" };
+const WHY = { new: "it adds a place", others: "it changes a guide, a test or code, and its author can't merge everything", always: "it changes something that always asks a person" };
 const NAMES = { small: "small changes", words: "guides and words", tests: "tests and drawing scripts", models: "detailed 3D models", map: "a place's map and facts", code: "site and map code" };
 /** Why pull request `number` asks a person, or null when somebody chose that every one of its kinds lands by itself. Code also needs a second read, which readPull in auto-merge.mjs asks about.
  *  @param {number} number @param {Kind[]} kinds @param {Rules | null} rules @param {TakenBack[] | null} back what was taken back, or null when nobody could tell
@@ -117,13 +124,13 @@ export function asks(number, kinds, rules, back) {
 
 /** Every way that this code has to get at the computer's settings, where the keys are. A comment that only looks like one asks too. */
 const SETTINGS = /\bprocess\b[^\n;]{0,12}\benv\b|\benv\b[^;]{0,200}=\s*(?:\w+\s*\.\s*)?process\b|["'`](?:node:)?process["'`]|\bimport\.meta\.env\b/;
-/** Why what is inside a file asks a person although its kind doesn't, or null. `before` is its text on main, or null for a new file. */
+/** Why what is inside a file asks a person although its kind doesn't, or null. The site's prompts are there because people paste them into a coding agent. `before` is its text on main, or null for a new file. */
 export function textAsks(path, text, before) {
   if (CODE.test(path) || TESTS.test(path)) return [text, before ?? ""].some((t) => SETTINGS.test(t)) ? `${path} reads the computer's settings` : null;
   if (!/^site\/src\/i18n\//.test(path)) return null;
   try {
-    const now = JSON.parse(text), old = JSON.parse(before ?? "{}"), key = [...new Set([...Object.keys(now), ...Object.keys(old)])].find((k) => /^(?:privacy|account|dev)\b/.test(k) && JSON.stringify(now[k]) !== JSON.stringify(old[k]));
-    return key ? `${path} changes what the site says about ${key.startsWith("privacy") ? "privacy" : key.startsWith("account") ? "signing in" : "decisions"}` : null;
+    const now = JSON.parse(text), old = JSON.parse(before ?? "{}"), key = [...new Set([...Object.keys(now), ...Object.keys(old)])].find((k) => /^(?:privacy|account|dev|prompt)\b/.test(k) && JSON.stringify(now[k]) !== JSON.stringify(old[k]));
+    return key ? `${path} changes what the site says ${key.startsWith("privacy") ? "about privacy" : key.startsWith("account") ? "about signing in" : key.startsWith("prompt") ? "to coding agents" : "about decisions"}` : null;
   } catch { return `${path} can't be read`; }
 }
 
@@ -141,7 +148,7 @@ export async function readTakenBack(asks) {
   const back = /** @type {TakenBack[]} */ ([]);
   for (let after = "null"; after;) {
     const { pullRequests: p } = await asks(`pullRequests(first: 100, after: ${after}, states: MERGED, labels: ["taken-back"]) { nodes { number mergedAt files(first: 100) { totalCount nodes { path } } } pageInfo { hasNextPage endCursor } }`);
-    for (const n of p.nodes) back.push({ number: n.number, at: Date.parse(n.mergedAt), kinds: n.files?.nodes?.length && n.files.nodes.length === n.files.totalCount ? kindsIf(n.files.nodes.map((f) => f.path), true) : [...CHOICES] });
+    for (const n of p.nodes) back.push({ number: n.number, at: Date.parse(n.mergedAt), kinds: n.files?.nodes?.length && n.files.nodes.length === n.files.totalCount ? byAuthor(kindsIf(n.files.nodes.map((f) => f.path), true), "x", new Map([["x", "all"]])) : [...CHOICES] });
     after = p.pageInfo.hasNextPage ? JSON.stringify(p.pageInfo.endCursor) : null;
   }
   return back;
