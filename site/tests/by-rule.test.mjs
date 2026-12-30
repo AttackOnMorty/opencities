@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { ownSecondRead, readPull, smallOnes } from "../scripts/auto-merge.mjs";
+import { byRule, insideAsks, rulesOnce, worthReading } from "../scripts/by-rule.mjs";
+import { READING } from "../scripts/claude-review.mjs";
+import { clearWords, pullUrl } from "../scripts/clearing.mjs";
+import { CHOICES, ruleContext, RULES_AT, RULES_URL, rulesOf, ruleWords } from "../scripts/kinds.mjs";
+
+const day = (n) => `2026-12-${n}T10:00:00Z`, list = (...nodes) => ({ totalCount: nodes.length, nodes });
+const rule = (kind, on = true) => ({ context: ruleContext(kind), state: on ? "SUCCESS" : "FAILURE", description: ruleWords(kind, on, "ann"), targetUrl: RULES_URL, createdAt: day(20), creator: { login: "ann", __typename: "User" } });
+const people = new Map([["ann", "all"], ["mia", "places"]]);
+/** What people chose: every kind in `on` lands by itself. */
+const chose = (on, more = {}) => async () => ({ people, rules: { ...rulesOf([rule("small", on.includes("small")), ...on.filter((k) => k !== "small").map((k) => rule(k))]), ...(more.first && { first: more.first }) }, back: more.back ?? [], secondRead: more.secondRead ?? true });
+
+const pull = (paths, more = {}) => ({ number: 7, author: { login: "cat" }, headRefOid: "a", files: list(...paths.map((path) => ({ path, changeType: "MODIFIED" }))), ...more });
+const ask = (paths, on, { chosen, texts = {}, old = {}, mode = "100644", second = async () => null, how = {}, ...more } = {}) => byRule(pull(paths, more), {
+  rules: chose(on, chosen), changed: paths.map((path) => ({ path, mode: "100644" })), main: "m", have: async (_, __, ids) => new Set(ids.filter((id) => id !== "us/oslo")), second,
+  read: async () => paths.map((path) => ({ path, change: "MODIFIED", mode, text: texts[path] ?? (path.endsWith(".json") ? "{}" : "words") })), texts: async () => new Map(Object.entries(old)), ...how,
+});
+const why = async (...a) => (await ask(...a))?.why ?? null;
+
+test("a kind that somebody chose goes on to the checks, and any other asks a person", async () => {
+  assert.deepEqual(await ask(["BUILDING.md"], ["words"]), { why: null, kinds: ["words"] });
+  assert.deepEqual(await ask(["BUILDING.md", "places/us/boston/scene.json"], ["words", "map"]), { why: null, kinds: ["words", "map"] });
+  assert.equal(await ask(["places/us/boston/buildings/w1.json"], ["small"]), null);
+  assert.match(await why(["places/us/boston/buildings/w1.json"], []), /small changes ask a person/);
+  assert.match(await why(["BUILDING.md"], ["map"]), /guides and words ask/);
+  assert.match(await why(["BUILDING.md", "places/us/boston/scene.json"], ["words"]), /map and facts ask/);
+  for (const path of ["LICENSE", "package.json", "docs/reviewing.md", ".github/workflows/check.yml", "site/scripts/by-rule.mjs"]) assert.match(await why([path], CHOICES), /always asks/, path);
+  assert.match(await why(["places/us/oslo/scene.json"], CHOICES), /adds a place/);
+  for (const login of ["cat", "mia"]) assert.match(await why(["site/src/lib/badge.ts"], CHOICES, { author: { login } }), /can't merge everything/);
+});
+test("one that somebody wants to see first waits, also when it takes a change back, and so does a kind after one of it was taken back", async () => {
+  for (const paths of [["BUILDING.md"], ["places/us/boston/buildings/w1.json"]]) assert.match(await why(paths, CHOICES, { chosen: { first: [7] } }), /asked about it first/);
+  assert.match(await why(["LICENSE"], [], { chosen: { first: [7] }, how: { back: true } }), /asked about it first/);
+  assert.equal(await ask(["LICENSE"], [], { how: { back: true } }), null);
+  assert.match(await why(["BUILDING.md"], ["words"], { chosen: { back: [{ number: 5, kinds: ["words"], at: Date.parse(day(21)) }] } }), /#5 was taken back/);
+});
+test("only plain files that GitHub lists in full, and that git agrees with", async () => {
+  const one = ["BUILDING.md"], says = (more) => why(one, ["words"], more), node = { path: one[0], changeType: "MODIFIED" };
+  assert.match(await says({ files: { totalCount: 61, nodes: [node] } }), /always asks/);
+  for (const changeType of ["DELETED", "RENAMED", "COPIED", "CHANGED", null]) assert.match(await says({ files: list({ ...node, changeType }) }), /always asks/, changeType);
+  for (const mode of ["100755", "120000", ""]) assert.match(await says({ mode }), /link or a program/);
+  assert.match(await says({ how: { changed: null } }), /cleanly/);
+  assert.match(await says({ how: { changed: [{ path: "BUILDING.md", mode: "100644" }, { path: "package.json", mode: "100644" }] } }), /package\.json, which isn't among/);
+  assert.match(await says({ how: { changed: [{ path: "BUILDING.md", mode: "000000" }] } }), /isn't among/);
+  assert.match(await says({ how: { read: async () => [] } }), /just changed/);
+});
+test("site and map code needs the second read too", async () => {
+  const code = ["site/src/lib/badge.ts"], mine = { author: { login: "Ann" } };
+  assert.deepEqual(await ask(code, ["code"], mine), { why: null, kinds: ["code"] });
+  assert.match(await why(code, ["code"], { ...mine, second: async () => "the second read hasn't passed it" }), /second read hasn't/);
+  let asked = 0; const second = async () => { asked++; return null; };
+  assert.match(await why(code, ["code"], { ...mine, second, chosen: { secondRead: false } }), /switched off/);
+  await ask(["BUILDING.md"], ["words"], { second }); await ask(code, ["code"], { ...mine, second, how: { quick: true } });
+  assert.equal(asked, 0);
+});
+
+const inside = (path, text, old, author = "cat") => insideAsks([{ path, text }], new Map(old === undefined ? [] : [[path, old]]), author);
+test("what is inside the files of a place can ask a person", () => {
+  const at = "places/us/boston/", place = { name: "Boston", style: "boston", landmarks: [1, 2, 3, 4, 5], maintainers: ["ann"], private: ["w1"], country: "us" }, says = (more) => inside(`${at}place.json`, JSON.stringify({ ...place, ...more }), JSON.stringify(place));
+  assert.equal(says({ view: { rise: 0.3 } }), null);
+  for (const [key, value] of [["private", []], ["private", undefined], ["maintainers", ["cat"]], ["approved", "x"], ["country", "ca"]]) assert.match(says({ [key]: value }), new RegExp(`changes "${key}"`));
+  assert.match(says({ style: "other" }), /style/); assert.match(says({ landmarks: [1] }), /five landmarks/);
+  assert.match(inside(`${at}place.json`, "{", JSON.stringify(place)), /changes "text"/);
+  assert.match(inside(`${at}about.json`, JSON.stringify({ a: "me@example.org" }), "{}"), /email/);
+  assert.match(inside(`${at}style.json`, JSON.stringify({ a: "https://www.google.com/maps/x" }), "{}"), /closed map/);
+  const by = (who) => JSON.stringify({ by: who });
+  assert.equal(inside(`${at}models/tower.json`, by("mia"), by("mia")), null);
+  assert.equal(inside(`${at}models/tower.json`, by("Cat")), null);
+  for (const old of [undefined, by("cat")]) assert.match(inside(`${at}models/tower.json`, by("mia"), old), /isn't the pull request's author/);
+  assert.equal(insideAsks([{ path: `${at}scene.json`, text: null }], new Map(), "cat"), null);
+});
+test("words and code can ask a person too, but not for what main had before", () => {
+  assert.match(inside("BUILDING.md", "a\nSee https://www.google.com/maps/x", "a"), /closed map/);
+  assert.equal(inside("BUILDING.md", "b\nSee https://www.google.com/maps/x", "a\nSee https://www.google.com/maps/x"), null);
+  for (const text of ["write to me@example.org", "call +48 501 234 567"]) assert.match(inside("STYLE.md", text, ""), /phone number or an email/);
+  assert.match(inside("site/src/lib/badge.ts", "const k = process.env.KEY", ""), /settings/);
+  assert.match(inside("site/src/i18n/fr.json", '{"privacy.live":"b"}', '{"privacy.live":"a"}'), /privacy/);
+  assert.match(insideAsks([{ path: "BUILDING.md", text: null }], new Map(), "cat"), /can't be read/);
+  assert.match(inside("BUILDING.md", "x".repeat(2_000_001), ""), /large/);
+});
+
+/** GitHub's answers about the rules and what was taken back. */
+const answers = (on, count = []) => async (q) => { count.push(q); return q.startsWith("object(") ? { object: { oid: RULES_AT, status: { contexts: on.map((k) => rule(k)) } } } : { pullRequests: { nodes: [], pageInfo: {} } }; };
+test("without the variable RULES there are no rules, and with it each is asked once", async () => {
+  const table = async () => people, count = [];
+  for (const RULES of [undefined, "", "On", "off", "true"]) assert.equal(rulesOnce(table, answers([]), { RULES }), null);
+  const rules = rulesOnce(table, answers(["words"], count), { RULES: "on" }), now = await rules(); await rules();
+  assert.deepEqual([count.length, now.rules.kinds.words.on, now.rules.kinds.map.on, now.secondRead], [2, true, false, false]);
+  assert.equal((await rulesOnce(table, answers([]), { RULES: "on", SECOND_READ: "on" })()).secondRead, true);
+});
+test("a round also reads the ones whose kinds land by themselves", async () => {
+  const seen = [], node = (number, path, author = "cat") => ({ number, author: { login: author }, files: list({ path }), commits: { nodes: [{ commit: { status: null } }] } });
+  const asks = async (q) => { seen.push(q); return { pullRequests: { nodes: [node(1, "BUILDING.md"), node(2, "site/src/lib/badge.ts"), node(3, "places/pl/krakow/buildings/w1.json"), node(4, "site/src/lib/badge.ts", "ann")], pageInfo: {} } }; };
+  assert.deepEqual(await smallOnes({ trains: true, asks, rules: chose(["words", "code"]) }), [1, 3, 4]);
+  assert.deepEqual(await smallOnes({ trains: true, asks }), [3]);
+  assert.deepEqual(await smallOnes({ asks, rules: chose(["words"]) }), [3], "only trains know the rules");
+  assert.deepEqual(await smallOnes({ trains: true, asks, rules: async () => { throw new Error("HTTP 502"); } }), [3]);
+  assert.deepEqual(seen.map((q) => q.includes("author { login }")), [true, false, false, false]);
+  assert.equal(worthReading({ ...node(1, "BUILDING.md"), files: { totalCount: 2, nodes: [{ path: "BUILDING.md" }] } }, await chose(CHOICES)()), false);
+});
+
+const checks = ["places", "tests", "build"].map((name) => ({ name, conclusion: "SUCCESS", checkSuite: { app: { slug: "github-actions" }, workflowRun: { event: "pull_request", workflow: { resourcePath: "/william-wei-zhu/opencities/actions/workflows/check.yml" } } } }));
+const claude = (state) => ({ context: "claude-review", state, description: "Claude passed it", createdAt: day(19), creator: { login: "github-actions" } });
+const mark = { context: "train", state: "SUCCESS", createdAt: day(20), creator: { login: "ann", __typename: "User" }, targetUrl: pullUrl(7), description: clearWords(7, "ann", "0123456789ab") };
+/** What `readPull` says about one that changes the building guide. */
+const reads = ({ rules = chose(["words"]), by = async () => ({ why: null, kinds: ["words"] }), says = claude("SUCCESS"), trains = true, cleared, ...more } = {}) => readPull(7, { quick: true, trains, rules, by, changed: null, since: async () => null, table: async () => people, asks: async (q) => q.startsWith("pullRequests(") ? { pullRequests: { ...list({ number: 7, headRefOid: "a" }), pageInfo: {} } } : { pullRequest: {
+  number: 7, title: "Words", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", baseRefName: "main", headRefName: "x", headRefOid: "a", author: { login: "cat" }, labels: list(), comments: list(), reviews: list(), files: list({ path: "BUILDING.md", changeType: "MODIFIED" }),
+  commits: { nodes: [{ commit: { oid: "a", status: cleared && { context: mark }, statusCheckRollup: { contexts: list(...checks, says) } } }] }, ...more,
+} } });
+test("a rule only lifts the limits for small changes, and everything else still has to pass", async () => {
+  const good = await reads(); assert.deepEqual([good.why, good.cleared, good.files], [null, undefined, ["BUILDING.md"]]);
+  assert.match((await reads({ rules: null })).why, /it changes BUILDING\.md/);
+  assert.match((await reads({ by: async () => ({ why: "guides and words ask a person" }) })).why, /ask a person/);
+  assert.match((await reads({ by: async () => null })).why, /it changes BUILDING\.md/);
+  for (const [more, no] of [
+    [{ says: claude("PENDING") }, /hasn't passed/], [{ says: claude("FAILURE") }, /found something/], [{ isDraft: true }, /draft/], [{ labels: list({ name: "hold" }) }, /hold/], [{ mergeable: "CONFLICTING" }, /cleanly/], [{ state: "CLOSED" }, /open/],
+    [{ comments: list({ author: { login: "bo" }, authorAssociation: "COLLABORATOR" }) }, /bo/], [{ reviews: list({ author: { login: "eve" } }) }, /eve/],
+  ]) assert.match((await reads(more)).why, no);
+});
+test("a person's Go wins over every rule, and nothing asks the rules then", async () => {
+  const no = async () => { throw new Error("nobody should ask"); }, now = await reads({ cleared: true, rules: no, by: no });
+  assert.deepEqual([now.why, !!now.cleared], [null, true]);
+});
+
+test("a second read counts only from GitHub's own job, alone, and about the newest first review", async () => {
+  const bot = { login: "github-actions[bot]", id: 41898282 }, link = `${pullUrl(7)}#review-1`, at = (n) => `2026-12-20T10:${n}:00Z`;
+  const first = { context: "claude-review", state: "success", creator: bot, target_url: link, created_at: at(10) }, start = { context: "claude-second-read", state: "pending", description: READING, creator: bot, target_url: link, created_at: at(20) }, yes = { ...start, state: "success", description: "Claude found nothing to stop it", created_at: at(25) };
+  const says = (...all) => ownSecondRead({ headRefOid: "a" }, async () => all);
+  assert.equal(await says(yes, start, first), null);
+  assert.equal(await says(yes, start, { ...start, created_at: "2026-12-20T09:00:00Z" }, first), null, "one that stopped long before");
+  for (const [all, no] of [
+    [[first], /hasn't passed/], [[start, first], /hasn't passed/], [[{ ...yes, state: "failure" }, start, first], /found something/], [[{ ...yes, creator: { login: "ann", id: 1 } }, start, first], /hasn't passed/], [[{ ...yes, creator: { ...bot, id: 2 } }, start, first], /hasn't passed/],
+    [[yes, start], /older/], [[yes, start, { ...first, state: "pending" }], /older/], [[yes, start, { ...first, target_url: `${pullUrl(7)}#review-2` }], /older/], [[yes, start, { ...first, creator: { login: "ann", id: 1 } }], /older/],
+    [[yes, first], /overlapped/], [[yes, { ...start, target_url: "x" }, first], /overlapped/], [[yes, start, { ...start, created_at: at(18) }, first], /overlapped/],
+  ]) assert.match(await says(...all), no);
+});
+
+test("main's own texts and places come from git, at the main that the train starts from", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "by-rule-")), git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...a], { cwd, encoding: "utf8" }).trim();
+  const save = (files) => { for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(cwd, f)), { recursive: true }); writeFileSync(join(cwd, f), text); } git("add", "."); git("commit", "-qm", "x"); return git("rev-parse", "HEAD"); };
+  try {
+    git("init", "-q");
+    const place = { name: "Boston", landmarks: [1, 2, 3, 4, 5] }, at = "places/us/boston/", main = save({ [`${at}place.json`]: JSON.stringify(place), "BUILDING.md": "one\nme@example.org" }); save({ "places/us/oslo/place.json": "{}", "BUILDING.md": "later" });
+    const says = (path, text, where = main) => byRule(pull([path]), { rules: chose(["map", "words"]), changed: [{ path, mode: "100644" }], main: where, cwd, second: async () => null, read: async () => [{ path, mode: "100644", text }] });
+    assert.deepEqual(await says(`${at}place.json`, JSON.stringify({ ...place, view: {} })), { why: null, kinds: ["map"] });
+    assert.match((await says(`${at}place.json`, JSON.stringify({ ...place, private: ["w1"] }))).why, /"private"/);
+    assert.deepEqual(await says("BUILDING.md", "two\nme@example.org"), { why: null, kinds: ["words"] });
+    assert.match((await says("BUILDING.md", "two\nme@example.org", "HEAD")).why, /email/);
+    assert.match((await says("places/us/oslo/facts.json", "{}")).why, /adds a place/);
+    assert.equal((await says("places/us/oslo/facts.json", "{}", "HEAD")).why, null);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
