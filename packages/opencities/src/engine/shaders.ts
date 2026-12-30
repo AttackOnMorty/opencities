@@ -1470,7 +1470,7 @@ export const streetFragment = /* glsl */ `
   ${fog}
   ${photo}
   ${sunlight}
-  uniform float uWalk; uniform float uStorm;
+  uniform float uWalk; uniform float uStorm; uniform vec2 uSett; uniform vec3 uSettDark; uniform vec3 uSettLight;
   // How this place paints its streets, from road-marks.ts. The first of two is at traffic lights, or on two-lane streets.
   uniform vec3 uBars[2]; uniform vec3 uEdges[2]; uniform vec4 uCentre[2]; uniform vec2 uLane; uniform float uLeft; uniform vec3 uGold;
   varying vec3 vMark;
@@ -1481,7 +1481,7 @@ export const streetFragment = /* glsl */ `
   // 1 between a and b, with edges one pixel soft.
   float within(float x, float a, float b) { float w = max(fwidth(x), 0.001); return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
   // 1 on the painted part of a line, whose marks and gaps are in meters. Without a gap the line goes on.
-  float dashes(float at, vec2 mark) { return mark.y > 0.0 ? within(mod(at, mark.x + mark.y), 0.0, mark.x) : 1.0; }
+  float dashes(float at, vec2 mark) { float w = max(fwidth(at), 0.001), x = mod(at, mark.x + mark.y); return mark.y > 0.0 ? smoothstep(-w, w, x) * (1.0 - smoothstep(mark.x - w, mark.x + w, x)) : 1.0; }
   float stroke(vec2 p, vec2 a, vec2 b) {
     vec2 d = b - a;
     return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0));
@@ -1497,6 +1497,21 @@ export const streetFragment = /* glsl */ `
     r = min(r, min(stroke(p,vec2(-0.5,-0.35),vec2(-0.3,-0.35)), stroke(p,vec2(0.21,-0.36),vec2(0.42,-0.36))));
     float aa = max(fwidth(p.x), fwidth(p.y));
     return 1.0 - smoothstep(0.032 - aa, 0.032 + aa, r);
+  }
+  // Stones laid by hand, with their long side across the street: rows wander a little, each is set off from the last by a different amount, and the stones differ in width.
+  // Their corners are round, so the joints widen where four meet. From far away they blend into their average.
+  vec3 setts(float across, float along, float grain) {
+    vec2 sett = vec2(across, along) / uSett, most = uSett / min(uSett.x, uSett.y);
+    // How much of a stone one pixel covers. Joints soften with it and are gone before they are finer than a pixel, or they would form rings.
+    float pixel = max(fwidth(sett.x), fwidth(sett.y)), fine = 1.0 - smoothstep(0.2, 0.7, pixel), blur = 0.4 * pixel;
+    sett.y += 0.3 * (soft(vec2(across, along) * 0.9) - 0.5);
+    float row = floor(sett.y);
+    sett.x += hash(vec2(row, 7.0)) + 0.25 * soft(vec2(sett.x * 0.7, row * 3.1));
+    vec2 corner = (abs(fract(sett) - 0.5) - 0.5) * most + 0.18;
+    float seam = 0.18 - length(max(corner, 0.0)) - min(max(corner.x, corner.y), 0.0);
+    float gap = mix(0.24, 1.0 - smoothstep(0.03 - blur, 0.09 + blur, seam), fine), head = mix(0.45, smoothstep(0.04 - blur, 0.3 + blur, seam), fine);
+    float stone = mix(0.5, hash(floor(sett)), fine) * 0.7 + 0.3 * soft(vec2(across, along) * 1.3);
+    return mix(uSettDark, uSettLight, stone) * (1.0 + 0.12 * grain + 0.10 * (head - 0.45) - 0.42 * gap);
   }
   void main() {
     #ifdef PITS
@@ -1516,18 +1531,7 @@ export const streetFragment = /* glsl */ `
       float mark = bicycle(vec2(mod(along + 24.0, 29.0) - 0.5, across)) * close;
       c = mix(c, vec3(0.90, 0.89, 0.84), max(rim, mark));
     } else if (rows && free < 0.5) {
-      // Setts of about 14 cm laid by hand: rows wander a little, each is set off from the last by a different amount, and the stones differ in width.
-      // Their corners are round, so the joints widen where four meet. From far away they blend into their average.
-      vec2 sett = vec2(across, along) / 0.14;
-      float fine = 1.0 - smoothstep(0.3, 0.9, max(fwidth(sett.x), fwidth(sett.y)));
-      sett.y += 0.3 * (soft(vec2(across, along) * 0.9) - 0.5);
-      float row = floor(sett.y);
-      sett.x += hash(vec2(row, 7.0)) + 0.25 * soft(vec2(sett.x * 0.7, row * 3.1));
-      vec2 corner = abs(fract(sett) - 0.5) - 0.32;
-      float seam = 0.18 - length(max(corner, 0.0)) - min(max(corner.x, corner.y), 0.0);
-      float gap = mix(0.24, 1.0 - smoothstep(0.03, 0.09, seam), fine), head = mix(0.45, smoothstep(0.04, 0.3, seam), fine);
-      float stone = mix(0.5, hash(floor(sett)), fine) * 0.7 + 0.3 * soft(vec2(across, along) * 1.3);
-      c = mix(vec3(0.40, 0.40, 0.405), vec3(0.62, 0.60, 0.57), stone) * (1.0 + 0.12 * grain + 0.10 * (head - 0.45) - 0.42 * gap);
+      c = setts(across, along, grain);
     } else if (uWalk > 1.5) {
       vec2 block = (rows ? vec2(across, along) : vPos.xz) / vec2(0.65, 0.36);
       block.x += 0.5 * mod(floor(block.y), 2.0);
@@ -1553,6 +1557,9 @@ export const streetFragment = /* glsl */ `
         float upright=1.0-smoothstep(.1,.6,abs(face.y));
         c*=1.0-upright*(.31-.09*face.x);
       }
+    } else if (free > 110.0) {
+      // COBBLED in explore/streets.ts. No lines are painted on cobbles.
+      c = setts(across, along, grain);
     } else {
       float gutter = half_-off;
       float track = abs(abs(off-half_*0.5)-0.86);
