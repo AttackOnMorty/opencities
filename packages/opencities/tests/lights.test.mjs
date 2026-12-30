@@ -276,3 +276,11 @@ test("boards hang by day too, on the side of the wall they face, and their light
   phone.dispose();
   assert.equal(neon({ boards: [], fronts: [] }, about.center, () => 0, shared(1), false, "", { hung }).group.children.length, 0);
 });
+
+test("both maps that draw the Bay Bridge hang the same picture on its cables", () => {
+  const read = (path) => JSON.parse(readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8"));
+  const [city, joining] = ["places/us/san-francisco", "examples/bay/bridge"].map((path) => ({ place: read(`${path}/place.json`), lights: read(`${path}/lights.json`) }));
+  for (const { place, lights } of [city, joining]) assert.deepEqual(checkLights(lights, place), []);
+  assert.deepEqual(joining.lights.films, city.lights.films);
+  assert.ok(joining.lights.strings.length > 200);
+});
