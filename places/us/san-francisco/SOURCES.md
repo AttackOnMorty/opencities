@@ -21,4 +21,6 @@ Photos on Wikimedia Commons, for the fronts and their colors:
 | [Painted Ladies, 2008](https://commons.wikimedia.org/wiki/File:Painted_Ladies,_San_Francisco_(3593376370)_(2).jpg) | Tobias Haase | CC BY 2.0 |
 | [Panorama, 2013](https://commons.wikimedia.org/wiki/File:Painted_Ladies_San_Francisco_January_2013_panorama_1.jpg) | King of Hearts | CC BY-SA 3.0 |
 
+The plain houses around them, `alamo-square-neighbors` in `scene.json`, are still from Slop San Francisco (`DATA-LICENSE.md`), moved to OpenStreetMap's outlines.
+
 The backs, the carved patterns, the front doors and the garden of number 722 are estimated.

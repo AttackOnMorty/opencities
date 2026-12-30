@@ -173,6 +173,30 @@ const DORMERS = [[3.6, 7, -13.4, -12, 74.8, 77.1, HOUSES[0].body, GRAY], [3.5, 7
 // painted-ladies.json holds the outlines, and the chimneys and flues that stand clear of the roofs in the scan as [u, v, width, foot, top, kind].
 const NOTES = "Plans, roofs, gables and chimneys are measured from the 2023 USGS laser scan. The fronts and colors follow openly licensed photos of 2008 to 2026, listed in SOURCES.md. The backs, the carved patterns, the front doors and the garden of 722 are estimated. Number 714 keeps the garage seen in 2022, although the city has approved its removal.";
 const ID = "painted-ladies", { outlines: IDS, flats: FLATS, stacks: STACKS } = JSON.parse(readFileSync(new URL("painted-ladies.json", import.meta.url), "utf8")), main = "w261412900";
+
+/**
+ * The map had a plain model of the seven houses together with a few of their neighbors, from Slop San Francisco. The neighbors stay, as a model of their own.
+ * That model stood about 5 m northwest of OpenStreetMap's outlines, so the neighbors move by SHIFT, in the plan's own meters.
+ */
+const SHIFT = [3.1, -4.5];
+if (process.argv[2] && process.argv[2] !== "--save") {
+  const scene = json("scene.json"), old = scene.models.find((m) => m.name === ID && !m.id);
+  if (old) {
+    const [east, north] = project(json("place.json").center).exact({ lat: AT[0], lon: AT[1] }).map((v) => v / 2), c = cos((TURN * PI) / 180), s = sin((TURN * PI) / 180), spots = [], corners = [], numbers = new Map(), group = [];
+    // Corners are tenths of a meter, each written as the difference from the one before it.
+    for (let i = 0, p = [0, 0, 0]; i < old.corners.length; i += 3) { spots.push((p = p.map((v, k) => v + old.corners[i + k]))); group.push(i / 3); }
+    const plan = ([e, , n]) => { const x = e / 10 - east, y = n / 10 - north; return [x * c + y * s + SHIFT[0], y * c - x * s + SHIFT[1]]; }, root = (i) => { while (group[i] !== i) i = group[i]; return i; };
+    const threes = ([, , ...f]) => Array.from({ length: f.length / 3 }, (_, i) => f.slice(i * 3, i * 3 + 3)), extent = new Map();
+    for (const t of old.faces.flatMap(threes)) for (const i of t) group[root(i)] = root(t[0]);
+    spots.forEach((p, i) => { const [u, v] = plan(p), r = extent.get(root(i)) ?? [u, u, v, v]; extent.set(root(i), [min(r[0], u), max(r[1], u), min(r[2], v), max(r[3], v)]); });
+    // A building goes when its middle lies in the row, with the shed behind it.
+    const ours = ([i]) => { const [a, b, e, f] = extent.get(root(i)), u = (a + b) / 2, v = (e + f) / 2; return u < 18 && v > -19.5 && v < 34; };
+    const number = (i) => { if (!numbers.has(i)) { const [u, v] = SHIFT, [x, y, z] = spots[i]; numbers.set(i, corners.length); corners.push([round(x + 10 * (u * c - v * s)), y, round(z + 10 * (u * s + v * c))]); } return numbers.get(i); };
+    const faces = old.faces.map((f) => [f[0], f[1], ...threes(f).filter((t) => !ours(t)).flat().map(number)]).filter((f) => f.length > 2), count = (list) => list.reduce((n, f) => n + (f.length - 2) / 3, 0);
+    scene.models.push({ ...old, name: "alamo-square-neighbors", corners: corners.flatMap((p, i) => p.map((v, k) => v - (corners[i - 1]?.[k] ?? 0))), faces }); writeFileSync(new URL("scene.json", places), JSON.stringify(scene)); console.log(`Neighbors kept: ${count(faces)} of ${count(old.faces)} triangles`);
+  }
+}
+
 await landmark((d) => {
   for (const h of HOUSES) lady(d, h); corner(d);
   for (const [u0, u1, v0, v1, foot, top, wall, roof] of DORMERS) { d.box(wall, u0, u1, v0, v1, foot, top - 0.1); d.box(roof, u0 - 0.1, u1 + 0.1, v0 - 0.1, v1 + 0.1, top - 0.1, top); }
