@@ -122,3 +122,9 @@ test("no tree stands in a pool", () => {
   assert.equal(left.length, 6);
   assert.deepEqual([...left.slice(3)], [-40, 0, 7]);
 });
+test("a tree on a lawn between paving stays, and one on the paving or a grass bank goes", () => {
+  const center = place.center, ground = { ring: box(-20, -20, 20, 20), top: 0.07 }, lawn = { ring: box(0, 0, 10, 10), top: 0.16, grass: true }, bank = { ring: box(30, 0, 40, 10), top: [0, 0, 1, 1], grass: true };
+  // In half meters east and north: on the lawn, on the paving, and on the bank.
+  const rows = Int16Array.from([10, 10, 1, -20, -20, 2, 70, 10, 3]);
+  assert.deepEqual([...dryTrees(rows, [{ basins: [], stones: [ground, lawn, bank] }], center)], [10, 10, 1]);
+});

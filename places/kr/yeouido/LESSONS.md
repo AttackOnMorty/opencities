@@ -6,3 +6,4 @@
 - **What is real and what is estimated:** the outlines of the pools, the wooden deck and the canal come from OpenStreetMap, and the depth of 15 cm and the lamps in the floor from the park. The places of the jets, seats, slanted slabs and weirs are estimated from the city's photos.
 - **The real fountain runs from April to October.** Here it runs all year.
 - OpenStreetMap draws the plaza as two pools with a path between them, in one relation.
+- The lower canal ends at Mulbit Plaza, because there it runs under the promenade. When the promenade wasn't drawn, the canal looked like a road that stops in the grass. So draw what a canal or a path leads to, or it looks like a mistake. The promenade and its lawns are in `site/scripts/art/yeouido-paving.json`.

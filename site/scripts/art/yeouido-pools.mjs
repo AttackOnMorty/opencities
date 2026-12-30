@@ -1,6 +1,6 @@
 // The water of Yeouido Hangang Park: Mulbit Plaza, a shallow pool that people walk through, and the canal that runs down to it.
 // Run it with `node site/scripts/art/yeouido-pools.mjs` after `npm run pools -- places/kr/yeouido`, which keeps what this wrote.
-// The outlines of the plaza, its wooden deck and the canal come from OpenStreetMap. The depth and the lamps in the floor come from the park's own page.
+// The outlines of the plaza, its wooden deck, the paved ground and the canal come from OpenStreetMap. The depth and the lamps in the floor come from the park's own page.
 // How steps, seats, terraces, jets and weirs are spread over them is estimated from the city's photos.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -48,8 +48,12 @@ for (const [i, [u, v]] of [[35, 27], [37.3, 29.2], [38.4, 26.1], [41.5, 30.6], [
 const jet = (u, v, high, reach, way) => jets.push([...at(pool.spot(u, v)), high, ...(reach ? [reach, Math.round((pool.turn + way + 360) % 360)] : [])]);
 for (let i = 0; i < 9; i++) { jet(86 + i * 1.9, 15.5, 1.9, 4.6, 90); jet(87 + i * 1.9, 24.5, 1.9, 4.6, -90); }
 for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; jet(58 + Math.cos(a) * 2.6, 21 + Math.sin(a) * 2.6, 1.2); }
-// The path between the pool and the field.
-stones.push({ ring: [pool.spot(L + 0.6, -6), pool.spot(L + 0.6, W), field.spot(-0.4, field.wide), field.spot(-0.4, -7)].map(at), top: 0.03, paint: PATH });
+// The paved ground around the pools, with its lawns. The canal passes under it on its way to the pool, so without it the canal would end in the grass.
+const { areas, lawns } = JSON.parse(readFileSync(new URL("yeouido-paving.json", import.meta.url), "utf8"));
+for (const [, ring] of areas) stones.push({ ring, top: 0.07, paint: PATH });
+// Its edge follows a curve that our square field leaves, so a strip fills the gap on both sides.
+for (const [v0, v1] of [[-2, -0.2], [field.wide + 0.2, field.wide + 2]]) stones.push({ ring: field.box(-0.4, v0, field.long + 0.3, v1), top: 0.06, paint: PATH });
+for (const [, ring] of lawns) stones.push({ ring, top: 0.16, grass: true });
 // Rows of low dark blocks across the paved field.
 for (let u = 5; u < field.long - 3; u += 5.2) for (let v = 4; v < field.wide - 3; v += 3.4) stones.push({ ring: field.block(u, v + (Math.round(u / 5.2) % 2 ? 1.2 : 0), 0.34, 0.95), top: 0.32, paint: DARK });
 
@@ -59,7 +63,7 @@ const sources = [
   { url: "https://www.openstreetmap.org/relation/6033901", checked, used: "Where the plaza lies" },
 ];
 const notes = "The number and places of the jets, seats and slanted stones are estimated. The real water runs from April to October. Here it runs all year.";
-const plaza = { id: "mulbit-plaza", name: "Mulbit Plaza", by: "andyszy", replaces: ["r6033901"], sources, notes, basins, stones, jets };
+const plaza = { id: "mulbit-plaza", name: "Mulbit Plaza", by: "andyszy", replaces: ["r6033901", ...areas.map(([id]) => id)], sources, notes, basins, stones, jets };
 
 /** A canal of a few levels, 5 m wide, each a step lower than the one before. The banks slope down to the lawn. */
 function canal(id, way, line, parts) {
@@ -81,7 +85,10 @@ function canal(id, way, line, parts) {
   return { id, name: "Mulbit Plaza canal", by: "andyszy", sources: [sources[1], { url: `https://www.openstreetmap.org/way/${way}`, checked, used: "Where the canal runs" }], notes: "Its width, depth and weirs are estimated from photos.", basins, stones, falls };
 }
 const upper = canal("mulbit-canal-upper", 1430203317, [[421.6, -256.7], [413.6, -249.6], [402.2, -237.9], [388.5, -221.4], [378.9, -209.7], [364.6, -192.2], [358.1, -183.5], [344.1, -163.3], [330.8, -139.5], [320.2, -118], [313.4, -103.8], [307.3, -91.1], [296.7, -69.9], [289.4, -57.3]], 4);
-const lower = canal("mulbit-canal-lower", 1430203318, [[286.5, -52.4], [283.7, -48], [268.8, -26.6], [239.4, 11.9], [225.5, 26.8], [206, 44.3], [193.7, 54.9], [181.7, 64.2], [167.4, 73.7]], 3);
+const lower = canal("mulbit-canal-lower", 1430203318, [[286.5, -52.4], [283.7, -48], [268.8, -26.6], [239.4, 11.9], [225.5, 26.8], [206, 44.3], [193.7, 54.9], [181.7, 64.2], [167.4, 73.7], [165.1, 75.2]], 3);
+// The wall where the water goes under the promenade, on its way to the pool.
+const mouth = sheet([164.6, 75.5], [163.9, 76], [163, 73], 3);
+lower.stones.push({ ring: mouth.block(0, 0, 0.35, 3.3), top: 0.62, paint: LIGHT });
 
 const mine = [plaza, upper, lower], { pools = [], ...rest } = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { read: checked };
 const kept = pools.filter((p) => !mine.some((m) => m.id === p.id || m.replaces?.includes(p.id)));
