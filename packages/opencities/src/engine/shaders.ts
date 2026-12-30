@@ -1281,6 +1281,10 @@ export const treeTop = /* glsl */ `
   uniform vec4 uWalker;
   flat varying float vTwigs;
   flat varying float vForm;
+  #ifdef SCRUB
+  uniform float uOpen; uniform vec3 uSun;
+  flat varying vec2 vScrub; // how far it is a bush on an open slope, and how much sun that slope gets
+  #endif
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist; varying float vLeaf; varying float vUp; varying float vSeed; varying float vShape;
   void plant(vec3 p, vec3 offset, vec3 direction, float leaf) {
     mat2 turn;
@@ -1289,6 +1293,9 @@ export const treeTop = /* glsl */ `
     vTwigs = uWalker.w > 0.0 ? smoothstep(0.0, min(14.0, uWalker.w * 0.22), uWalker.w - distance(uWalker.xyz, vec3(aTree.x, aGround.x, aTree.y))) : 0.0;
     vNormal2 = direction; vNormal2.xz = turn * direction.xz;
     vLeaf = leaf; vUp = p.y; vShape = shapeOf(); vSeed = fract(aTree.w * 91.7); vForm = coniferForm();
+    #ifdef SCRUB
+    vScrub = vec2((1.0 - smoothstep(7.0, 9.0, aTree.z - 100.0 * shapeOf())) * smoothstep(uOpen - 15.0, uOpen + 15.0, aGround.x), clamp(dot(normalize(vec3(-aGround.y, 1.0, -aGround.z)), uSun) / uSun.y, 0.2, 1.3));
+    #endif
     vec4 mv = modelViewMatrix * vec4(vPos, 1.0);
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -1335,6 +1342,9 @@ export const treeLight = /* glsl */ `
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist; varying float vLeaf; varying float vUp; varying float vSeed; varying float vShape;
   #ifndef TWIGS
   varying float vSpray;
+  #endif
+  #ifdef SCRUB
+  flat varying vec2 vScrub;
   #endif
   bool is(float shape) { return abs(vShape - shape) < 0.5; }
   float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -1405,6 +1415,10 @@ export const treeLight = /* glsl */ `
       bark *= 1.6; // the picture of the bark has its own dark cracks
       #endif
     }
+    #ifdef SCRUB
+    // Bushes on a dry slope are as brown as the slope, or they would stand out like dots.
+    green = mix(green, vec3(0.232, 0.226, 0.142) * (0.86 + 0.28 * vSeed), 0.85 * vScrub.x);
+    #endif
     vec3 c = (vLeaf > 0.5 ? green * leafShade(clump, close) : bark) * tint;
     if (bloom > 0.0 && vLeaf > 0.5) {
       // Kanzan is pink, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
@@ -1423,6 +1437,10 @@ export const treeLight = /* glsl */ `
     }
     c = leafSnow(c, n.y, clump);
     float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
+    #ifdef SCRUB
+    // A slope that turns away from the sun darkens what grows on it too.
+    sun *= mix(1.0, vScrub.y * vScrub.y, vScrub.x);
+    #endif
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;
     c *= mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp));
     #ifdef FESTIVE
