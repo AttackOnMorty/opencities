@@ -103,6 +103,7 @@ test("the size of a map counts its ground too, and uses the limit every place ha
   const place = withLook((await import("node:url")).fileURLToPath(folder), await read("place.json")), { center } = place, scene = await read("scene.json"), look = lookOf(place);
   const all = await sizeOf(scene, center, look), standing = weightOf(scene, center, look) / 1e6;
   assert.ok(all > standing && all < standing + 30, `${all} MB with the ground, ${standing} without`);
+  assert.ok((await sizeOf(scene, center, look, false, undefined, undefined, [await read("rails.json"), null])) > all, "tracks and trains count too");
   assert.equal("innerWidth" in globalThis, false, "leaves nothing behind");
 });
 
