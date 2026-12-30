@@ -461,6 +461,7 @@
   "privacy.count.ways": "Außerdem wird gezählt, welche Art der Fortbewegung du wählst, etwa das Auto oder die Wolke.",
   "privacy.count.versions": "Manchmal zeigen wir zwei Versionen von etwas, um zu erfahren, welche besser funktioniert. PostHog wählt deine Version aus und zählt, welche du gesehen hast.",
   "privacy.count.connector": "Wenn eine KI-App mit OpenCities verbunden ist, zählen wir, welche unserer Werkzeuge sie benutzt. Beim Verbinden zählen wir auch den Namen der App, wenn wir ihn kennen, etwa Claude oder Codex. Wonach sie fragt, wird nicht an PostHog gesendet. Um zu erfahren, wie viele Entwickler das nutzen und wiederkommen, senden wir PostHog auch einen Code, der mit einem geheimen Schlüssel aus deiner IP-Adresse gebildet wird, nie die Adresse selbst. Der Code ist jedes Mal derselbe, wenn du dich von dieser Adresse aus verbindest.",
+  "privacy.count.kept": "PostHog bewahrt diese Zählungen 2 Jahre lang auf und löscht sie dann.",
   "privacy.count.ip": "Er verwendet deine IP-Adresse, um jeden Besucher einmal am Tag zu zählen, und speichert sie nicht mit deinem Besuch.",
   "privacy.count.never": "Er legt nichts in deinem Browser ab, zeichnet deinen Bildschirm nicht auf und erfährt nie, wonach du suchst.",
   "privacy.count.once": "Um zu wissen, wie viele Menschen „Offene Städte“ erkundet haben, zählen wir jeden Browser einmal, beim ersten Besuch. Dein Browser merkt sich, dass er gezählt wurde. Dieser Vermerk ist bei allen gleich und kann uns daher nicht verraten, wer du bist.",

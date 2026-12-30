@@ -461,6 +461,7 @@
   "privacy.count.ways": "Layanan ini juga menghitung cara bepergian yang Anda pilih, seperti mobil atau awan.",
   "privacy.count.versions": "Kadang kami menampilkan dua versi dari sesuatu untuk mengetahui mana yang lebih baik. PostHog memilih versimu dan menghitung versi mana yang kamu lihat.",
   "privacy.count.connector": "Saat aplikasi AI terhubung ke OpenCities, kami menghitung alat kami mana yang dipakainya. Saat aplikasi itu tersambung, kami juga menghitung namanya jika kami mengenalnya, seperti Claude atau Codex. Apa yang dimintanya tidak dikirim ke PostHog. Untuk mengetahui berapa banyak pengembang yang memakainya dan kembali lagi, kami juga mengirim ke PostHog kode yang dibuat dari alamat IP Anda dengan kunci rahasia, tidak pernah alamat itu sendiri. Kodenya sama setiap kali Anda terhubung dari alamat itu.",
+  "privacy.count.kept": "PostHog menyimpan hitungan ini selama 2 tahun, lalu menghapusnya.",
   "privacy.count.ip": "Alamat IP-mu dipakai untuk menghitung setiap pengunjung sekali sehari, dan tidak disimpan bersama kunjungan.",
   "privacy.count.never": "Layanan ini tidak menyimpan apa pun di browsermu, tidak merekam layarmu, dan tidak pernah menerima apa yang kamu cari.",
   "privacy.count.once": "Untuk mengetahui berapa banyak orang yang telah menjelajahi Kota Terbuka, kami menghitung setiap browser satu kali, pada kunjungan pertamanya. Browsermu menyimpan catatan bahwa ia sudah dihitung. Catatan itu sama untuk semua orang, jadi tidak bisa memberi tahu kami siapa kamu.",
