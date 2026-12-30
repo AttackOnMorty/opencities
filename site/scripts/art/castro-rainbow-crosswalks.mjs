@@ -39,5 +39,5 @@ await place.model({
     }
   }
 });
-for (const way of ways) place.hold(way, 1.9, way.long - 1.9, WIDE / 2, WIDE / 2, UP - 0.01);
+for (const way of ways) for (const u of [1.2, WIDE / 2, WIDE - 1.2]) place.hold(way, 0.6, way.long - 0.6, u, 1.8, UP - 0.01);
 place.finish("Rainbow crosswalks at Castro and 18th Street");
