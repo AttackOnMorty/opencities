@@ -9,6 +9,8 @@ const TUBES = 4, BEAMS = 5;
 const INSIDE = 7.6, OUT = 8;
 /** Lamps that hang closer together than this shine as one, in meters, because the chip adds up only the three nearest of each row. */
 const APART = 8;
+/** Where a tunnel bends, its pieces leave a wedge open on the outer side. Up to this far beyond a piece, in meters, it is still inside. */
+const JOINT = 2;
 /** How far in daylight has dropped to half, in meters. */
 const HALF = 7;
 /** Plain warm white tubes along both lanes, where a place says nothing else. */
@@ -38,7 +40,7 @@ const from = (s: number) => (s <= 0 ? 1 : 1 / (1 + (s / HALF) ** 2));
 export function daylightAt(tubes: Tube[], x: number, y: number, z: number): { day: number; tube: Tube | null; along: number; across: number; up: number } {
   for (const tube of tubes) {
     const along = (x - tube.from[0]) * tube.dx + (z - tube.from[1]) * tube.dz, across = (x - tube.from[0]) * tube.dz - (z - tube.from[1]) * tube.dx;
-    if (along < 0 || along > tube.length || Math.abs(across) > tube.half) continue;
+    if (along < (tube.before && -JOINT) || along > tube.length + (tube.after && JOINT) || Math.abs(across) > tube.half) continue;
     const up = y - tube.from[2] - ((tube.to[2] - tube.from[2]) * along) / tube.length;
     if (up < -1 || up > INSIDE) continue;
     return { day: Math.min(1, from(along + tube.before) + from(tube.length - along + tube.after)), tube, along, across, up };
@@ -130,7 +132,7 @@ export const tunneled = /* glsl */ `
     return vec4(along, across, up, abs(across) < start.w + 0.5 && up > -1.0 && up < ${INSIDE.toFixed(1)} ? max(max(-along, along - way.w), 0.0) : 1e6);
   }
   float reaching(float s) { s = max(s, 0.0) / ${HALF.toFixed(1)}; return 1.0 / (1.0 + s * s); }
-  float dayIn(vec4 here, float size, float before, float after) { return here.w > 0.0 ? 1.0 : min(1.0, reaching(here.x + before) + reaching(size - here.x + after)); }
+  float dayIn(vec4 here, float size, float before, float after) { return here.w > ((here.x < 0.0 ? before : after) > 0.0 ? ${JOINT.toFixed(1)} : 0.0) ? 1.0 : min(1.0, reaching(here.x + before) + reaching(size - here.x + after)); }
   float daylight(vec3 at) {
     if (tubesFar(at)) return 1.0;
     float day = 1.0;

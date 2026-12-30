@@ -66,3 +66,9 @@ test("only shapes that reach into a tunnel carry its light, and the shader looks
   assert.deepEqual(light.uniforms.uTubeBox.value.toArray(), [-16, -16, 416, 16]);
   for (const unused of light.uniforms.uTubeFrom.value.slice(1)) assert.ok(unused.y > 1e6);
 });
+
+test("no daylight comes through the wedge on the outer side of a bend", () => {
+  const tubes = tubesOf([bore([0, 0, 0], [70, 0, 0]), bore([70, 0, 0], [139, 12, 0])]), day = (x, z) => daylightAt(tubes, x, 1, z).day;
+  assert.ok(day(70.4, -7) < 0.03);
+  assert.equal(day(-0.4, 0), 1, "before the first mouth");
+});
