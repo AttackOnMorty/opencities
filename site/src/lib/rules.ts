@@ -1,6 +1,6 @@
 import { asks, brakeOf, byAuthor, CHOICES, FIXED, sentenceOf, type Choice, type FileKind, type Kind, type Rules, type TakenBack } from "../../scripts/kinds.mjs";
 import type { Item } from "./decisions.ts";
-import { REQUIRED, TRAINS, type QueuePull } from "./queue.ts";
+import { conflicts, REQUIRED, TRAINS, type QueuePull } from "./queue.ts";
 
 // "Don't ask me again" on /dev/queue: which kinds of pull requests land by themselves. scripts/kinds.mjs has the rules, and the merge trains use the same ones. /api/rules reads and changes them.
 // All of it is off until opencities.dev has the variable RULES set to "on". Until then the page only shows, to people who are signed in, what each choice would let in. The trains have a variable of their own on GitHub.
@@ -52,8 +52,6 @@ export function stopped(p: Pick<QueuePull, "author" | "since" | "second"> & { ki
   return leftBySecond(p, kinds) ? "second" : at - Math.max(p.since ?? at, ...chosen) > TRAINS ? "slow" : null;
 }
 const leftBySecond = (p: Pick<QueuePull, "second">, kinds: Kind[]) => !!p.second && kinds.includes("code");
-/** Whether it conflicts with main. A train solves that only for one that a person cleared, so a rule never lands it. */
-const conflicts = (i: Partial<Pick<QueuePull, "why">>) => !!i.why?.some((w) => w.k === "conflicts");
 /** Which of these would land by themselves right away if somebody chose these kinds, and don't now. */
 export const letsIn = (list: Item[], now: RulesNow, plus: Choice[]): number[] => list.filter((i) => !["hold", "author", "train"].includes(i.state ?? "") && !conflicts(i) && i.claude === "pass" && REQUIRED.every((name) => i.checks.find((c) => c.name === name)?.result === "pass")
   && !byItself(i, now) && byItself(i, now, plus) && !leftBySecond(i, kindsBy(i, now))).map((i) => i.number);

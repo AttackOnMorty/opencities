@@ -222,7 +222,7 @@ export function barred(i: Item, me: string | null, full: string[]): No | null {
   return small && owners.length && !owners.some(is) ? { why: "assigned", who: owners.join(", ") } : null;
 }
 /** Whether it conflicts with main. A Go counts all the same. */
-export const clashes = (i: Pick<Item, "why">) => i.why.some((w) => w.k === "conflicts");
+export { conflicts as clashes } from "./queue.ts";
 /** What can go into a note to the author with a tap: what was found, and what the card asks. What Claude couldn't read and what the page adds from GitHub are no news to an author. */
 export const pointsOf = (i: Item): string[] => (i.card ? [...new Set([...i.card.evidence.filter((e) => !i.card!.claude || e.startsWith("Claude found ")), ...i.card.questions])] : []);
 /** The note with that line, or without it when it is there already. A line that no longer fits stays out. */

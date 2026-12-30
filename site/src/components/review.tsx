@@ -102,7 +102,7 @@ const ASKS = { card: "dev.decisions.why.card", approved: "dev.why.approved", sta
 function Asks({ i, now }: { i: RuleItem; now: RulesNow | null }) {
   const text = useText(), { t } = text, a = i.ask;
   if (a && i.ruleAsk && now) return <>{i.ruleAsk === "kinds" ? t("dev.rules.reason", { kinds: kindsText(kindsBy(i, now), text) }) : t(`dev.rules.${i.ruleAsk}.reason`)}</>;
-  return !a ? null : "who" in a ? <T k={ASKS[a.k]} values={{ who: a.who }} /> : <>{t(a.k === "kind" ? `dev.here.${i.kind}` : a.k === "slow" ? "dev.status.slow" : "dev.decisions.why.unsure")}</>;
+  return !a ? null : "who" in a ? <T k={ASKS[a.k]} values={{ who: a.who }} /> : <>{t(a.k === "kind" ? clashes(i) ? "dev.why.conflicts" : `dev.here.${i.kind}` : a.k === "slow" ? "dev.status.slow" : "dev.decisions.why.unsure")}</>;
 }
 function Why({ i, now }: { i: RuleItem; now: RulesNow | null }) {
   const { t } = useText();
