@@ -13,6 +13,7 @@ import { closes, picked } from "@/lib/roaming";
 import type { Step } from "./guide";
 import { Hours, useOpen } from "./hours";
 import { CAMERA, PhotoTools } from "./photo";
+import { BAR, ICON, Named } from "./bar";
 import { Back, useText } from "./text";
 
 const KEY = "opencities-avatar", NAME = "opencities-name-number", NAMELESS = "none", HIDDEN = "opencities-show-names", FOLDER = "/avatars", CAR = "/drive/car.bin";
@@ -74,12 +75,8 @@ function findRegions(signal: AbortSignal, found: (areas: Region[]) => void) {
 export const WalkButton = ({ id, place, onClick }: { id: string; place: string; onClick: () => void }) => {
   const { t, count } = useText(), people = useHere().places[id] ?? 0, others = people > 0 ? count("walk.with", people) : "";
   return (
-    <button onClick={onClick} onMouseDown={(e) => e.preventDefault()} aria-label={`${t("walk.in", { place })}${others && `, ${others}`}`} className="flex h-11.5 w-full items-center justify-center gap-1.5 rounded-lg bg-white px-2 text-start text-[14px] font-semibold whitespace-nowrap text-black shadow-lg select-none hover:bg-[#fff3d9] sm:gap-2 sm:px-3.5 sm:text-[15px]">
-      {/* Where the name leaves no room beside it, the figure wraps onto a second line, which is out of sight. */}
-      <span className="flex h-6 min-w-0 flex-wrap-reverse content-end justify-center gap-x-1 overflow-hidden leading-6 sm:gap-x-2">
-      <svg className="h-6 w-4.5 shrink-0 sm:w-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={DRAWN.walk} /></svg>
-      <span className="max-w-full truncate lg:hidden">{t("walk.short")}</span><span className="max-w-full truncate max-lg:hidden">{t("walk")}</span>
-      </span>
+    <button onClick={onClick} onMouseDown={(e) => e.preventDefault()} aria-label={`${t("walk.in", { place })}${others && `, ${others}`}`} className={`${BAR} w-full justify-center rounded-lg bg-white text-black shadow-lg select-none hover:bg-[#fff3d9]`}>
+      <Named icon={<svg className={ICON} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={DRAWN.walk} /></svg>}><span className="truncate lg:hidden">{t("walk.short")}</span><span className="truncate max-lg:hidden">{t("walk")}</span></Named>
       {others && <span className="truncate text-[13px] font-medium text-black/65 max-xl:hidden">{others}</span>}
     </button>
   );
