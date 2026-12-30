@@ -17,6 +17,7 @@ import { pack, packRows } from "../../packages/opencities/src/engine/pack.ts";
 import { zeroOf } from "../../packages/opencities/src/engine/sea.mjs";
 import { cut } from "../../packages/opencities/src/engine/squares.ts";
 import { lookOf } from "../../packages/opencities/src/engine/styles.ts";
+import { housesOf } from "../../packages/opencities/src/houses.mjs";
 import { withLook } from "../../packages/opencities/src/look.mjs";
 import { STREAMED } from "../../packages/opencities/src/streamed.mjs";
 import { sizeOf } from "../../packages/opencities/src/weight.mjs";
@@ -69,7 +70,7 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   // The map in squares, so the first view opens before the rest arrives.
   const stream = preview || STREAMED.has(place.id);
   const drawn = applyEdits(data, edits, place.center);
-  const { base, spots, rows, details } = cut(drawn, place.center, tilesOf(lookOf(place)), (id) => howKnown(id, facts, edits), stream);
+  const { base, spots, rows, details } = cut(drawn, place.center, tilesOf(lookOf(place)), (id) => howKnown(id, facts, edits), stream, housesOf(folder, place));
   // The smallest pieces of detailed houses wait until the first view is up.
   const later = [];
   if (!stream) for (const [key, own] of rows) {
@@ -102,7 +103,7 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   // On the site, trees and photos still load whole. By tiles, Philadelphia lost its distant woods and sharp ground.
   const scenery = await makeScenery?.();
   // The viewer draws as much of its neighbors as fits into its memory limit, so it has to know how large they and their squares are before it loads them.
-  const mb = new Map(), size = touches && await sizeOf(drawn, place.center, lookOf(place), stream, (key, bytes) => mb.set(key, Math.round(bytes / 1e5) / 10));
+  const mb = new Map(), size = touches && await sizeOf(drawn, place.center, lookOf(place), stream, housesOf(folder, place), (key, bytes) => mb.set(key, Math.round(bytes / 1e5) / 10));
   for (const spot of spots) if (mb.has(spot.key)) spot.mb = mb.get(spot.key);
   const squares = { made, spots, ...(!stream && { packed: true }), ...(stream && { stream, baseIntegrity: integrity(baseText), sceneIntegrity: integrity(scene), scenery }) };
   const landmarks = placeLandmarks(place, drawn, existsSync(join(folder, "sights.json")) ? json(join(folder, "sights.json")).sights : {});
