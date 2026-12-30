@@ -16,7 +16,7 @@ import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
-import { furnishRoofs, holds, plantOf } from "./rooftops.ts";
+import { furnishRoofs, holds, plantOf, type Stood } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
 import { type Model, modelGeometry } from "./models.ts";
 import type { Box } from "./own-lines.ts";
@@ -857,7 +857,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       return fronts?.near(squares, x, z, made, walking) ?? false;
     },
 
-    dress(roofTiles:{box:Spot["box"],rows:Rows}[],x:number,z:number,distance:number,revision:number,walking:boolean){
+    dress(roofTiles:{box:Spot["box"],rows:Rows}[],x:number,z:number,distance:number,revision:number,walking:boolean,usual?:(id:string|0)=>boolean){
       if(closed)return
       if(distance>800){
         pendingRoof=undefined;
@@ -874,7 +874,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         for(const {box:b,rows:r} of roofTiles){
           if(b[0]<=2*x+400 && b[2]>=2*x-400 && b[1]<=-2*z+400 && b[3]>=-2*z-400)rows.push(r)
         }
-        pendingRoof=dressRoofs(rows,ground,x,z,district,look,walking)
+        pendingRoof=dressRoofs(rows,ground,x,z,district,look,walking,usual)
       }
       if(!pendingRoof)return
       const start=performance.now()
@@ -1101,12 +1101,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
 }
 // Local camera study. Decorative pieces do not become walking surfaces.
-function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean) {
+function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean, usual?:(id:string|0)=>boolean) {
  const mesh=cornersOf({position:3,normal:3,aWall:2,aBuild:4,aPaint:3})
- const dressed=district>=0 && (yield* dressDistrict(mesh,rows,ground,x,z,district,look,walking))
- return (yield* furnishRoofs(mesh,rows,ground,x,z,look)) || dressed ? mesh.done() : null
+ const stood:Stood=new Map()
+ const dressed=district>=0 && (yield* dressDistrict(mesh,rows,ground,x,z,district,look,walking,stood))
+ return (yield* furnishRoofs(mesh,rows,ground,x,z,look,usual,stood)) || dressed ? mesh.done() : null
 }
-function* dressDistrict(mesh:ReturnType<typeof cornersOf>, rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean) {
+function* dressDistrict(mesh:ReturnType<typeof cornersOf>, rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean, stood:Stood) {
  const near:{p:Part,d:number,all:Part[]}[]=[]
  for(const row of rows){
    yield;
@@ -1143,6 +1144,8 @@ function* dressDistrict(mesh:ReturnType<typeof cornersOf>, rows: Rows[], ground:
    const deck=setBack(ring,free,dorm?rise*.45:.46)
    if(!deck || (dorm && rise<2.1))continue
    let lantern=false
+   const has={housed:false,taken:[]} as {housed:boolean,taken:[number,number,number][]}
+   stood.set(p,has)
    const about=[(group*7.31)%97,0,5,top]
    for(let i=0;i<n&&budget>=8;i++){
      if(!free[i])continue
@@ -1179,6 +1182,9 @@ function* dressDistrict(mesh:ReturnType<typeof cornersOf>, rows: Rows[], ground:
        for(const depth of stack?[3.5,5,8,12]:[6,10,15,21]){
          if(!insideDeck(depth))continue
          lantern=true
+         const middle=point(u,depth,0)
+         has.taken.push([middle[0],-middle[2],Math.hypot(half,wide)+.3])
+         if(!stack && district<2 && pick<.81)has.housed=true
          if(stack){
            const potCount=dorm?4:3, height=top+1.6+rollOf(group,54)*1.2
            const brick=dorm?[.61,.51,.38]:[.39,.23,.15]
