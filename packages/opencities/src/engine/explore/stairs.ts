@@ -255,7 +255,7 @@ function grandOf(f: Flight, ground: Ground, room: Room, roads: Pick<Roads, "near
 function ontoOf(f: Flight, list: Stretch[], ground: Ground, roads: Pick<Roads, "near" | "away">): Stretch[] {
   return (f.on ?? []).flatMap((t, i) => {
     const y = t && terraceLevel(t, ground, roads), s = i ? list[list.length - 1] : list[0];
-    if (typeof y !== "number" || !s) return [];
+    if (!t || typeof y !== "number" || !s) return [];
     const at = s.line[i ? s.line.length - 1 : 0], next = s.line[i ? s.line.length - 2 : 1], top = i ? s.treads[s.treads.length - 1].high : s.treads[0].low, l = Math.hypot(at[0] - next[0], at[1] - next[1]) || 1, half = s.halves?.[i ? s.halves.length - 1 : 0] ?? s.half, on = Math.min(4, 0.8 + half * 0.4);
     if (Math.abs(top - y) > 0.2 || edgeOf(at, t.ring).off > 1.5) return [];
     return [{ line: [at, [at[0] + ((at[0] - next[0]) / l) * on, at[1] + ((at[1] - next[1]) / l) * on]] as Spot[], half, up: 0, beside: 0, treads: [{ from: 0, to: on, low: y - 0.012, high: y - 0.012 }] }];
