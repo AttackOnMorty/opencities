@@ -22,6 +22,8 @@ export const EVERY = 4 * 3600_000;
 export const UNSURE = 3;
 /** The files that a map can't do without: the places' own, wherever they are kept, and the site's code. */
 const NEEDED = /\/(places|_next\/static)\//;
+/** A place's large files in the file storage: its id, and a folder named after what is in them. `largeFiles` in maps.mjs makes these names. */
+const STORED = /^\/[^/]+\/[^/]+\/[0-9a-f]{16}\/./;
 /** Files that a place may not have. The viewer goes on without them. */
 const OPTIONAL = /\/(edits-light|road-facts|sights|street)\.json$/;
 
@@ -34,9 +36,9 @@ export function wanted(url, method, site) {
   const u = new URL(url);
   if (method !== "GET" && method !== "HEAD") return false;
   if (u.origin === new URL(site).origin) return !u.pathname.startsWith("/api/");
-  return u.pathname.includes("/places/");
+  return u.pathname.includes("/places/") || STORED.test(u.pathname);
 }
-export const needed = (url) => NEEDED.test(new URL(url).pathname);
+export const needed = (url) => [NEEDED, STORED].some((r) => r.test(new URL(url).pathname));
 export const missing = (url, status) => status >= 400 && needed(url) && !(status === 404 && OPTIONAL.test(new URL(url).pathname));
 
 /** What one look at one page comes to: "ok", "broken" for the site's fault, "unsure" for the machine's or the network's, and "slow" when no map came and nothing said why.

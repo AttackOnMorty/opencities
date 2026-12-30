@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { due, EVERY, goodIn, issue, MARK, missing, overall, PATHS, quote, report, twice, verdict, wanted, words } from "../scripts/live-check.mjs";
+import { largeFiles } from "../scripts/maps.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const SITE = "https://opencities.dev", A = "a".repeat(40), B = "b".repeat(40);
@@ -19,6 +22,15 @@ test("a map can't do without its files and the site's code", () => {
   assert.deepEqual([missing(`${SITE}/places/us/boston/scene.json`, 404), missing("https://maps.example.org/places/us/boston/trees.bin", 503), missing(`${SITE}/_next/static/a.js`, 500)], [true, true, true]);
   assert.deepEqual([missing(`${SITE}/places/us/boston/scene.json`, 200), missing(`${SITE}/places/us/boston/sights.json`, 404), missing(`${SITE}/avatars/a.webp`, 500)], [false, false, false]);
   assert.equal(missing(`${SITE}/places/us/boston/sights.json`, 500), true);
+});
+
+test("it knows the large files where the live site keeps them, by the names that maps.mjs gives them", () => {
+  const folder = mkdtempSync(join(tmpdir(), "live-check-"));
+  try {
+    writeFileSync(join(folder, "scene.json"), "{}");
+    const { names, made } = largeFiles(folder), url = `https://maps.opencities.dev/us/boston/${made}/${names[0]}`;
+    assert.deepEqual([wanted(url, "GET", SITE), missing(url, 404), missing(url, 200)], [true, true, false]);
+  } finally { rmSync(folder, { recursive: true }); }
 });
 
 test("the site is broken, or GitHub's machine had a problem", () => {
