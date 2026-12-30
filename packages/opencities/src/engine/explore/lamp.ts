@@ -5,8 +5,11 @@ import type { buildLight } from "../light.ts";
 export function lampOf(light: ReturnType<typeof buildLight>["uniforms"]) {
   const group = new THREE.Group(), sky = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
   group.add(sky, sun, sun.target);
+  const off = () => { sky.intensity = sun.intensity = 0; };
   return {
     group,
+    /** No light, while nobody is there. It stays in the scene. */
+    off,
     /** The car reflects its surroundings too, so it needs less light from above and more from the sun. */
     step(car: boolean) {
       const n = light.uNight.value, s = light.uShade.value, b = light.uBeam.value;
