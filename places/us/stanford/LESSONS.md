@@ -5,4 +5,4 @@
 - **After a rebuild or `npm run measure`,** run the scripts again: `stanford-hoover-tower.mjs`, `stanford-memorial-church.mjs` and `stanford-quad.mjs`. They read the ground under each model, and give the halls their names.
 - **The laser scan shows roofs better than photos do.** The Quad's low roofs all rise 1 m in 2 from eaves at 5.6 m, so overlapping hipped roofs give the right valleys. Both halves mirror each other, except the wings behind the front halls.
 - **What is estimated:** the arches' width and the windows, from photos. The rounds of the mosaic and the carving are simplified.
-- **The arcades' floor lies up to 1 m over the map's ground,** most at the east end. `stanford-quad.mjs` also writes `floors` in `scene.json`, which hold people up. Without them shoes sink in, so run it after `npm run roads` too.
+- **The arcades' floor and the church's steps lie over the map's ground,** the floor by up to 1 m at the east end. `stanford-quad.mjs` also writes `floors` in `scene.json`, which hold people up. Without them shoes sink in, so run it after `npm run roads` too.

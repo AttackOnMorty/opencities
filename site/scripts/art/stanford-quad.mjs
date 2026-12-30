@@ -258,6 +258,8 @@ const MODELS = {
   south: { name: "Braun Hall", building: BRAUN, replaces: [PIGOTT], houses: [...rooms(BRAUN, -1, back, round8(-121.6, -75.4, 3.6), [-90.4, -71.8, -116.6, -97.7]), ...rooms(PIGOTT, 1, back, round8(-121.6, -75.4, 3.6), [-90.4, -71.8, -116.6, -97.7])], facts: { [BRAUN]: "Braun Hall", [PIGOTT]: "Pigott Hall" } },
 };
 for (const [name, draw] of Object.entries(parts)) await put(`main-quad-${name}`, QUAD, ZERO, draw, { notes: NOTES, ...MODELS[name] });
-// The arcades' floor lies a little over the map's ground, so people would sink into it. `floors` in scene.json holds them up.
-const strips = walked.map(([a, b, p, q]) => { const long = b - a > q - p, mid = long ? (p + q) / 2 : (a + b) / 2; return { width: long ? q - p : b - a, ends: (long ? [[a, mid], [b, mid]] : [[mid, p], [mid, q]]).map((v) => latlon(QUAD, v)) }; });
-walkOn(strips, ZERO + PAVED);
+// The arcades' floor and the church's two steps lie a little over the map's ground, so people would sink into them. `floors` in scene.json holds them up.
+// The viewer holds people up 0.8 m past a strip's sides, and in a half circle past its ends, so each strip is that much smaller. The steps reach back into the church's wall.
+const STEPS = [[-9.3, 10.1, -43.5, -39.1, 27.7], [-9.7, 10.5, -43.5, -38.7, 27.55]];
+const strips = [...walked.map((b) => [...b, ZERO + PAVED]), ...STEPS].map(([a, b, p, q, height]) => { const long = b - a > q - p, wide = long ? q - p : b - a, mid = long ? (p + q) / 2 : (a + b) / 2, end = wide / 4; return { width: wide - 1.6, height, ends: (long ? [[a + end, mid], [b - end, mid]] : [[mid, p + end], [mid, q - end]]).map((v) => latlon(QUAD, v)) }; });
+walkOn(strips);
