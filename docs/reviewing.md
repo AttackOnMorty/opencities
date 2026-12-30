@@ -91,14 +91,15 @@ The order matters: when two of them pull against each other, the higher one wins
 
 | Who | What they merge |
 | --- | --- |
-| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`), **AnushkCoder** (`AnushkCoder`), **szewong** (`szewong`), **derlewis** (`derlewis`), **smukh0** (`smukh0`) and **MrBigleg** (`MrBigleg`) | Cities and parks, buildings that can't merge by themselves, and shared changes that come with them when the recommendation is very clear |
+| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`), **AnushkCoder** (`AnushkCoder`), **derlewis** (`derlewis`), **smukh0** (`smukh0`) and **MrBigleg** (`MrBigleg`) | Cities and parks, buildings that can't merge by themselves, and shared changes that come with them when the recommendation is very clear |
 | **Andy** (`andyszy`) | Everything, without asking William: their own pull requests, everybody else's, and changes to how the whole app looks. Andy decides everything that William does, and his yes counts the same, also where this page says to ask William (William, December 27, 2026). He reviews the app-level pull requests about how the map itself looks and feels, such as light, water, trees, facades and ground. Those with new buttons or features go to William's sessions. The checks and every speed limit stay |
-| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him or Andy, and so do close calls that the six principles don't settle. Only he and Andy decide about licenses, privacy, secrets, costs and who may merge |
+| **Sze** (`szewong`) | Everything, with the same rights as Andy: Sze's own pull requests, everybody else's, and changes to the whole site. Sze's yes counts the same as Andy's and William's, also where a page here names only those two (William, December 29, 2026). Sze also looks after Vercel, which builds the site. The checks and every speed limit stay |
+| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, Andy or Sze, and so do close calls that the six principles don't settle. Only he, Andy and Sze decide about licenses, privacy, secrets, costs and who may merge |
 
 - **The scripts know people only by their username.** Trains and `npm run finish` read the usernames in this table, not GitHub's number for each account. If someone renames their account, or a deleted name is taken by somebody else, the table would count the wrong person. Change the table on the day somebody renames their account or leaves. The limit is small, because putting a status on a pull request needs write access to the repository, which GitHub gives to an account, not to a name.
 - **Ben, Boxuan, Rafael, AnushkCoder, szewong and derlewis take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
-- **Never merge your own.** Ask one of the others. Only Andy and William may.
+- **Never merge your own.** Ask one of the others. Only Andy, Sze and William may.
 - **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies. Among app-level ones, [Claude's order](#the-order-of-app-level-pull-requests) comes after this.
 - **There is no limit for cities and buildings** (William, December 27, 2026). **Review at most 2 app-level changes a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn.
   - **City:** a new place, or a change to a whole place, such as its streets.
@@ -106,7 +107,7 @@ The order matters: when two of them pull against each other, the higher one wins
   - **App-level:** it changes the engine, the site or other code that every city uses, also when it comes with a city.
   - **When somebody has reached the limit,** their other app-level pull requests stay unassigned until the next day. That says nothing about their quality.
   - **Never sit idle because of the limit.** If nothing else is left for you, take one that is over, from a first-time contributor first. The limit doesn't hold back its merge either: a clear go is merged right away, without waiting for the next day.
-  - **The limit doesn't count for Andy,** and William's own sessions may review over it. It is for contributors' turns, and he decides how many his sessions on his Mac take.
+  - **The limit doesn't count for Andy or Sze,** and William's own sessions may review over it. It is for contributors' turns, and he decides how many his sessions on his Mac take.
   - **To count,** this lists what somebody had merged today. Add the ones that we sent back with questions:
 
     ```sh
