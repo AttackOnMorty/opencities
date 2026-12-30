@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { claudeCardOf, clean, newestCard, trustedOf } from "../src/lib/decisions.ts";
 import { MARK, ask, clearWords, mayClear, mergersOf, pullUrl, ranOn, readPull, still } from "./auto-merge.mjs";
-import { UNSURE } from "./claude-review.mjs";
+import { UNSURE } from "./clearing.mjs";
 import { REPO, handedOver, mainRemote, must, run } from "./pull-request.mjs";
 import { changes, sinceRead } from "./train.mjs";
 

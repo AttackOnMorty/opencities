@@ -106,12 +106,15 @@ test("the list holds every open pull request, each in one tab, with what needs a
   assert.notEqual(revisionOf(b.items), revisionOf([{ ...b.items[0], head: OLD }, ...b.items.slice(1)]), "a new commit is a new board");
 });
 
-test("a maintainer's card for the newest commit asks a person, whatever the checks say, until somebody says Go", () => {
+test("a maintainer's card for the newest commit asks a person, whatever the checks say, until somebody says Go or Not yet", () => {
   const seen = (more, r = {}) => tabs(boardOf([raw(1, [comment(card())], r)], [queued(1, more)], TRUSTED, ""))[0].slice(1, 3);
   assert.deepEqual(seen({ small: true }), ["person", "card"], "also when it could land by itself");
   assert.deepEqual(seen(HELD), ["person", "card"]);
   assert.deepEqual(seen({ claude: "fail", state: "author", why: [{ k: "claude" }] }), ["person", "card"]);
   assert.deepEqual(seen({ state: "train", why: [{ k: "train", who: "andyszy" }] }), ["auto", null], "its answer is in");
+  const at = boardOf([raw(1, [comment(card())])], [queued(1)], TRUSTED, "").items[0].card.at, asked = (since) => seen({ state: "author", why: [{ k: "changes", who: "andyszy", ...(since && { at: since }) }] });
+  assert.deepEqual(asked("2027-01-01T00:00:00Z"), ["author", null], "Not yet is an answer too");
+  assert.deepEqual([asked(at), asked("2020-01-01T00:00:00Z"), asked()], [["person", "card"], ["person", "card"], ["person", "card"]], "a card that came after it asks again");
   assert.deepEqual(seen({ state: "author", why: [{ k: "draft" }] }, { isDraft: true }), ["author", null], "a draft isn't ready to be asked about");
 });
 
@@ -273,6 +276,15 @@ test("Claude's card shows beside its own answer, and a maintainer's own always w
   const json = copied(b, [three], kept, null, new Date()), [d] = json.decisions;
   assert.deepEqual([d.settled, d.shown.questions, d.shown.cardBy], [[2], ["Is it worth 2 MB?", "Is the photo free?"], CLAUDE], "the agent sees whose card it was and which question is still open");
   assert.doesNotMatch(JSON.stringify(json), /Thank you!/, "no draft, so no agent sends it by mistake");
+});
+
+test("a kept choice remembers what its reader saw, and what they ticked", () => {
+  const [i] = boardOf([raw(1, [comment(card({ questions: ["Is it worth 2 MB?"], first: "Try it on a phone." }))])], [queued(1)], TRUSTED, "").items, read = "2026-12-29T02:00:00.000Z";
+  const c = { sha: i.card.sha, card: `${i.card.url}@${i.card.at}`, choice: "Go", note: "", settled: ["Try it on a phone.", "Something else"], head: i.head, read };
+  assert.deepEqual(restore([i], { 1: { ...c, main: OLD } })[1], { ...c, main: OLD, settled: ["Try it on a phone."] });
+  assert.equal(restore([i], { 1: c })[1].main, "", "one kept without the main beside which it was chosen, which Submit then asks for again");
+  assert.equal(answers(c, { ...i, head: OLD }), false, "a push makes it a new question, also when the card stays");
+  assert.deepEqual(copied({ items: [i] }, [i], { 1: c }, null, new Date()).decisions[0].settled, [], "the copied numbers are the card's questions alone");
 });
 
 test("the newest words of a maintainer show on Claude's card, and nobody else's", () => {
