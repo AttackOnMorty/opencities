@@ -4,7 +4,7 @@
 import { closed } from "./buildings-lane.mjs";
 import { privateIn } from "./findings.mjs";
 import { asks, kindsOf, readRules, readTakenBack, textAsks } from "./kinds.mjs";
-import { dataReasons } from "./place-words.mjs";
+import { dataReasons, namedAnew } from "./place-words.mjs";
 import { must } from "./pull-request.mjs";
 import { odd } from "./train.mjs";
 
@@ -34,7 +34,7 @@ export function insideAsks(files, old, author) {
       const now = parsed(after.text), key = before && now ? PERSONAL.find((k) => JSON.stringify(before[k]) !== JSON.stringify(now[k])) : "text";
       if (key) return `it changes "${key}" in ${path}`;
     }
-    const [no] = dataReasons(place, { id, fresh: false, author, country, before, old });
+    const no = dataReasons(place, { id, fresh: false, author, country, before, old })[0] ?? namedAnew(place, old);
     if (no) return no;
   }
   if (rest.reduce((n, f) => n + Buffer.byteLength(f.text ?? ""), 0) > BYTES) return "its files are large";
