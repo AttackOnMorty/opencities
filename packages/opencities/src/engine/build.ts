@@ -20,6 +20,7 @@ import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
+import type { PoolFile, Pools } from "./pools.ts";
 import type { Gate } from "./gates.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
 import { sandOnIslands } from "./islets.ts";
@@ -294,7 +295,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let pendingRoof:ReturnType<typeof dressRoofs>|undefined;
   let fronts: ReturnType<typeof import("./house-fronts.ts").frontsOf> | undefined, dressmaker: Promise<void> | undefined;
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
-  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
+  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, pools: Pools | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
@@ -754,6 +755,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       }
       traffic.visible = distance < 3500;
       rails?.follow(distance);
+      pools?.look(target.x, target.z, distance);
     },
     terrainStatus: () => hills?.status() ?? null,
     /** Adds the tracks and trains of a place that has them. They come after the first view, in a file of their own. */
@@ -771,6 +773,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
+    /** Adds the splash pools of a place that has them. They come after the first view, in a file of their own. */
+    async addPools(file: PoolFile, spot: (a: [number, number]) => [number, number], still: boolean, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildPools } = await import("./pools.ts");
+      if (closed || pools) return;
+      const made = buildPools(file, spot, ground, this.skin, detail.small, still);
+      await ready(made.group);
+      if (closed || pools) return made.dispose();
+      pools = made;
+      scene.add(made.group);
+    },
+    /** The splash pools, or null where there are none or before they are there. */
+    pools: () => pools,
     /** Draws things at their real size, for someone standing in the street. */
     close(on: boolean) {
       if (on === real) return;
@@ -1032,6 +1046,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       time.value += dt;
       drive(dt);
       rails?.update(dt);
+      pools?.update(dt);
     },
     dispose() {
       if (closed) return;
@@ -1039,6 +1054,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       leave();
       surfaces.dispose();
       rails?.dispose();
+      pools?.dispose();
       for (const unload of mounted) unload();
       for (const own of standing) takeDown(own);
       hidden.clear();

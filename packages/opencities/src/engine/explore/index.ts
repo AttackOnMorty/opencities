@@ -96,7 +96,8 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   const world = { ...walls,
     floor(x: number, y: number, z: number) {
       const base = walls.floor(x, y, z);
-      const paved = paving ? paving.floor(x, base, z) : base;
+      const pool = city.pools()?.floor(x, y, z) ?? null, bed = pool !== null && pool > base ? pool : base;
+      const paved = paving ? Math.max(paving.floor(x, base, z), bed) : bed;
       // A headset and skis have a floor of their own, which stands still.
       return roam || skis ? paved : atop.floor(x, y, z, paved);
     },
@@ -849,6 +850,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       fronts.follow(at.x, at.z, contact, yaw, planted, plates, shops);
       mail?.follow(at.x, at.z, street ? contact : undefined);
       garden?.follow(at.x, at.z, contact);
+      city.pools()?.wade([{ id: ME, x: at.x, y: at.y, z: at.z, r: driving ? drive.radius : RADIUS, tall: TALL, air }, ...(others?.everybody() ?? []).map((o) => ({ id: o.id, x: o.x, y: o.y, z: o.z, r: RADIUS, tall: TALL, air: o.air }))], dt);
       names?.follow(renderer, at.x, at.z, contact);
       items?.follow(at.x, at.z, contact);
       lens = camera;
