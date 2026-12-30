@@ -441,7 +441,6 @@
   "about.review": "Who checks the work",
   "about.review.text": "Every contribution passes automatic checks for its format, position, size and sources. Then a person reviews it on GitHub. Small changes to one place go live as soon as they pass.",
   "about.builders": "The core builders",
-  "about.reviewers": "The reviewers",
   "about.feedback.text": "Have an idea, or something you don't like? Share it with any of us on LinkedIn.",
   "about.licenses": "Licenses",
   "about.licenses.text": "The code is MIT. City data built from OpenStreetMap is ODbL. Some places include data under other open licenses, and <a>the data license page</a> lists all of them. The globe uses NASA's Blue Marble pictures, which are public domain.",

@@ -441,7 +441,6 @@
   "about.review": "Kuka tarkistaa työn",
   "about.review.text": "Jokainen muutos käy läpi automaattiset tarkistukset: muoto, sijainti, koko ja lähteet. Sen jälkeen ihminen arvioi sen GitHubissa. Pienet muutokset yhteen paikkaan julkaistaan heti, kun ne läpäisevät tarkistukset.",
   "about.builders": "Ydintiimi",
-  "about.reviewers": "Tarkistajat",
   "about.feedback.text": "Onko sinulla idea, tai etkö pidä jostakin? Kerro siitä kenelle tahansa meistä LinkedInissä.",
   "about.licenses": "Lisenssit",
   "about.licenses.text": "Koodi on MIT-lisensoitu. OpenStreetMapiin perustuva kaupunkidata on ODbL-lisensoitu. Joissakin paikoissa on dataa muilla avoimilla lisensseillä, ja ne kaikki luetellaan <a>datalisenssien sivulla</a>. Maapallossa käytetään NASAn Blue Marble -kuvia, jotka ovat vapaasti käytettävissä.",

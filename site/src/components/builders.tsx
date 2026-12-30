@@ -55,8 +55,7 @@ export const Builders = () => (
       <path d={`M0 ${DECK - 0.5}H1000`} stroke="#e3a77c" strokeWidth="3" />
     </svg>
     <ul className={ROW}>{BUILDERS.map((person) => <Portrait key={person.name} person={person} hangs />)}</ul>
-    <h3 className="serif mt-10 mb-5 px-6 text-center text-[1.6rem] leading-tight"><T k="about.reviewers" /></h3>
     {/* The two of them stand in the middle of the four columns above. */}
-    <ul className={`${ROW} ${REVIEWERS.length === 2 ? "sm:[&>:first-child]:col-start-2" : ""}`}>{REVIEWERS.map((person) => <Portrait key={person.name} person={person} />)}</ul>
+    <ul className={`mt-7 ${ROW} ${REVIEWERS.length === 2 ? "sm:[&>:first-child]:col-start-2" : ""}`}>{REVIEWERS.map((person) => <Portrait key={person.name} person={person} />)}</ul>
   </section>
 );
