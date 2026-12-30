@@ -18,6 +18,7 @@ import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { furnishRoofs, holds, plantOf } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
 import { type Model, modelGeometry } from "./models.ts";
+import type { Box } from "./own-lines.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
@@ -83,6 +84,8 @@ export type SceneData = {
   airfield?: Airfield;
   /** Buildings with their true walls and roofs, which take the place of their blocks. */
   models?: Model[];
+  /** Bridges among them that paint their own lane lines, in a map that is cut into squares. See own-lines.ts. */
+  ownLines?: Box[];
   /** Where the blocks they replaced stood in the list, so every other block keeps its facade. */
   gone?: number[];
   /** Buildings from this one on are small houses joined into blocks. */
