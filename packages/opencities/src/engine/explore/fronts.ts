@@ -565,9 +565,8 @@ export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniform
   }
   const material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, defines: small ? { SMALL: 1 } : {}, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 11;
+  mesh.frustumCulled = false; mesh.renderOrder = 11;
   scene.add(mesh);
-  let started = false;
   const update = (i: number) => { buffer.addUpdateRange(i * SLOT, SLOT); buffer.needsUpdate = true; };
   const clear = (i: number) => {
     pending.delete(i);
@@ -588,13 +587,7 @@ export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniform
         if (s && !pending.has(i) && Math.abs(sign.x - s.x) < 9 && Math.abs(sign.z - s.z) < 9) replace(i);
       });
     },
-    follow(renderer: THREE.WebGLRenderer, ready: boolean) {
-      if (!started) {
-        started = true;
-        if (renderer.compileAsync) {
-          renderer.compileAsync(mesh, new THREE.PerspectiveCamera(), scene).then(() => { mesh.visible = true; }, (error) => console.error("Could not draw the shop windows", error));
-        } else mesh.visible = true;
-      }
+    follow(ready: boolean) {
       if (!ready || !pending.size) return;
       const until = performance.now() + 1.5;
       let count = 0;
