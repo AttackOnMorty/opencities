@@ -15,7 +15,7 @@ export const STONES: Record<Stone, { kind: number; color: string; shows: [number
   granite: { kind: 1, color: "#c6c1b6", shows: [0.72, 0.9] },
   domes: { kind: 2, color: "#c9c4ba", shows: [0.78, 0.95] },
   tuff: { kind: 3, color: "#a08a6c", shows: [0.8, 0.95] },
-  beds: { kind: 4, color: "#a39b8d", shows: [0.74, 0.92] },
+  beds: { kind: 4, color: "#a39b8d", shows: [0.68, 0.85] },
   karst: { kind: 5, color: "#b9b3a6", shows: [0.7, 0.88] },
 };
 
@@ -750,6 +750,12 @@ export const grass = /* glsl */ `
 /** Bare rock up close and from afar. All of it is made up from noise. Only its color, its kind and where it stands are real. It needs the noise in the grass part. */
 const stones = /* glsl */ `
   #ifdef STONE
+  // Dry scrub on tuff is browner and paler than woods.
+  #if STONE == 3
+  #define WARMS vec3(1.06, 1.0, 1.18)
+  #else
+  #define WARMS vec3(1.0)
+  #endif
   /** Upright cracks a set distance from each other. Each wanders a little, stops and starts again, and none runs in a loop. */
   float joints(vec2 p, float apart, float tall, float wide) {
     float x = p.x / apart + 0.55 * (soft(vec2(p.x / (apart * 2.5), p.y / tall)) - 0.5) + 0.12 * (soft(vec2(p.x / apart, p.y / (tall * 0.16)) + 5.0) - 0.5), one = floor(x);
@@ -789,7 +795,7 @@ const stones = /* glsl */ `
     c *= 0.84 + 0.34 * bed;
     c *= 1.0 - 0.42 * mid * (1.0 - smoothstep(0.0, 0.10, abs(bed - 0.5)));
     c *= 1.0 - 0.30 * fine * (1.0 - smoothstep(0.0, 0.13, abs(thin - 0.5)));
-    c *= 1.0 - 0.36 * mid * smoothstep(0.62, 0.80, soft(vec2(q.x / 10.0, q.y / 55.0) + 23.0));
+    c *= 1.0 - 0.24 * mid * smoothstep(0.62, 0.80, soft(vec2(q.x / 10.0, q.y / 55.0) + 23.0));
     return c * (1.0 + 0.5 * grit);
     #else
     // Limestone: white where it broke, gray where it weathered, with ochre and black drips and dark hollows.
@@ -960,8 +966,8 @@ export const terrainFragment = /* glsl */ `
     stony *= 1.0 - beach;
     #endif
     // A photo's own shade on a steep slope is dark and blue. The light here already shades it, so give back the color.
-    float light = dot(real, vec3(0.3, 0.6, 0.1)), cold = (1.0 - smoothstep(0.90, 0.985, steep)) * smoothstep(-0.25, 0.10, (real.b - real.r) / max(light, 0.01)) * (1.0 - smoothstep(0.45, 0.75, light));
-    real = mix(real, (light * mix(1.1, 0.62, smoothstep(0.08, 0.35, light)) + 0.014) * vec3(1.04, 1.08, 0.50), cold * 0.9);
+    float light = dot(real, vec3(0.3, 0.6, 0.1)), cold = (1.0 - smoothstep(0.93, 0.992, n.y)) * smoothstep(-0.25, 0.10, (real.b - real.r) / max(light, 0.01)) * (1.0 - smoothstep(0.45, 0.75, light));
+    real = mix(real, light * vec3(1.12, 1.16, 0.62) * WARMS, cold * 0.9);
     #ifdef BARE
     // Without a photo to say where rock is bare, it is the steepest ground.
     wall = 1.0 - smoothstep(SHOWS.x - 0.10, SHOWS.y - 0.12, steep);

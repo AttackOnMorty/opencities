@@ -6,7 +6,7 @@ Then run `npm run woods -- places/kr/seoul`. It gives the hills their red pines 
 oaks, and takes trees off the bare granite of Inwangsan and Bugaksan. The kinds come
 from surveys of Bukhansan and their shares are rounded, because no map shows single trees.
 Bukhansan itself stands past the map's edge, in `backdrop` in `builder/cities/kr-seoul.mjs`.
-The world's heights miss its summits by 25 to 90 m, so the three highest are raised.
+The world's heights leave its summits about 25 m short and blur Insubong away, so the three highest are raised.
 
 Run `node --experimental-strip-types site/scripts/art/seoul-hanok.mjs` after
 each rebuild. It adds curved eaves over the original walls, leaving the
