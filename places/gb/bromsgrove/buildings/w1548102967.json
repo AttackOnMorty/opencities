@@ -4,10 +4,10 @@
   "by": "dirk1978",
   "facts": {},
   "shapeSources": [
-    "https://www.loopnet.com/Listing/High-St-Bromsgrove/36353063",
+    "https://moderngovwebpublic.bromsgrove.gov.uk/documents/s57740/Committee%20Report%20-%2023.01121.FUL%20-%20Land%20at%20St%20John%20Street.pdf",
     "https://www.openstreetmap.org/way/1548102967"
   ],
-  "notes": "A plain shape. The plan is from OpenStreetMap and the four floors from the letting page, so the height of 15 meters is estimated. The building is newer than the laser scan. Colors are estimated from the contributor's own drone video.",
+  "notes": "A plain shape. The plan is from OpenStreetMap and the four floors from the council's planning report. The report gives no height, so the 15 meters are estimated from the floors. The building is newer than the laser scan. Colors are estimated from the contributor's own drone video.",
   "sections": [
     {
       "outline": [
