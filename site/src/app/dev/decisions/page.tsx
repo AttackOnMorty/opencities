@@ -17,7 +17,7 @@ export default async function Decisions() {
   return (
     <>
       <DevHeader page="decisions" />
-      <main className="mx-auto grid w-full max-w-5xl gap-5 px-5 py-10 pb-40 text-lg">
+      <main className="mx-auto grid w-full max-w-5xl gap-5 px-5 py-10 pb-40 text-lg wrap-anywhere">
         <h1 className="text-[clamp(2.25rem,5vw,3.5rem)] leading-none"><T k="dev.decisions" /></h1>
         <p className="max-w-3xl"><T k="dev.decisions.about" /></p>
         <p className="max-w-3xl text-base text-muted"><T k="dev.decisions.private" /></p>

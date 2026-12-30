@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Header } from "@/components/header";
 import { T, useText } from "@/components/text";
 import { REPO } from "@/lib/brand";
@@ -27,12 +27,19 @@ const user = (login: string) => <a className={LINK} href={`https://github.com/${
 const ALL = DEV.map((path) => ({ path: `/${path}`, page: (path === "dev" ? "all" : path.slice(4)) as DevPage }));
 /** The site's header, with a row that leads to every project page. */
 export function DevHeader({ page }: { page: DevPage }) {
-  const { t, language } = useText();
+  const { t, language } = useText(), row = useRef<HTMLElement>(null);
+  // On a narrow phone the row can be wider than the screen, so slide it sideways until this page's own name shows.
+  useEffect(() => {
+    const own = row.current?.querySelector("[aria-current]");
+    if (!row.current || !own) return;
+    const r = row.current.getBoundingClientRect(), o = own.getBoundingClientRect();
+    row.current.scrollLeft += Math.max(0, o.right - r.right) + Math.min(0, o.left - r.left);
+  }, [language]);
   return (
     <>
       <Header />
-      <nav aria-label={t("dev.all")} className="flex overflow-x-auto border-b border-line bg-page px-2 text-base whitespace-nowrap sm:px-3">
-        {ALL.map((d) => <a key={d.page} href={addressIn(language, d.path)} aria-current={d.page === page ? "page" : undefined} className="-mb-px flex min-h-11 items-center border-b-2 border-transparent px-3 text-muted hover:text-ink aria-[current=page]:border-ink aria-[current=page]:font-medium aria-[current=page]:text-ink">{t(`dev.${d.page}`)}</a>)}
+      <nav ref={row} aria-label={t("dev.all")} className="flex overflow-x-auto border-b border-line bg-page px-2 text-base whitespace-nowrap sm:px-3">
+        {ALL.map((d) => <a key={d.page} href={addressIn(language, d.path)} aria-current={d.page === page ? "page" : undefined} className="-mb-px flex min-h-11 items-center border-b-2 border-transparent px-2 text-muted hover:text-ink sm:px-3 aria-[current=page]:border-ink aria-[current=page]:font-medium aria-[current=page]:text-ink">{t(`dev.${d.page}`)}</a>)}
       </nav>
     </>
   );
