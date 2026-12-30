@@ -19,6 +19,7 @@ import { onFloor } from "./engine/room.ts";
 import { fingerprint } from "./engine/road-facts.ts";
 import { KINDS as PLANTS, LIMITS as SIZES, unpack } from "./engine/garden-kinds.mjs";
 import { STYLES } from "./engine/styles.ts";
+import { checkHouses } from "./houses.mjs";
 import { checkOtherStyles, checkStyle, checkStyleName } from "./look.mjs";
 import { KINDS as BOXES, postOf } from "./engine/postbox-kinds.mjs";
 import { CLOSED } from "./sources.mjs";
@@ -27,7 +28,7 @@ import { adviseOn, allChangedSince, baseOf, before, changedSince, checkContribut
 const MB = 1024 * 1024, HEX = /^#[0-9a-f]{6}$/i, DAY = /^\d{4}-\d{2}-\d{2}$/, ID = /^[nwr]\d+$/, NAME = /^[a-z0-9-]+$/;
 const FACTS = ["height", "floors", "year", "architect", "style", "use", "address", "material", "renovated"];
 const BUSINESS = ["id", "name", "category", "at", "building", "address", "website", "hours", "source", "checked", "by"];
-const FILES = /^(place\.json|scene\.json|facts\.json|street\.json|furniture\.json|signs\.json|road-facts\.json|about\.json|border\.json|sights\.json|christmas\.json|rails\.json|postboxes\.json|gardens\.json|style\.json|lights\.json|lights-[a-z]+(-small)?\.webp|trees\.bin|(near|mid|far|beyond)(-small)?\.webp|preview\.jpg|preview-small\.webp)$/;
+const FILES = /^(place\.json|scene\.json|facts\.json|street\.json|furniture\.json|signs\.json|road-facts\.json|about\.json|border\.json|sights\.json|christmas\.json|rails\.json|postboxes\.json|gardens\.json|style\.json|houses\.json|lights\.json|lights-[a-z]+(-small)?\.webp|trees\.bin|(near|mid|far|beyond)(-small)?\.webp|preview\.jpg|preview-small\.webp)$/;
 
 // A place's page is the last part of its id, so /boston for us/boston. These belong to the site's own pages. `site/src/lib/language.ts` has the same names, and the tests compare them.
 export const TAKEN = ["about", "api", "avatars", "badges", "brand", "certificates", "contribute", "contributors", "dev", "drive", "explore", "music", "passport", "places", "privacy", "share", "shared-map", "tours", "use", "viewer", "wish"];
@@ -300,7 +301,7 @@ const whole = (v, least, most) => Number.isInteger(v) && v >= least && v <= most
 /** What the file can say about a street, and which values make sense. */
 const STREET = {
   way: (v) => [1, -1, 0, "varies"].includes(v), lanes: (v) => whole(v, 1, 99) || (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every((n) => whole(n, 0, 99)) && v.some(Boolean)),
-  mph: (v, kind) => whole(v, 1, 160) && kind.kmh === undefined, kmh: (v) => whole(v, 1, 160), sidewalk: sides, bikeLane: sides, drives: (v) => v === "left" || v === "right",
+  mph: (v, kind) => whole(v, 1, 160) && kind.kmh === undefined, kmh: (v) => whole(v, 1, 160), sidewalk: sides, bikeLane: sides, surface: (v) => v === "setts", drives: (v) => v === "left" || v === "right",
 };
 /** An empty object enables the recorded sides alone. Quays use exact street names. */
 export function checkMappedSidewalks(options) {
@@ -310,6 +311,14 @@ export function checkMappedSidewalks(options) {
   if (quays !== undefined && (!Array.isArray(quays) || !quays.length || !quays.every((name) => text(name, 300) && name === name.trim()) || new Set(quays).size !== quays.length)) {
     bad.push('"mappedSidewalks.quays" must list distinct street names of up to 300 characters without surrounding spaces');
   }
+  return bad;
+}
+/** An empty object draws the streets that the map says are cobbled with the usual gray stones. */
+export function checkCobbles(options) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) return ['"cobbles" must be an object'];
+  const { size, colors, ...rest } = options, bad = Object.keys(rest).map((k) => `"cobbles" has no field "${k}"`);
+  if (size !== undefined && !(Array.isArray(size) && size.length === 2 && size.every((v) => typeof v === "number" && v >= 0.05 && v <= 0.6))) bad.push('"cobbles.size" needs the length and width of a stone, each from 0.05 to 0.6 meters');
+  if (colors !== undefined && !(Array.isArray(colors) && colors.length === 2 && colors.every((c) => /^#[0-9a-f]{6}$/i.test(c)))) bad.push('"cobbles.colors" needs the darkest and the lightest stone, such as ["#666667", "#9e9991"]');
   return bad;
 }
 /** `road-facts.json` is made by a command for one list of streets. With any other list, every fact would be about the wrong street. */
@@ -743,9 +752,11 @@ export function checkPlace(folder) {
   const ownStyle = existsSync(join(folder, "style.json"));
   if (ownStyle) try { for (const m of checkStyle(read("style.json"))) say("style.json", m); } catch (e) { say("style.json", e.message); }
   for (const m of checkStyleName(place, ownStyle, Object.keys(STYLES), placeFolders().filter((f) => existsSync(join(f, "place.json")) && JSON.parse(readFileSync(join(f, "place.json"), "utf8")).style === place.style))) say("place.json", m);
+  if (existsSync(join(folder, "houses.json"))) try { for (const m of checkHouses(read("houses.json"), place.center)) say("houses.json", m); } catch (e) { say("houses.json", e.message); }
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
   if (place.blossoms) for (const m of checkBlossoms(place.blossoms)) say("place.json", m);
   if (place.named) for (const m of checkNamed(place.named)) say("place.json", m);
+  if (place.cobbles !== undefined) for (const m of checkCobbles(place.cobbles)) say("place.json", m);
   if (place.mappedSidewalks !== undefined) for (const m of checkMappedSidewalks(place.mappedSidewalks)) say("place.json", m);
   if (!spot(place.center)) say("place.json", "\"center\" must be [latitude, longitude]");
   if (place.kind === "city" && !(place.population >= MIN_PEOPLE) && !/college town|^Approved in /.test(place.qualifies ?? "")) say("place.json", `needs ${MIN_PEOPLE.toLocaleString("en-US")} people or more, a college, or a maintainer's approval`);
