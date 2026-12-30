@@ -6,6 +6,7 @@ import { cornersOf } from "./corners.ts";
 import { picture } from "./detail.ts";
 import { type Fine, finerOf } from "./fine.ts";
 import { grains } from "./grains.ts";
+import { sheerPicture } from "./sheer.ts";
 import { beyondFragment, LIGHT, type Stone, STONES, terrainFragment, terrainVertex } from "./shaders.ts";
 import { PATCH_CELLS, terrainGrid, terrainPatches } from "./terrain.ts";
 
@@ -126,7 +127,8 @@ const stoneDefines = (stone?: Stone, small = false) => (stone ? { STONE: STONES[
 export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false, stone?: Stone, bare = false) {
   const { half, across } = hills, grid = terrainGrid(hills, heightsOf(hills), hills.fine && finerFor(hills));
   const map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
-  const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1, ...grains().defines }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1, ...(!stone && { SNOWY: 1 }) }), ...stoneDefines(stone, small), ...(bare && { BARE: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, ...(cliffs && grains().uniforms), uPaint: map, uPaintClose: middle, uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(bare && { uBeyond: { value: null }, uSeen: { value: 0 }, uBeyondHalf: { value: 1 } }), ...((rock || stone) && { uRock: { value: new THREE.Color(rock ?? STONES[stone!].color) } }) }, side: THREE.DoubleSide });
+  const cliff = stone ? sheerPicture(heightsOf(hills), across, half) : null;
+  const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1, ...grains().defines }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1, ...(!stone && { SNOWY: 1 }) }), ...stoneDefines(stone, small), ...(bare && { BARE: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, ...(cliffs && grains().uniforms), uPaint: map, uPaintClose: middle, ...(cliff && { uSheer: { value: cliff } }), uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(bare && { uBeyond: { value: null }, uSeen: { value: 0 }, uBeyondHalf: { value: 1 } }), ...((rock || stone) && { uRock: { value: new THREE.Color(rock ?? STONES[stone!].color) } }) }, side: THREE.DoubleSide });
   if (hills.tunnels) portals(material, hills.tunnels);
   const below = hills.pits?.length ? pitsOf(hills, hills.pits, material) : null;
   const patches = stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, grid, groundOf(hills), material) : null;
@@ -161,6 +163,7 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
       if (closed) return;
       closed = true;
       patches?.dispose();
+      cliff?.dispose();
       below?.geometry.dispose();
       below?.material.dispose();
       target?.dispose();
