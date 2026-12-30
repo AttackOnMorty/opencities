@@ -37,6 +37,10 @@ and [its photograph-based corrections](https://github.com/andyszy/sheetmetalsign
 These are estimates of local designs, not an inventory. OpenStreetMap supplies
 the crossings and names, not the locations of the individual signs.
 
+The drawings are from SheetMetalSigns, Copyright (c) 2026 andyszy, under the
+[MIT license](https://github.com/andyszy/sheetmetalsigns/blob/09b7ddd763b41df24544b73897f6fb962a305b02/LICENSE).
+Its notice is kept unchanged in [LICENSE](LICENSE).
+
 - **Philadelphia:** `americas.ts` and [Signs of Change](https://hiddencityphila.org/2013/06/signs-of-change/).
   Six-sided green blades, without the bell or inferred block numbers.
 - **Calgary and Montréal:** `northAmerica.ts` and `americas.ts`, with the
@@ -54,6 +58,13 @@ the crossings and names, not the locations of the individual signs.
   Only Oliwa, Wrzeszcz, Jelitkowo, Złota Karczma and Główne Miasto have
   colours in the drawing. No district is supplied by these Gdańsk street
   records, so use the cream blade without a strip.
+- **Kraków's sources:** the plate is a plain cream rectangle with rounded corners,
+  a thin border and one or two lines of text in Cabin (OFL). The small line above
+  the large name follows the [city's wayfinding design](https://krakow.pl/zalacznik/295049),
+  which uses another typeface and centres its text. The library also used a
+  reader's photograph, which it doesn't include. We found no open license for
+  either, so they are references only. The code draws just rectangles and text:
+  no artwork, emblem, font file or photograph from them is included or traced.
 - **Drawings only:** Buenos Aires (`americas.ts`), Istanbul (`turkiye.ts`)
   and Bengaluru (`indianMetros.ts`). No new places or city emblems.
 
