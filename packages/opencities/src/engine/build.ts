@@ -13,6 +13,7 @@ import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
+import { roofTones } from "./styles.ts";
 import { type Model, modelGeometry } from "./models.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
@@ -378,7 +379,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
   // A place may supply its own palette without changing the architectural style.
   const district = ["new-york", "washington", "paris", "london"].indexOf(extras.style ?? "");
-  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uDistrict: { value: district }, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
+  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uDistrict: { value: district }, uWalls: colors(look.walls), uRoofs: colors(roofTones(look.roofs)) };
   const surfaces = buildingSurfaces();
   type Defines = { PAINT?: number; MODEL?: number; SURFACES?: number };
   // Decks and landmarks share the building programs but not the surface texture.
