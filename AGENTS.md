@@ -99,7 +99,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run ready -- us/portland` | Do everything a new or changed place needs before its pull request, and write the description. The site may be running already, or it starts it |
 | `npm run review -- 31` | For maintainers: prepare the review of a pull request, or of every one that only changes buildings with `npm run review -- buildings`. See [docs/reviewing.md](docs/reviewing.md) |
 | `npm run finish -- 31` | For whoever may merge it: merge a reviewed pull request, push, check the live pages and clean up. With `--train` it pushes nothing and clears the reviewed commit for the next merge train, and `--not` takes that back. See "Who can merge" in [docs/reviewing.md](docs/reviewing.md) |
-| `npm run decided -- decisions.json` | For maintainers: take the choices copied on `/dev/decisions`, and say which commits with a Go may be cleared for the next merge train, which have to be read first and which are left alone. `--go 31@COMMIT` says so on that pull request and clears it. See "Land what got a Go" in [docs/decision-cards.md](docs/decision-cards.md) |
+| `npm run decided -- decisions.json` | For maintainers: take the choices copied on `/dev/queue`, and say which commits with a Go may be cleared for the next merge train, which have to be read first and which are left alone. `--go 31@COMMIT` says so on that pull request and clears it. See "Land what got a Go" in [docs/decision-cards.md](docs/decision-cards.md) |
 | `npm run thank -- 31 32` | For whoever merged by hand: thank the contributors, with links to their work and their certificates. `npm run finish` does it by itself. `--show` only prints the words |
 | `npm run reports` | For maintainers: read what visitors reported as wrong, building by building. See [docs/reports.md](docs/reports.md) |
 | `npm run check` | Check every place. Add `-- places/us/chicago` for one |
@@ -503,6 +503,8 @@ A change to walls, trees, cars or the ground is also seen from the street. Press
 ## Before you open a pull request
 
 **A small change to one place, such as a building, merges by itself** once GitHub's checks and Claude's review pass, also when it is your person's first contribution. Nobody may look at it before it is live, so check it well. [The exact rules](docs/reviewing.md#small-changes-merge-by-themselves)
+
+**There are no Vercel previews.** Vercel builds only `slim`, which is what goes live. GitHub's `build` check already builds every pull request, so you don't need a preview to know that it builds. To see a change on the running site, use `npm run dev`.
 
 **Claude reads every new version** by the rules in [.github/claude-review.md](.github/claude-review.md), usually within the hour, and leaves one comment with what it found. Read that page before you open the pull request. If it asks for a change, push a fix, and it reads the new version by itself. If it is wrong, say so in a comment, and a person decides. Until then, nobody else looks at a city or a building that it stopped.
 
