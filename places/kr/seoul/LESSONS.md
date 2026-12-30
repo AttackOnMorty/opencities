@@ -77,8 +77,21 @@ BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-y
 
 Run it again after a rebuild. It reads the outlines of its letters from `seoul-youth-sign.json` beside it, so it needs no fonts.
 
-- The shape is from one photo by the author, taken from Jongno. The Sulbing and the buildings beside it in that photo match the map, and place the sign about 13 m south of the curb, facing north. The sizes and the spot are estimated, within a few meters.
+- The shape is from one photo by the author, taken from Jongno. The Sulbing and the buildings beside it in that photo match the map, and place the sign about 13 m south of the curb, facing north. The board's lower edge is 7 feet (2.13 m) up, as its author says from the spot. The other sizes and the spot are estimated.
 - The letters glow after dark. That is a guess from how they are built.
 - It carries the id of the neighborhood, relation 8063761, because OpenStreetMap has no object for the sign.
 - **Merge overlapping outlines before you turn letters into triangles.** Korean and Chinese letters in open fonts are drawn from strokes that cross, and every crossing became a hole.
 - **Give raised letters a simple shape for far away,** with `plain` in `addLandmark`. Simplified letters turn into splinters, and people see them for a moment before the detail arrives.
+
+## Red paving of Supyo-ro
+
+```sh
+BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-supyo-paving.mjs
+```
+
+Run it again after a rebuild or `npm run roads`, because it follows the street's line and the ground in `scene.json`.
+
+- It covers Supyo-ro from Jongno to the first cross street, 55 m. The author's photos show the red at least that far, so check on the spot before you make it longer.
+- The blocks are about 30 cm, estimated from the photos. The white lettering, arrows and speed limit are left out.
+- **Paving needs a point every meter.** With one every 2.5 m, the street came through where the ground bends.
+- The street's map id, way 215843535, came from the sources that Overture Maps lists for its roads.

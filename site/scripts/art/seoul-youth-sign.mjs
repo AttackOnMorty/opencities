@@ -1,6 +1,6 @@
 // The sign over the Jongno end of the Avenue of Youth (젊음의 거리) in Seoul: a square steel pole with five round street lamps and the street's name in Korean, English, Chinese and Japanese.
 //   BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-youth-sign.mjs
-// Drawn by eye from a photo that andyszy took from Jongno on 2026-12-30. Sizes are worked out from that photo. The letters are open fonts, not the sign's own.
+// Drawn by eye from a photo that andyszy took from Jongno on 2026-12-30. Sizes are worked out from that photo, except that the board's lower edge is 7 feet (2.13 m) up, as andyszy says from the spot. The letters are open fonts, not the sign's own.
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
@@ -46,29 +46,29 @@ function line(parts, { wide, foot, back, deep, face, side }) {
 /** The pole with its lamps and the two boards, without the letters. `sides` is how round a lamp is. */
 function frame(s, sides) {
   // The pole is thicker below the name, and its cap is lit.
-  s.box(STEEL, 0, 0, 0.3, 0.3, -0.3, 4.5);
-  s.box(STEEL, 0, 0, 0.23, 0.23, 4.5, 7.45);
-  s.box("lamp #d8c68a", 0, 0, 0.23, 0.23, 7.45, 7.8);
+  s.box(STEEL, 0, 0, 0.3, 0.3, -0.3, 3.53);
+  s.box(STEEL, 0, 0, 0.23, 0.23, 3.53, 6.48);
+  s.box("lamp #d8c68a", 0, 0, 0.23, 0.23, 6.48, 6.83);
   // Five arms with round lamps, a fifth of a circle apart. The photo shows one of them 22 degrees east of the camera.
   for (let i = 0; i < 5; i++) {
     const a = ((47 + i * 72) * PI) / 180, out = (r, y) => [sin(a) * r, y, -cos(a) * r], [x, , z] = out(1.12, 0);
-    s.bar(DARK, out(0.1, 6.12), out(0.92, 6.3), 0.09, 0.15);
-    s.skin(HEAD, [[0.24, 6.2], [0.25, 6.22], [0.25, 6.4], [0.2, 6.43]].map(([r, y]) => round(r, y, sides, x, z)));
-    const ring = round(0.21, 6.21, sides, x, z); ring.forEach((p, k) => s.tri("lamp #b9b2a4", [x, 6.21, z], ring[(k + 1) % sides], p));
-    s.skin(HEAD, [round(0.24, 6.2, sides, x, z), round(0.21, 6.21, sides, x, z)], { cap: false });
+    s.bar(DARK, out(0.1, 5.15), out(0.92, 5.33), 0.09, 0.15);
+    s.skin(HEAD, [[0.24, 5.23], [0.25, 5.25], [0.25, 5.43], [0.2, 5.46]].map(([r, y]) => round(r, y, sides, x, z)));
+    const ring = round(0.21, 5.24, sides, x, z); ring.forEach((p, k) => s.tri("lamp #b9b2a4", [x, 5.24, z], ring[(k + 1) % sides], p));
+    s.skin(HEAD, [round(0.24, 5.23, sides, x, z), round(0.21, 5.24, sides, x, z)], { cap: false });
   }
   // A bar for the Korean name, and a board for the other three.
-  s.box(DARK, 0, -0.2, 2.25, 0.1, 4.05, 4.22);
-  s.box(DARK, 0, -0.24, 3.1, 0.18, 3.1, 3.72);
+  s.box(DARK, 0, -0.2, 2.25, 0.1, 3.08, 3.25);
+  s.box(DARK, 0, -0.24, 3.1, 0.18, 2.13, 2.75);
 }
 frame(s, 16);
 // The Korean name has a smaller 의. The English letters rise over the edge of their board.
-line([["korean", "젊음", 0.5], ["korean", "의", 0.4, 0.02], ["korean", " 거리", 0.5]], { wide: 2.25, foot: 3.99, back: 0.25, deep: 0.13, face: GOLD, side: SIDE });
-line([["latin", "Avenue of Youth", 0.42]], { wide: 2.85, foot: 3.46, back: 0.33, deep: 0.11, face: CREAM, side: EDGE });
-line([["chinese", "青春街(路摊街)/", 0.205], ["japanese", "青春の通り(屋台)", 0.205]], { wide: 2.8, foot: 3.19, back: 0.33, deep: 0.025, face: WHITE, side: EDGE });
+line([["korean", "젊음", 0.5], ["korean", "의", 0.4, 0.02], ["korean", " 거리", 0.5]], { wide: 2.25, foot: 3.02, back: 0.25, deep: 0.13, face: GOLD, side: SIDE });
+line([["latin", "Avenue of Youth", 0.42]], { wide: 2.85, foot: 2.49, back: 0.33, deep: 0.11, face: CREAM, side: EDGE });
+line([["chinese", "青春街(路摊街)/", 0.205], ["japanese", "青春の通り(屋台)", 0.205]], { wide: 2.8, foot: 2.22, back: 0.33, deep: 0.025, face: WHITE, side: EDGE });
 // From far away the letters are three plain strips, because simplified letters turn into splinters.
 frame(far, 8);
-for (const [m, wide, z, low, high] of [[GOLD, 2.25, -0.32, 4.02, 4.36], [CREAM, 2.85, -0.38, 3.5, 3.72], [WHITE, 2.8, -0.35, 3.22, 3.34]]) far.box(m, 0, z, wide, 0.1, low, high);
+for (const [m, wide, z, low, high] of [[GOLD, 2.25, -0.32, 3.05, 3.39], [CREAM, 2.85, -0.38, 2.53, 2.75], [WHITE, 2.8, -0.35, 2.25, 2.37]]) far.box(m, 0, z, wide, 0.1, low, high);
 
 const file = ".cache/seoul-youth-sign.glb", plain = ".cache/seoul-youth-sign-far.glb";
 mkdirSync(".cache", { recursive: true });
@@ -77,6 +77,6 @@ try {
   await addLandmark("places/kr/seoul", file, {
     plain, building: "r8063761", id: "avenue-of-youth-sign", name: "Avenue of Youth", at: [37.569964, 126.985753], by,
     source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/seoul-youth-sign.mjs", credit: "andyszy", license: "MIT",
-    notes: "The street's name sign at its Jongno end, facing Jongno. Shape, wording and colors are from the author's own photo, taken there on 2026-12-30. All sizes, about 7.8 m to the top, are estimated from it, and so is the spot in the middle of the street. The letters are open fonts close to the real ones. That they glow after dark is a guess. OpenStreetMap has no object for the sign, so it uses the id of its neighborhood, Gwancheol-dong. The roof and stalls behind it are left out.",
+    notes: "The street's name sign at its Jongno end, facing Jongno. Shape, wording and colors are from the author's own photo, taken there on 2026-12-30. The board's lower edge is 7 feet up, as the author says from the spot. All other sizes, about 6.8 m to the top, are estimated from the photo, and so is the spot in the middle of the street. The letters are open fonts close to the real ones. That they glow after dark is a guess. OpenStreetMap has no object for the sign, so it uses the id of its neighborhood, Gwancheol-dong. The roof and stalls behind it are left out.",
   }, console.log);
 } finally { for (const f of [file, plain]) unlinkSync(f); }

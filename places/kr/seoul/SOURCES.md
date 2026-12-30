@@ -142,3 +142,7 @@ SOFTWARE.
 ## Avenue of Youth sign
 
 Drawn from andyszy's own photo of December 30, 2026. The letters are outlines from Noto Sans KR, Noto Sans SC, Noto Sans JP and Open Sans, under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
+## Red paving of Supyo-ro
+
+Drawn from andyszy's own photos of December 30, 2026. The street's line and width are from OpenStreetMap (ODbL). Its pattern is made in code.
