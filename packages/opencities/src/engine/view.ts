@@ -90,6 +90,8 @@ const PREPARE = 700;
 const HANDFUL = 4_000_000;
 /** How far people see at least in a park, where the mountains are the point. */
 const CLEAR = 11_000;
+/** How far people see at most in rain or snow. */
+const STORMY = 11_000;
 /** How far the haze sits, so the city stays clear however far out the view is. */
 const hazeAt = (distance: number) => 1500 + distance * 4.5;
 
@@ -286,7 +288,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (gone()) { disposeRenderer(); life.signal.throwIfAborted(); }
   const from = (a: [number, number]): [number, number] => { const [x, y] = flatten(place.center)(a); return [x / 2, y / 2]; }, { near, mid } = place.photoSpots ?? {};
   const taken = { ...(near && { near: from(near) }), ...(mid && { mid: from(mid) }) }, looked = [near, mid, place.view?.at, place.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([x, y]): [number, number] => [x, -y]);
-  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), style: place.style, country: place.id.split("/")[0], left: drivesLeft(place.id), ...(place.lit && { lights: place.center }), ...(place.merry && { christmas: place.center }), ...(place.clock && { hours: `${folder}/hours.json` }), blossoms: place.blossoms, again: () => { if (still) wake(); }, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
+  const extras = { latitude: place.center[0], zero: zeroOf(data.hills, place), base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), style: place.style, country: place.id.split("/")[0], left: drivesLeft(place.id), ...(place.lit && { lights: place.center }), ...(place.merry && { christmas: place.center }), ...(place.clock && { hours: `${folder}/hours.json` }), blossoms: place.blossoms, again: () => { if (still) wake(); }, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
   const city = await buildCity(data, lookOf(place), extras, breath).catch((error) => {
     disposeRenderer(); throw error;
   });
@@ -339,6 +341,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let vehicle: { frame: VehicleFrame | null; remove: () => void } | null = null, loadingVehicle = false;
   const camera = new THREE.PerspectiveCamera(38, 1, 4, 60_000), look = new THREE.Vector3();
   const up = place.view?.lookUp ?? 40, park = place.kind === "park", /** Also for a city in the mountains, when its style says how clear the air is. */ air = city.clear ?? (park ? CLEAR : 0);
+  /** The same in the weather now. Rain and snow hide what is far away, however clear the air is otherwise. */
+  const seen = () => air + (Math.min(air, STORMY) - air) * city.storm.value;
   const home = homeOf(place);
   const next = place.beside?.length ? besides({
     sky: city.pictures.uniforms,
@@ -689,7 +693,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     camera.updateProjectionMatrix();
     camera.lookAt(look.set(...ride.look));
     camera.updateMatrixWorld();
-    city.far.value = air || 3200;
+    city.far.value = seen() || 3200;
     city.follow(camera.position, look, 60);
   };
   // Other traffic still moves. Only move instances out of the shot if they overlap the coupe.
@@ -855,13 +859,13 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       headset?.sense(dt, elapsed);
       look.copy(person.step(dt, camera));
       if (headset) { headset.place(); city.scale.value = headset.scale(); }
-      city.far.value = air || headset?.far || 3200;
+      city.far.value = seen() || headset?.far || 3200;
       city.follow(camera.position, look, 60, headset?.far);
       // Move the scenery focus before releasing the landing's pinned trees.
       if (releaseLanding) cancelLanding();
     }
     else if (vehicle?.frame) chase(vehicle.frame);
-    else { aim(); city.far.value = Math.max(hazeAt(cam.distance), air); city.follow(camera.position, look, cam.distance); }
+    else { aim(); city.far.value = Math.max(hazeAt(cam.distance), seen()); city.follow(camera.position, look, cam.distance); }
     updateDemand();
     checkLanding();
     if (changedSquares) {
@@ -1245,7 +1249,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       for (const step of city.first()) { step(); await breath(); life.signal.throwIfAborted(); }
       buildingStream = stream({ budget: city.closeUp.small ? 90_000_000 : 150_000_000, requests: 6, load: loadSquare, mount: mountSquare, change });
       aim();
-      city.far.value = Math.max(hazeAt(cam.distance), air);
+      city.far.value = Math.max(hazeAt(cam.distance), seen());
       updateDemand();
       // A stalled connection must not hold the usable ground map behind every retry.
       await whenSettled(buildingStream, 2500);

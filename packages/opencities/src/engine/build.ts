@@ -21,6 +21,7 @@ import type { buildRails, Rails } from "./rails.ts";
 import type { Gate } from "./gates.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
 import { sandOnIslands } from "./islets.ts";
+import { BOX, fallBox, floorOf, MELT, snowLine } from "./weather.ts";
 import { buildingFragment, buildingVertex, carFragment, carVertex, FACADE, fallFragment, fallVertex, flatFragment, flatVertex, LIGHT, lightFragment, lightVertex, type Look, shadowFragment, shadowVertex, skyFragment, skyVertex } from "./shaders.ts";
 
 /** Bare soil, young crops and lush ones. */
@@ -264,7 +265,7 @@ function lights(count: number, scale: THREE.IUniform<number>, level: THREE.IUnif
 }
 
 /** The ground, the sky, the streets and the traffic. Buildings, landmarks and raised roads come after, a square at a time. `rest` lets the page answer between the longer steps. */
-export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean; country?: string; style?: string; /** Asks for a new picture, for a map that stands still. */ again?: () => void }, rest: () => Promise<void>) {
+export async function buildCity(data: SceneData, look: Look, extras: Extras & { /** Where the place is, and how high above the sea its zero is. They decide where rain turns to snow. */ latitude: number; zero: number; stream?: boolean; country?: string; style?: string; /** Asks for a new picture, for a map that stands still. */ again?: () => void }, rest: () => Promise<void>) {
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
@@ -664,11 +665,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   if (cars.length) scene.add(traffic);
 
   // Weather: streaks for rain, flakes for snow.
+  const frost = light.uniforms.uFrost.value.set(snowLine(extras.latitude, extras.zero), 0, 0), from = new THREE.Vector3(), size = { value: 1 };
+  let fell = 0;
   const fall = (count: number, streak: boolean) => {
     const per = streak ? 2 : 1;
     const xyz = new Float32Array(count * per * 3), end = new Float32Array(count * per);
     for (let i = 0; i < count; i++) {
-      const p = [(rand() - 0.5) * 1000, rand() * 320, (rand() - 0.5) * 1000];
+      const p = [rand(), rand(), rand()];
       for (let k = 0; k < per; k++) {
         xyz.set(p, (i * per + k) * 3);
         end[i * per + k] = k;
@@ -677,13 +680,14 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(xyz, 3));
     g.setAttribute("aEnd", new THREE.BufferAttribute(end, 1));
-    const level = { value: 0 };
-    const m = new THREE.ShaderMaterial({ vertexShader: fallVertex, fragmentShader: fallFragment, uniforms: { uTime: time, uSpeed: { value: streak ? 260 : 26 }, uLength: { value: streak ? 13 : 0 }, uDrift: { value: streak ? 0 : 9 }, uScale: scale, uLevel: level, uRound: { value: streak ? 0 : 1 } }, transparent: true, depthWrite: false });
+    const level = { value: 0 }, box = fallBox(streak ? 260 : 26);
+    const m = new THREE.ShaderMaterial({ vertexShader: fallVertex, fragmentShader: fallFragment, uniforms: { ...light.uniforms, uSnow: snow, uTime: time, uLength: { value: streak ? 13 : 0 }, uDrift: { value: streak ? 0 : 9 }, uScale: scale, uLevel: level, uRound: { value: streak ? 0 : 1 }, uMoved: { value: box.moved }, uFrom: { value: from }, uSize: size }, transparent: true, depthWrite: false });
     const o = streak ? new THREE.LineSegments(g, m) : new THREE.Points(g, m);
     o.frustumCulled = false;
     o.renderOrder = 30;
+    o.visible = false;
     scene.add(o);
-    return { o, level };
+    return { o, level, box };
   };
   const rain = fall(5000, true), flakes = fall(6000, false);
   let weather: "rain" | "snow" | null = null, flowering = bloom.value;
@@ -738,6 +742,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     scale,
     ballpark,
     far: uFar,
+    /** How stormy it is, from 0 to 1. */
+    storm,
     light: light.uniforms,
     pictures, sky, surfaces,
     /** How buildings and trees are drawn, to prepare before the first ones stand. */
@@ -765,11 +771,15 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       detail.follow(eye, target, distance, worn);
       hills?.follow?.(eye, target, distance);
       garlands?.follow(eye, target);
-      const size = Math.max(1, distance / 430);
-      for (const w of [rain.o, flakes.o]) {
-        w.position.set(target.x, ground(target.x, target.z), target.z);
-        w.scale.setScalar(size);
+      if (rain.level.value > 0.01 || flakes.level.value > 0.01) {
+        size.value = Math.max(1, distance / 430);
+        from.set(target.x, floorOf(ground, target.x, target.z, eye.y, size.value), target.z);
+        for (const w of [rain, flakes]) w.box.step(from, size.value, time.value - fell);
       }
+      fell = time.value;
+      const top = from.y + BOX.high * size.value;
+      rain.o.visible = rain.level.value > 0.01 && from.y < frost.x + MELT;
+      flakes.o.visible = flakes.level.value > 0.01 && (snow.value > 0.01 || top > frost.x - MELT);
       traffic.visible = distance < 3500;
       rails?.follow(distance);
     },
@@ -998,9 +1008,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       toward(snow, weather === "snow" ? 1 : 0);
       toward(bloom, flowering);
       toward(rain.level, weather === "rain" ? 0.4 : 0);
-      toward(flakes.level, weather === "snow" ? 0.95 : 0);
-      rain.o.visible = rain.level.value > 0.01;
-      flakes.o.visible = flakes.level.value > 0.01;
+      // High in the cold, rain falls as snow, so the flakes are ready while it rains too.
+      toward(flakes.level, weather ? 0.95 : 0);
+      frost.y += ((weather === "rain" ? 1 : 0) - frost.y) * step;
+      frost.z = storm.value;
       light.settle(step, storm.value, detail.shade);
       reachShadows();
       for (const own of arriving) {
