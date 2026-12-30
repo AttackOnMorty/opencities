@@ -56,6 +56,7 @@ test("the file passes its own check, and a broken one doesn't", async () => {
     const made = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(checkPiers(made, place), []);
     assert.equal(checkPiers({ ...made, piers: [["w1", "bridge", [1, 2]], ["w1", "pier", [0, 0, 1, 1]], ["w2", "pier", made.piers[0][2], 90]] }, place).length, 4);
+    for (const more of [{ note: "Hello" }, { source: "OpenStreetMap contributors and me" }, { license: "ODbL, or not" }, { read: "2026-12-30 by me" }]) assert.equal(checkPiers({ ...made, ...more }, place).length, 1);
     assert.equal(checkPiers({ piers: [] }, place).length, 1);
     await addPiers(folder, () => {}, { read: () => [] });
     assert.equal(existsSync(file), false);
