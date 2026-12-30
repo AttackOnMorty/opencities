@@ -27,7 +27,7 @@ export const bare = (env = process.env) => Object.fromEntries(Object.entries(env
  *  @param {string[]} args
  *  @param {{ cwd?: string, env?: Record<string, string>, timeout?: number, bare?: boolean, input?: string }} [options]
  *  @returns {Promise<any>} */
-export const run = (command, args, { cwd, env, timeout, bare: strip, input } = {}) => new Promise((done) => {
+export const run = (command, args, { cwd, env, timeout, bare: strip, input, whole } = {}) => new Promise((done) => {
   const p = spawn(command, args, { cwd, env: { ...(strip ? bare() : process.env), ...env }, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"], timeout });
   let out = "", said = "";
   for (const s of [p.stdout, p.stderr]) s.setEncoding("utf8"); // Otherwise a letter that arrives in two halves is lost.
@@ -36,7 +36,7 @@ export const run = (command, args, { cwd, env, timeout, bare: strip, input } = {
   // A program that stops early closes its end. Its own answer says why.
   if (input !== undefined) { p.stdin.on("error", () => {}); p.stdin.end(input); }
   p.on("error", (e) => done({ ok: false, out: e.message, said: "" }));
-  p.on("close", (code) => done({ ok: code === 0, code, out: out.trim(), said: said.trim() }));
+  p.on("close", (code) => done({ ok: code === 0, code, out: out.trim(), said: whole ? said : said.trim() }));
 });
 /** How long the speed test of one place may take. It usually takes under a minute, and a few minutes without a graphics card. */
 export const SPEED = 10 * 60_000;

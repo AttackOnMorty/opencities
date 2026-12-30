@@ -59,6 +59,7 @@ test("each pull request waits for whoever has to act next", () => {
   assert.deepEqual(stateOf({ mark: { state: "SUCCESS", creator: { login: "andyszy" } } }), ["train", [{ k: "train", who: "andyszy" }]]);
   assert.equal(stateOf({ mark: { state: "ERROR", creator: { login: "andyszy" } } })[0], "ready", "a train mark that isn't green is no mark");
   assert.deepEqual(stateOf({ isDraft: true, mergeable: "CONFLICTING" }), ["author", [{ k: "draft" }, { k: "conflicts" }]]);
+  assert.deepEqual(stateOf({ mergeable: "CONFLICTING" }), ["reviewer", [{ k: "conflicts" }]], "a conflict alone still waits for a person");
   assert.deepEqual(stateOf({ contexts: [run("places", "FAILURE"), run("tests", "SUCCESS"), run("build", "SUCCESS"), claude("SUCCESS")] }), ["author", [{ k: "check", name: "places" }]]);
   assert.deepEqual(stateOf({ contexts: [...PASSED, claude("FAILURE")] }), ["author", [{ k: "claude" }]]);
   assert.deepEqual(stateOf({ reviews: { nodes: [said("APPROVED"), said("CHANGES_REQUESTED", "andyszy", "MEMBER")] } }), ["author", [{ k: "changes", who: "andyszy" }]]);

@@ -154,7 +154,8 @@ export async function readPull(number, { quick = false, trains = false, table = 
   /** Whose checks and review these are, unless there is a reason already. Where a person cleared it, Claude's doubt counts as an answer. */
   const own = async (why) => why ?? (quick ? null : await ownRuns(pr) ?? await ownReview(pr, get, !!cleared));
   const judge = (more) => reasonFor({
-    state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), cleared,
+    state: pr.state, base: pr.baseRefName, draft: pr.isDraft, // GitHub calls it a conflict too when both sides only added lines. The train can join that for one that a person cleared, and `changed` says that it did.
+    conflicts: pr.mergeable === "CONFLICTING" && !(cleared && changed), labels: names(pr.labels), cleared,
     checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow.resourcePath}` })),
     // Only GitHub's own job may say so. See claude-review.mjs.
     review: claude?.state, answer: claude && { text: claude.description, at: claude.createdAt }, back: found.back, ...more,
