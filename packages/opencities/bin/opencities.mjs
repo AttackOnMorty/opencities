@@ -164,7 +164,7 @@ async function create(query) {
   // After the official records, which can add names of their own.
   if (old?.private) hidePrivate(map, old.private);
   const raised = await cityBridges(center, box, project(center), hills?.low ?? 0, say).catch((e) => (say(`The measured heights of bridges couldn't be read, so they are worked out: ${e.message}`), null));
-  const { scene, half, facts, trees, counts } = buildScene({ center, reach, kind: place.kind, map, hills, bridges, models, planted: own?.list, dryTrees: own?.whole, neatTrees: own?.neat, treeless: own?.treeless, measured: own?.measured, canopy, beyond, fame, most, looked, treeline: TREELINE[id], leafy: LOCAL[place.code]?.leafy, home: LOCAL[place.code]?.home, towers: LOCAL[place.code]?.towers, more: records?.houses, raised });
+  const { scene, half, facts, trees, counts, hung, unhung } = buildScene({ center, reach, kind: place.kind, map, hills, bridges, models, planted: own?.list, dryTrees: own?.whole, neatTrees: own?.neat, treeless: own?.treeless, measured: own?.measured, canopy, beyond, fame, most, looked, treeline: TREELINE[id], leafy: LOCAL[place.code]?.leafy, home: LOCAL[place.code]?.home, towers: LOCAL[place.code]?.towers, more: records?.houses, raised });
   if (hills) {
     // Hills are drawn only where there is land.
     if (!scene.land.length) { const h = half * 2; scene.inland = true; scene.land = [[-h, -h, h, -h, h, h, -h, h]]; }
@@ -225,6 +225,8 @@ async function create(query) {
   await (await import("../src/builder/about.mjs")).addAbout(folder, say, { extract: values.extract }).catch((e) => say(`The building panel still works, with less to say (${e.message}). To try again: npm run about -- ${folder}`));
   if (place.kind === "park") await (await import("../src/builder/sights.mjs")).addSights(folder, say).catch((e) => say(`Peaks and waterfalls have no page yet (${e.message}). To try again: npm run sights -- ${folder}`));
   if (!old?.landmarks) say(`Next, list its top five landmarks for the tour, as "landmarks" in ${folder}/place.json. AGENTS.md says how, under "List its five landmarks".`);
+  if (hung.length) say(`Drew the towers and cables of ${hung.map((b) => b.name || b.id).join(", ")}. Heights that the map doesn't have are estimated, so check them, and correct one by writing it in ${folder}/bridges.`);
+  if (unhung.length) say(`These bridges hang from cables, but the map doesn't say where their towers stand, so they are still plain roads: ${unhung.map(([bridge, name]) => name || bridge).join(", ")}. Describe the well-known ones in ${folder}/bridges, then run: npm run bridges -- ${folder}`);
   say("See it with: npm run dev");
 }
 
@@ -248,18 +250,20 @@ try {
   if (values.help || !command) say(HELP);
   else if (command === "new" && target) await create(target);
   else if (command === "measure" && target) {
-    const { counts, newer, save } = await (await import("../src/builder/measure.mjs")).measure(target, say);
+    const { counts, newer, empty, save } = await (await import("../src/builder/measure.mjs")).measure(target, say);
     save();
     // Bridges now have measured heights, so the roads that join and cross them are worked out again.
     await refresh(target.replace(/\/$/, "")).catch((e) => say(`Roads kept their shape: ${e.message}`));
     say(`Measured ${counts.city + counts.scan + counts.sections} buildings (${counts.city} from city records and the scan, ${counts.scan} from the scan alone, ${counts.sections} that the map already drew in sections). ${counts.kept} kept their old height, and ${counts.split} are newly split into sections.`);
     if (newer.length) say(`Probably built since the scan, so check these by hand: ${newer.map(([id, was, now]) => `${id} (map ${Math.round(was)} m, scan ${Math.round(now)} m)`).join(", ")}`);
+    if (empty.length) say(`The scan shows open ground at these. Each was built since, torn down or is below the street, so look at its history on OpenStreetMap. If it isn't there, list it under "unfinished" in place.json: ${empty.join(", ")}`);
   } else if (command === "roads" && target) await refresh(target.replace(/\/$/, ""));
   else if (command === "sites" && target) await (await import("../src/builder/sites.mjs")).refreshSites(target, say, values.extract);
   else if (command === "road-facts" && target) await (await import("../src/builder/road-facts.mjs")).addRoadFacts(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "one-way" && target) await (await import("../src/builder/one-way.mjs")).addOneWay(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "trains" && target) await (await import("../src/builder/trains.mjs")).addTrains(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "viaducts" && target) (await import("../src/builder/trains.mjs")).addViaducts(target.replace(/\/$/, ""), say);
+  else if (command === "bridges" && target) (await import("../src/builder/hang.mjs")).hangBridges(target.replace(/\/$/, ""), say);
   else if (command === "beaches" && target) {
     const { beachesIn, refreshBeaches } = await import("../src/builder/refresh.mjs");
     await refreshBeaches(target.replace(/\/$/, ""), say, values.extract && beachesIn(values.extract));

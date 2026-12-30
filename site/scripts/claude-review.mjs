@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { UNSURE } from "./clearing.mjs";
 import { couldBe, headlineMark, headlineOf, nameOk } from "./headline.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 
@@ -24,7 +25,7 @@ const MOST = 600_000;
 const SMALL = /^places\/[a-z]{2}\/[a-z0-9-]+\/((buildings|bridges|businesses)\/[a-z0-9-]+\.json|postboxes\.json|SOURCES\.md|LESSONS\.md)$/;
 const APP = [/^packages\/opencities\/src\/engine\/(?!styles\.ts$)/, /^packages\/opencities\/src\/[^/]+$/, /(^|\/)package(-lock)?\.json$/, /^site\/(?!public\/|scripts\/art\/|scripts\/check-regions\.mjs$|tests\/)/, /^live\//, /^\.github\//, /^(LICENSE|SECURITY\.md|CLAUDE\.md)$/];
 /** Made by a command from open map data, or not text. They are far too large to read, and `npm run check` tests them. */
-const MADE = /^places\/[^/]+\/[^/]+\/((scene|facts|street|about|road-facts|rails|sights|postboxes|christmas|signs|furniture)\.json|(models|near|interiors)\/.*)$|\.(bin|webp|jpe?g|png|glb|gif|ico|woff2?|pbf)$|(^|\/)package-lock\.json$/;
+const MADE = /^places\/[^/]+\/[^/]+\/((scene|facts|street|about|road-facts|rails|sights|postboxes|christmas|signs|furniture|piers|solar|fences|stairs)\.json|(models|near|interiors)\/.*)$|\.(bin|webp|jpe?g|png|glb|gif|ico|woff2?|pbf)$|(^|\/)package-lock\.json$/;
 
 export const kindOf = (paths) => (paths.some((f) => APP.some((r) => r.test(f))) ? "app" : paths.length && paths.every((f) => SMALL.test(f)) && new Set(paths.map((f) => f.split("/").slice(0, 3).join("/"))).size === 1 ? "small" : "city");
 /** The part for everyone and the part for this kind, and with `card` also the one about the card. */
@@ -108,7 +109,7 @@ const words = (description) => ({ type: "string", description });
 /** The same answer with a few words more, for the card on /dev/queue. They come last, so Claude has given its verdict before it writes them. */
 export const WITH_CARD = {
   ...SCHEMA, required: [...SCHEMA.required, "card"],
-  properties: { ...SCHEMA.properties, card: { type: "object", additionalProperties: false, required: ["does", "questions", "risk", "recommend", "why", "draft"], properties: { does: words("What changes when it goes in"), questions: { type: "array", items: words("One question whose answer changes what gets merged") }, risk: words("What could go wrong"), recommend: { type: "string", enum: ["Go", "Not yet", "No"] }, why: words("Why you recommend that"), draft: words("A draft of a comment to the author, or nothing") } } },
+  properties: { ...SCHEMA.properties, card: { type: "object", additionalProperties: false, required: ["does", "glance", "questions", "risk", "recommend", "why", "draft"], properties: { does: words("What changes when it goes in"), glance: words("The same for a glance on a phone: what changes, in plain words, in one line of at most 90 characters. Leave out what the title says already"), questions: { type: "array", items: words("One question whose answer changes what gets merged") }, risk: words("What could go wrong"), recommend: { type: "string", enum: ["Go", "Not yet", "No"] }, why: words("Why you recommend that"), draft: words("A draft of a comment to the author, or nothing") } } },
 };
 /** Changes to the whole site also get a turn, for the order in which people review them. It comes after the verdict, so it can't change it. */
 const ORDER = { type: "object", additionalProperties: false, required: ["turn", "why"], properties: { turn: { type: "string", enum: ["first", "normal", "later", "skip"] }, why: words("One short sentence for the contributor") } };
@@ -171,7 +172,7 @@ export function cardIn(answer, { unread, sha, review, number }) {
     sha, review, summary: cut(c.does, 600),
     evidence: [...(unread.length ? [cut(`Claude couldn't read ${unread.join(", ")}`, 300)] : []), ...answer.findings.slice(0, 5).map((f) => cut(`Claude found in ${f.file}: ${f.problem}`, 300))],
     questions: (Array.isArray(c.questions) ? c.questions : []).filter((q) => typeof q === "string" && q.trim()).slice(0, 3).map((q) => cut(q, 300)),
-    risk: cut(c.risk, 400),
+    risk: cut(c.risk, 400), ...(typeof c.glance === "string" && c.glance.trim() && { glance: cut(c.glance.replace(/\s+/g, " "), 90) }),
     first: [stopped && "Go means that Claude is wrong here, so say why in a comment.", (stopped || unread.length) && `No train takes it, so a person merges it with npm run finish -- ${number}.`].filter(Boolean).join(" "),
     // It can't be for what it stopped or hasn't read in full.
     recommendation: c.recommend === "Go" && (stopped || unread.length) ? "" : c.recommend, why: cut(c.why, 400), draft: typeof c.draft === "string" ? cut(c.draft, 800) : "",
@@ -180,7 +181,8 @@ export function cardIn(answer, { unread, sha, review, number }) {
   return `${CARD}${JSON.stringify(card).replace(/[<>&@#`]/g, (x) => `\\u00${x.charCodeAt(0).toString(16)}`)}\n-->`;
 }
 /** A pending check is either still being read, which this says, or waits for a person. */
-export const READING = "Claude is reading it", UNSURE = "Claude isn't sure, so a person decides";
+export const READING = "Claude is reading it";
+export { UNSURE };
 /** What GitHub shows. Only a clear pass counts as one: a doubt, or a file that Claude couldn't read, goes to a person. A doubt shows as waiting, because nothing has failed. */
 export function resultOf(answer, unread) {
   if (answer.verdict === "stop") return { state: "failure", says: "Claude found something to change" };
