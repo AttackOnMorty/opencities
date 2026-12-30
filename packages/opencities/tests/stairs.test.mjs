@@ -76,14 +76,35 @@ test("the city draws what is near, leaves a landmark's own floor alone, and clea
   const make = (laid) => { const s = stairsOf(scene, { near: () => [], away: () => 99 }, world, {}, file, spot, false, [{ name: "Tiles", flights: ["w1"], colors: ["#112233", "#445566"] }], laid); for (let i = 0; i < 5; i++) s.follow(0, 0); return s; };
   const stairs = make();
   assert.equal(scene.children.length, 1);
-  assert.ok(stairs.floor(6, 3, 0) > 3);
-  assert.equal(stairs.floor(6, 30, 0), 30, "above them nothing changes");
-  assert.equal(stairs.floor(6, -5, 0), -5, "nobody is lifted from far below");
+  assert.ok(stairs.floor(6, 3, 0, 3) > 3);
+  assert.equal(stairs.floor(6, 30, 0, 30), 30, "above them nothing changes");
+  assert.equal(stairs.floor(6, -5, 0, -5), -5, "nobody is lifted from far below");
   stairs.follow(900, 0);
   assert.equal(scene.children.length, 0);
   stairs.dispose();
   make(() => true);
   assert.equal(scene.children.length, 0);
+});
+test("nobody sinks into steps that stand high over the ground", () => {
+  // A dip of 2.5 m under the middle of a flight, which the steps pass over.
+  const ground = (x) => x * 0.4 - Math.max(0, 2.5 - Math.abs(x - 10) * 0.8), file = { flights: [["w1", "steps", stairsFrom([row("w1", [[0, 0], [20, 0]])], place)[0][2]]] };
+  const world = { ground, near: () => [], decksBy: () => [], push: () => false }, stairs = stairsOf(new THREE.Scene(), { near: () => [], away: () => 99 }, world, {}, file, spot, false);
+  for (let i = 0; i < 5; i++) stairs.follow(0, 0);
+  const [s] = stretchesOf(flightsOf(file, spot)[0], ground, everywhere, none);
+  let high = 0;
+  for (const way of [1, -1]) {
+    let y = null;
+    for (let i = 0; i < 199; i++) {
+      const x = way > 0 ? 0.1 + i * 0.1 : 19.9 - i * 0.1, step = treadAt(s, x, 0), now = stairs.floor(x, y ?? step, 0, ground(x));
+      assert.ok(Math.abs(now - step) < 1e-6, `${x}: at ${now}, on steps at ${step}`);
+      high = Math.max(high, step - ground(x));
+      y = now;
+      // Put there from the ground, as when roaming starts.
+      assert.ok(Math.abs(stairs.floor(x, ground(x), 0, ground(x)) - step) < 1e-6);
+    }
+  }
+  assert.ok(high > 1.5, `the steps stand ${high} m over the ground`);
+  stairs.dispose();
 });
 test("a very long flight comes in pieces that meet", () => {
   const all = flightsOf({ flights: [["w1", "steps", stairsFrom([row("w1", [[0, 0], [130, 0], [130, 60]])], place)[0][2]]] }, spot);

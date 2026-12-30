@@ -317,13 +317,13 @@ export function stairsOf(scene: THREE.Scene, roads: Roads, world: World, uniform
       const end = performance.now() + 1;
       while (todo.length && performance.now() < end) make(todo.shift()!);
     },
-    /** What someone stands on: a step, where one is higher than `base` and low enough to step up on. */
-    floor(x: number, base: number, z: number) {
+    /** What someone at height `y` stands on: a step, where one is higher than `base`. Steps are solid down to the map's ground, so whoever is over that ground stands on top of them, however high they are. In a tunnel below they aren't lifted. */
+    floor(x: number, y: number, z: number, base: number) {
       let up = base;
       for (const f of near) {
         const [a, b, c, d] = f.box;
         if (x < a || z < b || x > c || z > d) continue;
-        for (const s of drawn.get(f)?.stretches ?? []) { const h = treadAt(s, x, z); if (h > up && h <= base + 1.2) up = h; }
+        for (const s of drawn.get(f)?.stretches ?? []) { const h = treadAt(s, x, z); if (h > up && Math.max(y, base) > world.ground(x, z) - 0.5) up = h; }
       }
       return up;
     },

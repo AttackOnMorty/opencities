@@ -96,7 +96,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
     floor(x: number, y: number, z: number) {
       const base = walls.floor(x, y, z);
       let paved = paving ? paving.floor(x, base, z) : base;
-      if (climbs) paved = climbs.floor(x, paved, z);
+      if (climbs) paved = climbs.floor(x, y, z, paved);
       // A headset and skis have a floor of their own, which stands still.
       return roam || skis ? paved : atop.floor(x, y, z, paved);
     },
