@@ -61,7 +61,7 @@ export function reach(solids: Solid[], x: number, y: number, z: number, dx: numb
   return ground !== undefined && hit && (!solidWall(hit) || hit.low > ground) ? Infinity : near;
 }
 
-type Front = { left: number; right: number; sill: number; floor: number; top: number; awning: boolean };
+export type Front = { left: number; right: number; sill: number; floor: number; top: number; awning: boolean };
 // Reserve the full possible span before the async fitting pass trims it to the wall.
 export function frontReach(shop: Shop, wide: number, seed = seedOf(shop.id)) {
   const kind = waresOf(shop);
@@ -557,7 +557,7 @@ function build(data: Float32Array, slot: number, sign: Sign, front: Front, color
 }
 
 /** Windows use the same slots as the signs, but wait until all nearby signs have a wall. */
-export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean, shown: (Sign | null)[], taken: Map<string, Sign[]>, colorOf: (kind: string) => string, plates?: (x: number, z: number) => Plate[], /** 1 while a shop is open, 0 while it is closed, and a half when nobody knows. */ openAt: (i: number) => number = () => 0.5, /** Told whether a window fits, once that is known. */ fitted: (i: number, fits: boolean) => void = () => {}) {
+export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean, shown: (Sign | null)[], taken: Map<string, Sign[]>, colorOf: (kind: string) => string, plates?: (x: number, z: number) => Plate[], /** 1 while a shop is open, 0 while it is closed, and a half when nobody knows. */ openAt: (i: number) => number = () => 0.5, /** Told which window fits, once that is known. */ fitted: (i: number, front: Front | null) => void = () => {}) {
   const data = new Float32Array(shown.length * SLOT), buffer = new THREE.InterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
   const geometry = new THREE.BufferGeometry(), pending = new Set<number>();
   for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 3], ["aLocal", 4, 6], ["aShop", 4, 10], ["aPaint", 3, 14], ["aOpen", 1, 17]] as const) {
@@ -602,7 +602,7 @@ export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniform
         }
         const front = fitFront(world, roads, s, neighbors, plates?.(s.x, s.z));
         if (front) { build(data, i, s, front, colorOf(s.shop.kind), openAt(i)); update(i); }
-        fitted(i, Boolean(front));
+        fitted(i, front);
       }
     },
     dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); },
