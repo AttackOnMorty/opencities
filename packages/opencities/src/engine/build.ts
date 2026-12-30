@@ -13,6 +13,8 @@ import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
+import { furnishRoofs, holds, plantOf } from "./rooftops.ts";
+import { roofTones } from "./styles.ts";
 import { type Model, modelGeometry } from "./models.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
@@ -90,11 +92,6 @@ const fieldOf = (ring: THREE.Vector2[]) => {
   return ring.map((p) => p.clone().lerp(middle, 0.4));
 };
 
-const holds = (ring: THREE.Vector2[], x: number, y: number) => {
-  let inside = false;
-  for(let i=0;i<ring.length;i++){ const a=ring[i], b = ring[(i + 1) % ring.length]; if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside; }
-  return inside;
-};
 /** Small rooftop units are drawn only this close to the center, in meters. */
 const UNITS_WITHIN = 1600;
 
@@ -152,25 +149,9 @@ export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" 
     // Lift housings and air handlers, sized to the roof and kept inside its edge.
     const area = Math.abs(THREE.ShapeUtils.area(ring));
     if (h <= 7 || area < 260 || index >= (data.joinedFrom ?? Infinity)) return;
-    let along = new THREE.Vector2(1,0), longest=0, left=Infinity,low=Infinity,right=-Infinity,top=-Infinity,sx=0,sy=0;
-    for(let i=0;i<ring.length;i++){
-      const p=ring[i],q=ring[(i+1)%ring.length], dx=q.x-p.x,dy=q.y-p.y,len=Math.sqrt(dx*dx+dy*dy);
-      if(len>longest){longest=len;along.set(dx,dy).normalize()}
-      left=Math.min(left,p.x);right=Math.max(right,p.x);low=Math.min(low,p.y);top=Math.max(top,p.y);sx+=p.x;sy+=p.y;
-    }
-    const wide=right-left,deep=top-low;
-    const fits = (x: number, y: number, a: number, b: number) => [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].every(([i, j]) => holds(ring, x + (along.x * i * a - along.y * j * b) / 2, y + (along.y * i * a + along.x * j * b) / 2));
-    const plant = [s, k, FACADE.plant, h] as const;
-    const size = Math.sqrt(area), cx = sx / ring.length, cy = sy / ring.length;
-    const main = [Math.min(34, size * (0.34 + 0.2 * rollOf(index, 2))), Math.min(20, size * (0.2 + 0.14 * rollOf(index, 3)))];
-    const housed = fits(cx, cy, main[0] + 3, main[1] + 3);
-    if (housed) box(cx, cy, along, main[0], main[1], deck, h > 60 ? 5.5 : 3.6, plant);
-    if (!localRoofs && Math.hypot(cx, cy) > UNITS_WITHIN) return;
-    const units = Math.min(9, Math.round(area / 260));
-    for (let i = 0; i < units; i++) {
-      const x = left + wide * rollOf(index, 10 + i), y = low + deep * rollOf(index, 30 + i), a = 2.4 + 3 * rollOf(index, 50 + i), b = 2 + 1.6 * rollOf(index, 70 + i);
-      if (fits(x, y, a + 2.4, b + 2.4) && !(housed && Math.hypot(x - cx, y - cy) < (main[0] + a) / 2 + 1)) box(x, y, along, a, b, deck, 1.3 + rollOf(index, 90 + i), plant);
-    }
+    const middle = ring.reduce((m, p) => m.add(p), new THREE.Vector2()).divideScalar(ring.length), plant = [s, k, FACADE.plant, h] as const;
+    const { along, boxes } = plantOf(index, ring, area, h, localRoofs || middle.length() <= UNITS_WITHIN);
+    for (const [x, y, long, wide, high] of boxes) box(x, y, along, long, wide, deck, high, plant);
   });
   // Stands: an outside wall, then seating that slopes down to the field.
   for (const [tall, ...flat] of data.stadiums.filter(isBowl)) {
@@ -305,7 +286,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     arrival?: { show: { value: number }; settled: THREE.ShaderMaterial };
     bytes: number;
   };
-  const standing = new Set<Standing>(), mounted = new Set<() => void>();
+  /** `held` is what was built but isn't drawn yet, because the graphics chip doesn't have it. */
+  const standing = new Set<Standing>(), held = new Set<Standing>(), mounted = new Set<() => void>();
   /** The landmarks whose light shape stands on the map, by their place in the list. */
   const landmarks = new Map<number, Standing["solid"]>(), hidden = new Set<number>();
   let roofRevision=-2;
@@ -313,7 +295,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
-  const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
+  const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
 
   // Flat layers are painted in order without depth, so they never flicker against each other.
@@ -377,7 +359,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
   // A place may supply its own palette without changing the architectural style.
   const district = ["new-york", "washington", "paris", "london"].indexOf(extras.style ?? "");
-  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uDistrict: { value: district }, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
+  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uDistrict: { value: district }, uWalls: colors(look.walls), uRoofs: colors(roofTones(look.roofs)) };
   const surfaces = buildingSurfaces();
   type Defines = { PAINT?: number; MODEL?: number; SURFACES?: number };
   // Decks and landmarks share the building programs but not the surface texture.
@@ -402,7 +384,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
   // Trees have a normal at each corner, which makes a program of its own.
   const leaf = nothing.clone().setAttribute("normal", new THREE.BufferAttribute(new Float32Array(3), 3));
-  early.add(...detail.sample(leaf));
+  early.add(...detail.sample(leaf, nothing));
   /** Squares that just arrived, on their way to fully visible. */
   const arriving = new Set<Standing>();
   const compactOf = (g: THREE.BufferGeometry) => compact(bounds(g));
@@ -429,14 +411,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       throw error;
     }
   };
-  const putUp = (pieces: Standing[]) => {
+  const show = (pieces: Iterable<Standing>) => {
     for (const { solid, shadow } of pieces) {
       scene.add(solid);
       if (shadow) scene.add(shadow);
     }
+    for (const own of pieces) if (own.arrival) arriving.add(own);
+  };
+  const putUp = (pieces: Standing[], hold = false) => {
+    if (hold) for (const own of pieces) held.add(own);
+    else show(pieces);
     for (const own of pieces) {
       standing.add(own);
-      if (own.arrival) arriving.add(own);
       if (own.model !== undefined) {
         landmarks.set(own.model, own.solid);
         own.solid.visible = !hidden.has(own.model);
@@ -445,6 +431,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
   const takeDown = (own: Standing) => {
     standing.delete(own);
+    held.delete(own);
     arriving.delete(own);
     if (own.model !== undefined && landmarks.get(own.model) === own.solid) landmarks.delete(own.model);
     own.solid.removeFromParent();
@@ -453,10 +440,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     own.shadow?.material.dispose();
     if (own.arrival) own.solid.material.dispose();
   };
-  const stand = (make: Standing["make"], defines: Defines, fresh = false, model?: number) => {
-    const own = makeStanding(make, defines, fresh, false, model);
+  const stand = (make: Standing["make"], defines: Defines, fresh = false, model?: number, hold = false) => {
+    const own = makeStanding(make, defines, fresh, hold, model);
     try {
-      putUp([own]);
+      putUp([own], hold);
       return own;
     } catch (error) {
       takeDown(own);
@@ -569,6 +556,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   // Famous lights, such as those of the Las Vegas Strip. They come once the city itself is up, because names and round screens show by day too.
   let famous: ReturnType<typeof import("./neon.ts").neon> | null = null, called = 0, since = 0, upstairs: ReadonlySet<string> | null = null;
+  let nightLights: import("./neon.ts").Lights | null = null;
   const again = () => { if (!closed) extras.again?.(); };
   const lightStreet = async () => {
     const [{ neon }, r] = await Promise.all([import("./neon.ts"), fetch(`${extras.base}/lights.json`)]);
@@ -576,7 +564,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const lights = await r.json();
     const hung = lights.boards || lights.fronts ? (await import("./boards.ts")).hung : undefined;
     if (closed) return;
-    famous = neon(lights, extras.lights!, ground, { uNight: light.uniforms.uNight, uFar, uTime: time, uScale: scale }, detail.small, extras.base, { roads: data.roads, hung, sun: { uSun: light.uniforms.uSun, uBeam: light.uniforms.uBeam, uShade: light.uniforms.uShade } }, true, again);
+    nightLights = lights;
+    famous = neon(lights, extras.lights!, ground, { uNight: light.uniforms.uNight, uFar, uTime: time, uScale: scale }, detail.small, extras.base, { roads: data.roads, hung, storm, sun: { uSun: light.uniforms.uSun, uBeam: light.uniforms.uBeam, uShade: light.uniforms.uShade } }, true, again);
     famous.close(real);
     scene.add(famous.group);
     upstairs = new Set((lights.boards ?? []).flatMap((b: { id?: string }) => b.id ?? []));
@@ -809,6 +798,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     terrain: data.hills?.level ? undefined : hills?.material,
     /** The businesses whose names hang on an upper floor. */
     upstairs: () => upstairs,
+    nightLights: () => nightLights,
     /** What a landmark's detailed version needs from the city. */
     closeUp: {
       scene, small: detail.small, skin: { defines: extra.defines, uniforms: { ...lit, ...extra.uniforms } },
@@ -831,7 +821,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     district,
 
     dress(roofTiles:{box:Spot["box"],rows:Rows}[],x:number,z:number,distance:number,revision:number,walking:boolean){
-      if(closed||district<0)return
+      if(closed)return
       if(distance>800){
         pendingRoof=undefined;
         lastX=lastZ=Infinity
@@ -905,16 +895,16 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         ...(data.tapers || data.beams ? [() => void stand(() => landmarkGeometry(data.tapers ?? [], data.beams ?? [], ground), { PAINT: 1 })] : []),
       ];
     },
-    /** Steps that build one square. Each is short, so the page can answer in between. */
-    square(spot: Spot, rows: Rows, fresh: boolean) {
+    /** Steps that build one square. Each is short, so the page can answer in between. With `hold`, it shows once `release` gives it to the graphics chip. */
+    square(spot: Spot, rows: Rows, fresh: boolean, hold = false) {
       return squareSteps(spot, rows, (make, defines, model) => {
-        const own = stand(make, defines, fresh, model);
+        const own = stand(make, defines, fresh, model, hold);
         if (castTo.y) spread(own);
       });
     },
     /** Steps that add a square's small pieces to what `square` built. */
-    small(rows: Rows, small: Rows, fresh: boolean) {
-      return inTurn(small.p).map((some) => { const own = new Set(some.map((p) => p[8])), beside = rows.p.filter((p) => own.has(p[8])); return () => { const added = stand(() => partGeometry(some, (id) => rows.k?.[id] ?? 0, ground, look, beside), { PAINT: 1, SURFACES: 1 }, fresh); if (castTo.y) spread(added); }; });
+    small(rows: Rows, small: Rows, fresh: boolean, hold = false) {
+      return inTurn(small.p).map((some) => { const own = new Set(some.map((p) => p[8])), beside = rows.p.filter((p) => own.has(p[8])); return () => { const added = stand(() => partGeometry(some, (id) => rows.k?.[id] ?? 0, ground, look, beside), { PAINT: 1, SURFACES: 1 }, fresh, undefined, hold); if (castTo.y) spread(added); }; });
     },
     /** Mounts all of one square together and lets the caller release it again. */
     mountSquare(spot: Spot, rows: Rows, fresh: boolean) {
@@ -937,8 +927,21 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Draws the shadows that buildings cast on each other again, after more of them have arrived. */
     shade: detail.shade,
-    /** Loads what was just built, so the next shadows don't have to load everything out of view at once. */
-    send: detail.send,
+    /** Whether something that was built still waits for `release`. */
+    holding: () => held.size > 0,
+    /** Gives the graphics chip about this many bytes of what waits, at least one piece, and shows them. Everything goes over, also what is out of view, so the next shadows don't have to load it all at once. */
+    release(most: number) {
+      const some: Standing[] = [];
+      let bytes = 0;
+      for (const own of held) {
+        if (some.length && bytes + own.bytes > most) break;
+        bytes += own.bytes;
+        some.push(own);
+      }
+      for (const own of some) held.delete(own);
+      show(some);
+      detail.send();
+    },
     /** Makes everything again that the graphics chip lost, as when a phone took its memory back. */
     restore(renderer: THREE.WebGLRenderer, done: () => void) {
       for (const s of standing) {
@@ -1050,6 +1053,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 }
 // Local camera study. Decorative pieces do not become walking surfaces.
 function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean) {
+ const mesh=cornersOf({position:3,normal:3,aWall:2,aBuild:4,aPaint:3})
+ const dressed=district>=0 && (yield* dressDistrict(mesh,rows,ground,x,z,district,look,walking))
+ return (yield* furnishRoofs(mesh,rows,ground,x,z,look)) || dressed ? mesh.done() : null
+}
+function* dressDistrict(mesh:ReturnType<typeof cornersOf>, rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean) {
  const near:{p:Part,d:number,all:Part[]}[]=[]
  for(const row of rows){
    yield;
@@ -1070,8 +1078,7 @@ function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:nu
    }
  }
  near.sort((a,b)=>a.d-b.d)
- if(!near.length)return null
- const mesh=cornersOf({position:3,normal:3,aWall:2,aBuild:4,aPaint:3})
+ if(!near.length)return false
  const lead=[.13,.17,.22], rim=[.56,.59,.60],glass=[.095,.19,.26],stone=[.54,.48,.39]
  let budget=1180
  for(const {p,all} of near.slice(0,65)){
@@ -1269,5 +1276,5 @@ function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:nu
      }
    }
  }
- return budget===1180?null:mesh.done()
+ return budget<1180
 }

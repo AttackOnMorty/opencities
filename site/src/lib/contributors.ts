@@ -19,7 +19,9 @@ export type Change = { user: string; /** Its certificate, after /contributors/. 
 /** One for each merged pull request, at an address such as `gdilla/3`. Work that came without one, and the founder, have a general one. */
 export type Certificate = { user: string; /** Its address after /contributors/ and /certificates/. */ path: string; name: string; title: string; /** What they made, in one short line. */ made: string; /** The same thing said for posts. */ told: string; /** The place it leads to. */ link: string; /** That place, if there is one. */ place: Listed | null; /** The place whose 3D picture it shows. */ picture: string | null; /** What a postcard of a pull request should show. Only a pull request's own certificate has it. */ shows?: Shows };
 
-const FOUNDER = REPO.split("/")[3], USER = /^[a-z\d][a-z\d-]{0,38}$/i;
+/** Who started the project, in lower case. */
+export const FOUNDER = REPO.split("/")[3].toLowerCase();
+const USER = /^[a-z\d][a-z\d-]{0,38}$/i;
 
 /** Every merged pull request, as saved when the site was built, so no page needs GitHub for them. Each merge makes a new version of the site. A copy that never saved the list asks the live site. */
 async function merged(): Promise<Pull[]> {
@@ -99,6 +101,17 @@ export async function changes(): Promise<Change[]> {
   ];
 }
 
+/** What finds a change besides what its row says: the title of its pull request, and the names of what it built in the place it shows. By the address of its certificate. */
+export async function namesOfChanges(): Promise<Record<string, string>> {
+  const [all, pulls, works] = await Promise.all([changes(), merged(), published("works.json") as Promise<Works>]), byPath = new Map(pulls.map((p) => [`${p.user.login}/${p.number}`, p]));
+  return Object.fromEntries(all.flatMap(({ user, path, place }) => {
+    if (!place) return [];
+    const pull = byPath.get(path), own = (f: string) => f.startsWith(`${place}/`) && works[f] !== undefined;
+    const files = pull ? filesOf(pull.files).map((f) => f.filename.slice(7, -5)).filter(own) : Object.keys(works).filter((f) => own(f) && works[f].by?.toLowerCase() === user.toLowerCase());
+    return [[path, [...new Set([...(pull ? [plain(pull.title)] : []), ...files.map((f) => works[f].name)])].join("\n")]];
+  }));
+}
+
 /** Who built one place, or null when there is no such place. */
 export async function makers(id: string): Promise<Makers | null> {
   const [credits, works, places] = await Promise.all([published("credits.json") as Promise<Credit[]>, published("works.json") as Promise<Works>, allPlaces()]);
@@ -130,4 +143,14 @@ async function certificateIn(list: Pull[], path: string): Promise<Certificate | 
     return { user: person.user, path: `${person.user}/${pull.number}`, name: main?.name ?? "OpenCities", ...words, link: main ? pathOf(main.id) : "/", place: main, picture: main?.picture ? main.id : null };
   }
   return place.length ? all?.find((w) => w.link === `/${place.join("/")}`) : all?.[0];
+}
+
+/** When each building of a place, or of all places, was last improved, as the version that is live knows it. */
+export async function improved(id?: string): Promise<Map<string, number>> {
+  const [pulls, works] = await Promise.all([merged(), published("works.json") as Promise<Works>]), last = new Map<string, number>();
+  for (const p of pulls) for (const f of filesOf(p.files)) {
+    const key = f.filename.slice(7, -5), work = !id || key.startsWith(`${id}/`) ? works[key] : undefined;
+    if (work) last.set(work.id, Math.max(last.get(work.id) ?? 0, Date.parse(p.merged_at)));
+  }
+  return last;
 }
