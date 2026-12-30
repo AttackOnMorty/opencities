@@ -622,7 +622,6 @@
   "dev.rules.confirm_few": "Больше не спрашивать: {count}",
   "dev.rules.confirm_many": "Больше не спрашивать: {count}",
   "dev.rules.confirm_other": "Больше не спрашивать: {count}",
-  "dev.rules.rule": "{kinds}: вливаются сами.",
   "dev.rules.more_one": "Сразу пройдёт ещё {count} pull request: {pulls}",
   "dev.rules.more_few": "Сразу пройдут ещё {count} pull requests: {pulls}",
   "dev.rules.more_many": "Сразу пройдёт ещё {count} pull requests: {pulls}",

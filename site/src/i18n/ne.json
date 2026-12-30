@@ -600,7 +600,6 @@
   "dev.rules.short": "कम्तीमा १० अक्षर लेख्नुहोस्।",
   "dev.rules.confirm_one": "फेरि नसोध्नुहोस्: {count}",
   "dev.rules.confirm_other": "फेरि नसोध्नुहोस्: {count}",
-  "dev.rules.rule": "{kinds}: आफैँ merge हुन्छन्।",
   "dev.rules.more_one": "यसले अहिले थप {count} pull request लाई merge हुन दिन्छ: {pulls}",
   "dev.rules.more_other": "यसले अहिले थप {count} pull request लाई merge हुन दिन्छ: {pulls}",
   "dev.rules.learns": "Claude ले सिक्छ: “{words}”",

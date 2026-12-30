@@ -600,7 +600,6 @@
   "dev.rules.short": "Gunakan minimal 10 karakter.",
   "dev.rules.confirm_one": "Jangan tanya aku lagi: {count}",
   "dev.rules.confirm_other": "Jangan tanya aku lagi: {count}",
-  "dev.rules.rule": "Digabung sendiri: {kinds}.",
   "dev.rules.more_one": "Ini meloloskan {count} lagi sekarang: {pulls}",
   "dev.rules.more_other": "Ini meloloskan {count} lagi sekarang: {pulls}",
   "dev.rules.learns": "Claude mempelajari: “{words}”",

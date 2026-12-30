@@ -600,7 +600,6 @@
   "dev.rules.short": "En az 10 karakter yaz.",
   "dev.rules.confirm_one": "Bir daha sorma: {count}",
   "dev.rules.confirm_other": "Bir daha sorma: {count}",
-  "dev.rules.rule": "{kinds}: kendiliğinden birleşir.",
   "dev.rules.more_one": "Bununla şimdi {count} pull request daha birleşir: {pulls}",
   "dev.rules.more_other": "Bununla şimdi {count} pull request daha birleşir: {pulls}",
   "dev.rules.learns": "Claude şunu öğrenir: “{words}”",

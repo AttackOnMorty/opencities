@@ -131,7 +131,7 @@ function RuleOffer({ i, chosen, now, allowed, pick, set }: { i: Item; chosen: Ch
         <div className="grid gap-3">
           {kinds.length > 0 ? <label className="flex items-start gap-2"><input type="radio" className="mt-1 accent-link" name={`rule-${i.number}`} checked={value.mode === "known"} onChange={() => set({ ...value, mode: "known" })} /><span>{t("dev.rules.only")}</span></label> : <p>{t("dev.rules.only")}</p>}
           {known && <input type="text" dir="auto" maxLength={140} className="ph-no-capture w-full rounded-lg border border-line bg-transparent px-3 py-2" placeholder={t("dev.rules.placeholder")} value={value.words} onChange={(e) => set({ ...value, words: e.target.value })} />}
-          {short && <p role="alert" className="text-sm text-bad">{t("dev.rules.short")}</p>}
+          {short && <p className={`text-sm ${value.words ? "text-bad" : "text-muted"}`}>{t("dev.rules.short")}</p>}
           {kinds.length > 0 && <label className="flex items-start gap-2"><input type="radio" className="mt-1 accent-link" name={`rule-${i.number}`} checked={value.mode === "kinds"} onChange={() => set({ ...value, mode: "kinds" })} /><span>{t("dev.rules.every", { kinds: kindWords })}</span></label>}
         </div>
       )}

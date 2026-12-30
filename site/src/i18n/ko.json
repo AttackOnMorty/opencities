@@ -600,7 +600,6 @@
   "dev.rules.short": "10자 이상 입력해 주세요.",
   "dev.rules.confirm_one": "다시 묻지 않기: {count}",
   "dev.rules.confirm_other": "다시 묻지 않기: {count}",
-  "dev.rules.rule": "저절로 병합: {kinds}.",
   "dev.rules.more_one": "이렇게 하면 지금 {count}개가 더 병합됩니다: {pulls}",
   "dev.rules.more_other": "이렇게 하면 지금 {count}개가 더 병합됩니다: {pulls}",
   "dev.rules.learns": "Claude가 배우는 내용: “{words}”",

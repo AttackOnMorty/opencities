@@ -600,7 +600,6 @@
   "dev.rules.short": "10文字以上で入力してください。",
   "dev.rules.confirm_one": "今後は確認しない：{count}",
   "dev.rules.confirm_other": "今後は確認しない：{count}",
-  "dev.rules.rule": "自動で取り込むもの：{kinds}。",
   "dev.rules.more_one": "これで今すぐ、あと{count}件が取り込まれます：{pulls}",
   "dev.rules.more_other": "これで今すぐ、あと{count}件が取り込まれます：{pulls}",
   "dev.rules.learns": "Claude が覚えること：「{words}」",

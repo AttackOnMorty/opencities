@@ -600,7 +600,6 @@
   "dev.rules.short": "Hãy nhập ít nhất 10 ký tự.",
   "dev.rules.confirm_one": "Đừng hỏi lại tôi: {count}",
   "dev.rules.confirm_other": "Đừng hỏi lại tôi: {count}",
-  "dev.rules.rule": "Tự được gộp: {kinds}.",
   "dev.rules.more_one": "Nhờ vậy, có thêm {count} được gộp ngay: {pulls}",
   "dev.rules.more_other": "Nhờ vậy, có thêm {count} được gộp ngay: {pulls}",
   "dev.rules.learns": "Claude ghi nhớ: “{words}”",

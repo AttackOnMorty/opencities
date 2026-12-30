@@ -600,7 +600,6 @@
   "dev.rules.short": "Nimm mindestens 10 Zeichen.",
   "dev.rules.confirm_one": "Mich nicht mehr fragen: {count}",
   "dev.rules.confirm_other": "Mich nicht mehr fragen: {count}",
-  "dev.rules.rule": "Landen von selbst: {kinds}.",
   "dev.rules.more_one": "Damit landet jetzt noch {count} Pull Request: {pulls}",
   "dev.rules.more_other": "Damit landen jetzt noch {count} Pull Requests: {pulls}",
   "dev.rules.learns": "Claude lernt: „{words}“",

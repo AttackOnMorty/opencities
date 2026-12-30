@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SignIn, useAccount } from "@/components/account";
 import { Down } from "@/components/dev";
 import { useText } from "@/components/text";
-import type { Review } from "@/lib/decisions";
+import { itemsNow, type Review } from "@/lib/decisions";
 import { localeOf, type Key, type Text } from "@/lib/language";
 import { signing, type Locks } from "@/lib/one";
 import { CHOICES, letsIn, mayChoose, standsNow, type Change, type Changed, type Choice, type Kind, type RulesNow } from "@/lib/rules";
@@ -109,8 +109,11 @@ export function RulesPage({ b }: { b: Review | null }) {
     const done = "kind" in change ? t(change.on ? "dev.rules.saved" : "dev.rules.undone") : "known" in change ? t("dev.rules.removed") : t("dev.rules.undone");
     setBusy(""); setError((all) => ({ ...all, [key]: isNow(answer) ? "" : failure(answer, t) })); setSaid((all) => ({ ...all, [key]: isNow(answer) ? done : "" }));
   };
-  const choose = (kind: Choice, on: boolean) => {
-    const pulls = on ? letsIn(b?.items ?? [], now, [kind]) : [];
+  const choose = async (kind: Choice, on: boolean) => {
+    if (on) setBusy(`kind:${kind}`);
+    const pulls = on ? letsIn(await itemsNow(b), now, [kind]) : [];
+    if (!alive.current) return;
+    setBusy("");
     if (pulls.length) setPending({ kind, pulls }); else void move(`kind:${kind}`, { kind, on });
   };
   const rows: Kind[] = [...CHOICES, "new", "others"];
@@ -128,7 +131,7 @@ export function RulesPage({ b }: { b: Review | null }) {
                 <div className="min-w-0"><h2 className="font-semibold">{kindsText([kind], text)}</h2>{state.back ? <p className="text-sm text-muted"><bdi>{t("dev.rules.back", { number: state.back })}</bdi></p> : rule?.by && rule.at ? <p className="text-sm text-muted"><bdi>{t("dev.rules.by", { who: `@${rule.by}`, when: date(language, rule.at) })}</bdi></p> : null}</div>
                 {plain ? <p className="text-sm text-muted">{t(state.on ? "dev.rules.itself" : "dev.rules.asks")}</p> : (
                   <div className="flex min-h-10 w-fit overflow-hidden rounded-lg border border-line" role="group" aria-label={kindsText([kind], text)}>
-                    {([false, true] as const).map((on) => <button key={String(on)} type="button" aria-pressed={state.on === on} disabled={busy === key} onClick={() => choose(kind as Choice, on)} className="min-h-10 px-3 text-sm font-medium focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-link aria-pressed:bg-ink aria-pressed:text-page disabled:opacity-50">{t(on ? "dev.rules.itself" : "dev.rules.asks.short")}</button>)}
+                    {([false, true] as const).map((on) => <button key={String(on)} type="button" aria-pressed={state.on === on} disabled={busy === key} onClick={() => void choose(kind as Choice, on)} className="min-h-10 px-3 text-sm font-medium focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-link aria-pressed:bg-ink aria-pressed:text-page disabled:opacity-50">{t(on ? "dev.rules.itself" : "dev.rules.asks.short")}</button>)}
                   </div>
                 )}
                 {error[key] && <p role="alert" className="text-sm text-bad sm:col-span-2">{error[key]}</p>}{said[key] && <p role="status" className="text-sm text-good sm:col-span-2">{said[key]}</p>}

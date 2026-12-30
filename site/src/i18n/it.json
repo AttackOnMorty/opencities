@@ -600,7 +600,6 @@
   "dev.rules.short": "Usa almeno 10 caratteri.",
   "dev.rules.confirm_one": "Non chiedermi più: {count}",
   "dev.rules.confirm_other": "Non chiedermi più: {count}",
-  "dev.rules.rule": "Entrano in automatico: {kinds}.",
   "dev.rules.more_one": "Così ne entra subito {count} in più: {pulls}",
   "dev.rules.more_other": "Così ne entrano subito {count} in più: {pulls}",
   "dev.rules.learns": "Claude impara: “{words}”",

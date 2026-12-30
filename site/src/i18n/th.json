@@ -600,7 +600,6 @@
   "dev.rules.short": "พิมพ์อย่างน้อย 10 ตัวอักษร",
   "dev.rules.confirm_one": "ไม่ต้องถามฉันอีก: {count}",
   "dev.rules.confirm_other": "ไม่ต้องถามฉันอีก: {count}",
-  "dev.rules.rule": "รวมเอง: {kinds}",
   "dev.rules.more_one": "แบบนี้จะรวมได้เพิ่มอีก {count} รายการตอนนี้: {pulls}",
   "dev.rules.more_other": "แบบนี้จะรวมได้เพิ่มอีก {count} รายการตอนนี้: {pulls}",
   "dev.rules.learns": "Claude จะเรียนรู้ว่า: “{words}”",

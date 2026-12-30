@@ -600,7 +600,6 @@
   "dev.rules.short": "Kirjoita vähintään 10 merkkiä.",
   "dev.rules.confirm_one": "Älä kysy minulta enää: {count}",
   "dev.rules.confirm_other": "Älä kysy minulta enää: {count}",
-  "dev.rules.rule": "Menevät itsestään: {kinds}.",
   "dev.rules.more_one": "Näin pääsee nyt läpi vielä {count} pull request: {pulls}",
   "dev.rules.more_other": "Näin pääsee nyt läpi vielä {count} pull requestia: {pulls}",
   "dev.rules.learns": "Claude oppii: ”{words}”",

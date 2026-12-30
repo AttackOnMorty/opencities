@@ -4,6 +4,7 @@ import test from "node:test";
 import { asks, RULES_AT, RULES_URL } from "../scripts/kinds.mjs";
 import { undo } from "../src/lib/decide.ts";
 import { change, readNow } from "../src/lib/rule-desk.ts";
+import { itemsNow } from "../src/lib/decisions.ts";
 import { changeOf, letsIn, stopped } from "../src/lib/rules.ts";
 import { keep, sessionOf } from "../src/lib/sign-in.ts";
 
@@ -311,4 +312,15 @@ test("a choice says that it lets in only what would land right away", () => {
   const list = [one(1), one(2, { second: true }), one(3, { kinds: ["code", "words"] }), one(4, { author: "mia" }), one(5), one(6, { claude: "unsure" }), one(7, { checks: [] }), one(8, { state: "hold" }), one(9, { helper: "noor" })];
   assert.deepEqual([letsIn(list, now, ["code"]), letsIn(list, now, ["code", "words"]), letsIn(list, now, ["words"])], [[1], [1, 3], []]);
   assert.deepEqual(letsIn(list, { ...now, secondRead: false }, ["code"]), []);
+});
+test("the question before a choice names the pull requests as GitHub has them now, not as the page was opened", async () => {
+  const one = (number, more) => ({ number, author: "sam", kinds: ["words"], claude: "pass", checks: ["places", "tests", "build"].map((name) => ({ name, result: "pass" })), second: false, state: "reviewer", why: [], card: null, ...more });
+  const b = { queue: { at: "2027-01-15T08:00:00Z" }, items: [one(1), one(2), one(3), one(4, { claude: null })] };
+  const now = { everything: [], back: [], secondRead: false, rules: { kinds: { words: { on: false, by: null, at: null } }, first: [], known: [] } };
+  const says = (at, pulls) => async () => Response.json({ at, pulls }), named = async (get) => letsIn(await itemsNow(b, get), now, ["words"]);
+  const pulls = { 2: { state: "train", why: [] }, 3: { landing: { sha: "a", at: "" } }, 4: { claude: "pass" } };
+  assert.deepEqual(await named(says("2027-01-15T08:01:00Z", pulls)), [1, 4]);
+  assert.deepEqual(await named(says("2027-01-15T07:59:00Z", pulls)), [1, 2, 3], "an answer from before the page was read");
+  for (const get of [async () => new Response(null, { status: 503 }), async () => { throw new Error("offline"); }]) assert.deepEqual(await named(get), [1, 2, 3]);
+  assert.deepEqual(await itemsNow(null, says("2027-01-15T08:01:00Z", pulls)), []);
 });

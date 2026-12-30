@@ -622,7 +622,6 @@
   "dev.rules.confirm_few": "Nie pytaj mnie więcej: {count}",
   "dev.rules.confirm_many": "Nie pytaj mnie więcej: {count}",
   "dev.rules.confirm_other": "Nie pytaj mnie więcej: {count}",
-  "dev.rules.rule": "{kinds}: wchodzą same.",
   "dev.rules.more_one": "Dzięki temu od razu wejdzie jeszcze {count} pull request: {pulls}",
   "dev.rules.more_few": "Dzięki temu od razu wejdą jeszcze {count} pull requesty: {pulls}",
   "dev.rules.more_many": "Dzięki temu od razu wejdzie jeszcze {count} pull requestów: {pulls}",

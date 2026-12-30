@@ -644,7 +644,6 @@
   "dev.rules.confirm_few": "لا تسألني مجددًا: {count}",
   "dev.rules.confirm_many": "لا تسألني مجددًا: {count}",
   "dev.rules.confirm_other": "لا تسألني مجددًا: {count}",
-  "dev.rules.rule": "{kinds}: تُدمج تلقائيًا.",
   "dev.rules.more_zero": "يسمح هذا الآن بدمج {count} طلب سحب إضافي: {pulls}",
   "dev.rules.more_one": "يسمح هذا الآن بدمج طلب سحب آخر: {pulls}",
   "dev.rules.more_two": "يسمح هذا الآن بدمج طلبَي سحب آخرين: {pulls}",

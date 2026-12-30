@@ -611,7 +611,6 @@
   "dev.rules.confirm_one": "לא לשאול אותי שוב: {count}",
   "dev.rules.confirm_two": "לא לשאול אותי שוב: {count}",
   "dev.rules.confirm_other": "לא לשאול אותי שוב: {count}",
-  "dev.rules.rule": "{kinds}: מתמזגים מעצמם.",
   "dev.rules.more_one": "זה מכניס עכשיו עוד pull request אחד: {pulls}",
   "dev.rules.more_two": "זה מכניס עכשיו עוד שני pull requests: {pulls}",
   "dev.rules.more_other": "זה מכניס עכשיו עוד {count} pull requests: {pulls}",

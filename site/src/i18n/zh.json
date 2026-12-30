@@ -600,7 +600,6 @@
   "dev.rules.short": "请至少输入 10 个字符。",
   "dev.rules.confirm_one": "不再问我：{count}",
   "dev.rules.confirm_other": "不再问我：{count}",
-  "dev.rules.rule": "自动合并：{kinds}。",
   "dev.rules.more_one": "这样现在还会多放行 {count} 个：{pulls}",
   "dev.rules.more_other": "这样现在还会多放行 {count} 个：{pulls}",
   "dev.rules.learns": "Claude 会记住：“{words}”",

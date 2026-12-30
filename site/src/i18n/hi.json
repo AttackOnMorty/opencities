@@ -600,7 +600,6 @@
   "dev.rules.short": "कम से कम 10 अक्षर लिखें।",
   "dev.rules.confirm_one": "मुझसे दोबारा न पूछें: {count}",
   "dev.rules.confirm_other": "मुझसे दोबारा न पूछें: {count}",
-  "dev.rules.rule": "अपने आप merge होंगे: {kinds}।",
   "dev.rules.more_one": "इससे अभी {count} और merge होगा: {pulls}",
   "dev.rules.more_other": "इससे अभी {count} और merge होंगे: {pulls}",
   "dev.rules.learns": "Claude सीखेगा: “{words}”",

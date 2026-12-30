@@ -600,7 +600,6 @@
   "dev.rules.short": "Use at least 10 characters.",
   "dev.rules.confirm_one": "Don't ask me again: {count}",
   "dev.rules.confirm_other": "Don't ask me again: {count}",
-  "dev.rules.rule": "{kinds} land by themselves.",
   "dev.rules.more_one": "That lets in {count} more now: {pulls}",
   "dev.rules.more_other": "That lets in {count} more now: {pulls}",
   "dev.rules.learns": "Claude learns: “{words}”",

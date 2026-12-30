@@ -202,6 +202,11 @@ export function refreshed(i: Item, l: LiveAnswer["pulls"][number] | undefined): 
   const { landing: _, closed: __, ...now } = l, p = { ...i, ...now }, card = i.card?.claude && l.head === i.card.sha && (l.review !== i.card.review || l.claude !== i.card.says) ? null : i.card;
   return { ...p, card, ...placed(p, card) };
 }
+/** The pull requests as they stand this minute, so that the question before a choice names the right ones. Without an answer, as the page has them. */
+export async function itemsNow(b: Review | null, get: typeof fetch = fetch): Promise<Item[]> {
+  const said = await get("/api/queue").then((r) => (r.ok ? r.json() as Promise<LiveAnswer & { at: string }> : null)).catch(() => null), pulls = b && said && said.at > b.queue.at ? said.pulls : {};
+  return (b?.items ?? []).filter((i) => !pulls[i.number]?.landing && !pulls[i.number]?.closed).map((i) => refreshed(i, pulls[i.number]));
+}
 
 /** A reader's choice and note for one pull request, kept in their browser for the commit and the exact card they saw. `head` was the newest commit then, which can be newer than the card's, `read` is when that page was read from GitHub, and `main` its newest commit of main. */
 export type Choice = { sha: string; card: string; choice: string; note: string; head?: string; read?: string; main?: string };

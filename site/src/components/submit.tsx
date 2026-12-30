@@ -86,7 +86,8 @@ export function Confirm({ list, me, now, needs, close, saw, told, undone, send }
         {rules.length > 0 && (
           <section className="grid gap-2 border-t border-line pt-3">
             <h3 className="font-semibold">{count("dev.rules.confirm", rules.length)}</h3>
-            <ul className="grid gap-2">{rules.map((rule, n) => <li key={rule.key}>{"kind" in rule.change ? <>{t("dev.rules.rule", { kinds: kindsText([rule.change.kind], text) })}{n === rules.findIndex((r) => "kind" in r.change) && more.length > 0 && <> <strong>{count("dev.rules.more", more.length, { pulls: more.map((x) => `#${x}`).join(", ") })}</strong></>}</> : "known" in rule.change ? t("dev.rules.learns", { words: rule.change.words ?? "" }) : null}</li>)}</ul>
+            <ul className="grid gap-2">{rules.map((rule) => <li key={rule.key} className="flex flex-wrap justify-between gap-x-4">{"kind" in rule.change ? <><span>{kindsText([rule.change.kind], text)}</span><span className="text-muted">{t("dev.rules.itself")}</span></> : "known" in rule.change ? t("dev.rules.learns", { words: rule.change.words ?? "" }) : null}</li>)}</ul>
+            {more.length > 0 && <p className="font-semibold">{count("dev.rules.more", more.length, { pulls: more.map((x) => `#${x}`).join(", ") })}</p>}
           </section>
         )}
         <p className="border-t border-line pt-3 text-muted"><T k="dev.submit.public" values={{ who: `\u2068@${me}\u2069` }} /></p>
