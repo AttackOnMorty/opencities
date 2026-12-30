@@ -22,7 +22,15 @@ export function spanishRevival(house: House) {
   if (fine) { for (let u = entry - d / 2 + 0.19; u < entry + d / 2; u += 0.19) k.panel(u, u + 0.02, step, rise + 0.2, 0.11, shade(wood, 0.6)); for (const s of [-1, 1]) { k.box(entry + s * 0.95 - 0.09, entry + s * 0.95 + 0.09, 1.7, 2.02, 0.12, 0.3, IRON); k.box(entry + s * 0.95 - 0.05, entry + s * 0.95 + 0.05, 1.74, 1.96, 0.28, 0.32, rgb("#f3d58a")); } }
   if (step > 0.1) k.box(entry - 1, entry + 1, 0, step, 0.05, 1.1, rgb("#a8573d"));
   // Small casements with an iron grille.
-  const mid = (big + entry) / 2; if (Math.abs(big - entry) > w / 2 + 2.2) { k.window(mid, 0.6, 1.1, top - 0.35, 0.05, wood, "upright"); for (let i = 0; i < 5; i++) k.panel(mid - 0.36 + i * 0.18 - 0.012, mid - 0.36 + i * 0.18 + 0.012, 1, top - 0.25, 0.24, IRON); for (const h of [1, top - 0.27]) k.box(mid - 0.38, mid + 0.38, h, h + 0.03, 0.05, 0.25, IRON); }
+  const taken = [[big - w / 2 - 0.5, big + w / 2 + 0.5], [entry - 1.3, entry + 1.3]], count = Math.round(len / 2.6);
+  for (let i = 0; i < count; i++) {
+    const u = (len * (i + 0.5)) / count;
+    if (taken.some(([a, b]) => u + 0.45 > a && u - 0.45 < b)) continue;
+    k.window(u, 0.7, 1, top - 0.3, 0.05, wood, "upright"); k.box(u - 0.5, u + 0.5, 0.88, 0.98, 0.05, 0.16, pale);
+    if ((i + (left ? 0 : 1)) % 2) continue;
+    for (let n = 0; n < 5; n++) k.panel(u - 0.37 + n * 0.185 - 0.012, u - 0.37 + n * 0.185 + 0.012, 0.95, top - 0.2, 0.24, IRON);
+    for (const h of [0.95, top - 0.22]) k.box(u - 0.4, u + 0.4, h, h + 0.03, 0.05, 0.25, IRON);
+  }
   if (two) {
     const h = low + 0.35, head = Math.min(h + 2.1, eaves - 0.35);
     k.window(big, 1.1, h, head, 0.05, wood, "both"); for (const s of [-1, 1]) k.box(big + s * 0.84 - 0.24, big + s * 0.84 + 0.24, h, head, 0.05, 0.1, wood);

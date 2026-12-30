@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { caveHouses, flight } from "../src/builder/cities/gr-santorini.mjs";
-import { usualIn } from "../src/builder/records.mjs";
+import { usualHeightsIn } from "../src/builder/records.mjs";
 
 const KY = 111320, KX = KY * Math.cos((36.43 * Math.PI) / 180), LAT = 36.46, LON = 25.375, at = (x, y) => [LON + x / KX, LAT + y / KY], box = (w, d) => [at(0, 0), at(w, 0), at(w, d), at(0, d)];
 /** Ground that rises toward the north, `grade` meters for each meter. */
@@ -25,6 +25,6 @@ test("small houses stand only on steep white ground, above the lowest height and
 });
 
 test("houses with an unknown height are lower here than elsewhere", () => {
-  assert.deepEqual(usualIn([36.4335, 25.405]), [4.5, 6, 7.5]);
-  assert.deepEqual(usualIn([41.88, -87.62]), [6.5, 9, 12]);
+  assert.deepEqual(usualHeightsIn([36.4335, 25.405]), [4.5, 6, 7.5]);
+  assert.equal(usualHeightsIn([41.88, -87.62]), undefined);
 });

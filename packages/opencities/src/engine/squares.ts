@@ -4,13 +4,14 @@ import type { Scenery } from "./scenery.ts";
 import type { Model } from "./models.ts";
 import type { TilePalette } from "./house-roofs.ts";
 import type { Part } from "./parts.ts";
-import { pitched } from "./parts.ts";
+import { hutsIn, roofed } from "./huts.ts";
+import { boxesOf } from "./own-lines.ts";
 import { tileOf } from "./grid.ts";
 import { type Heavy, lighten } from "./heavy.ts";
 import type { Marks, Styled } from "./houses.ts";
 
 /** What one square of the map holds. A building's number decides its colors and windows, so it stays the same whichever square it is in. */
-export type Rows = { b: [number: number, id: string | 0, height: number, ...ring: number[]][]; p: Part[]; /** Buildings that were given a pitched roof or a house style. */ t: Part[]; /** Which houses have a front to draw up close. See houses.ts. */ h?: Marks; /** Light landmarks, each with its place in the whole list. */ m?: [number: number, model: Model][]; /** Contributed buildings that are here in their simple version. All of their detail is in a file of its own. */ x?: Heavy[]; /** Its smallest pieces are in a file of their own, `<key>-small`, which loads after the first view. */ s?: true; /** How much is known about each building, where that is more than nothing. */ k?: Record<string, number> };
+export type Rows = { b: [number: number, id: string | 0, height: number, ...ring: number[]][]; p: Part[]; /** Buildings that were given a pitched roof or a house style, and lone huts with plain walls. */ t: Part[]; /** Which houses have a front to draw up close. See houses.ts. */ h?: Marks; /** Light landmarks, each with its place in the whole list. */ m?: [number: number, model: Model][]; /** Contributed buildings that are here in their simple version. All of their detail is in a file of its own. */ x?: Heavy[]; /** Its smallest pieces are in a file of their own, `<key>-small`, which loads after the first view. */ s?: true; /** How much is known about each building, where that is more than nothing. */ k?: Record<string, number> };
 /** Where a square is: its name, which is its tile on the web map grid as `zoom_x_y`, then west, south, east and north in half meters, then how high it reaches in meters. `d` and `o` list its raised roads and their posts. */
 export type Spot = { key: string; box: [number, number, number, number]; high: number; d?: number[]; o?: number[]; integrity?: string; bytes?: number; /** `<key>-packed.json` holds the same square in a smaller file. See pack.ts. */ packed?: true };
 export type Squares = { /** Changes whenever the map does, so an old and a new file are never mixed. */ made: string; spots: Spot[]; /** `base-packed.json` holds the same map in a smaller file. See pack.ts. */ packed?: boolean; stream?: boolean; scenery?: Scenery; baseIntegrity?: string; sceneIntegrity?: string };
@@ -34,7 +35,9 @@ export function cut(data: SceneData, center: [lat: number, lon: number], tiles?:
   // Numbered before any get a pitched roof, because `gone` counts them all.
   const everyone = numbersOf(data.buildings.length, data.gone), styled = houses?.(data, everyone), left = <T,>(list: T[]) => (styled ? list.filter((_, i) => !styled.taken.has(i)) : list);
   const light = lighten(styled ? [...(data.parts ?? []).filter((p) => !styled.gone.has(p)).map((p) => styled.repaint.get(p) ?? p), ...styled.split] : data.parts ?? []);
-  const all = left(everyone), plain = left(data.buildings), { flat, tiled, numbers } = tiles ? pitched(plain, tiles, all) : { flat: plain, tiled: [] as Part[], numbers: all };
+  // A hut is found among all the buildings, and then by its place in the list without the styled ones.
+  const huts = hutsIn(data, known), alone = left(data.buildings.map((_, i) => huts.has(i)));
+  const { flat, tiled, numbers } = roofed(left(data.buildings), tiles, left(everyone), new Set(alone.flatMap((hut, i) => (hut ? [i] : []))));
   if (styled) tiled.push(...styled.whole);
   type Thing = { /** Its tile at the narrowest zoom. */ x: number; y: number; size: number; box: [number, number, number, number]; high: number; put: (rows: Rows, spot: Spot) => void };
   const things: Thing[] = [], finest = stream ? STREAM_NARROWEST : NARROWEST, wide = 111320 * 2 * Math.cos((center[0] * Math.PI) / 180);
@@ -93,7 +96,7 @@ export function cut(data: SceneData, center: [lat: number, lon: number], tiles?:
   for (const t of things) { const k = `${Math.floor(t.x / down)},${Math.floor(t.y / down)}`, l = widest.get(k); if (l) l.push(t); else widest.set(k, [t]); }
   for (const [k, list] of widest) { const [x, y] = k.split(",").map(Number); divide(list, WIDEST, x, y); }
   const { gone: _, ...rest } = data;
-  return { base: { ...rest, buildings: [], parts: [], models: [] }, spots, rows, details: new Map([...light.details.values()].map((d) => [d.id, d.parts])) };
+  return { base: { ...rest, buildings: [], parts: [], models: [], ownLines: boxesOf(data.models) }, spots, rows, details: new Map([...light.details.values()].map((d) => [d.id, d.parts])) };
 }
 
 /** The buildings of a square as the whole map lists them, for finding what someone tapped. */
