@@ -596,7 +596,7 @@ export function checkPostboxes({ source, read, boxes }, { center, reach, id }) {
 
 /** `piers.json` is made by a command: [map id, kind, line, width] for each pier and [map id, outline] for each marina, both in steps of millionths of a degree. */
 export function checkPiers({ source, license, read, piers, marinas, ...other }, { center, reach }) {
-  // Claude's review skips this file, so nothing else may stand in it, not even a note.
+  // Nothing else may stand in this file, not even a note.
   if (source !== "OpenStreetMap contributors" || license !== "ODbL" || typeof read !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(read) || Object.keys(other).length || !Array.isArray(piers) || !Array.isArray(marinas)) return ["must be made with npm run piers"];
   const bad = [], ids = new Set(), { exact } = project(center);
   const test = (id, line, least, say) => {
