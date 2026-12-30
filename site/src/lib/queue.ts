@@ -15,7 +15,7 @@ export type Claude = "pass" | "unsure" | "reading" | "fail" | "none";
 /** Why it is in its state, for the words beside it. */
 export type Why = { k: "draft" | "conflicts" | "claude" | "small" } | { k: "check"; name: string } | { k: "approved" | "train"; who: string } | { k: "changes"; who: string; /** When they said Not yet on the review queue. */ at?: string };
 /** `review` is the link of Claude's check, which no other review of any version has. */
-export type QueuePull = { number: number; head: string; review: string | null; title: string; author: string | null; created: string; kind: Kind; /** What the rules of lib/rules.ts ask about, as if its author could merge everything. */ kinds?: RuleKind[]; state: State; why: Why[]; checks: { name: string; result: Result }[]; claude: Claude; labels: string[]; assigned: string[]; draft: boolean; /** The job for small changes may land it by itself. */ small: boolean; /** Its checks, Claude's review or a merge train haven't come for over an hour, so somebody has to look. */ slow: boolean; /** Somebody else wrote on it or reviewed it, or took it off a train, so the job for small changes leaves it to them. */ helper: string | null };
+export type QueuePull = { number: number; head: string; review: string | null; title: string; author: string | null; created: string; kind: Kind; /** What the rules of lib/rules.ts ask about, as if its author could merge everything. */ kinds?: RuleKind[]; state: State; why: Why[]; checks: { name: string; result: Result }[]; claude: Claude; labels: string[]; assigned: string[]; draft: boolean; /** The job for small changes may land it by itself. */ small: boolean; /** Its checks, Claude's review or a merge train haven't come for over an hour, so somebody has to look. */ slow: boolean; /** Somebody else wrote on it or reviewed it, or took it off a train, so the job for small changes leaves it to them. */ helper: string | null; /** When its last check ended. */ since?: number | null; /** The second read left it to a person. */ second?: boolean };
 /** How a pull request got into main: by itself, on somebody's Go with a merge train, or merged by hand. `commit` is when its merge commit was made, to tell whether the live site has it. */
 export type Landing = { at: string; how: "itself" | "go" | "hand"; by: string | null; commit: string | null };
 export type Merged = { number: number; title: string; author: string | null; kinds?: RuleKind[] } & Landing;
@@ -105,9 +105,9 @@ const placesOf = (paths: string[]) => [...new Set(paths.flatMap((p) => PLACE.exe
 
 /** What can change while the files stay the same, so it is all that a page asks for again. */
 export type Moving = Pick<PullNode, "number" | "headRefOid" | "isDraft" | "mergeable" | "author" | "labels" | "assignees" | "reviewRequests" | "reviews" | "comments" | "commits">;
-export type Live = Pick<QueuePull, "head" | "review" | "state" | "why" | "checks" | "claude" | "labels" | "assigned" | "draft" | "small" | "slow" | "helper">;
+export type Live = Pick<QueuePull, "head" | "review" | "state" | "why" | "checks" | "claude" | "labels" | "assigned" | "draft" | "small" | "slow" | "helper" | "since" | "second">;
 /** Checks and Claude's review usually take under half an hour together, and so does the wait for a merge train. */
-const LONG = 3600_000;
+export const LONG = 3600_000;
 /** Where a pull request stands. `small` says whether its files alone make it a small change. */
 export function standing(pr: Moving, small: boolean, now: Date): Live {
   const commit = list(pr.commits)[0]?.commit, contexts = list(commit?.statusCheckRollup?.contexts), labels = list(pr.labels).map((l) => l.name);
@@ -143,7 +143,9 @@ export function standing(pr: Moving, small: boolean, now: Date): Live {
   const ends = contexts.flatMap((c) => (c.checkSuite && c.completedAt ? [Date.parse(c.completedAt)] : [])), since = ends.length ? Math.max(...ends) : Date.parse(commit?.committedDate ?? "");
   // A train that leaves a cleared one behind, as when main has changed one of its files, says so only in its own report. So a mark that nothing came of asks a person again.
   const slow = state === "train" ? now.getTime() - Date.parse(mark?.createdAt ?? "") > LONG : !checks.some((c) => c.result === "wait") && (!passed(checks) || claude === "none" || claude === "reading") && now.getTime() - since > LONG;
-  return { head: pr.headRefOid, review: claudesCheck(contexts)?.targetUrl ?? null, state, why, checks, claude, labels, assigned, draft: pr.isDraft, small: alone, slow, helper: person ? person.author?.login ?? "?" : null };
+  // The second read of site and map code, which is a no as soon as it says anything but yes. A person's Go doesn't need it.
+  const again = contexts.find((c) => c.context === "claude-second-read" && c.creator?.login === "github-actions"), second = !!again && again.state !== "SUCCESS" && (again.state !== "PENDING" || UNSURE.test(again.description ?? ""));
+  return { head: pr.headRefOid, review: claudesCheck(contexts)?.targetUrl ?? null, state, why, checks, claude, labels, assigned, draft: pr.isDraft, small: alone, slow, helper: person ? person.author?.login ?? "?" : null, since: Number.isFinite(since) ? since : null, second };
 }
 /** One open pull request as the page shows it. `places` are the ones on the map, for their names. */
 export function pullOf(pr: PullNode, live: (id: string) => boolean, places: Listed[] = [], now = new Date()): QueuePull {

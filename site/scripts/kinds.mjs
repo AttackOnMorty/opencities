@@ -122,8 +122,8 @@ export function textAsks(path, text, before) {
   if (CODE.test(path) || TESTS.test(path)) return [text, before ?? ""].some((t) => SETTINGS.test(t)) ? `${path} reads the computer's settings` : null;
   if (!/^site\/src\/i18n\//.test(path)) return null;
   try {
-    const now = JSON.parse(text), old = JSON.parse(before ?? "{}"), key = [...new Set([...Object.keys(now), ...Object.keys(old)])].find((k) => /^(?:privacy|dev)\b/.test(k) && JSON.stringify(now[k]) !== JSON.stringify(old[k]));
-    return key ? `${path} changes what the site says about ${key.startsWith("privacy") ? "privacy" : "decisions"}` : null;
+    const now = JSON.parse(text), old = JSON.parse(before ?? "{}"), key = [...new Set([...Object.keys(now), ...Object.keys(old)])].find((k) => /^(?:privacy|account|dev)\b/.test(k) && JSON.stringify(now[k]) !== JSON.stringify(old[k]));
+    return key ? `${path} changes what the site says about ${key.startsWith("privacy") ? "privacy" : key.startsWith("account") ? "signing in" : "decisions"}` : null;
   } catch { return `${path} can't be read`; }
 }
 

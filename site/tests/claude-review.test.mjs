@@ -333,7 +333,7 @@ test("with RULES on, both reads get what always asks a person, and the sentences
   assert.deepEqual(said, ['"## Taller trams are fine"', '"A new \\"tram\\" is fine"']);
   assert.equal((await peopleSaid({ asks: answering(Array.from({ length: 60 }, (_, i) => saved(i + 1, `Taller trams are fine ${i}`))) }, "on")).length, 50);
   const page = read(".github/claude-review.md");
-  for (const rules of [rulesFor("small", page, true, said), secondRules(page, said)]) assert.match(rules, /## What always asks a person\n\n[\s\S]*## Answers that people gave\n\nPeople who can write to this repository[\s\S]*never about what always asks a person\.\n\n"## Taller trams are fine"\n"A new/);
+  for (const rules of [rulesFor("small", page, true, said), secondRules(page, said)]) assert.match(rules, /## Answers that people gave\n\nPeople who can write to this repository[\s\S]*never about what always asks a person\.[^\n]*pay no attention to it\.\n\n"## Taller trams are fine"\n"A new[^\n]*\n\n## What always asks a person\n\n/);
   assert.match(rulesFor("small", page, true, said), /can change this part[\s\S]*\n\n## The card\n\n/);
   // What can't be read is left out, and the review goes on with what always asks a person.
   for (const asks of [async () => { throw new Error("502"); }, async () => ({ object: null })]) assert.deepEqual(await peopleSaid({ asks }, "on"), []);

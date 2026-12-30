@@ -78,8 +78,8 @@ Each one is under exactly one of these, and the address remembers which, as in `
 
 | Under | What is there |
 | --- | --- |
-| **Needs a person** | Everything that nothing else below covers. Its card says why: a maintainer's card, a "not sure" from Claude's review or files that it couldn't read, a change that may not merge by itself, a small change that a maintainer has already written on or that somebody took off the train, or checks or a review by Claude that haven't come for an hour |
-| **Automatic** | It goes on by itself: its checks or Claude's review are still running, it is a small change that may merge by itself, or somebody cleared it for a merge train |
+| **Needs a person** | Everything that nothing else below covers. Its card says why: a maintainer's card, a "not sure" from Claude's review or files that it couldn't read, a change that may not merge by itself, one that could but that nothing has landed for an hour, a small change that a maintainer has already written on or that somebody took off the train, or checks or a review by Claude that haven't come for an hour |
+| **Automatic** | It goes on by itself: its checks or Claude's review are still running, it is a small change or of a kind that [may merge by itself](reviewing.md#when-to-ask-a-person), or somebody cleared it for a merge train |
 | **With the author** | One with the label `hold`, a draft, or one with a conflict, a failed check, changes that somebody asked for, or something that Claude found |
 | **Landed** | What merged in the last day, whether it went in by itself or whose decision it was, and whether the site has it yet |
 
@@ -118,6 +118,8 @@ Someone in "Who can merge" can sign in with GitHub at the top of the page, answe
 - **Take back** shows once a Go waits for the train, or when no answer came for it, and works until a train lands it. It also wins over a Submit that began before it, as when the connection broke and GitHub is still being written to. The Go is then no longer chosen on the page, and its note stays. After it has landed, only undoing the merge does.
 - **A choice in a card's own words** is for an agent. Copy it as JSON.
 - It never merges, pushes, or changes a label or `hold`.
+
+**"Don't ask me again"** is a box beside the Go, while the variable `RULES` is `on`. It is there for anybody who can write to the repository on GitHub. Ticking it lets every pull request of that kind land by itself from then on, or, where Claude isn't sure, gives Claude one sentence to remember. The question before Submit says which open ones that lets in right away. Each choice is saved after its Go went through, and "Undo" beside it takes it back. [When to ask a person](https://opencities.dev/dev/queue/rules) lists all of them, with who chose what and when, and [reviewing.md](reviewing.md#when-to-ask-a-person) has the rules. Who may give a Go stays the same.
 
 **Signing in** uses the GitHub App [OpenCities Decisions](https://github.com/apps/opencities-decisions), which William owns and which is installed on this repository only. It may write commit statuses and pull requests here, and nothing else. `site/src/lib/sign-in.ts` keeps the sign-in in one encrypted cookie for up to 7 days, and the site stores nothing. Signing out always ends it in this browser, and asks GitHub to end it on every device. When GitHub doesn't confirm that, the page says so, with a link to [GitHub's settings](https://github.com/settings/apps/authorizations), where the person can end it. It needs `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_SECRET`. Without them the button isn't there and the rest of the page works, so forks and local copies need nothing. `site/src/lib/decide.ts` has the rules, and shares those about marks with the merge trains through `site/scripts/clearing.mjs`.
 

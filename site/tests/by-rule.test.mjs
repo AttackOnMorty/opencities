@@ -81,6 +81,7 @@ test("words and code can ask a person too, but not for what main had before", ()
   for (const text of ["write to me@example.org", "call +48 501 234 567"]) assert.match(inside("STYLE.md", text, ""), /phone number or an email/);
   assert.match(inside("site/src/lib/badge.ts", "const k = process.env.KEY", ""), /settings/);
   assert.match(inside("site/src/i18n/fr.json", '{"privacy.live":"b"}', '{"privacy.live":"a"}'), /privacy/);
+  assert.match(inside("site/src/i18n/fr.json", '{"account.in":"b"}', '{"account.in":"a"}'), /signing in/);
   assert.match(insideAsks([{ path: "BUILDING.md", text: null }], new Map(), "cat"), /can't be read/);
   assert.match(inside("BUILDING.md", "x".repeat(2_000_001), ""), /large/);
 });

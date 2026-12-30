@@ -110,6 +110,13 @@ test("a person is asked only about what nothing else will move", () => {
   assert.deepEqual([none(0.5), none(2)], ["auto", "person"], "checks that never started");
 });
 
+test("a second read leaves one to a person when it says anything but yes", () => {
+  const read = (state, description, login) => pullOf(node({ contexts: [...PASSED, { ...claude(state, description, login), context: "claude-second-read" }] }), live).second;
+  assert.equal(pullOf(node(), live).second, false);
+  assert.deepEqual([read("SUCCESS", "Claude found nothing to stop it"), read("PENDING", "Claude is reading it again"), read("FAILURE", "Claude found something to change", "ana")], [false, false, false], "nor does anybody else's word count");
+  assert.deepEqual([read("FAILURE", "Claude found something to change"), read("ERROR", "Claude couldn't review it, so a person decides"), read("PENDING", "Claude isn't sure, so a person decides")], [true, true, true]);
+});
+
 const mark = (state, login = "andyszy", type = "User") => ({ nodes: [{ commit: { status: { context: { state, creator: { login, __typename: type } } } } }] });
 test("what landed says whose decision it was", () => {
   const how = (more) => { const { how, by } = landingOf({ mergedAt: "2026-05-04T03:00:00Z", mergedBy: { login: "will" }, ...more }); return [how, by]; };

@@ -4,7 +4,7 @@ import test from "node:test";
 import { asks, RULES_AT, RULES_URL } from "../scripts/kinds.mjs";
 import { undo } from "../src/lib/decide.ts";
 import { change, readNow } from "../src/lib/rule-desk.ts";
-import { changeOf } from "../src/lib/rules.ts";
+import { changeOf, letsIn, stopped } from "../src/lib/rules.ts";
 import { keep, sessionOf } from "../src/lib/sign-in.ts";
 
 // The route names its files as the site does, with "@/", which Node doesn't know.
@@ -294,4 +294,21 @@ test("an answer that GitHub can't give is a 503 without details, and isn't asked
   h.guide = GUIDE;
   clock += 4_000; assert.equal((await GET()).status, 503); assert.equal(h.sent.length, 1);
   clock += 2_000; assert.equal((await GET()).status, 200);
+});
+
+test("one that nothing lands goes to a person after an hour, and at once when the second read says no", () => {
+  const T = 1_800_000_000_000, H = 3600_000, on = (at) => ({ on: true, by: "sam", at });
+  const now = (kinds) => ({ everything: ["sam"], back: [], secondRead: true, rules: { kinds, first: [], known: [] } }), p = (more) => ({ author: "sam", kinds: ["words"], since: T, second: false, ...more });
+  assert.deepEqual([0.9, 1.1].map((h) => stopped(p(), now({ words: on(T - H) }), T + h * H)), [null, "slow"]);
+  assert.equal(stopped(p({ since: T - 9 * H }), now({ words: on(T) }), T + H / 2), null, "an old one has an hour from when its kind was chosen");
+  assert.equal(stopped(p({ kinds: ["words", "code"], second: true }), now({ words: on(T), code: on(T) }), T), "second");
+  assert.equal(stopped(p({ second: true }), now({ words: on(T) }), T), null, "only code needs that read");
+  assert.equal(stopped(p({ since: null }), now({ words: on(T) }), T), null, "nobody knows since when it waits");
+});
+test("a choice says that it lets in only what would land right away", () => {
+  const off = { on: false, by: null, at: null }, now = { everything: ["sam"], back: [], secondRead: true, rules: { kinds: { words: off, code: off }, first: [5], known: [] } };
+  const one = (number, more) => ({ number, author: "sam", kinds: ["code"], claude: "pass", checks: ["places", "tests", "build"].map((name) => ({ name, result: "pass" })), second: false, ...more });
+  const list = [one(1), one(2, { second: true }), one(3, { kinds: ["code", "words"] }), one(4, { author: "mia" }), one(5), one(6, { claude: "unsure" }), one(7, { checks: [] }), one(8, { state: "hold" }), one(9, { helper: "noor" })];
+  assert.deepEqual([letsIn(list, now, ["code"]), letsIn(list, now, ["code", "words"]), letsIn(list, now, ["words"])], [[1], [1, 3], []]);
+  assert.deepEqual(letsIn(list, { ...now, secondRead: false }, ["code"]), []);
 });

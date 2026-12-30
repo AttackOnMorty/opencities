@@ -37,10 +37,10 @@ const MADE = /^places\/[^/]+\/[^/]+\/((scene|facts|street|about|road-facts|rails
 export const kindOf = (paths) => (paths.some((f) => APP.some((r) => r.test(f))) ? "app" : paths.length && paths.every((f) => SMALL.test(f)) && new Set(paths.map((f) => f.split("/").slice(0, 3).join("/"))).size === 1 ? "small" : "city");
 const partsOf = (page) => Object.fromEntries(page.split(/^## /m).slice(1).map((p) => [p.slice(0, p.indexOf("\n")).trim(), p.slice(p.indexOf("\n")).trim()]));
 const MISSING = "A part of .github/claude-review.md is missing", ALWAYS = "What always asks a person", SAID = "Answers that people gave";
-/** What always asks a person, and after it the answers that people gave, when there are any. */
+/** The answers that people gave, when there are any, and after them what always asks a person, so that the rules have the last word. */
 function asksPart(parts, said) {
   if (!parts[ALWAYS] || (said.length && !parts[SAID])) throw new Error(MISSING);
-  return `\n\n## ${ALWAYS}\n\n${parts[ALWAYS]}${said.length ? `\n\n## ${SAID}\n\n${parts[SAID]}\n\n${said.join("\n")}` : ""}`;
+  return `${said.length ? `\n\n## ${SAID}\n\n${parts[SAID]}\n\n${said.join("\n")}` : ""}\n\n## ${ALWAYS}\n\n${parts[ALWAYS]}`;
 }
 /** The part for everyone and the part for this kind, and with `card` also the one about the card. `said` is what `peopleSaid` gives: null while RULES is off, and then nothing else goes along. */
 export function rulesFor(kind, page, card = false, said = null) {

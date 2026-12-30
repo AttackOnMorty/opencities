@@ -1,5 +1,6 @@
 import { asks, brakeOf, byAuthor, CHOICES, FIXED, sentenceOf, type Choice, type Kind, type Rules, type TakenBack } from "../../scripts/kinds.mjs";
-import type { QueuePull } from "./queue.ts";
+import type { Item } from "./decisions.ts";
+import { LONG, REQUIRED, type QueuePull } from "./queue.ts";
 
 // "Don't ask me again" on /dev/queue: which kinds of pull requests land by themselves. scripts/kinds.mjs has the rules, and the merge trains use the same ones. /api/rules reads and changes them.
 // All of it is off, and nothing of it shows, until opencities.dev has the variable RULES set to "on". The trains have a variable of their own on GitHub.
@@ -43,6 +44,15 @@ export function byItself(p: Pick<QueuePull, "number" | "author" | "helper"> & { 
   for (const k of plus) rules.kinds[k] = { on: true, by: null, at: Infinity };
   return (now.secondRead || !kinds.includes("code")) && asks(p.number, kinds, rules, now.back) === null;
 }
+/** Why one that could land by itself waits for a person after all: the second read left it to one, or nothing has come of it for over an hour since its checks passed and its kinds were chosen. Some things only show inside its files, such as an email address, and the page doesn't read those. */
+export function stopped(p: Pick<QueuePull, "author" | "since" | "second"> & { kinds?: Kind[] }, now: RulesNow, at: number): "second" | "slow" | null {
+  const kinds = kindsBy(p, now), chosen = kinds.map((k) => now.rules.kinds[k as Choice]?.at ?? 0);
+  return leftBySecond(p, kinds) ? "second" : at - Math.max(p.since ?? at, ...chosen) > LONG ? "slow" : null;
+}
+const leftBySecond = (p: Pick<QueuePull, "second">, kinds: Kind[]) => !!p.second && kinds.includes("code");
+/** Which of these would land by themselves right away if somebody chose these kinds, and don't now. */
+export const letsIn = (list: Item[], now: RulesNow, plus: Choice[]): number[] => list.filter((i) => !["hold", "author", "train"].includes(i.state ?? "") && i.claude === "pass" && REQUIRED.every((name) => i.checks.find((c) => c.name === name)?.result === "pass")
+  && !byItself(i, now) && byItself(i, now, plus) && !leftBySecond(i, kindsBy(i, now))).map((i) => i.number);
 /** The kinds that a Go could stop asking about: those of this pull request that ask now, or null when one of them always does. */
 export function offers(p: { kinds?: Kind[]; author: string | null }, now: RulesNow): Choice[] | null {
   const kinds = kindsBy(p, now), left = kinds.filter((k): k is Choice => (CHOICES as readonly Kind[]).includes(k));
