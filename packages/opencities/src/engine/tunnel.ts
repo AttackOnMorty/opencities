@@ -26,6 +26,18 @@ export function tunnelLevel(tunnels: Tunnel[], x: number, y: number, z: number, 
   return tunnelAt(tunnels, x, y, z, approach)?.floor ?? null;
 }
 
+/** How far the camera stays from the walls. A little closer, and what is right in front of it would be cut out of the wall. Walls drawn as a bend come up to 45 cm inside the straight pieces. */
+const CLEAR = 0.9;
+/** Moves the camera sideways until it is clear of the walls. It tells whether the spot is inside a tunnel at all. */
+export function clearWalls(tunnels: Tunnel[], eye: { x: number; z: number }, y: number) {
+  const tube = tunnelAt(tunnels, eye.x, y, eye.z, 0);
+  if (!tube) return false;
+  const over = Math.sign(tube.side) * Math.max(0, Math.abs(tube.side) - Math.max(0, tube.half - WALL_HALF - CLEAR));
+  eye.x -= over * tube.dz;
+  eye.z += over * tube.dx;
+  return true;
+}
+
 export function openings(tunnels: Tunnel[]) {
   return tunnels.flatMap(({ from, to, levels, width, approach = APPROACH }) => levels.map((level) => ({
     from: [from[0], from[1], from[2] + level] as const,

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Place } from "../data.ts";
 import type { RoadFacts } from "../road-facts.ts";
 import type { Pit } from "../pit.ts";
-import { CLEARANCE, type Tunnel, tunnelAt, tunnelLevel, WALL_HALF } from "../tunnel.ts";
+import { CLEARANCE, clearWalls, type Tunnel, tunnelAt, tunnelLevel, WALL_HALF } from "../tunnel.ts";
 import { addTraveler } from "../beside.ts";
 import type { buildCity } from "../build.ts";
 import type { Walks } from "../freeways.ts";
@@ -947,7 +947,11 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       const under = (x: number, z: number) => world.floor(x, aim.y, z);
       let near = skis ? 0.3 : Math.max(0.3, (away - 5) * 0.5);
       if (level === null) near = clearSight(aim, eye, under, near);
-      else eye.y = Math.max(level + 0.3, Math.min(eye.y, level + CLEARANCE - 0.3));
+      else {
+        eye.y = Math.max(level + 0.3, Math.min(eye.y, level + CLEARANCE - 0.3));
+        // The camera of a fast car leaves out what is right in front of it. In a tunnel that would be the wall.
+        if (clearWalls(tunnels, eye, at.y) || tunnel) near = 0.3;
+      }
       camera.position.copy(eye);
       // High up nothing is close, and distant buildings would flicker.
       camera.near = near;

@@ -99,10 +99,12 @@ export async function putGround(spots, read) {
 /** Lays each road through the hill, `wide` meters wide, on an even grade from one end to the other. */
 export function putRoads({ ends: [south, north], along, long }, wide, from, to) {
   south.forEach((_, side) => {
-    // It goes on for 1.5 m over the road outside. If both ended at the same spot, a strip of the ground would show between them.
+    // It goes on for 1.5 m over the road outside. If both ended at the same spot, a strip of the ground would show between them. There it goes down into that road, so its end never stands up as a pale line.
     const [start, stop] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], over = 1.5 / hypot(stop[0] - start[0], stop[1] - start[1]);
-    const [a, b] = [[start, stop], [stop, start]].map(([p, q]) => [p[0] + (p[0] - q[0]) * over, p[1] + (p[1] - q[1]) * over]), deck = [wide], parts = round(long / 40);
-    for (let i = 0; i <= parts; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / parts, a[1] + ((b[1] - a[1]) * i) / parts]; deck.push(round(p[0] * 2), round(p[1] * 2), round((from + ((to - from) * along(p)) / long + 0.1) * 20) / 10); }
+    const [a, b] = [[start, stop], [stop, start]].map(([p, q]) => [p[0] + (p[0] - q[0]) * over, p[1] + (p[1] - q[1]) * over]), deck = [wide], parts = round(long / 40), put = (p, over) => deck.push(round(p[0] * 2), round(p[1] * 2), round((from + ((to - from) * along(p)) / long + over) * 20) / 10);
+    put(a, -0.05);
+    for (let i = 0; i <= parts; i++) put([start[0] + ((stop[0] - start[0]) * i) / parts, start[1] + ((stop[1] - start[1]) * i) / parts], 0.1);
+    put(b, -0.05);
     const near = (d, n) => hypot(d.at(n) - deck.at(n), d.at(n + 1) - deck.at(n + 1)) < 8, old = scene.decks.findIndex((d) => near(d, 1) && near(d, -3)), k = old < 0 ? scene.decks.length : old;
     scene.decks[k] = deck;
     // `oneWay` only lists roads of 9 m and wider, which have cars.
