@@ -24,8 +24,8 @@ type Spot = readonly [u: number, h: number, v: number];
 
 /** A small set of shapes that every style is made of. Another style should need only these. */
 function kit(mesh: Mesh, { a, dx, dy, foot }: Wall, seed: number) {
-  const about = [seed, 0, FACADE.plain, 100];
-  const put = ([u, h, v]: Spot, n: Color, color: Color, x = 0, y = -1, kind: readonly number[] = about) => mesh.put(a.x + dx * u + dy * v, foot + h, -(a.y + dy * u - dx * v), n[0], n[1], n[2], x, y, kind, color);
+  const about = [seed, 0, FACADE.plain, 80];
+  const put = ([u, h, v]: Spot, n: Color, color: Color, x = u, /* Upright pieces are wall, so lamps light them and snow stays off. Only what faces up counts as roof. */ y = n[1] > 0.5 ? -1 : Math.max(h, 0.01), kind: readonly number[] = about) => mesh.put(a.x + dx * u + dy * v, foot + h, -(a.y + dy * u - dx * v), n[0], n[1], n[2], x, y, kind, color);
   /** A flat piece with four corners, facing `along`, `up` and `out` as the wall sees it. */
   const quad = (p: Spot, q: Spot, r: Spot, s: Spot, color: Color, [along, up, out]: Spot = [0, 0, 1]) => {
     const n = [dx * along + dy * out, up, -dy * along + dx * out], first = put(p, n, color);

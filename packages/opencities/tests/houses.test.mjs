@@ -78,6 +78,19 @@ test("fronts have real corners and stay within the limit of triangles", () => {
   }
 });
 
+test("upright pieces count as wall, so lamps light them and snow stays off", () => {
+  for (const name of DRAWN) {
+    const styled = dress(name, row(18)), h = {};
+    for (const [n, m] of styled.marks.values()) (h[n] ??= []).push(...m);
+    for (const g of houseFronts([{ b: [], p: [...styled.whole, ...styled.split], t: [], h }], () => 0, 25, 10, true, true)) {
+      if (!g?.attributes) continue;
+      const { normal, aWall } = g.attributes;
+      // The shader reads a wall's height below zero as a roof.
+      for (let i = 0; i < normal.count; i++) assert.equal(aWall.getY(i) < 0, normal.getY(i) > 0.5, name);
+    }
+  }
+});
+
 test("the check names what is wrong in a houses.json", () => {
   const good = { rules: [{ style: "brownstone", ...SOURCE }] };
   assert.deepEqual(checkHouses(good, CENTER), []);
