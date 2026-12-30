@@ -1,10 +1,13 @@
 // Hedges, shrubs, flower beds and tall grass. `npm run new` runs this, and `npm run gardens` reads them again. It writes only gardens.json, so nothing else about a place changes.
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { LIMITS, pack } from "../engine/garden-kinds.mjs";
+import { LIMITS, pack, unpack } from "../engine/garden-kinds.mjs";
 import { area, project, simplify } from "./geo.mjs";
+import { grassFrom } from "./landcover.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { clip, join as joined } from "./shapes.mjs";
+import { within } from "./standing.mjs";
+import { groundFrom } from "./bridges.mjs";
 
 const FILTERS = ['way["barrier"="hedge"]', 'way["natural"="shrubbery"]', 'way["landuse"="flowerbed"]', 'node["natural"="shrub"]'];
 /** Where tall grass can be on the map, for a downloaded one. */
@@ -65,22 +68,45 @@ function outlineOf(e, { exact: to, from }, half) {
   return pack(line.map((p) => { const q = from(p); return [q.lat, q.lon]; }));
 }
 
-/** Every open grassland of a place with dry summers grows wild, unless `place.json` lists it itself. */
-export function wildFrom(elements, { center, reach, tallGrass = [], wildGrass }) {
+/** Where grass is cut or looked after, so it never grows wild. A park can be either, so there it takes a steeper hill. */
+const MOWN = { leisure: /^(golf_course|pitch|garden|playground|dog_park|recreation_ground|sports_centre|stadium|track|miniature_golf)$/, landuse: /^(grass|cemetery|recreation_ground|village_green|flowerbed|farmland|orchard|vineyard|religious|education)$/, amenity: /^(school|kindergarten|college|university|grave_yard)$/, golf: /./, landcover: /^grass$/ };
+const isMown = (t) => Object.entries(MOWN).some(([k, v]) => v.test(t[k] ?? ""));
+const WILD = [...["way", "relation"].flatMap((k) => [...Object.entries(MOWN).filter(([, v]) => v.source !== ".").map(([key, v]) => `${k}["${key}"~"${v.source}"]`), `${k}["leisure"="park"]`, `${k}["natural"="grassland"]`])];
+/** How steep a hill must be for its grass to be wild, in meters up for each meter along, and how steep in a park. Flat grass that the map says nothing about is more often a lawn. */
+const HILLY = 0.06, STEEP = 0.2;
+/** How far wild grass stays from a building and from a lawn, in meters. */
+const YARD = 18, HEM = 4;
+
+/** The wild grass of a place with dry summers: the open grassland on the map, and what satellites see as grass on hills that nobody mows. `up` is the ground's height at a spot in half meters, `homes` are the outlines of buildings, and `cover` reads the satellites' map. */
+export async function wildFrom(elements, { center, reach, tallGrass = [], wildGrass }, { up = () => 0, homes = [], cover } = {}) {
   if (!wildGrass) return [];
-  const listed = new Set(tallGrass.map((g) => g.id)), p = project(center);
-  return elements.filter((e) => e.tags?.natural === "grassland" && e.type !== "node" && !listed.has(idOf(e))).map((e) => [idOf(e), "wild", outlineOf(e, p, reach * 2), wildGrass.high]).filter(([, , line]) => line).sort(([a], [b]) => (a < b ? -1 : 1));
+  const p = project(center), { exact: to } = p, listed = new Set(tallGrass.map((g) => g.id)), named = elements.filter((e) => e.tags && e.type !== "node");
+  const known = named.filter((e) => e.tags.natural === "grassland" && !isMown(e.tags) && !listed.has(idOf(e))).map((e) => [idOf(e), "wild", outlineOf(e, p, reach * 2), wildGrass.high]).filter(([, , line]) => line).sort(([a], [b]) => (a < b ? -1 : 1));
+  const rings = (some) => some.flatMap((e) => { const line = outlineOf(e, p); return line ? [unpack(line).map(([lat, lon]) => to({ lat, lon }))] : []; });
+  const mown = within(rings(named.filter((e) => isMown(e.tags) || listed.has(idOf(e))))), park = within(rings(named.filter((e) => e.tags.leisure === "park"))), home = within(homes);
+  const around = (test, [x, y], far) => test([x, y]) || [0, 1, 2, 3, 4, 5, 6, 7].some((i) => test([x + 2 * far * Math.cos((i * Math.PI) / 4), y + 2 * far * Math.sin((i * Math.PI) / 4)]));
+  const keep = (at) => {
+    const q = to(at), [x, y] = q, d = 40;
+    if (Math.max(Math.abs(x), Math.abs(y)) > reach * 2) return false;
+    const slope = Math.hypot(up([x + d, y]) - up([x - d, y]), up([x, y + d]) - up([x, y - d])) / d;
+    return slope >= HILLY && !around(mown, q, HEM) && !around(home, q, YARD) && (slope >= STEEP || !park(q));
+  };
+  const dLat = reach / 111320, dLon = dLat / Math.cos((center[0] * Math.PI) / 180);
+  const seen = await grassFrom([center[0] - dLat, center[1] - dLon, center[0] + dLat, center[1] + dLon], keep, cover);
+  return [...known, ...seen.map((r) => { const ring = r.map((q) => to(q)), kept = clip(ring.map((q) => q.map(Math.round)), reach * 2); return kept && pack(kept.map((q) => { const s = p.from(q); return [s.lat, s.lon]; })); }).filter(Boolean).map((line, i) => [`s${i + 1}`, "wild", line, wildGrass.high])];
 }
 
 /** Writes `gardens.json`. `extract` is a downloaded map, which saves asking at all. */
-export async function addGardens(folder, say, { extract, read } = {}) {
+export async function addGardens(folder, say, { extract, read, cover } = {}) {
   const place = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), file = join(folder, "gardens.json"), [lat, lon] = place.center;
   const dLat = place.reach / 111320, dLon = dLat / Math.cos((lat * Math.PI) / 180), edges = [lat - dLat, lon - dLon, lat + dLat, lon + dLon], box = edges.map((n) => n.toFixed(5)).join(",");
-  const tall = place.tallGrass ?? [], wild = place.wildGrass ? ['way["natural"="grassland"]', 'relation["natural"="grassland"]'] : [], filters = [...FILTERS, ...wild], named = tall.map(({ id }) => `${id[0] === "r" ? "relation" : "way"}(${id.slice(1)});`).join("");
+  const tall = place.tallGrass ?? [], wild = place.wildGrass ? WILD : [], filters = [...FILTERS, ...wild], named = tall.map(({ id }) => `${id[0] === "r" ? "relation" : "way"}(${id.slice(1)});`).join("");
   const found = read ? await read(edges) : extract ? (await import("./extract.mjs")).readExtract(extract, [[...filters, ...(tall.length ? FIELDS : [])]], edges)[0] : await overpass(`[out:json][timeout:180];(${filters.map((f) => `${f}(${box});`).join("")}${named});out ${named || wild.length ? "" : "tags "}geom;`, { maxAge: RECENT });
-  const plants = [...gardensFrom(found, place), ...tallFrom(found, tall, place), ...wildFrom(found, place)];
+  const scene = wild.length && existsSync(join(folder, "scene.json")) ? JSON.parse(readFileSync(join(folder, "scene.json"), "utf8")) : null, height = groundFrom(scene?.hills);
+  const homes = (scene?.buildings ?? []).map(([, , ...f]) => f.flatMap((x, i) => (i % 2 ? [] : [[x, f[i + 1]]])));
+  const plants = [...gardensFrom(found, place), ...tallFrom(found, tall, place), ...(await wildFrom(found, place, { up: height, homes, cover }))];
   if (!plants.length) { if (existsSync(file)) rmSync(file); return say(`Gardens: the map has no hedges, shrubs, flower beds or tall grass in ${place.name}.`); }
-  writeFileSync(file, `{"source":"OpenStreetMap contributors","license":"ODbL","read":"${new Date().toISOString().slice(0, 10)}",${place.wildGrass ? `"rain":${place.wildGrass.rain.reduce((s, n) => s + n, 0)},` : ""}"plants":[\n${plants.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
+  writeFileSync(file, `{"source":"OpenStreetMap contributors${plants.some(([id]) => id[0] === "s") ? "; ESA WorldCover 2021" : ""}","license":"ODbL","read":"${new Date().toISOString().slice(0, 10)}",${place.wildGrass ? `"rain":${place.wildGrass.rain.reduce((s, n) => s + n, 0)},` : ""}"plants":[\n${plants.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
   const n = (k) => plants.filter((p) => p[1] === k).length;
-  say(`Gardens: ${n("hedge") + n("block")} hedges, ${n("bed")} flower beds and ${n("shrub")} shrubs in ${place.name}${tall.length ? `, and tall grass in ${tall.length}` : ""}${wild.length ? `, and ${n("wild")} wild grasslands` : ""}.`);
+  say(`Gardens: ${n("hedge") + n("block")} hedges, ${n("bed")} flower beds and ${n("shrub")} shrubs in ${place.name}${tall.length ? `, and tall grass in ${tall.length}` : ""}${wild.length ? `, and ${n("wild")} patches of wild grass` : ""}.`);
 }

@@ -103,6 +103,12 @@
       "license": "Open Data Commons Public Domain Dedication and License",
       "url": "https://data.sf.gov/d/tkzw-k3nq",
       "used": "Species of street trees"
+    },
+    {
+      "name": "ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Where wild grass grows on the hills"
     }
   ]
 }

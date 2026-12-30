@@ -328,6 +328,19 @@ A few parks are known for grass that is left to grow, such as Hampstead Heath in
 - Then run `npm run gardens`, which reads the outlines, and walk through it. It keeps clear of streets, paths and walls by itself, so a path that the map lacks is overgrown: add it on OpenStreetMap.
 - `engine/explore/meadow.ts` draws it.
 
+### Wild grass on dry hills
+
+In California and around the Mediterranean, nobody mows the hills, and their grass turns golden in the dry summer. A place gets this grass from its rain. Add it to `place.json`, run `npm run gardens`, and walk through it:
+
+```json
+"wildGrass": { "rain": [112, 111, 80, 41, 18, 5, 0, 2, 3, 24, 66, 121], "high": 0.5, "source": "https://example.org/the-exact-page", "checked": "2026-12-30" }
+```
+
+- `rain` is the average rain of each month from January to December, in millimeters. `npm run check` allows only places with a dry summer: the driest summer month has under 40 mm, and under a third of the wettest winter month.
+- **The color comes from a year's rain, never from the aerial photo,** which mixes seasons. Up to 400 mm the grass is golden, and from 1,200 mm it is green.
+- It grows on `natural=grassland` from OpenStreetMap, and where ESA WorldCover sees grass on a slope. It leaves out lawns, golf courses, cemeteries, sports fields, gardens and the surroundings of buildings, and gentle slopes in parks. If a lawn grows wild, map it on OpenStreetMap as `landuse=grass`.
+- Credit ESA WorldCover in `sources`, as `places/us/san-francisco` does.
+
 ## Postboxes
 
 People who roam see the real postboxes of a city, in their country's own shape and color. Where they stand comes from OpenStreetMap, and `npm run new` writes them into `postboxes.json`. To correct one, fix it on OpenStreetMap, then run `npm run postboxes -- places/us/boston`.
