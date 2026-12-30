@@ -4,9 +4,10 @@ import { flowers } from "./season.ts";
 import { type Drive, driveOf, type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
-import { buildLight, type Time } from "./light.ts";
+import { buildLight, type Hour, HOURS } from "./light.ts";
 import { type Lamp, besideRoads, buildMasts } from "./masts.ts";
 import { LAMP, buildSpill } from "./spill.ts";
+import { overcast } from "./sun.ts";
 import { skyPictures } from "./sky.ts";
 import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
 import { bounds, compact, cornersOf, letGo } from "./corners.ts";
@@ -19,6 +20,7 @@ import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { furnishRoofs, holds, plantOf } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
 import { type Model, modelGeometry } from "./models.ts";
+import type { Box } from "./own-lines.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
@@ -26,11 +28,12 @@ import type { buildRails, Rails } from "./rails.ts";
 import { FREEWAY, type Walks } from "./freeways.ts";
 import type { Gate } from "./gates.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
+import { MEADOW } from "./garden-kinds.mjs";
 import { sandOnIslands } from "./islets.ts";
 import { buildingFragment, buildingVertex, carFragment, carVertex, FACADE, fallFragment, fallVertex, flatFragment, flatVertex, LIGHT, lightFragment, lightVertex, type Look, shadowFragment, shadowVertex, skyFragment, skyVertex } from "./shaders.ts";
 
-/** Bare soil, young crops and lush ones. */
-const FIELDS = ["#8a7a5c", "#8b9a55", "#5d8a3a"];
+/** Bare soil, young crops, lush ones, and tall grass, whose stems `explore/meadow.ts` draws close by. */
+const FIELDS = ["#8a7a5c", "#8b9a55", "#5d8a3a", MEADOW];
 
 /** Coordinates are half meters: east, then north, from the place's center. */
 export type SceneData = {
@@ -43,7 +46,7 @@ export type SceneData = {
   parts?: Part[];
   roads: [width: number, ...line: number[]][];
   green: number[][];
-  /** Plots of farmland, by how green they are: 0 is bare soil, 1 young crops, 2 lush ones. */
+  /** Plots of farmland, by how green they are: 0 is bare soil, 1 young crops, 2 lush ones. 3 is tall grass. */
   fields?: [shade: number, ...ring: number[]][];
   water: number[][];
   /** Set only where the sea is in view: everything outside it is water. */
@@ -85,6 +88,8 @@ export type SceneData = {
   airfield?: Airfield;
   /** Buildings with their true walls and roofs, which take the place of their blocks. */
   models?: Model[];
+  /** Bridges among them that paint their own lane lines, in a map that is cut into squares. See own-lines.ts. */
+  ownLines?: Box[];
   /** Where the blocks they replaced stood in the list, so every other block keeps its facade. */
   gone?: number[];
   /** Buildings from this one on are small houses joined into blocks. */
@@ -260,7 +265,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
   if (data.hills?.tunnels) light.tunnels.dig(data.hills.tunnels);
-  const storm = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(flowers(extras.blossoms, null)) }, merry = { value: 0 };
+  const storm = { value: 0 }, falling = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(flowers(extras.blossoms, null)) }, merry = { value: 0 };
   /** What stands on each square, kept so that Christmas lights can be hung on it. */
   const homes: Rows[] = [];
   const tones = { value: ["#ff7a3d", "#ffc93c", "#5aa9ff", "#2fbf71"].map((c) => new THREE.Color(c)) }, helping = { value: 0 };
@@ -268,6 +273,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const uFar = { value: 6000 };
 
   const pictures = skyPictures();
+  pictures.set(HOURS.afternoon);
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(40_000, 32, 16),
     new THREE.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: { ...light.uniforms, ...pictures.uniforms, uStorm: storm }, side: THREE.BackSide, depthWrite: false }),
@@ -275,7 +281,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   sky.renderOrder = -10;
   scene.add(sky);
 
-  const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uBloom: bloom, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
+  const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uRain: falling, uBloom: bloom, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
   // The stencil lets each patch of ground darken only once, however many shadows cross it.
   const makeShadow = (vertexShader: string, geometry: THREE.BufferGeometry, uGrown = { value: 1 }) => {
     const shadow = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader: shadowFragment, uniforms: { ...light.uniforms, uStorm: storm, uFar, uGrown }, transparent: true, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
@@ -301,6 +307,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const standing = new Set<Standing>(), held = new Set<Standing>(), mounted = new Set<() => void>();
   /** The landmarks whose light shape stands on the map, by their place in the list. */
   const landmarks = new Map<number, Standing["solid"]>(), hidden = new Set<number>();
+  /** The landmarks that people walk through. What is drawn of them is never the roof of a building whose outline they reach into, such as a lawn beside a house. */
+  const walked = new Set<number>();
   let roofRevision=-2;
   let pendingRoof:ReturnType<typeof dressRoofs>|undefined;
   let fronts: ReturnType<typeof import("./house-fronts.ts").frontsOf> | undefined, dressmaker: Promise<void> | undefined;
@@ -373,7 +381,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
   // A place may supply its own palette without changing the architectural style.
   const district = ["new-york", "washington", "paris", "london"].indexOf(extras.style ?? "");
-  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uDistrict: { value: district }, uWalls: colors(look.walls), uRoofs: colors(roofTones(look.roofs)) };
+  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uRain: falling, uTone: tones, uHelp: helping, uFront: frontOf(look), uDistrict: { value: district }, uWalls: colors(look.walls), uRoofs: colors(roofTones(look.roofs)) };
   const surfaces = buildingSurfaces();
   type Defines = { PAINT?: number; MODEL?: number; SURFACES?: number; /** Reaches into a tunnel. */ INSIDE?: number };
   // Decks and landmarks share the building programs but not the surface texture.
@@ -510,6 +518,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     // These stand alone, so their detailed version can take their place.
     for (const group of heavy) { const simple = p.filter((r) => r[8] === group); step(() => partGeometry(simple, known, ground, look), { PAINT: 1 }, group); }
     if (deckShapes && (spot.d || spot.o)) step(() => deckShapes(spot.d ?? [], spot.o ?? []), { PAINT: 1 });
+    for (const [index, model] of m) if (model.open && !model.site) walked.add(index);
     for (const [index, model] of m) step(() => modelGeometry([model], known, [index], true), { PAINT: 1, MODEL: 1 }, index);
     return steps;
   };
@@ -695,7 +704,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     return { o, level };
   };
   const rain = fall(5000, true), flakes = fall(6000, false);
-  let weather: "rain" | "snow" | null = null, flowering = bloom.value;
+  let weather: "rain" | "snow" | null = null, gray = 0, flowering = bloom.value;
 
   let rules: Rules | null = null, lanes: Car[][] = [], gates: Gate[][] | null = null;
   /** Where each car is, for people who bump into it. */
@@ -846,7 +855,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       },
     },
     spots,
-    look, country: Boolean(look.country),
+    look, country: Boolean(look.country || look.concrete),
     /** How far the air is clear, where the style says so. */
     clear: look.clear,
     /** The main streets in one piece each, as traffic follows them, and then all other streets. */
@@ -901,6 +910,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Where each car is while someone roams, and which way it goes. */
     cars: solid,
     trafficState: cars,
+    /** The seconds that its moving lights go by. */
+    clock: time,
     /** Match the last picture of this map, including which cars can be bumped into. */
     resumeTraffic(previous: Car[]) {
       if (!copyTraffic(cars, previous)) return;
@@ -921,7 +932,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Hides the lights of the lamps in this list far below the ground, and shows all others. */
     dim(which: Set<number>) { const at = lamps.geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; spill.changed(); },
     /** Everything built, in pieces that give their triangle corners when asked. */
-    pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || s.model < CONTRIBUTED || !hidden.has(s.model)), ({ make, box }) => {
+    pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || (s.model < CONTRIBUTED ? !walked.has(s.model) : !hidden.has(s.model))), ({ make, box }) => {
       const { min, max } = box;
       return { x0: min.x, z0: min.z, x1: max.x, z1: max.z, corners: () => {
         const g = make(), at = g.getAttribute("position").array, order = g.index!.array, all = new Float32Array(order.length * 3);
@@ -1000,12 +1011,15 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     setHelp(on: boolean) {
       help = on ? 1 : 0;
     },
-    setTime(t: Time) {
-      light.set(t);
-      pictures.set(t);
+    setTime(h: Hour) {
+      light.set(h);
+      pictures.set(h);
     },
-    setWeather(w: "rain" | "snow" | null) {
+    /** `clouds` is how much of the sky they cover, from 0 to 1. Null is an ordinary fair day. */
+    setWeather(w: "rain" | "snow" | null, clouds: number | null = null) {
       weather = w;
+      gray = w ? 1 : overcast(clouds);
+      pictures.cover(clouds);
     },
     /** Brings out the cherry blossoms, or puts them away. Null follows the calendar. */
     setBloom(on: boolean | null) {
@@ -1017,7 +1031,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       detail.settle(step);
       past?.settle(step);
       toward(helping, help);
-      toward(storm, weather ? 1 : 0);
+      toward(storm, gray);
+      toward(falling, weather ? 1 : 0);
       toward(snow, weather === "snow" ? 1 : 0);
       toward(bloom, flowering);
       toward(rain.level, weather === "rain" ? 0.4 : 0);
@@ -1062,6 +1077,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     before(renderer: THREE.WebGLRenderer) { garlands?.before(renderer); spill.before(renderer, light.uniforms.uNight.value, around.x, around.z, around.distance); },
     /** After a picture is drawn: the glow that a camera would add around the lights. */
     finish(renderer: THREE.WebGLRenderer) { const festive = Boolean(garlands) && merry.value > 0.02; if (festive) garlands!.finish(renderer); famous?.finish(renderer, !festive); },
+    /** The same for a map beside the open one, whose pictures play on. The glow is the open map's. */
+    play(renderer: THREE.WebGLRenderer) { famous?.finish(renderer, false); },
     update(dt: number) {
       time.value += dt;
       drive(dt);
