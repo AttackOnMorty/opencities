@@ -11,7 +11,9 @@ import { type Body, stopsOf } from "../traffic.ts";
 import { loadAvatar } from "./avatar.ts";
 import { besideOf } from "./beside.ts";
 import { aboveHead, bubbleOf, fits, labelOf } from "./bubble.ts";
+import { glintsOf } from "./glints.ts";
 import { lampOf } from "./lamp.ts";
+import type { VehicleSpot } from "../lanes.ts";
 import { type Host, ME, type Other, othersOf } from "./others.ts";
 import { isGear, isRide, type PaintName, type RideName, type Way } from "./kit.ts";
 import { loadRide, type Ride } from "./rides/index.ts";
@@ -312,6 +314,9 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
   const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits, arms, city.closeUp.small), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
+  const glints = glintsOf(city.scene, city.light, city.skin.uniforms.uSnow, city.scale, city.closeUp.small), signsLit = () => streets.signs(city.nightLights(), () => shops?.lights() ?? [], spot);
+  /** The person's own car, as its headlights see it. */
+  const own: VehicleSpot = { x: 0, y: 0, z: 0, sin: 0, cos: 1, pitch: 0, long: 2.25, wide: 0, tall: 0, kind: 0, seed: 0, rolled: 0, brake: 0 };
   const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
   if (sides) void sides.then(() => { if (!closed() && sidewalk) streets.sidewalks(sidewalk); });
@@ -666,7 +671,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
       if (streets.shiny()) {
         // The lights ahead count, because nobody sees what a puddle behind them mirrors.
         camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(20);
-        streets.lights(city.nightLights(), city.cars, () => shops?.lights() ?? [], spot, at.x + gaze.x, at.z + gaze.z);
+        streets.lights(signsLit(), city.cars, at.x + gaze.x, at.z + gaze.z);
       }
       // Only traffic that could be reached in this step.
       things.drive(city.cars, at);
@@ -830,6 +835,11 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
+      if (glints.falling(dt, at.y)) {
+        camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(12);
+        if (coupe) Object.assign(own, { x: at.x, y: at.y, z: at.z, sin: Math.sin(turn), cos: Math.cos(turn) });
+        glints.show(glints.choose(posts.lit, signsLit(), city.cars, coupe ? own : null, at.x + gaze.x, at.z + gaze.z));
+      }
       if (roam) {
         trim.follow(at, contact);
         avatar.group.visible = false;
@@ -912,7 +922,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); glints.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
   };
 }
 
