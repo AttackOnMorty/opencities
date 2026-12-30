@@ -214,4 +214,6 @@ test("the blocks of a large neighbor change as someone moves along it, and never
   assert.equal(changes, 0);
   // Where everything fits, everything is there.
   assert.equal(refit(all, all, [], 170, 170, far(0)).add.length, 20);
+  // Tenths of a megabyte don't add up exactly, and the last square must not stay out for that.
+  for (let n = 1; n < 60; n++) { const some = all.map((s, i) => ({ ...s, mb: ((i * 7 + n) % 23) / 10 })); assert.equal(refit(some, some, [], 66, 66, far(0)).add.length, 20); }
 });

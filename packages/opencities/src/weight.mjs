@@ -49,9 +49,14 @@ export async function sizeOf(data, center, look, stream = false, houses = undefi
   } finally { for (const k of missing) delete globalThis[k]; }
 }
 
-export function weightOfPlace(folder) {
+/** What `weightOf` and `sizeOf` ask for, from the files of a place, or as it would be with this `scene`. */
+function drawnOf(folder, scene) {
   const read = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), place = withLook(folder, read("place.json")), own = existsSync(join(folder, "buildings")) ? readdirSync(join(folder, "buildings")).filter((f) => f.endsWith(".json")).map((f) => read(`buildings/${f}`)) : [];
-  const scene = read("scene.json");
+  scene = scene ? { ...scene, models: [...(scene.models ?? [])] } : read("scene.json");
   addSites(folder, place, scene, groundOf);
-  return weightOf(applyEdits(scene, { buildings: Object.fromEntries(own.map((b) => [b.id, b])), businesses: [] }, place.center), place.center, lookOf(place), STREAMED.has(place.id), housesOf(folder, place));
+  return [applyEdits(scene, { buildings: Object.fromEntries(own.map((b) => [b.id, b])), businesses: [] }, place.center), place.center, lookOf(place), STREAMED.has(place.id), housesOf(folder, place)];
 }
+/** The bytes that a place's buildings, landmarks and raised roads take. */
+export const weightOfPlace = (folder) => weightOf(...drawnOf(folder));
+/** All shapes of a place in megabytes, or what they would take with this `scene`. */
+export const sizeOfPlace = (folder, scene) => sizeOf(...drawnOf(folder, scene));
