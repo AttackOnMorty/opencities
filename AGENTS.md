@@ -81,6 +81,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
 | `npm run postboxes -- places/us/boston` | Read where its postboxes stand again. `npm run new` already does this. See "Postboxes" |
+| `npm run stairs -- places/us/boston` | Read its outdoor stairs and the sidewalks that are steps again. `npm run new` already does this. See "Stairs" |
 | `npm run gardens -- places/us/boston` | Read its hedges, shrubs and flower beds again. `npm run new` already does this. See "Hedges and flower beds" |
 | `npm run furniture -- places/us/boston` | Read a city's fire hydrants, litter bins, benches and planters again. `npm run new` already does this |
 | `npm run signs -- places/us/san-francisco` | Read the street names at corners again. `npm run new` already does this for cities without street plates. Paris, London, Amsterdam and New York use `npm run road-facts` instead |
@@ -122,6 +123,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `packages/opencities/src/plants/<id>.json` | **Contributed plants**, shared by every place. See "Add a plant" |
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/postboxes.json` | Where the place's postboxes stand, from OpenStreetMap. Made by a command, so never edit it by hand. See "Postboxes" |
+| `places/<country>/<place>/stairs.json` | Outdoor stairs, from OpenStreetMap by way of Overture Maps. Made by a command, so never edit it by hand. See "Stairs" |
 | `places/<country>/<place>/gardens.json` | Hedges, shrubs and flower beds, from OpenStreetMap. Made by a command, so never edit it by hand. See "Hedges and flower beds" |
 | `places/<country>/<place>/furniture.json` | Street furniture from OpenStreetMap and which kinds the viewer may fill in near crossings. Made by `npm run furniture`, so never edit it by hand |
 | `places/<country>/<place>/signs.json` | Street names and the directions of the streets at each corner. Made by `npm run signs`, so never edit it by hand |
@@ -322,6 +324,15 @@ People who roam see the real postboxes of a city, in their country's own shape a
 - **What they look like** is in `LOOKS` in `engine/explore/postboxes.ts`, drawn from openly licensed photos. Their post and its paint are in `POSTS` in `engine/postbox-kinds.mjs`.
 - **A country without a drawing has no postboxes,** because we never make them up. To add one, such as Brazil or Denmark, find openly licensed photos of the box that stands in its streets today, add the country to both lists, and run the command for its places.
 
+## Stairs
+
+People who roam can climb the real stairs of a city: long flights up a hill, and sidewalks that are steps. Where they are comes from OpenStreetMap, by way of Overture Maps, and `npm run new` writes them into `stairs.json`. A place without any on the map has no file. To add or correct one, change it on OpenStreetMap. Overture takes it over in its next monthly release, and then `npm run stairs -- places/us/boston` reads it.
+
+- **What to put on the map:** `highway=steps` along the middle of each flight, and a `highway=footway` between two flights for their landing. `width` in meters makes it look right.
+- **What is estimated:** a flight without a width is 2.2 m wide. The number of steps follows the slope of our ground, and rails are always drawn the same.
+- **What they look like** is in `engine/explore/stairs.ts`. A landmark's own model keeps its own steps.
+- **Tiled stairs:** list them under `mosaics` in `place.json`, with a `name`, their map ids in `flights`, their `colors` from the lowest step to the highest, and the page of an openly licensed photo as `source`. San Francisco's 16th Avenue steps are the example. The site makes up its own pattern in those colors. **Never copy the pictures on the tiles,** because they belong to the artists.
+
 ## Add a business
 
 Write `businesses/<name>.json`. `building` is optional and puts the tag on that building.
@@ -436,7 +447,7 @@ npm run new -- "Kyoto, Japan" --reach 3000
 - **Every place must be ready to join one shared map,** as planned in [docs/shared-map.md](docs/shared-map.md). `npm run new` does all of it, and `npm run check` says if something is missing. You don't need to run `npm run tiles`. If you change the code or add a new kind of data, first read "Keep every place ready for the shared map" in `BUILDING.md`.
 - Improve two or three landmarks before opening the pull request. A simple shape is enough, and a landmark that still has its plain block never holds up a merge.
 - **Every new place must stay within the speed limits** in "Speed" in `BUILDING.md`. With the site running, `npm run speed -- us/portland` measures it. Put the table it prints in the pull request.
-- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
+- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `stairs.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
 
 ## List its five landmarks
 

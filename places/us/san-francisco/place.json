@@ -103,5 +103,8 @@
       "url": "https://data.sf.gov/d/tkzw-k3nq",
       "used": "Species of street trees"
     }
+  ],
+  "mosaics": [
+    {"name": "16th Avenue Tiled Steps", "flights": ["w39333460", "w1526166844", "w1526166855", "w1526166852", "w1526166859", "w1526166856", "w1526166853", "w1526166860", "w1526166857", "w1526166862", "w1526166863", "w1526166861"], "colors": ["#1f3f9a", "#d3d8c4", "#23479c", "#4f9c86", "#2b4fa6", "#d9d0b8", "#a8976c", "#3c62b4", "#c9c2b4", "#8f93b8", "#ded8cc", "#cf8a5a"], "source": "https://commons.wikimedia.org/wiki/File:The_16th_Avenue_Tiled_Steps_Project,_a_neighborhood_effort_to_create_a_mosaic_running_up_the_risers_of_the_163_steps_located_at_16th_and_Moraga._San_Francisco,_California_LCCN2013630023.tif"}
   ]
 }

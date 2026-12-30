@@ -310,7 +310,8 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
   };
 }
 
-const lit = /* glsl */ `
+/** Sun, shade, snow and haze on what stands at street level. */
+export const lit = /* glsl */ `
   uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar, uSnow;
   vec3 lit(vec3 c, vec3 n, float open) {
     c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y) * open * 0.85);
