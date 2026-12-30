@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closest, drawerOf, fitting, ownerOf, sharesOf } from "../src/engine/beside.ts";
+import { closest, drawerOf, fitting, ownerOf, refit, ROOM, sharesOf } from "../src/engine/beside.ts";
 
 const west = { id: "west", center: [0, 0], reach: 3000, border: [[[-1, -1], [1, -1], [1, 0.02], [-1, 0.02]]] };
 const east = { id: "east", center: [0, 0.04], reach: 3000, border: [[[-1, 0.02], [1, 0.02], [1, 1], [-1, 1]]] };
@@ -96,8 +96,9 @@ test("two neighbors that don't fit together never take turns at the border", () 
 });
 
 test("the size of a map counts its ground too, and uses the limit every place has", async () => {
-  const { MOST: LIMIT, sizeOf, weightOf } = await import("../src/weight.mjs"), { ROOM } = await import("../src/engine/beside.ts"), { lookOf } = await import("../src/engine/styles.ts"), { withLook } = await import("../src/look.mjs");
-  assert.equal(ROOM * 1e6, LIMIT);
+  const { MOST: LIMIT, sizeOf, weightOf } = await import("../src/weight.mjs"), { lookOf } = await import("../src/engine/styles.ts"), { withLook } = await import("../src/look.mjs");
+  // Someone who walked in San Francisco added 21 MB on a computer.
+  assert.ok(ROOM * 1e6 + 25e6 <= LIMIT);
   const folder = new URL("../../../places/us/camden/", import.meta.url), read = async (f) => JSON.parse(await (await import("node:fs/promises")).readFile(new URL(f, folder), "utf8"));
   const place = withLook((await import("node:url")).fileURLToPath(folder), await read("place.json")), { center } = place, scene = await read("scene.json"), look = lookOf(place);
   const all = await sizeOf(scene, center, look), standing = weightOf(scene, center, look) / 1e6;
@@ -197,4 +198,20 @@ test("the squares that fit are the nearest ones, after the ground and the street
   assert.equal(fitting(all, all, 80, Infinity, far).later.length, 0);
   // A map without these numbers comes whole.
   assert.equal(fitting(all.map(({ mb, ...s }) => s), all.map(({ mb, ...s }) => s), 0, 50, far).now.length, 4);
+});
+
+test("the blocks of a large neighbor change as someone moves along it, and never take more than their room", () => {
+  // A row of twenty squares 400 m apart, 8 MB each, with 10 MB of ground.
+  const all = Array.from({ length: 20 }, (_, i) => ({ key: `${i}`, box: [i * 800, 0, i * 800 + 800, 800], high: 9, mb: 8 })), far = (x) => ({ box }) => Math.abs((box[0] + box[2]) / 4 - x);
+  let here = [], changes = 0;
+  const move = (x) => { const { add, drop, used } = refit(all, all, here, 170, 60, far(x)); here = [...here.filter((s) => !drop.includes(s)), ...add]; changes += add.length + drop.length; assert.ok(used <= 60); assert.equal(used, 10 + here.length * 8); };
+  move(0);
+  assert.deepEqual(here.map((s) => +s.key), [0, 1, 2, 3, 4, 5]);
+  for (let x = 0; x <= 8000; x += 150) { move(x); const at = all.find(({ box }) => box[0] / 2 <= x && box[2] / 2 > x); assert.ok(!at || here.includes(at), `the block at ${x} m is there`); }
+  // Turning back and forth changes nothing.
+  move(4000); changes = 0;
+  for (const x of [4100, 3950, 4150, 4000]) move(x);
+  assert.equal(changes, 0);
+  // Where everything fits, everything is there.
+  assert.equal(refit(all, all, [], 170, 170, far(0)).add.length, 20);
 });
