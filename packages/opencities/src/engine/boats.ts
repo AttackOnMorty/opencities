@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { BOATS, seedOf } from "./boat-kinds.mjs";
 import type { Ground } from "./hills.ts";
+import { waterAt } from "./piers.ts";
 import { fog, sunlight } from "./shaders.ts";
 
 /** `boats.json`: [east, north, which way the bow points in degrees from the east, length, kind, color] for each boat, with lengths in decimeters. */
@@ -133,7 +134,9 @@ export function aboard({ boats }: BoatFile, ground: Ground) {
 }
 
 /** Draws the boats of a place. All of one kind in a square are drawn together. */
-export function buildBoats(file: BoatFile, ground: Ground, skin: Skin) {
+export function buildBoats(all: BoatFile, ground: Ground, skin: Skin) {
+  // Where the map's water climbs a steep hill, no boat could lie.
+  const file = { boats: all.boats.filter(([x, y]) => { const e = x / 10, z = -y / 10; return ground(e, z) < waterAt(ground, e, z) + 2; }) };
   const group = new THREE.Group(), paint = new THREE.ShaderMaterial({ defines: skin.defines, uniforms: skin.uniforms, vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide }), disposable: { dispose(): void }[] = [paint], rigs: THREE.Object3D[] = [];
   const lots = new Map<string, BoatFile["boats"]>();
   for (const b of file.boats) { const k = `${Math.floor(b[0] / 10 / SQUARE)},${Math.floor(b[1] / 10 / SQUARE)},${b[4]}`, l = lots.get(k); if (l) l.push(b); else lots.set(k, [b]); }

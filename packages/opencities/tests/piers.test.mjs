@@ -86,3 +86,10 @@ test("every pier is drawn, with its deck facing up", async () => {
   made.follow(5000); assert.ok(shown() < all && shown() > 0);
   made.dispose();
 });
+
+test("docks that touch meet at one height, also where the map's water isn't level", () => {
+  const uneven = (x, z) => Math.sin(x / 90) * 0.8 + Math.cos(z / 70) * 0.6;
+  const [main, finger] = layPiers(piersFrom([way(1, { man_made: "pier" }, [[0, 0], [160, 0]]), way(2, { man_made: "pier" }, [[80, 0], [80, 14]])], place), place.center, uneven);
+  const meets = main.points.reduce((a, p) => Math.hypot(p.x - finger.points[0].x, p.z - finger.points[0].z) < Math.hypot(a.x - finger.points[0].x, a.z - finger.points[0].z) ? p : a);
+  assert.ok(Math.abs(meets.y - finger.points[0].y) < 0.1, `${meets.y} and ${finger.points[0].y}`);
+});

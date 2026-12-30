@@ -15,7 +15,12 @@ const SQUARE = 2400, STEP = 8, CELL = 48;
 /** What a corner belongs to, for the shader. */
 const PLANKS = 0, SIDE = 1, PILE = 2, FLOAT = 3;
 
-/** Lays every pier on the water. The water is the lowest ground along it. Toward the shore the deck stays just above the ground, so its end is never buried. */
+/** How far around a spot to look for the water, in meters. */
+const AROUND = [20, 40, 60].flatMap((r) => Array.from({ length: 8 }, (_, i) => [Math.cos(((i + r / 40) * Math.PI) / 4) * r, Math.sin(((i + r / 40) * Math.PI) / 4) * r]));
+/** The height of the water near a spot: the lowest ground around it. The map's water isn't quite level, and docks that touch must meet, so it depends only on the spot. */
+export const waterAt = (ground: Ground, x: number, z: number) => AROUND.reduce((low, [i, j]) => Math.min(low, ground(x + i, z + j)), ground(x, z));
+
+/** Lays every pier on the water. Toward the shore the deck stays just above the ground, so its end is never buried. */
 export function layPiers(file: Pick<PierFile, "piers">, [lat0, lon0]: [number, number], ground: Ground): Laid[] {
   const kx = 111320 * Math.cos((lat0 * Math.PI) / 180);
   return file.piers.map(([id, kind, line, wide]) => {
@@ -27,8 +32,8 @@ export function layPiers(file: Pick<PierFile, "piers">, [lat0, lon0]: [number, n
       for (let k = 1; k <= n; k++) spots.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
     }
     if (area) spots.pop();
-    const under = spots.map(([x, z]) => ground(x, z)), water = Math.min(...under), top = water + topOf(kind);
-    return { id, area, floating: floats(kind), half: (wide ?? wideOf(kind, long)) / 2, water, points: spots.map(([x, z], i) => ({ x, z, y: Math.max(top, under[i] + 0.12) })) };
+    const top = topOf(kind), water = spots.map(([x, z]) => waterAt(ground, x, z));
+    return { id, area, floating: floats(kind), half: (wide ?? wideOf(kind, long)) / 2, water: Math.min(...water), points: spots.map(([x, z], i) => ({ x, z, y: Math.max(water[i] + top, ground(x, z) + 0.12) })) };
   });
 }
 
@@ -126,7 +131,7 @@ export async function buildPiers(file: PierFile, center: [number, number], groun
       // Posts stand under both edges of a pier. A floating dock slides up and down a few tall ones beside it.
       for (; next < gone + l; next += floating ? 14 : 5) {
         const t = (next - gone) / l, x = p.x + (q.x - p.x) * t, z = p.z + (q.z - p.z) * t, y = p.y + (q.y - p.y) * t, nx = -(q.z - p.z) / l, nz = (q.x - p.x) / l;
-        if (ground(x, z) > water + 0.8) continue;
+        if (ground(x, z) > waterAt(ground, x, z) + 0.8) continue;
         if (floating) { if (half > 0.9) pile(piles, x + nx * (half + 0.16), z + nz * (half + 0.16), water - 2, y + 1.7, 0.15); }
         else for (const k of [-1, 1]) pile(piles, x + nx * k * (half - 0.15), z + nz * k * (half - 0.15), water - 2, y - 0.05);
       }

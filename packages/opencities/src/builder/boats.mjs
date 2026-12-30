@@ -70,7 +70,6 @@ export function boatsOf({ piers, marinas }, scene, { center }) {
   };
   // Fingers come first, because a berth between two of them is certain.
   for (const s of sides.sort((a, b) => Number(b.finger) - Number(a.finger))) {
-    if (out.length >= MOST) break;
     const ux = (s.b[0] - s.a[0]) / s.long, uy = (s.b[1] - s.a[1]) / s.long, mid = [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2];
     if (!within(harbors, mid) && !within(harbors, s.a) && !within(harbors, s.b)) continue;
     for (const way of s.ways) {
@@ -87,9 +86,9 @@ export function boatsOf({ piers, marinas }, scene, { center }) {
         if (at + room > s.long - 0.4) break;
         const x = s.a[0] + ux * along + nx * (s.off + 0.5 + long / 2), y = s.a[1] + uy * along + ny * (s.off + 0.5 + long / 2);
         at += tie(x, y, nx * bow, ny * bow, long, dice) ? room : 1.5;
-        if (out.length >= MOST) break;
       }
     }
   }
-  return out;
+  // Too many are thinned out everywhere, so no harbor is left empty.
+  return out.length > MOST ? out.filter((_, i) => Math.floor(((i + 1) * MOST) / out.length) > Math.floor((i * MOST) / out.length)) : out;
 }

@@ -55,6 +55,8 @@ test("every kind is a light shape about 1 m long, and all boats are drawn", () =
   }
   const list = boats(comb), made = buildBoats({ boats: list }, () => 0, { defines: {}, uniforms: {} }), hulls = made.group.children.filter((m) => m.geometry.attributes.position.array.some((v, i) => i % 3 === 1 && v < 0));
   assert.equal(hulls.reduce((n, m) => n + m.count, 0), list.length);
+  const hill = (x, z) => Math.max(0, 5 - Math.hypot(x - 20, z) / 5);
+  assert.equal(buildBoats({ boats: [[200, 0, 0, 100, 0, 1]] }, hill, { defines: {}, uniforms: {} }).group.children.length, 0);
   made.follow(9000); assert.equal(made.group.visible, false);
   made.dispose();
 });
