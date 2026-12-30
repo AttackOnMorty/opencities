@@ -4,6 +4,7 @@ import { carVertex } from "./shaders.ts";
 import { vehicleFrame, type VehiclePose } from "./vehicle.ts";
 import * as THREE from "three";
 import { buildCity, type SceneData } from "./build.ts";
+import { furnishes } from "./rooftops.ts";
 import { sceneryPlan } from "./scenery-plan.ts";
 import { demandFor, prepareDemand } from "./demand.ts";
 import { stream, type Mounted } from "./tiles.ts";
@@ -307,6 +308,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     const ordinary = (id: string | 0) => !id || (!landmarks.has(id) && !edits.buildings[id] && rows.k?.[id] !== 3);
     return solidsOf({ ...data, ...listed(rows) }, city.ground, all, all ? { flat: rows.b, ordinary } : undefined);
   };
+  /** Which buildings may get estimated things on their roofs. It waits for the facts, which say what each one is. */
+  const furnished = (id: string | 0) => !id || (factsHere && !landmarks.has(id) && furnishes(facts[id]?.use));
   const blocks = blocksOf(place.landmarks, flat), known: Solid[] = [...blocks];
   const found = new Map<string, { upTo: number; list: Solid[] }>();
   let counted = 0, every: Solid[] | null = null;
@@ -887,7 +890,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       roofVersion=heldVersion
     }
     if ((streaming || (coming && !coming.busy())) && city.face(styled, look.x, look.z, person ? 60 : cam.distance, roofVersion, !!person) && still) wake();
-    if((streaming || (coming && !coming.busy())) && city.dress(roofTiles,look.x,look.z,person?60:cam.distance,roofVersion,!!person) && still)wake();
+    if((streaming || (coming && !coming.busy())) && city.dress(roofTiles,look.x,look.z,person?60:cam.distance,roofVersion+(factsHere?0.5:0),!!person,furnished) && still)wake();
     if (vehicle?.frame) clearVehicle(vehicle.frame);
     city.showTraffic(camera, trafficUrl, headset?.far);
     // The highlight fades to an outline, so the building's own colors show.
@@ -1330,7 +1333,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   opened = true;
   reportError();
   closeUp();
-  void factsLoaded();
+  // Roofs wait for the facts, also on a map that stands still.
+  void factsLoaded().then(() => { if (!gone()) wake(); });
   wake();
   if (still) view.style.transition = "none";
   if (!coming || coming.covered() || revealed) reveal();
