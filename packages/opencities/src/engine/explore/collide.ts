@@ -53,6 +53,7 @@ export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s:
   };
   const ground: Ground = (x, z) => Math.max(earth(x, z), laid(x, z));
   const setSolids = (current: Solid[], roofAt: typeof roof) => {
+    // A fence is drawn from the map's ground, not from the dirt behind it.
     roof = (s, x, z) => s.site ? earth(x, z) + FENCE_HEIGHT : roofAt(s, x, z);
     walls.clear();
     yards.clear();
