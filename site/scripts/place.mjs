@@ -25,6 +25,17 @@ import { shareDecks } from "./shared-decks.mjs";
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const integrity = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
 
+/** When a place's Christmas lights are on, and around which spots, from its `christmas.json`. */
+export function merryOf(folder) {
+  const f = join(folder, "christmas.json");
+  if (!existsSync(f)) return undefined;
+  const { from, to, center, trees = [], strings = [] } = json(f);
+  // Strings that hang close together count as one spot.
+  const hung = new Map(strings.map(({ line: [[lat, lon]] }) => [`${lat.toFixed(3)},${lon.toFixed(3)}`, [lat, lon, 60]]));
+  const spots = [...(center ? [[...center.at, center.within]] : []), ...trees.map((t) => [...t.at, 60]), ...hung.values()];
+  return { from, to, ...(spots.length && { spots }) };
+}
+
 /** The files that a place adds to its own folder, by name, and what the other places and lists need to know about it.
  *  `near` are the contributed buildings of the maps it touches, `spans` the decks it shares, and `touches` says whether another map is close. */
 export async function makePlace({ id, folder, near, spans, touches, preview, sharp, makeScenery }) {
@@ -88,6 +99,7 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   // The folder is named after what is in it, so browsers can keep the files for good.
   const made = hash.digest("hex").slice(0, 12);
   for (const [name, text] of parts) files.set(`squares/${made}/${name}.json`, text);
+  const merry = merryOf(folder);
   // Tiny photos to look at while the real ones load.
   if (place.photos) for (const n of ["near", "mid", "far"]) files.set(`${n}-first.webp`, await sharp(join(folder, `${n}-small.webp`)).resize(512).webp({ quality: 60 }).toBuffer());
   // The map needs only the names and heights of a park's sights.
@@ -101,7 +113,7 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   const landmarks = placeLandmarks(place, drawn, existsSync(join(folder, "sights.json")) ? json(join(folder, "sights.json")).sights : {});
   // Only what the search needs: roaming still reads the whole street.json.
   if (existsSync(join(folder, "street.json"))) files.set("shops.json", JSON.stringify(shopList(json(join(folder, "street.json")).shops)));
-  files.set("place.json", JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "lights.json")) && { lit: true }), ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(existsSync(join(folder, "gardens.json")) && { gardens: true }), ...(existsSync(join(folder, "furniture.json")) && { furniture: true }), ...(existsSync(join(folder, "signs.json")) && { signs: true }), ...(lights && { clock: lights.zone }) }));
+  files.set("place.json", JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "lights.json")) && { lit: true }), ...(merry && { merry }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(existsSync(join(folder, "gardens.json")) && { gardens: true }), ...(existsSync(join(folder, "furniture.json")) && { furniture: true }), ...(existsSync(join(folder, "signs.json")) && { signs: true }), ...(lights && { clock: lights.zone }) }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   piecesOf(folder).forEach((p, i) => files.set(`about/${i}.json`, JSON.stringify(p)));
   // The viewer draws as many neighbors as fit into its memory limit, so it has to know their sizes before it loads them.

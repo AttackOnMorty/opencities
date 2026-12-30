@@ -132,7 +132,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/lights.json` | The lights of a street that is famous after dark, such as the Las Vegas Strip: lit walls, signs, marquees, screens, bulbs, traffic, water and fountains. Loads about 1.5 seconds after the city opens, because the names and the round screens show by day too. Made by a script of its own, such as `site/scripts/art/las-vegas-lights.mjs`. `boards` and `fronts` in it are the signs on upper floors and the glowing shop windows of a lively street, as in Seoul and Osaka (`site/scripts/art/seoul-lights.mjs` and `osaka-lights.mjs`, which share `signs.mjs`). A board shows a name only in a neighborhood listed under `verticals`, and only if OpenStreetMap has that business on that floor. Otherwise it has no writing. The fields are explained in `engine/neon.ts` and `engine/boards.ts` |
 | `places/<country>/<place>/lights-<name>.webp` | Pictures that `lights.json` shows, such as names in lights. Each needs a smaller one for phones, `lights-<name>-small.webp` |
 | `places/<country>/<place>/rails.json` | Tracks, platforms and trains with their timetable. Made by a command, or in Warsaw, São Paulo and Durham by a script of their own. See "Tracks and trains" |
-| `places/<country>/<place>/christmas.json` | Turns on Christmas lights when someone chooses Snowy and Night together. Homes, trees and streets light up by themselves, and the file can add strings and tall trees that someone hung by hand. Loads only then. The fields are explained in `engine/festive.ts`, and `site/scripts/art/christmas.mjs` puts strings from landmark scripts into it |
+| `places/<country>/<place>/christmas.json` | Christmas lights, at night from its `from` day to its `to` day, or when someone picks them in the time menu. Homes, trees and streets light up by themselves, and the file can add strings and tall trees that someone hung by hand. Loads only then. The fields are explained in `engine/festive.ts`, and `site/scripts/art/christmas.mjs` puts strings from landmark scripts into it |
 | `packages/opencities/src/engine` | The 3D viewer (three.js) |
 | `packages/opencities/src/engine/explore` | Walking, driving and hovering around a city: the avatar, the car, collisions, streets up close, shop signs and the small map. Loaded only when someone walks |
 | `packages/opencities/src/engine/explore/leaves.ts`, `grow.ts`, `twigs.ts` | Branches and leaves on the nearest trees, and the smaller sizes of their shared pictures. Keep their outline in step with `engine/detail.ts` |
@@ -377,7 +377,7 @@ A place whose trees include `cherry` or `kanzan` can say when they flower. Add t
 ```
 
 - `from` and `to` are the first and the last day of an ordinary spring, as month and day, from a page that says so. A season can run over New Year, for places in the south.
-- On those days the trees flower by themselves. The weather menu also gets a line for them, so people can see them at any time of the year. Without `blossoms` there is no such line.
+- On those days the trees flower by themselves. The time menu also lists them with their dates, so people can see them at any time of the year, and its button gets a badge when enough of these trees are in view. Without `blossoms` there is neither. Christmas lights in `christmas.json` work the same way.
 - For a city of jacarandas, add `"tree": "jacaranda"`, as `places/mx/mexico-city` has. The line in the menu then says so.
 - Look at it from the air, on foot and at night. `places/us/washington` is the example.
 
