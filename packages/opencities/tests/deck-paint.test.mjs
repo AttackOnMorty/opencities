@@ -18,7 +18,7 @@ test("one-way roads come from the list, or from their width where there is none"
   assert.deepEqual(stripsOf([[16, 0, 0, 40, 200, 0, 40], main]).map((s) => s.oneWay), [1, 0]);
 });
 
-test("the paint lies 3 cm over the road, and its lines stop where a ramp joins", () => {
+test("the paint lies 3 cm over the road and ends 5 cm inside its edge, and its lines stop where a ramp joins", () => {
   const scene = new THREE.Scene(), paint = deckPaint(scene, [main, ramp], { defines: { PITS: 4, HILLS: 1 }, uniforms: {} }, marksOf("us/boston"));
   try {
     paint.follow(0, 0);
@@ -27,10 +27,10 @@ test("the paint lies 3 cm over the road, and its lines stop where a ramp joins",
     assert.ok(position.array.every(Number.isFinite) && paint.mesh.geometry.index.array.every((i) => i < position.count));
     const free = Array.from({ length: aRoad.count }, (_, i) => aRoad.getZ(i) / 128);
     assert.ok(free.includes(6) && free.includes(99));
-    // The first corner of the paint is a corner of the road below it.
+    // The first corner of the paint is 5 cm from a corner of the road below it.
     const [x, y, z] = [position.getX(0), position.getY(0), position.getZ(0)];
     const near = Array.from({ length: road.count }, (_, i) => Math.hypot(road.getX(i) - x, road.getY(i) - (y - 0.03), road.getZ(i) - z));
-    assert.ok(Math.min(...near) < 0.02, String(Math.min(...near)));
+    assert.ok(Math.abs(Math.min(...near) - 0.05) < 0.01, String(Math.min(...near)));
     paint.follow(5000, 5000);
     assert.equal(paint.mesh.visible, false);
   } finally { paint.dispose(); }
