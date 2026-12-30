@@ -124,6 +124,8 @@ export const sunlight = /* glsl */ `
   #endif
 `;
 
+/** How much farther away the back of a wall counts, as a share of its distance: 1 cm at 10 m. Enough for the depth of the picture to tell two walls apart, and less than what hangs on the outside of a wall. */
+export const BEHIND = 0.001;
 export const buildingVertex = /* glsl */ `
   attribute vec2 aWall; // window bays along the wall, meters up (up is -1 on roofs)
   attribute vec4 aTurn; attribute vec2 aLow; // which way it faces, with what is known (0 to 3) and the facade in one number, then seed and height in meters
@@ -147,6 +149,10 @@ export const buildingVertex = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
+    #ifndef MODEL
+    // Where two buildings touch, the back of one wall lies exactly on the front of the other, and they would flicker. A wall seen from behind counts as ${BEHIND} of its distance farther away, so the front wins.
+    if (aWall.y >= 0.0 && dot(mat3(modelViewMatrix) * aTurn.xyz, mv.xyz) > 0.0) gl_Position.z -= ${BEHIND} * projectionMatrix[3][2];
+    #endif
   }
 `;
 
