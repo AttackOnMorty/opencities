@@ -13,6 +13,7 @@ import { addLandmark } from "../../../packages/opencities/src/builder/landmark.m
 import { withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 import { withPictures } from "./masonry.mjs";
 import { gon, inside, kit, rect, roll, smooth } from "./temple-kit.mjs";
+import { DRIVE, northDrive, WIDE } from "./white-house-drive.mjs";
 
 const out = process.argv[2]; if (!out) throw new Error("Say where to save the models: OUT_FOLDER");
 mkdirSync(out, { recursive: true });
@@ -87,11 +88,12 @@ function flat(k, far) {
   const f = floor(k, far ? 0.5 : 0.05), n = far ? 28 : 72, step = far ? 9 : 2.5;
   // What stands on the ground already: the buildings, and the slope up to the north door.
   for (const r of [[[-40, -2], [33, -2], [33, 44], [-40, 44]], rect(0, -5, 51, 17), [[-110, -37.8], [-79.4, -37.8], [-79.4, -7.3], [-110, -7.3]], [[-79.4, -31.6], [-63.6, -31.6], [-63.6, -7], [-79.4, -7]], [[-77, -9], [-26, -9], [-26, 1.5], [-77, 1.5]]]) f.shape(null, r);
+  f.band(null, northDrive, WIDE, step);
   // The helipad: the seal of the president in black and white granite, 100 feet across, with its path to the house.
   if (far) { f.ring("stone #63656a", PAD[0], PAD[1], 0, PAD[2] * 0.36, n); f.ring("stone #3b3d43", PAD[0], PAD[1], PAD[2] * 0.36, PAD[2] * 0.68, n); f.ring("stone #a5a4a4", PAD[0], PAD[1], PAD[2] * 0.68, PAD[2] * 0.73, n); f.ring("stone #55575c", PAD[0], PAD[1], PAD[2] * 0.73, PAD[2] * 0.93, n); f.ring("stone #cbc9c8", PAD[0], PAD[1], PAD[2] * 0.93, PAD[2], n); } else f.shape(null, gon(PAD[0], PAD[1], PAD[2], n));
   f.shape(GRANITE, [[-2.2, -47.4], [2.2, -47.4], [2.9, -34], [-2.9, -34]]); f.band(GRANITE, FRONT, 5.6, step); f.shape(GRANITE, [[-6.5, -30.5], [6.5, -30.5], [3.4, -19], [-3.4, -19]]);
   // Drives and walks.
-  f.band(ASPHALT, LOOP_WEST, 5.6, step); f.band(ASPHALT, LOOP_EAST, 5.6, step); f.band(PALE, SOUTH_DRIVE, 5.4, step); f.band(ASPHALT, SERVICE, 4.6, step); f.band(ASPHALT, NORTH_WEST, 7, step); f.band(ASPHALT, NORTH_EAST, 7, step); f.band(ASPHALT, WEST_DRIVE, 6.5, step); f.band(ASPHALT, WEST_ARM, 5, step); f.shape(ASPHALT, [[-104, -5.5], [-83, -5.5], [-86, 5], [-91, 12], [-98, 9], [-104, 1]]);
+  f.band(ASPHALT, LOOP_WEST, 5.6, step); f.band(ASPHALT, LOOP_EAST, 5.6, step); f.band(PALE, SOUTH_DRIVE, 5.4, step); f.band(ASPHALT, SERVICE, 4.6, step); f.band(DRIVE, NORTH_WEST, 7, step); f.band(DRIVE, NORTH_EAST, 7, step); f.band(ASPHALT, WEST_DRIVE, 6.5, step); f.band(ASPHALT, WEST_ARM, 5, step); f.shape(ASPHALT, [[-104, -5.5], [-83, -5.5], [-86, 5], [-91, 12], [-98, 9], [-104, 1]]);
   for (const w of WALKS) f.band(PALE, w, 1.9, step);
   // The fountains with their flower beds, and the flagpole's bed with its ring of white stones.
   f.ring(null, SOUTH_POOL[0], SOUTH_POOL[1], 0, SOUTH_POOL[2] + 0.5, n); f.ring(far ? "planting #7d3233" : MULCH, SOUTH_POOL[0], SOUTH_POOL[1], SOUTH_POOL[2] + 0.5, 14.8, n); f.ring(null, NORTH_POOL[0], NORTH_POOL[1], 0, NORTH_POOL[2] + 0.4, n); f.ring(far ? "planting #7d3233" : MULCH, NORTH_POOL[0], NORTH_POOL[1], NORTH_POOL[2] + 0.4, 8.4, n);
