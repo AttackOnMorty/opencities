@@ -1,0 +1,50 @@
+import { asks, brakeOf, byAuthor, CHOICES, FIXED, sentenceOf, type Choice, type Kind, type Rules, type TakenBack } from "../../scripts/kinds.mjs";
+import type { QueuePull } from "./queue.ts";
+
+// "Don't ask me again" on /dev/queue: which kinds of pull requests land by themselves. scripts/kinds.mjs has the rules, and the merge trains use the same ones. /api/rules reads and changes them.
+// All of it is off, and nothing of it shows, until opencities.dev has the variable RULES set to "on". The trains have a variable of their own on GitHub.
+
+export { CHOICES, FIXED, type Choice, type Kind, type Rules, type TakenBack };
+/** What /api/rules says to anybody. `everything` are the lowercase names of those who can merge everything, so only they may choose. Without `secondRead` code always asks, because nothing gives it the second read that it needs. */
+export type RulesNow = { rules: Rules; back: TakenBack[]; everything: string[]; secondRead: boolean };
+/** One change as the page sends it: a kind, a sentence for Claude that came from a pull request (null takes it away), or one pull request that somebody wants to decide about. */
+export type Change = { kind: Choice; on: boolean } | { known: number; words: string | null } | { first: number; on: boolean };
+/** Why a change wasn't made: nobody is signed in, they can't merge everything, that pull request isn't open, or GitHub didn't take it. */
+export type Refused = { why: "signin" | "role" | "closed" | "github" };
+/** What became of it: how everything stands now, or why not. */
+export type Changed = RulesNow | Refused;
+
+const numberOf = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n < 1e9;
+/** A change that somebody sent, or null when it isn't one. */
+export function changeOf(body: unknown): Change | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const b = body as Record<string, unknown>, keys = Object.keys(b).sort().join();
+  if (keys === "kind,on" && CHOICES.includes(b.kind as Choice) && typeof b.on === "boolean") return { kind: b.kind as Choice, on: b.on };
+  if (keys === "first,on" && numberOf(b.first) && typeof b.on === "boolean") return { first: b.first as number, on: b.on };
+  if (keys !== "known,words" || !numberOf(b.known)) return null;
+  const words = b.words === null ? null : sentenceOf(b.words);
+  return b.words === null || words ? { known: b.known as number, words } : null;
+}
+
+const people = (now: RulesNow) => new Map(now.everything.map((who) => [who, "all"]));
+/** Whether somebody may choose. */
+export const mayChoose = (now: RulesNow | null, me: string | null | undefined) => !!me && !!now?.everything.includes(me.toLowerCase());
+/** The kinds of a pull request on the page's lists, which don't know who can merge. */
+export const kindsBy = (p: { kinds?: Kind[]; author: string | null }, now: RulesNow): Kind[] => byAuthor(p.kinds?.length ? p.kinds : ["always"], p.author, people(now));
+/** Whether a kind lands by itself now, and the number that was taken back if that made it ask again. */
+export function standsNow(kind: Choice, now: RulesNow): { on: boolean; back: number | null } {
+  const rule = now.rules.kinds[kind], back = brakeOf(kind, rule, now.back)?.number ?? null;
+  return { on: rule.on && !back && (kind !== "code" || now.secondRead), back };
+}
+/** Whether a pull request lands by itself once its checks and Claude pass. `plus` are kinds as if somebody had just chosen them, for the question before that. Somebody who wrote on it or took it off a train decides about it. */
+export function byItself(p: Pick<QueuePull, "number" | "author" | "helper"> & { kinds?: Kind[] }, now: RulesNow | null, plus: Choice[] = []): boolean {
+  if (!now || p.helper) return false;
+  const kinds = kindsBy(p, now), rules = { ...now.rules, kinds: { ...now.rules.kinds } };
+  for (const k of plus) rules.kinds[k] = { on: true, by: null, at: Infinity };
+  return (now.secondRead || !kinds.includes("code")) && asks(p.number, kinds, rules, now.back) === null;
+}
+/** The kinds that a Go could stop asking about: those of this pull request that ask now, or null when one of them always does. */
+export function offers(p: { kinds?: Kind[]; author: string | null }, now: RulesNow): Choice[] | null {
+  const kinds = kindsBy(p, now), left = kinds.filter((k): k is Choice => (CHOICES as readonly Kind[]).includes(k));
+  return left.length < kinds.length || (kinds.includes("code") && !now.secondRead) ? null : left.filter((k) => !standsNow(k, now).on);
+}
