@@ -4,6 +4,7 @@
 ## What this adds
 
 <!-- What changed, and anything a reviewer should know. -->
+<!-- Only for app-level changes, such as the site or the tools for developers: say in one line which KPI it moves, and how. Contributor acquisition, contributor retention and satisfaction, developer acquisition, developer retention and satisfaction, speed, stability and scalability (big migrations too), or none, because it is other maintenance. Cities, buildings and the look of the map leave this out. -->
 
 ## Picture
 
@@ -16,6 +17,7 @@
 ## Checks
 
 - [ ] My branch has the newest `main`, and `npm run check`, `npm run neighbors` and `npm test` pass. I changed no limit or check to get there
-- [ ] I looked at it on the running site, from far away and up close
+- [ ] I looked at it on the running site, from far away and up close, or it changes nothing that anyone can see there
 - [ ] Nothing was copied or traced from Google, Apple, Bing, Yelp or Tripadvisor
-- [ ] For a change to the engine or the builder: pictures of three cities before and after, and `npm run speed`
+
+A change to the engine or the builder also needs pictures of three cities before and after, and `npm run speed`.

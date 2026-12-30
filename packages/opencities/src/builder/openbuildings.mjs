@@ -46,9 +46,12 @@ export function addTops(buildings, at) {
 /** The same for houses from elsewhere, as `overturePieces` gives them. */
 export const withTops = (pieces, at) => pieces.map((q) => { const m = topOf(heightsIn(q.ring, at, CELL)); return m === null ? q : { ...q, m, ...(m >= TALL && { own: true }) }; });
 
-/** Reads the heights inside a box of [south, west, north, east], as a function of latitude and longitude. `manifest` names the list of files for one part of the world and one year, and `zone` is its UTM zone, north of the equator. */
-export async function openTops({ manifest, zone }, [s, w, n, e]) {
-  const grid = proj4("WGS84", `+proj=utm +zone=${zone} +datum=WGS84 +units=m +no_defs`), corners = [[w, s], [e, s], [w, n], [e, n]].map((c) => grid.forward(c)), xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
+/** The grid of a UTM zone, in meters. `south` is for places south of the equator. */
+export const gridOf = ({ zone, south }) => proj4("WGS84", `+proj=utm +zone=${zone} ${south ? "+south " : ""}+datum=WGS84 +units=m +no_defs`);
+
+/** Reads the heights inside a box of [south, west, north, east], as a function of latitude and longitude. `manifest` names the list of files for one part of the world and one year, `zone` is its UTM zone, and `south` says that it lies south of the equator. */
+export async function openTops({ manifest, zone, south }, [s, w, n, e]) {
+  const grid = gridOf({ zone, south }), corners = [[w, s], [e, s], [w, n], [e, n]].map((c) => grid.forward(c)), xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
   const box = [Math.min(...xs) - 50, Math.min(...ys) - 50, Math.max(...xs) + 50, Math.max(...ys) + 50], files = [], jobs = [];
   for (const url of filesIn(await getJson(BUCKET + manifest), box)) {
     const piece = (at, long) => getBytes(url, { range: [at, long], timeout: 60_000 }), levels = await levelsOf(await piece(0, 65536), piece);

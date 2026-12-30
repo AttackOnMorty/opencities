@@ -5,7 +5,7 @@ import { groundFrom } from "./bridges.mjs";
 import { platforms } from "./copenhagen-streets.mjs";
 import { readExtract } from "./extract.mjs";
 import { boxOf, inside, project, simplify } from "./geo.mjs";
-import { heightsAlong, heldBy, isOpen, overModels, toMiddle } from "./models.mjs";
+import { heightsAlong, heldBy, isOpen, overModels, replacedBy, toMiddle } from "./models.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { writeRoadFacts } from "./road-facts.mjs";
 import { layOut, levels, RAILS, railsIn } from "./roads.mjs";
@@ -38,7 +38,8 @@ export async function refreshRoads(folder, say = () => {}, read) {
   const { p, known, models, ask, found } = await readStreets(folder, place, read), ways = overModels(found.filter((w) => isOpen(w, known, p) && w.tags.area !== "yes"), models, p);
   // Read here, because the list of cities itself needs this file.
   const { cityBridges, drawsPaths, pathsAlong, raisesRails, roadSurveyIn } = await import("./records.mjs"), paths = drawsPaths(place.center);
-  if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
+  // A model of a viaduct can bring its own tracks. It names the ones it stands in for.
+  if (raisesRails(place.center)) { const own = replacedBy(models); ways.push(...railsIn(await ask(RAILS)).filter((w) => !own.has(`w${w.id}`))); }
   // Heights from a scan are better than worked out ones, and those read again better than those that the map already has.
   const old = scene.decks ?? [], seen = (await cityBridges(place.center, boxAround(p, scene.reach * 1.05), p, scene.hills?.low ?? 0, say)) ?? (/scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined);
   const surveyed = roadSurveyIn(place.center, p, scene.hills?.low ?? 0);
@@ -62,10 +63,10 @@ export async function refreshRoads(folder, say = () => {}, read) {
 /** A scene's roads from the map's ways. */
 export function roadsOf(ways, scene, p, { known = [], seen, along, held, middle, surveyed } = {}) {
   const h = Math.round(scene.reach * 1.05) * 2, areas = (list) => (list ?? []).map((f) => { const r = pairs(f); return [boxOf(r), r]; }), within = (list, q) => list.some(([b, r]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && inside(q, r));
-  const water = areas(scene.water), land = scene.inland ? [] : areas(scene.land), islands = areas(scene.islands), ground = groundFrom(scene.hills);
+  const water = areas(scene.water), land = scene.inland ? [] : areas(scene.land), islands = areas(scene.islands), built = areas([...scene.buildings.map((b) => b.slice(2)), ...(scene.parts ?? []).map((b) => b.slice(10))]), ground = groundFrom(scene.hills), shown = groundFrom(scene.hills, true);
   const wet = ([x, y]) => { const q = [x * 2, y * 2]; return !within(islands, q) && (within(water, q) || (land.length > 0 && !within(land, q))); };
-  const measured = seen && Object.assign((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : seen(x, y, expected)), { sure: seen.sure });
-  const solved = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground: ([x, y]) => ground([x * 2, y * 2]), wet, known, told: along, seen: measured, surveyed });
+  const measured = seen && Object.assign((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : seen(x, y, expected)), { sure: seen.sure, doubt: seen.doubt, every: seen.every });
+  const solved = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground: ([x, y]) => ground([x * 2, y * 2]), shown: ([x, y]) => shown([x * 2, y * 2]), built: ([x, y]) => within(built, [x * 2, y * 2]), wet, known, told: along, seen: measured, surveyed });
   middle?.(solved.V);
   return { ...layOut(solved, { wet, h, clip: clipLine, simplify, held }), counts: solved.counts };
 }

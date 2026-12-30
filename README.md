@@ -28,7 +28,7 @@ Show me the result before you open a pull request.
 
 Every new place follows [the same rules](AGENTS.md#the-rules-for-every-new-place): it has a real position on Earth, stays light and fast, lines up with its neighbors, and lists its five best-known landmarks, which become a tour on the site. That is how all the cities can one day join into [one map of the Earth](docs/shared-map.md).
 
-Six principles guide what goes in: [openness, working and breaking nothing, speed, staying true to the real place, simplicity and delight](CONTRIBUTING.md#our-six-principles).
+Six principles guide what goes in: [openness, working and breaking nothing, speed, staying true to the real place, simplicity and delight](CONTRIBUTING.md#our-six-principles). Our [vision and four priorities](docs/vision.md) say why we build it and what comes first.
 
 Or click any building on [opencities.dev](https://opencities.dev) to get a prompt for that building.
 
@@ -67,12 +67,17 @@ There is no key and no sign-up. If your site limits what it may load with a Cont
 - **Controls:** pass `onReady: (city) => {}` to get `zoom`, `turn`, `tilt`, `reset`, `goTo([lat, lon])`, `select(buildingId)`, `weather("snow")` and `time("night")`. Pass `onPick: (picked) => {}` to know what someone clicked. `mountCity` returns a function that removes the city.
 - **Plain data:** `loadCityData` in the [package](packages/opencities/npm/README.md) reads it for you, in meters. The files themselves are `place.json`, `scene.json`, `facts.json` and `edits.json` in `https://opencities.dev/places/us/chicago/`. [AGENTS.md](AGENTS.md) explains the formats. Large files may answer with a redirect to `maps.opencities.dev`, so let your code follow it (`curl -L`). Keep starting from these addresses, because the folders on `maps.opencities.dev` get a new name whenever a place changes. `files` in a place's `place.json` always has the current one.
 
-To let your agent search the map, paste this:
+To let your agent build with our cities, paste this:
 
 ```text
 Add the OpenCities MCP server to your own settings: https://opencities.dev/api/mcp
-It is remote, streamable HTTP, needs no key and is read-only. Then call list_places.
+It is remote, streamable HTTP, needs no key and is read-only. Then call how_to_build.
 ```
+
+Or add it yourself:
+
+- **Claude Code:** `claude mcp add --transport http opencities https://opencities.dev/api/mcp`
+- **Codex:** `codex mcp add opencities --url https://opencities.dev/api/mcp`
 
 ## Credit OpenCities
 
@@ -128,7 +133,7 @@ Every city and park uses the same viewer, so these rules apply to all of them:
 
 ## Contributors
 
-[Everyone who has built OpenCities, and what they added](https://opencities.dev/contributors). The [leaderboard](https://opencities.dev/contributors/leaderboard) ranks them by places added. The page updates itself when a pull request is merged, and each pull request gets its own certificate to share.
+[Everyone who has built OpenCities, and what they added](https://opencities.dev/contributors). The newest change comes first, beside a globe that shows the map grow. [Still open](https://opencities.dev/contribute?tab=open) shows the large cities that nobody has built yet. The page updates itself when a pull request is merged, and each pull request gets its own certificate to share.
 
 ## Licenses
 

@@ -846,7 +846,7 @@
 "w156415915":{"name":"The Edge Lofts","height":31.2,"use":"apartments"},
 "w156415917":{"name":"937 Condominiums","height":4,"website":"http://www.937condominiums.com/"},
 "w156415918":{"height":55,"year":"2009-01","architect":"Bora Architects","use":"residential"},
-"w156423744":{"name":"Portland Union Station","height":15,"year":"1890","use":"train_station","wikidata":"Q861473"},
+"w156423744":{"name":"Portland Union Station","year":"1890","use":"train_station","wikidata":"Q861473"},
 "w156423749":{"name":"Pinnacle","height":51,"year":"2005-07","architect":"Ankrom Moisan","use":"residential"},
 "w156423750":{"name":"Food Innovation Center","height":7.4,"use":"research_institute","website":"https://fic.oregonstate.edu/"},
 "w156423757":{"name":"Station Place Tower","height":47,"use":"apartments","website":"https://reachcdc.org/"},
@@ -4466,5 +4466,7 @@
 "w5531324":{"name":"Morrison Bridge"},
 "w117996189":{"name":"Burnside Bridge"},
 "w30288924":{"name":"Steel Bridge"},
-"w119646676":{"name":"Broadway Bridge"}
+"w119646676":{"name":"Broadway Bridge"},
+"w689036831":{"name":"Union Station Annex"},
+"w130708133":{"name":"Pittock Acres Park"}
 }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { fromTheSky } from "./mirror.ts";
 import { aside } from "./aside.ts";
 import type { Blossoms } from "./data.ts";
+import { caughtUp } from "./prepare.ts";
 import { sender } from "./send.ts";
 import type { Ground } from "./hills.ts";
 import { sceneryStream, type Scenery } from "./scenery.ts";
@@ -11,7 +12,7 @@ import { treeFragment, treeShadowVertex, treeVertex } from "./shaders.ts";
 export type { Scenery } from "./scenery.ts";
 
 /** Where a place's photos and trees are, and half the width of each photo in meters. Null means the place has no photos. */
-export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** The days its trees flower, from place.json. */ blossoms?: Blossoms; /** The address of `hours.json`, where the opening hours of enough shops are known to light the streets with. */ hours?: string; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
+export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** The place's center, when it has a `lights.json` for after dark. */ lights?: [lat: number, lon: number]; /** The days its trees flower, from place.json. */ blossoms?: Blossoms; /** The address of `hours.json`, where the opening hours of enough shops are known to light the streets with. */ hours?: string; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
 /** How far around the center shadows also fall on other buildings, in meters. */
 const SHADED = 1750;
 /** How far from the middle windows mirror the buildings across the street. */
@@ -354,17 +355,23 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
 
   /** Which photos are the sharp ones by now, so a small one that comes late never takes their place. */
   const sharp = new Set<string>();
+  /** Photos go to the graphics chip one at a time, and each waits until it is free. */
+  let turn = Promise.resolve();
   const photosFrom = (renderer: THREE.WebGLRenderer, tiny = false) => (photos ? (["far", "mid", "near"] as const) : []).map(async (name) => {
-    const t = await picture(`${base}/${name}${tiny ? "-first" : small ? "-small" : ""}.webp`), own = `uPhoto${name[0].toUpperCase()}${name.slice(1)}`, before = uniforms[own].value;
+    const t = await picture(`${base}/${name}${tiny ? "-first" : small ? "-small" : ""}.webp`), own = `uPhoto${name[0].toUpperCase()}${name.slice(1)}`;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    if (gone || (tiny && sharp.has(name))) return t.dispose();
-    if (!tiny) sharp.add(name);
-    renderer.initTexture(t);
-    // The graphics chip has it now, and the unpacked picture is large.
-    if (typeof ImageBitmap === "function" && t.image instanceof ImageBitmap) t.image.close();
-    if (before !== blank) before.dispose();
-    owned.push(t);
-    uniforms[own].value = t;
+    await (turn = turn.then(async () => {
+      if (!gone) await caughtUp(renderer.getContext() as WebGL2RenderingContext);
+      if (gone || (tiny && sharp.has(name))) return t.dispose();
+      if (!tiny) sharp.add(name);
+      const before = uniforms[own].value;
+      renderer.initTexture(t);
+      // The graphics chip has it now, and the unpacked picture is large.
+      if (typeof ImageBitmap === "function" && t.image instanceof ImageBitmap) t.image.close();
+      if (before !== blank) before.dispose();
+      owned.push(t);
+      uniforms[own].value = t;
+    }));
   });
 
   const shade = () => {
