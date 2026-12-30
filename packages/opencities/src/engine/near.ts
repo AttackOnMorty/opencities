@@ -373,9 +373,12 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     }
   };
 
+  // Every landmark's shadow shares this. Made anew for each one, its shader is built again in the middle of a walk, a pause of about 0.1 s.
+  const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+
   /** A sharp shadow of the landmark on itself. It is drawn again only when the sun moves. */
   const cast = (renderer: THREE.WebGLRenderer, spot: Spot, s: Own, sun: THREE.Vector3) => {
-    const ball = spot.box.getBoundingSphere(new THREE.Sphere()), r = ball.radius * 1.03, camera = new THREE.OrthographicCamera(-r, r, r, -r, 1, r * 2 + 2), only = new THREE.Scene(), plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const ball = spot.box.getBoundingSphere(new THREE.Sphere()), r = ball.radius * 1.03, camera = new THREE.OrthographicCamera(-r, r, r, -r, 1, r * 2 + 2), only = new THREE.Scene();
     camera.position.copy(ball.center).addScaledVector(sun, r + 1);
     camera.lookAt(ball.center);
     camera.updateMatrixWorld();
@@ -387,7 +390,6 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     renderer.clear();
     aside(renderer, () => renderer.render(only, camera));
     renderer.setRenderTarget(before);
-    plain.dispose();
     s.mesh.material.uniforms.uOwnView.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     s.mesh.material.uniforms.uOwnCell.value = (2 * r) / s.shadow.width;
     s.sun.copy(sun);
@@ -443,6 +445,6 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       resting.length = 0;
       lawns.length = 0;
     },
-    dispose() { gone = true; park(); for (const s of [...shown.values()]) drop(s); },
+    dispose() { gone = true; park(); for (const s of [...shown.values()]) drop(s); plain.dispose(); },
   };
 }
