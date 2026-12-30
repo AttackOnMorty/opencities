@@ -83,6 +83,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
 | `npm run postboxes -- places/us/boston` | Read where its postboxes stand again. `npm run new` already does this. See "Postboxes" |
 | `npm run gardens -- places/us/boston` | Read its hedges, shrubs and flower beds again. `npm run new` already does this. See "Hedges and flower beds" |
+| `npm run fences -- places/us/boston` | Read its fences and walls again. `npm run new` already does this. See "Fences and walls" |
 | `npm run furniture -- places/us/boston` | Read a city's fire hydrants, litter bins, benches and planters again. `npm run new` already does this |
 | `npm run signs -- places/us/san-francisco` | Read the street names at corners again. `npm run new` already does this for cities without street plates. Paris, London, Amsterdam and New York use `npm run road-facts` instead |
 | `npm run about -- places/us/boston` | Read what the building panel says again: addresses, opening hours, websites and official records. `npm run new` already does this |
@@ -124,6 +125,8 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/postboxes.json` | Where the place's postboxes stand, from OpenStreetMap. Made by a command, so never edit it by hand. See "Postboxes" |
 | `places/<country>/<place>/gardens.json` | Hedges, shrubs and flower beds, from OpenStreetMap. Made by a command, so never edit it by hand. See "Hedges and flower beds" |
+| `places/<country>/<place>/fences.json` | Fences, walls and railings, from OpenStreetMap. Made by a command, so never edit it by hand. See "Fences and walls" |
+| `packages/opencities/src/engine/fence-kinds.mjs` | Every kind of fence and wall, and the usual one of each country. See "Fences and walls" |
 | `places/<country>/<place>/furniture.json` | Street furniture from OpenStreetMap and which kinds the viewer may fill in near crossings. Made by `npm run furniture`, so never edit it by hand |
 | `places/<country>/<place>/signs.json` | Street names and the directions of the streets at each corner. Made by `npm run signs`, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
@@ -317,6 +320,16 @@ People who roam see the real hedges, shrubs and flower beds of a city. Where the
 - **What is estimated:** a hedge without a height is 1 m high, and without a width 0.8 m wide. The map hardly ever says which flowers a bed has, so their colors are made up.
 - **What they look like** is in `engine/explore/garden.ts`. The kinds and the usual sizes are in `engine/garden-kinds.mjs`.
 
+## Fences and walls
+
+People who roam see the real fences, garden walls, railings and retaining walls of a city, and bump into them. Where they are comes from OpenStreetMap, and `npm run new` writes them into `fences.json`. To add or correct one, change it on OpenStreetMap, then run `npm run fences -- places/us/boston`. **We never make up where one stands.**
+
+- **What to put on the map:** `barrier=wall` or `barrier=fence` along its middle, with `wall` or `material` for a wall and `fence_type` for a fence, such as `wall=dry_stone` or `fence_type=chain_link`. `height` and `colour` help too. Put `barrier=gate` where people go through.
+- **One list for every city:** `engine/fence-kinds.mjs` has every kind, with its usual height, colors and pattern, and which tags mean it. The fence around a building site is one of them. A new kind is one more line there, and a new pattern goes in `explore/fences.ts`.
+- **What is estimated:** the map often says only "wall" or "fence". Where at least 30 walls of a place say what they are made of, and most of them agree, the rest look the same: brick in London, stone in Edinburgh. A fence with no house within 30 m is a `field`'s. Otherwise `LOCAL` in the same file says what is usual in a country, a region or one place, such as lava rock in Honolulu. A better guess for your city is one line there, and no file has to be made again.
+- **Openings** are cut at gates and entrances, and wherever a street or a path goes through. A fence that runs across a sidewalk stops short of it, because we draw some sidewalks wider than they are. A piece that would stand in a street or a house isn't drawn.
+- **A 3D model that draws a wall itself** hides the map's inside its own outline. For one outside of it, list the wall's map id in `fences` in `models/<id>.json`, and run the command again.
+
 ## Postboxes
 
 People who roam see the real postboxes of a city, in their country's own shape and color. Where they stand comes from OpenStreetMap, and `npm run new` writes them into `postboxes.json`. To correct one, fix it on OpenStreetMap, then run `npm run postboxes -- places/us/boston`.
@@ -439,7 +452,7 @@ npm run new -- "Kyoto, Japan" --reach 3000
 - **Every place must be ready to join one shared map,** as planned in [docs/shared-map.md](docs/shared-map.md). `npm run new` does all of it, and `npm run check` says if something is missing. You don't need to run `npm run tiles`. If you change the code or add a new kind of data, first read "Keep every place ready for the shared map" in `BUILDING.md`.
 - Improve two or three landmarks before opening the pull request. A simple shape is enough, and a landmark that still has its plain block never holds up a merge.
 - **Every new place must stay within the speed limits** in "Speed" in `BUILDING.md`. With the site running, `npm run speed -- us/portland` measures it. Put the table it prints in the pull request.
-- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
+- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `fences.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
 
 ## List its five landmarks
 
