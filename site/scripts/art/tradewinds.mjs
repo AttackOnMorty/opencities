@@ -13,7 +13,7 @@ import { METERS, inside, project } from "../../../packages/opencities/src/builde
 import { addLandmark, addToScene, saveModel } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { EMPTY, readScan } from "../../../packages/opencities/src/builder/scan.mjs";
 import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
-import { UMBRELLA, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
+import { BANYAN, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 import { arc, box, london, side } from "./london-kit.mjs";
 
 const { PI, abs, cos, sin, hypot, max, min, round, floor, ceil } = Math;
@@ -31,6 +31,8 @@ const SCHOOL = "w1353247756", SCHOOLHOUSE = "w1353247757", HALL = "w1353247755";
 /** The freeway's wall, and the end wall that holds up the yard. */
 const WALL = { v: -25, u0: -73, u1: -14.6, end: -17.5 };
 
+/** The raised lanai in front of the big window, its ramp, and the walk and the slab at the entrance. */
+const LANAI = { w: -52.6, e: -50, so: -21.6, n: -14, up: 49.5, ramp: { w: -55.8, so: -15.6, n: -14.2 } }, ENTRY = { w: -58.3, landing: -51.6, so: -12.7, mid: -11.15, n: -9.2, up: 49.01, low: 48.6 };
 // ---------------------------------------------------------------- the ground
 const WIDE = 130, middle = p.from(inScan(0, 0).map((n) => n * 2)), scan = await readScan({ name: "HI_NOAAMauiOahu_2_B20" }, [middle.lat, middle.lon], WIDE, { say: console.log });
 /** The bare ground every meter, with the freeway's bridge. The holes under houses are filled from their sides. */
@@ -56,6 +58,9 @@ function under(u, v) {
   if (u > WALL.u0 && u < WALL.u1 + STEP && v < WALL.v + 1 && v > WALL.v - STEP) return real(min(u, WALL.u1 - 2), WALL.v + 1.5);
   if (u > WALL.u0 && u < WALL.u1 + STEP && v < WALL.v && v > WALL.v - 6.5) return freeway(u);
   if (u > WALL.u1 - 2.5 && u < WALL.u1 + STEP && v <= WALL.v + 1.5 + 7 && v > WALL.v) return real(WALL.u1 - 3.2, max(v, WALL.v + 1.5));
+  // The lanai and the slab are part of the model, so the ground stays level under them.
+  if (u > LANAI.w - 1.5 && u < -46 && v > LANAI.so - 0.5 && v < LANAI.n) return 48.7;
+  if (u > ENTRY.w - 1 && u < -46 && v >= LANAI.n && v < -8) return 48.5;
   return real(u, v);
 }
 const SPOTS = [[-62, -14, 46], [-25, -14, 46], [12, -8, 46], [36, -4, 30]];
@@ -113,7 +118,7 @@ function mainBuilding(d, simple) {
   if (!simple) {
     const f = walls.w, at = (v) => n - v;
     // The front, from the entrance on the left to the big window on the right.
-    holes.w.push(pane(d, f, at(-11.4), at(-13.3), FLOOR, 51.95, 2, 1, { m: "metal #a9adae", edge: 0.08, bar: 0.1 }), pane(d, f, at(-15.6), at(-16.5), FLOOR + 0.05, 51.15, 2, 4), pane(d, f, at(-16.95), at(-19.95), 49.9, 51.75, 2, 1));
+    holes.w.push(pane(d, f, at(-11.4), at(-13.3), FLOOR, 51.95, 2, 1, { m: "metal #a9adae", edge: 0.08, bar: 0.1 }), pane(d, f, at(-15.6), at(-16.5), LANAI.up + 0.03, 51.55, 2, 4), pane(d, f, at(-16.95), at(-19.95), 49.85, 51.85, 2, 1));
     k.block("metal #a9adae", f, at(-11.4), at(-13.3), 51.2, 51.3, -0.1, -0.02);
     for (const h of holes.w.slice(1)) trim(d, f, h, 0.09);
     // The side to the alley: a door and a sliding glass wall for each room, and air conditioners over them.
@@ -123,7 +128,7 @@ function mainBuilding(d, simple) {
   }
   for (const [i, f] of Object.entries(walls)) { k.wall(NAVY, f, 0, f.long, 47.6, soffit, 0, holes[i]); k.pane(STUCCO, f, 0, f.long, soffit, top - 0.14, 0.02); k.block(WHITE, f, -0.05, f.long + 0.05, top - 0.16, top, 0, 0.07); }
   k.lid(FLAT, box(w, e, so, n), top - 0.05); if (!simple) d.box(PALE, -49.2, -41.2, -17.8, -11.2, top - 0.2, top - 0.03);
-  const out = [-51.35, -17.55, -22.15, n + 0.45], ring = box(...out), hole = box(w, e, so, n);
+  const out = [-51.85, -17.55, -22.15, n + 0.45], ring = box(...out), hole = box(w, e, so, n);
   d.deck("concrete #9a9a96", ring, [[...hole].reverse()], eave);
   for (const f of [west(out[2], out[3], out[0]), south(out[0], out[1], out[2]), east(out[2], out[3], out[1]), north(out[0], out[1], out[3])]) k.block(WHITE, f, 0, f.long, eave - 0.2, eave + 0.02, -0.05, 0);
   k.lid(DEEP, ring, soffit + 0.09, true);
@@ -131,6 +136,37 @@ function mainBuilding(d, simple) {
   seal(d, walls.w, n + 10.25, 50.72, 0.5);
   // A gate of wire closes the gap beside the hall.
   const g = west(-9.25, -8.4, -50.9); k.block(STEEL, g, 0, 0.05, FLOOR, 51, 0, 0.05); k.block(STEEL, g, g.long - 0.05, g.long, FLOOR, 51, 0, 0.05); wire(d, g, 0, g.long, FLOOR + 0.1, 51, 0.16);
+}
+/** The raised lanai: a green floor behind a white rail of wide boards, with a ramp and old steps up to it. The scan has its floor, its rail and the slope in front. */
+function lanai(d, simple) {
+  const { w, e, so, n, up, ramp } = LANAI, foot = 48, GREENS = "paint #3f6f55", STEP = "concrete #8d8276", BOARDS = "paint #8b9092";
+  d.box(PALE, w, e, so, n, foot, up - 0.03); d.box(GREENS, w, e, so, n, up - 0.03, up);
+  if (simple) return;
+  rail(d, side([e, n], [w, n]), up); rail(d, side([w, ramp.so], [w, so]), up); rail(d, side([w, so], [e, so]), up);
+  for (let i = 1; i < 4; i++) d.box(STEP, w - 0.36 * i, w - 0.36 * (i - 1), so + 0.15, ramp.so - 0.1, foot, up - 0.18 * i);
+  // The ramp: boards between two white edges.
+  const low = ground(ramp.w, (ramp.so + ramp.n) / 2) + 0.09, at = (u) => up + ((low - up) * (w - u)) / (w - ramp.w);
+  for (let i = 0, k = 12; i < k; i++) { const [a, b] = [i, i + 1].map((j) => ramp.w + ((w - ramp.w) * j) / k); d.roof(i % 4 === 3 ? "paint #5f6466" : BOARDS, [a, ramp.so, at(a)], [b, ramp.so, at(b)], [b, ramp.n, at(b)], [a, ramp.n, at(a)]); }
+  for (const v of [ramp.so, ramp.n]) for (const [dir, o] of [[-1, -0.04], [1, 0.04]]) d.face(WHITE, [0, 0, -dir], [ramp.w, foot, -v - o], [w, foot, -v - o], [w, at(w) + 0.05, -v - o], [ramp.w, at(ramp.w) + 0.05, -v - o]);
+  for (const v of [ramp.so, ramp.n]) d.bar(WHITE, [ramp.w, v, at(ramp.w) + 0.04], [w, v, at(w) + 0.04], 0.09, 0.05);
+}
+/** A white rail of wide boards between posts with caps. */
+function rail(d, f, y, tall = 1.05) {
+  const n = max(1, round(f.long / 1.9)), post = 0.065;
+  for (let i = 0; i <= n; i++) { const u = (f.long * i) / n; d.curb(WHITE, f, u - post, u + post, y, y + tall + 0.07, -post, post); d.curb(WHITE, f, u - post - 0.015, u + post + 0.015, y + tall + 0.07, y + tall + 0.1, -post - 0.015, post + 0.015); }
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [(f.long * i) / n + post, (f.long * (i + 1)) / n - post], k = max(1, round((b - a) / 0.31)), gap = (b - a - k * 0.14) / (k + 1);
+    d.curb(WHITE, f, a, b, y + 0.08, y + 0.21, -0.025, 0.025); d.curb(WHITE, f, a, b, y + tall - 0.14, y + tall, -0.025, 0.025);
+    for (let j = 0; j < k; j++) { const u = a + gap + j * (0.14 + gap); d.curb(WHITE, f, u, u + 0.14, y + 0.21, y + tall - 0.14, -0.012, 0.012); }
+  }
+}
+/** The slab at the entrance and the walk that rises beside it, with a white edge between them. */
+function entry(d) {
+  const { w, landing, so, mid, n, up, low } = ENTRY, foot = 48;
+  d.box(PAVED, w, -49.95, mid, n + 0.6, foot, up); d.box(PAVED, landing, -49.95, LANAI.n, mid, foot, up);
+  d.roof(PAVED, [w, so, low], [landing, so, up], [landing, mid, up], [w, mid, low]);
+  const f = side([w, mid], [landing, mid]); d.curb(WHITE, f, 0, f.long, foot, up + 0.05, -0.07, 0.07);
+  d.bar(WHITE, [w, so, low + 0.03], [landing, so, up + 0.03], 0.1, 0.12); d.face(WHITE, [0, 0, 1], [w, foot, -so], [landing, foot, -so], [landing, up, -so], [w, low, -so]);
 }
 /** The round sign beside the door: a white bird over clouds and waves. */
 function seal({ k, s }, f, u, y, r) {
@@ -302,19 +338,19 @@ function dome(d, u, v, r, tall) {
 }
 function lot(d) {
   const { k, s } = d, LINE = "paint #dcdad2";
-  lay(d, ASPHALT, [[-72, -24.8], [-14.8, -24.8], [-14.8, -22.1], [-52.8, -22.1], [-52.8, -13.7], [-60, -13.7], [-60, -9.3], [-72, -9.3]], 0.07);
-  lay(d, PAVED, [[-60, -13.7], [-52.8, -13.7], [-52.8, -22.1], [-17.4, -22.1], [-17.4, -20.7], [-49.9, -20.7], [-49.9, -9.2], [-60, -9.2]], 0.09); lay(d, SOIL, [[-18.5, -24.8], [-14.8, -24.8], [-14.8, -18], [-17.4, -20]], 0.16);
-  for (let v = -15.6; v > -24; v -= 2.7) lay(d, LINE, box(-60.4, -55.2, v - 0.05, v + 0.05), 0.1);
-  const curb = south(-60, -52.8, -13.75); d.curb(WHITE, curb, 0, curb.long, 48.2, 48.95, -0.1, 0.1);
+  lay(d, ASPHALT, [[-72, -24.8], [-14.8, -24.8], [-14.8, -22.1], [-52.4, -22.1], [-52.4, -13.9], [-58.2, -13.9], [-58.2, -9.3], [-72, -9.3]], 0.07);
+  lay(d, PAVED, [[-52.4, -22.1], [-17.4, -22.1], [-17.4, -20.7], [-49.9, -20.7], [-49.9, -21.5], [-52.4, -21.5]], 0.09); entry(d); lay(d, SOIL, box(-58.2, -52.4, -13.95, ENTRY.so), 0.12); lay(d, SOIL, [[-18.5, -24.8], [-14.8, -24.8], [-14.8, -18], [-17.4, -20]], 0.16);
+  for (let v = -16.3; v > -24; v -= 2.7) lay(d, LINE, box(-60.6, -55.4, v - 0.05, v + 0.05), 0.1);
+  const curb = south(-58.2, -56, -13.95); d.curb(WHITE, curb, 0, curb.long, 48.2, 48.75, -0.06, 0.06);
   // The hedge, the flagpole and the white gate at the entrance.
-  const h = ground(-56, -14.4); for (let i = 0; i < 9; i++) { const u = -58.6 + i * 0.62, t = abs(sin(i * 12.9) * 43.7) % 1; s.skin(LEAF[i % 3], [[0.36, 0], [0.5, 0.25], [0.52, 0.95], [0.4, 1.22 + t * 0.1]].map(([q, y]) => box(u - q * 0.86, u + q * 0.86, -14.45 - q, -14.45 + q).map(([a, b], j) => [a + (sin(i * 7 + j * 3 + y * 9) * 0.06), h + y, -(b + sin(i * 5 + j * 4 + y * 7) * 0.06)]))); }
-  k.turned(STEEL, -53.3, -14.6, [[0.07, 48.6], [0.04, 57.6]], 7); d.ball(-53.3, -14.6, 57.6, 0.07, "gold #c9a04a", 6);
-  const g = side([-57.4, -9.75], [-55.6, -9.75]); d.curb(WHITE, g, 0, g.long, 48.75, 50.25, -0.04, 0.04); for (const u of [0, g.long]) d.curb(WHITE, g, u - 0.08, u + 0.08, 48.5, 50.4, -0.08, 0.08);
+  const h = ground(-56, -13.3); for (let i = 0; i < 9; i++) { const u = -57.7 + i * 0.52, t = abs(sin(i * 12.9) * 43.7) % 1; s.skin(LEAF[i % 3], [[0.36, 0], [0.5, 0.25], [0.52, 0.95], [0.4, 1.22 + t * 0.1]].map(([q, y]) => box(u - q * 0.86, u + q * 0.86, -13.33 - q, -13.33 + q).map(([a, b], j) => [a + (sin(i * 7 + j * 3 + y * 9) * 0.06), h + y, -(b + sin(i * 5 + j * 4 + y * 7) * 0.06)]))); }
+  k.turned(STEEL, -52.95, -13.75, [[0.07, 48.6], [0.04, 57.6]], 7); d.ball(-52.95, -13.75, 57.6, 0.07, "gold #c9a04a", 6);
+  const g = side([-57.4, -9.75], [-55.6, -9.75]); d.curb(WHITE, g, 0, g.long, 49.1, 50.45, -0.04, 0.04); for (const u of [0, g.long]) d.curb(WHITE, g, u - 0.08, u + 0.08, 48.9, 50.6, -0.08, 0.08);
 }
 
 function draw(simple) {
   const d = london(); d.simple = simple;
-  mainBuilding(d, simple); hall(d, simple); schoolhouse(d, simple); cottage(d, simple); wall(d, simple); if (!simple) { yard(d); lot(d); }
+  mainBuilding(d, simple); lanai(d, simple); hall(d, simple); schoolhouse(d, simple); cottage(d, simple); wall(d, simple); if (!simple) { yard(d); lot(d); }
   d.lower(zero); d.turn(TURN);
   return d.save();
 }
@@ -328,20 +364,25 @@ function outlines() {
     ring(SCHOOLHOUSE, [[21.1, -0.6], [23.2, -0.6], [23.2, -3.35], [33.6, -3.35], [33.6, -0.6], [35.8, -0.6], [35.8, 7.7], [21.1, 7.7]]), ring(SCHOOL, box(21.05, 24.7, -12.4, -6.8)), ring(SCHOOLHOUSE, box(21.1, 23.2, -3.45, -0.6)),
     ...[[[23.6, -3.35], [23.6, -6.2]], [[23.6, -6.2], [30.6, -6.2]], [[30.6, -6.2], [30.6, -4.7]], [[30.6, -4.7], [35, -4.7]]].map((q) => ring(SCHOOLHOUSE, strip(...q, 0.12))),
     ring(SCHOOL, strip([WALL.u0, WALL.v - 0.2], [WALL.u1, WALL.v - 0.2])), ring(SCHOOL, strip([WALL.u1 + 0.2, WALL.v], [WALL.u1 + 0.2, WALL.end])),
+    ...[[[LANAI.e, LANAI.n], [LANAI.w, LANAI.n]], [[LANAI.w, LANAI.ramp.so], [LANAI.w, LANAI.so]], [[LANAI.w, LANAI.so], [LANAI.e, LANAI.so]]].map((q) => ring(SCHOOL, strip(...q, 0.12))),
     ...FENCES.map((f) => ring(SCHOOL, strip(f.from, f.to))), ...WIRES.map(([a, b]) => ring(SCHOOL, strip(a, b))),
   ];
 }
-/** The deck in front of the schoolhouse and its ramp, for people who walk there. */
+/** The deck in front of the schoolhouse, the lanai and their ramps, and the way to the entrance, for people who walk there. */
 function floors() {
   const line = [[36, -3.1, ground(36, -3.1)], [35, -3.1, ground(35, -3.1) + 0.08], [30.6, -3.1, 52.05], [29.4, -4.3, 52.05], [25, -4.3, 52.05]];
-  return [[2, ...line.flatMap(([u, v, z]) => [...half(u, v).map((n) => round(n * 10) / 10), round(z * 200) / 100])]];
+  const { w, e, so, n, up, ramp } = LANAI, v = (ramp.so + ramp.n) / 2, u = (w + e) / 2, x = ENTRY, walk = (x.so + x.mid) / 2, slab = (x.mid + x.n) / 2;
+  return [
+    [2, line], [2, [[ramp.w - 0.8, v, ground(ramp.w - 0.8, v)], [ramp.w, v, ground(ramp.w, v) + 0.09], [w, v, up], [e, v, up]]], [2.6, [[u, n, up], [u, so, up]]],
+    [2, [[x.w, walk, x.low], [x.landing, walk, x.up], [e, walk, x.up]]], [2, [[x.w, slab, x.up], [e, slab, x.up]]], [2, [[x.landing + 0.8, n, x.up], [x.landing + 0.8, x.n, x.up]]],
+  ].map(([wide, points]) => [wide, ...points.flatMap(([a, b, z]) => [...half(a, b).map((m) => round(m * 10) / 10), round(z * 200) / 100])]);
 }
-/** Plants the monkeypod over the yard, where the scan has its trunk. Any tree that the first map put on the school goes. */
+/** Plants the banyan over the yard, where the scan has its trunk. Any tree that the first map put on the school goes. */
 function plant() {
   const b = readFileSync(join(folder, "trees.bin")), all = Array.from({ length: b.length / 6 }, (_, i) => [0, 2, 4].map((o) => b.readInt16LE(i * 6 + o))), edge = [[-61, -24.9], [-14.6, -24.9], [-14.6, -16.5], [15, -16], [22, -13.5], [45, 12], [16, 13], [16, -1], [-47.8, -1], [-47.8, 24], [-61, 24]].map((q) => half(...q));
-  const kept = all.filter((t) => !inside(t, edge)), out = [...kept, [...half(-11.5, -6.5).map(round), withShape(148, UMBRELLA)]].sort((q, r) => hypot(q[0], q[1]) - hypot(r[0], r[1])), to = Buffer.alloc(out.length * 6);
+  const kept = all.filter((t) => !inside(t, edge)), out = [...kept, [...half(-11.5, -6.5).map(round), withShape(148, BANYAN)]].sort((q, r) => hypot(q[0], q[1]) - hypot(r[0], r[1])), to = Buffer.alloc(out.length * 6);
   out.forEach((t, i) => t.forEach((v, j) => to.writeInt16LE(v, i * 6 + j * 2)));
-  save("trees.bin", to); console.log(`${all.length - kept.length} trees on the school became one monkeypod.`);
+  save("trees.bin", to); console.log(`${all.length - kept.length} trees on the school became one banyan.`);
 }
 
 const dir = mkdtempSync(join(tmpdir(), "tradewinds-")), [full, plain] = ["full.glb", "plain.glb"].map((f) => join(dir, f));
@@ -352,8 +393,8 @@ const model = await addLandmark(folder, full, {
 }, console.log);
 rmSync(dir, { recursive: true });
 model.houses = outlines(); saveModel(folder, model);
-const now = addToScene(json("scene.json"), model, place.center), [cx, cy] = half(30, -3);
-save("scene.json", JSON.stringify({ ...now, floors: [...(now.floors ?? []).filter(([, x, y]) => hypot(x - cx, y - cy) > 30), ...floors()] }));
+const now = addToScene(json("scene.json"), model, place.center), own = [half(30, -3), half(-53, -14)];
+save("scene.json", JSON.stringify({ ...now, floors: [...(now.floors ?? []).filter(([, x, y]) => own.every(([a, b]) => hypot(x - a, y - b) > 30)), ...floors()] }));
 // OpenStreetMap still calls the hall next door The Cole Academy, a school that has left.
 const facts = json("facts.json"); for (const id of [SCHOOL, SCHOOLHOUSE]) facts[id] = { name: "Tradewinds School", use: "school" }; if (facts[HALL]?.name === "The Cole Academy") delete facts[HALL];
 save("facts.json", `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);
