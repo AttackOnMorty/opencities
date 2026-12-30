@@ -293,7 +293,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
       const inside = around(at.x, at.z);
       const away = owned.map((b, i) => { if (b.isEmpty() || (!open[i] && performance.now() < tries[i])) return null; if (i === inside) return -1; const d = b.distanceToPoint(at); return d < far && frustum.intersectsBox(b) ? d : null; });
       // Someone who gets to a neighbor finds all of it.
-      const nearest = away.reduce((best, d, i) => (d !== null && (best < 0 || d < away[best]!) ? i : best), -1), reached = (i: number) => i === nearest && away[i]! <= REACHED;
+      const nearest = away.reduce<number>((best, d, i) => (d !== null && (best < 0 || d < away[best]!) ? i : best), -1), reached = (i: number) => i === nearest && away[i]! <= REACHED;
       const { wanted, leave } = closest(away, open.map((o, i) => !!o || !!asked[i]), { sizes: near.map((_, i) => (reached(i) ? sizes[i] : open[i] || asked[i] ? held[i] : shares[i])), room, least: LEAST });
       // One that is still on its way can't be let go, so its place is free a little later.
       const key = wanted.slice().sort((a, b) => a - b).join(), now = performance.now();
