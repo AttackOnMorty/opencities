@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { box, masonry, sides } from "./masonry.mjs";
 
-const { PI, cos, sin } = Math, WHITE = "paint #f3f1ea", BLUE = "paint #2c6cb0", PINK = "paint #dfb09a", BRONZE = "metal #6d5a36", GLASS = "glass #39495a", WOOD = "paint #2f5f93", THATCH = "paint #8d7a5b", SHADE = "paint #b9bcc2", STONE = "stone #cfc6b6", POLE = "paint #6b5743", CLOTH = "paint #ece6d6";
+const { PI, cos, sin } = Math, WHITE = "paint #f3f1ea", BLUE = "paint #2456bd", PINK = "paint #dfb09a", BRONZE = "metal #6d5a36", GLASS = "glass #39495a", WOOD = "paint #2f5f93", THATCH = "paint #8d7a5b", SHADE = "paint #b9bcc2", STONE = "stone #cfc6b6", POLE = "paint #6b5743", CLOTH = "paint #ece6d6";
 /** How far a wall goes down below the ground, so that nothing floats where the cliff falls away. */
 const DEEP = -9;
 
@@ -29,6 +29,15 @@ function island() {
     if (lantern) k.turned(WHITE, x, n, [[0.3, top - 0.12], [0.3, top + 0.35], [0.16, top + 0.5]], 12);
     d.cross(x, n, top + (lantern ? 0.45 : -0.05));
   };
+  /** A dome with short pegs on a tall eight-sided drum, which has a round-headed window on each side. */
+  d.drum = (x, n, r, y, wall) => {
+    const plan = Array.from({ length: 8 }, (_, i) => { const a = -PI / 2 - PI / 8 + (i * PI) / 4; return [x + r * cos(a), n + r * sin(a)]; }), top = y + wall, high = r * 0.82;
+    d.block(plan, y, top, Array(8).fill((f) => [d.arch(0, r * 0.24, y + wall * 0.3, y + wall * 0.82, { deep: 0.25, fill: d.glazed(f, WOOD) })]));
+    k.turned(BLUE, x, n, [[r * 0.95, top], ...Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * (PI / 2); return [r * 0.94 * cos(a), top + 0.12 + high * sin(a)]; })], 48);
+    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * 2 * PI, o = r * 0.94 * 0.8; s.box(BLUE, x + o * cos(a), -(n + o * sin(a)), 0.2, 0.2, top + high * 0.62, top + high * 0.74); }
+    k.turned(WHITE, x, n, [[0.24, top + high], [0.24, top + high + 0.3], [0.1, top + high + 0.45]], 12);
+    d.cross(x, n, top + high + 0.35, 1);
+  };
   d.bell = (x, y, n, r = 0.32) => { k.turned(BRONZE, x, n, [[r, y - r * 1.7], [r * 0.75, y - r], [r * 0.6, y - r * 0.3], [r * 0.2, y]], 12); s.bar(BRONZE, [x, y, -n], [x, y + 0.3, -n], 0.07); };
   /** A square tower open on all four sides, with a bell inside. */
   d.belfry = (x, n, w, y0, y1, { m = WHITE, bell = 0.3 } = {}) => {
@@ -49,21 +58,26 @@ function island() {
 /** Agios Spyridon and the Anastasi in Oia: two square churches under blue domes, side by side on one terrace over the caldera. */
 function blueDomes() {
   const d = island(), { k } = d, door = (c) => (f) => [{ u0: c - 0.55, u1: c + 0.55, y0: 0.02, y1: 2.2, arch: true, deep: 0.3, fill: d.glazed(f, WOOD) }], windows = (...at) => (f) => at.map((c) => d.arch(c, 0.6, 2.2, 3.5, { fill: d.glazed(f) }));
+  const low = (f) => [d.arch(0, 0.6, 1.4, 2.35, { fill: d.glazed(f, WOOD) })];
   // The terrace, with its wall down the cliff.
   const terrace = box(-11.6, 11.2, -6.4, 5.6);
   d.block(terrace, DEEP, 0); d.edge(terrace, 0, 0.75, [0, 1, 3]);
-  // Agios Spyridon, on the east side, with a second small dome on its bell tower in the southeast.
-  d.block(box(1.2, 8.4, -3.6, 3.6), 0, 4.6, [windows(-1.8, 1.4), windows(0), windows(-1.6, 1.6), door(0)]);
-  d.edge(box(1.2, 8.4, -3.6, 3.6), 4.6, 0.45);
-  d.dome(4.8, 0, 2.95, 4.6, 1.5);
-  d.block(box(8.2, 10, -5, -3.2), 0, 4.9);
-  d.belfry(9.1, -4.1, 1.8, 4.9, 7.5);
-  k.turned(BLUE, 9.1, -4.1, Array.from({ length: 9 }, (_, i) => [0.86 * cos((i / 8) * PI / 2), 7.5 + 0.9 * sin((i / 8) * PI / 2)]), 24);
-  d.cross(9.1, -4.1, 8.35, 0.9);
+  // Agios Spyridon, on the east side: a low vaulted body, a tall drum, and an open bell tower on four round columns in the southeast.
+  d.block(box(0.6, 8.8, -2.6, 2.6), 0, 2.5, [door(-3.5), low, () => [], door(0)]);
+  d.vault(0.6, 8.8, 0, 2.6, 2.5, 1.7);
+  d.block(box(1.7, 7.7, -3, 3), 0, 3.5, [(f) => [d.arch(0, 0.7, 1.4, 2.7, { fill: d.glazed(f, WOOD) })]]);
+  d.drum(4.7, 0, 3, 3.5, 2.7);
+  for (const [x, n] of [[-0.75, -0.75], [0.75, -0.75], [0.75, 0.75], [-0.75, 0.75]]) k.turned(WHITE, 9.5 + x, -4.3 + n, [[0.3, 0], [0.26, 2.1], [0.36, 2.16], [0.36, 2.3]], 16);
+  d.belfry(9.5, -4.3, 2, 2.3, 4, { bell: 0.34 });
+  { const plan = Array.from({ length: 8 }, (_, i) => { const a = -PI / 2 - PI / 8 + (i * PI) / 4; return [9.5 + 0.98 * cos(a), -4.3 + 0.98 * sin(a)]; });
+    d.block(plan, 4, 5.7, Array(8).fill(() => [d.arch(0, 0.42, 4.35, 5.4, { deep: 0.2 })]));
+    k.turned(BLUE, 9.5, -4.3, Array.from({ length: 11 }, (_, i) => [1.06 * cos((i / 10) * PI / 2), 5.7 + 1.25 * sin((i / 10) * PI / 2)]), 8);
+    d.cross(9.5, -4.3, 6.9, 0.9); }
   // The Anastasi, with its pink bell tower.
-  d.block(box(-9, -2.6, -2.9, 3.5), 0, 4.2, [windows(-1.4, 1.4), windows(1.2), windows(0), door(0)]);
-  d.edge(box(-9, -2.6, -2.9, 3.5), 4.2, 0.4);
-  d.dome(-5.8, 0.3, 2.55, 4.2, 1.3);
+  d.block(box(-9.8, -2.2, -2, 2.8), 0, 2.6, [door(-3.1), low, () => [], door(0)]);
+  d.vault(-9.8, -2.2, 0.4, 2.4, 2.6, 1.6);
+  d.block(box(-8.6, -3.2, -2.3, 3.1), 0, 3.8, [(f) => [d.arch(0, 0.7, 1.4, 2.8, { fill: d.glazed(f, WOOD) })]]);
+  d.drum(-5.9, 0.4, 2.65, 3.8, 2.4);
   d.block(box(-3.5, -1.7, -5, -3.2), 0, 4.2, [], PINK);
   d.belfry(-2.6, -4.1, 1.8, 4.2, 6.6, { m: PINK });
   d.belfry(-2.6, -4.1, 1.2, 6.6, 8.2, { m: PINK, bell: 0.2 });

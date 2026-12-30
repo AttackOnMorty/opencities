@@ -182,8 +182,8 @@ export function toneOf(small, n) {
 const satellite = (items, { range = "1000,12500", gamma = 1.9, bands = ["B04", "B03", "B02"] } = {}) => (box, size) => items.map((item) => `https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${size}x${size}.png?${new URLSearchParams([["collection", "sentinel-2-l2a"], ["item", item], ...bands.map((b) => ["assets", b]), ["rescale", range], ["nodata", "0"], ["resampling", "bilinear"], ["reproject", "bilinear"], ["color_formula", `Gamma RGB ${gamma}`]])}`);
 
 /** One clear day from Sentinel-2 as a place's own photo, where no open aerial photo exists. The picture is made bright for looking at land from space. `deep` above 1 darkens its rock and soil and keeps its white houses white, and `saturation` below 1 calms its colors. */
-const oneDay = (name, { deep = 1, saturation = 1 } = {}) => async ([w, s, e, n], size) => {
-  const picture = await (await sentinelPhoto(name, [(s + n) / 2, (w + e) / 2], ((n - s) / 2) * METERS, size)).raw().toBuffer(), curve = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * (i / 255) ** deep));
+const oneDay = (name, { deep = 1, saturation = 1, most = 1 } = {}) => async ([w, s, e, n], size) => {
+  const picture = await (await sentinelPhoto(name, [(s + n) / 2, (w + e) / 2], ((n - s) / 2) * METERS, size)).raw().toBuffer(), curve = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * most * (i / 255) ** deep));
   return sharp(picture.map((v) => curve[v]), { raw: { width: size, height: size, channels: 3 } }).modulate({ saturation }).png({ compressionLevel: 1 }).toBuffer();
 };
 /** Where open aerial photos come from, by country. `box` is for a photo of one city only, `[south, west, north, east]`, `area` is the same for photos that need no filling or brightening, `leaves` is for photos that show treetops, by infrared light or by sharp ones taken in summer, and `snowy` keeps the photo's own light, because evening it out turns snow gray and its shade yellow. Each answers with the address of one square photo between two corners, [west, south, east, north], or with several to lay over each other. With `read` it makes the photo itself instead, also of the country past the map's edge. */
@@ -202,7 +202,7 @@ export const PHOTOS = {
   // Only around Munnar, whose tea estates and forest no open photo shows in more detail. The satellite's own light stays, because evening it out turns dark forest gray.
   munnar: { country: "in", area: MUNNAR, snowy: true, fine: true, read: munnarPhoto, source: MUNNAR_PHOTO },
   // Only around Santorini, whose cliffs need a photo to be drawn as rock. June 15, 2026 had no cloud over the island, and the sun stood 70 degrees high, so the walls of the caldera have little shade.
-  santorini: { country: "gr", area: [36.3, 25.28, 36.56, 25.56], snowy: true, fine: true, read: oneDay("S2C_35SLA_20260615_0_L2A", { deep: 1.7, saturation: 0.55 }), source: sentinelCredit(2026) },
+  santorini: { country: "gr", area: [36.3, 25.28, 36.56, 25.56], snowy: true, fine: true, read: oneDay("S2C_35SLA_20260615_0_L2A", { deep: 2.6, saturation: 0.4, most: 0.74 }), source: sentinelCredit(2026) },
   // Only around Dallas, where the photo above was taken in a drought.
   dallas: { country: "us", area: DALLAS, leaves: true, read: (box, size) => dallasPhoto(box, size, { space: satellite(DALLAS_DAY, { range: "1000,6000", gamma: 1, bands: ["B08", "B04", "B03"] }), air: PHOTOS.us.at }), source: DALLAS_PHOTO },
   // `year` picks an older photo, because the newest may show a building site or a passing event.
