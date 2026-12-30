@@ -1,6 +1,6 @@
 import { clearedBy, clearWords, MARK, mayClear, mergersOf, objection, openHeads, pullUrl, same, twinsOf, UNLISTED, UNSURE } from "../../scripts/clearing.mjs";
 import { SITE } from "./brand.ts";
-import { claudeCardOf, newestCard, type Comment, type RawPull } from "./decisions.ts";
+import { cardKeyOf, claudeCardOf, newestCard, shaOf, type Choice, type Comment, type Item, type RawPull } from "./decisions.ts";
 import { MOVING, PROJECT, REQUIRED, standing, type Moving } from "./queue.ts";
 
 // What Submit on /dev/queue does with somebody's decisions. Everything is written on GitHub in that person's own name, and nothing is kept here.
@@ -9,6 +9,8 @@ import { MOVING, PROJECT, REQUIRED, standing, type Moving } from "./queue.ts";
 
 /** One decision as the page sends it. `sha` is the commit that the choice is about, `head` the newest one that the page showed, `read` when that page was read from GitHub, and `main` its newest commit of main then, or nothing when nobody knows it. */
 export type Said = { number: number; sha: string; head: string; read: string; main: string; card: string; choice: string; note: string; settled: string[] };
+/** A kept choice as it is sent. What the reader saw goes with it, never what a newer page says. */
+export const saidOf = (i: Item, c: Choice, at: string): Said => ({ number: i.number, sha: shaOf(i), head: i.head, read: c.read ?? at, main: c.main ?? "", card: cardKeyOf(i), choice: c.choice, note: c.note.trim(), settled: c.settled ?? [] });
 /** With `dry` nothing is written. */
 export type Batch = { dry: boolean; decisions: Said[] };
 export type Undo = { number: number; sha: string; what: "back" | "open" };
@@ -27,7 +29,7 @@ type Status = { context: string; state: string; description: string | null; targ
 type Word = Comment & { id: string; createdAt: string; lastEditedAt: string | null };
 type Judged = { author: Who; authorAssociation: string; state: string; submittedAt: string; lastEditedAt: string | null; body: string; url: string; commit: { oid: string } | null };
 type Pull = Moving & { state: string; baseRefName: string; headRefName: string; body: string | null; tags: List<{ name: string }>; said: List<Word>; judged: List<Judged>; changed: List<{ path: string; changeType: string }> | null; shut?: { nodes: { actor: Who }[] }; newest: { nodes: { commit: { oid: string; status: { mark: Status | null; claude: Status | null } | null; statusCheckRollup: { contexts: { totalCount: number } } | null } }[] } };
-type Look = { pulls: Map<number, Pull>; main: string[]; people: Map<string, string>; heads: Awaited<ReturnType<typeof openHeads>> };
+type Look = { pulls: Map<number, Pull>; main: string[]; people: Map<string, string>; /** The account that has the person's name on GitHub now. */ id: number | null; heads: Awaited<ReturnType<typeof openHeads>> };
 
 const STATUS = "context state description targetUrl createdAt creator { __typename login }", WHO = "{ __typename login }";
 const FIELDS = `${MOVING} state baseRefName headRefName body tags: labels(first: 100) { totalCount nodes { name } } changed: files(first: 100) { totalCount nodes { path changeType } }
@@ -41,7 +43,8 @@ export type Tools = {
   ask: (query: string) => Promise<unknown>; files: (number: number, page: number) => Promise<{ filename: string; previous_filename?: string }[]>;
   /** Writes to GitHub as the person. */
   write: (method: "POST" | "PATCH", path: string, body: Record<string, unknown>) => Promise<{ ok: boolean; status: number; url?: string }>;
-  me: string; wait?: (ms: number) => Promise<unknown>; now?: () => number;
+  /** Who is signed in: their name, and the number of their account, which stays the same when somebody else takes the name. */
+  me: string; id: number; wait?: (ms: number) => Promise<unknown>; now?: () => number;
 };
 /** How long a mark waits after the comment before it, so that GitHub's clock can't put them the other way round. */
 const SETTLED = 10_000;
@@ -65,16 +68,16 @@ export const doesOf = (choice: string) => (/^(go|not yet|no)(?=:|$)/i.exec(choic
 export const wordsOf = (d: Said) => [doesOf(d.choice) === d.choice.trim().toLowerCase() ? "" : d.choice.trim(), d.note.replace(/\r\n?/g, "\n").trim()].filter(Boolean).join("\n\n");
 const alike = (a: string, b: string) => a.replace(/\r/g, "").trim() === b.trim();
 
-async function look(numbers: number[], heads: boolean, { ask }: Tools): Promise<Look> {
-  type Read = { repository: Record<`p${number}`, Pull | null> & { main: { target: { history: { nodes: { oid: string }[] } } } | null; page: { text: string | null } | null } };
+async function look(numbers: number[], heads: boolean, { ask, me }: Tools): Promise<Look> {
+  type Read = { repository: Record<`p${number}`, Pull | null> & { main: { target: { history: { nodes: { oid: string }[] } } } | null; page: { text: string | null } | null }; user: { databaseId: number } | null };
   const list = () => openHeads(async (inside: string) => ((await ask(`{ ${PROJECT} { ${inside} } }`)) as { repository: unknown }).repository as never);
-  const [{ repository: { main, page, ...pulls } }, open] = await Promise.all([
-    ask(`{ ${PROJECT} { main: ref(qualifiedName: "refs/heads/main") { target { ... on Commit { history(first: 100) { nodes { oid } } } } } page: object(expression: "main:docs/reviewing.md") { ... on Blob { text } } ${numbers.map((n) => `p${n}: pullRequest(number: ${n}) { number ${FIELDS} }`).join(" ")} } }`) as Promise<Read>,
+  const [{ repository: { main, page, ...pulls }, user }, open] = await Promise.all([
+    ask(`{ ${PROJECT} { main: ref(qualifiedName: "refs/heads/main") { target { ... on Commit { history(first: 100) { nodes { oid } } } } } page: object(expression: "main:docs/reviewing.md") { ... on Blob { text } } ${numbers.map((n) => `p${n}: pullRequest(number: ${n}) { number ${FIELDS} }`).join(" ")} } user(login: ${JSON.stringify(me)}) { databaseId } }`) as Promise<Read>,
     heads ? list() : null,
   ]);
   // Pull requests open and close while the list is read, so one that doesn't add up is read again once.
   const again = heads && numbers.some((n) => pulls[`p${n}`] && twinsOf(open, n, pulls[`p${n}`]!.headRefOid) === UNLISTED);
-  return { pulls: new Map(numbers.flatMap((n) => { const p = pulls[`p${n}`]; return p ? [[n, p]] : []; })), main: main?.target.history.nodes.map((c) => c.oid) ?? [], people: mergersOf(page?.text ?? ""), heads: again ? await list() : open };
+  return { pulls: new Map(numbers.flatMap((n) => { const p = pulls[`p${n}`]; return p ? [[n, p]] : []; })), main: main?.target.history.nodes.map((c) => c.oid) ?? [], people: mergersOf(page?.text ?? ""), id: user?.databaseId ?? null, heads: again ? await list() : open };
 }
 
 const commitOf = (p: Pull) => p.newest.nodes[0]?.commit, markOf = (p: Pull) => commitOf(p)?.status?.mark ?? null;
@@ -87,7 +90,8 @@ function cardOf(p: Pull, people: Map<string, string>) {
 const unsure = (p: Pull) => { const c = commitOf(p)?.status?.claude; return c?.state === "PENDING" && c.description === UNSURE; };
 
 /** Why a decision can't be sent as things are now, or null. The first that fits wins. A Go needs all that a merge train asks for and a web server can know. The train asks the rest. */
-export function whyNot(d: Said, p: Pull | undefined, l: Pick<Look, "main" | "people" | "heads">, files: string[] | null, { me, now }: { me: string; now: number }): No | null {
+export function whyNot(d: Said, p: Pull | undefined, l: Pick<Look, "main" | "people" | "id" | "heads">, files: string[] | null, { me, id, now }: { me: string; id: number; now: number }): No | null {
+  if (l.id !== id) return { why: "signin" };
   if (!p) return { why: "look" };
   if (p.state !== "OPEN") return { why: p.state === "MERGED" ? "merged" : "closed" };
   if (p.baseRefName !== "main") return { why: "look" };
@@ -124,7 +128,7 @@ export function whyNot(d: Said, p: Pull | undefined, l: Pick<Look, "main" | "peo
 
 /** Sends a batch, and calls `tell` once for each decision as soon as it is known what became of it. Sending the same again writes only what is missing. */
 export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void): Promise<void> {
-  const { me, wait = pause, now = Date.now } = tools, told = new Set<number>(), known = new Map<string, Promise<string[] | null>>(), as = { me, now: now() };
+  const { me, wait = pause, now = Date.now } = tools, told = new Set<number>(), known = new Map<string, Promise<string[] | null>>(), as = { me, id: tools.id, now: now() };
   const say = (number: number, a: No | Done) => { if (!told.has(number)) { told.add(number); tell({ number, ...a }); } };
   const left = (some: Said[]) => some.filter((d) => !told.has(d.number)), isGo = (d: Said) => doesOf(d.choice) === "go";
   /** Every path that it changes, also the old name of a renamed file, or null when GitHub doesn't list them all. One version's files never change. */
@@ -239,6 +243,7 @@ export const offWords = (number: number) => `#${number} isn't cleared for a merg
 export async function undo({ number, sha, what }: Undo, tools: Tools): Promise<Answer> {
   try {
     const l = await look([number], false, tools), p = l.pulls.get(number);
+    if (l.id !== tools.id) return { number, why: "signin" };
     if (!p) return { number, why: "look" };
     if (p.state === "MERGED") return { number, why: "merged" };
     if (!l.people.has(tools.me.toLowerCase())) return { number, why: "role" };

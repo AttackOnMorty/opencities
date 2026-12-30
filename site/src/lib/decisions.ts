@@ -205,6 +205,8 @@ export function refreshed(i: Item, l: LiveAnswer["pulls"][number] | undefined): 
 
 /** A reader's choice and note for one pull request, kept in their browser for the commit and the exact card they saw. `head` was the newest commit then, which can be newer than the card's, `read` is when that page was read from GitHub, and `main` its newest commit of main. */
 export type Choice = { sha: string; card: string; choice: string; note: string; settled?: string[]; head?: string; read?: string; main?: string };
+/** A choice as this browser keeps it. The first page that it was made on stays with it, also when the page is read again later. */
+export const keptOf = (c: Choice, b: { at: string; queue: { tip: string | null } }): Choice => ({ ...c, read: c.read ?? b.at, main: c.main ?? b.queue.tip ?? "" });
 /** The commit a choice is about: the card's, or the newest without a card. */
 export const shaOf = (i: Item) => i.card?.sha ?? i.head;
 /** Which card a choice answers: a changed card is a new question, even at the same commit. */

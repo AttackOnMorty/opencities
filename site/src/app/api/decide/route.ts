@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     } catch (e) { console.warn(`/api/decide: ${(e as Error).message}`); return no(503); }
   }
   const tools: Tools = {
-    me: session.login, ask: graph,
+    me: session.login, id: session.id, ask: graph,
     files: (number, page) => github(`pulls/${number}/files?per_page=100&page=${page}`, { cache: "no-store" }),
     write: async (method, path, what) => {
       const r = await fetch(`${REPO}/${path}`, { method, cache: "no-store", headers: { Accept: "application/vnd.github+json", "Content-Type": "application/json", Authorization: `Bearer ${own}` }, body: JSON.stringify(what), signal: AbortSignal.timeout(10_000) }), said = await r.json().catch(() => null) as { html_url?: string } | null;

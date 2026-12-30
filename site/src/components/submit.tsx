@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { signOut } from "@/components/account";
 import { LINK } from "@/components/dev";
 import { T, useText } from "@/components/text";
+import { ask } from "@/lib/ask";
 import { REPO } from "@/lib/brand";
 import { BATCH, doesOf, wordsOf, type Answer, type No, type Said, type Undo } from "@/lib/decide";
 import type { Item } from "@/lib/decisions";
@@ -16,13 +17,6 @@ export type One = { said: Said; i: Pick<Item, "title" | "author"> };
 export type Sent = One & { answer: Answer | null; at: number; heard: number };
 export const MAIN = "rounded-lg bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50", SECOND = "rounded-lg border border-line px-4 py-2 font-semibold text-link disabled:opacity-50";
 
-async function ask(body: object): Promise<Response | null> {
-  const post = () => fetch("/api/decide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-  // Another tab may have renewed the sign-in a moment ago, and then the second try works.
-  const twice = async () => { const first = await post(); return first?.status === 401 ? post() : first; };
-  // One request begins at a time, in all tabs, because each renewal of a sign-in ends the one before. The answer starts right after that, so nobody waits for a whole Submit to take a Go back.
-  return navigator.locks ? navigator.locks.request("opencities-sign-in", twice) : twice();
-}
 /** Asks for these decisions, a few at a time, and calls `tell` once for each as its answer comes, with the server's time. A dry run writes nothing. */
 export async function decide(dry: boolean, all: Said[], tell: (a: Answer, at: number) => void) {
   let ended = false;

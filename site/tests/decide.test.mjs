@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BATCH, batchOf, doesOf, submit, undo, undoOf } from "../src/lib/decide.ts";
+import { ask } from "../src/lib/ask.ts";
+import { BATCH, batchOf, doesOf, saidOf, submit, undo, undoOf } from "../src/lib/decide.ts";
 import { clearedBy, mergersOf, objection } from "../scripts/auto-merge.mjs";
-import { MARKER } from "../src/lib/decisions.ts";
+import { answers, keptOf, MARKER, restore } from "../src/lib/decisions.ts";
 
 const PR = "https://github.com/william-wei-zhu/opencities/pull", MAIN = "d".repeat(40), START = Date.parse("2026-12-30T10:00:00Z");
 const GUIDE = "## Who can merge\n\n| Who | What |\n| --- | --- |\n| **Andy** (`andyszy`), **William** (`william-wei-zhu`) | Everything |\n| **Mia** (`mia`) | Cities and parks |\n\n## Next\n", PEOPLE = mergersOf(GUIDE);
@@ -18,18 +19,18 @@ function hub(pulls, { me = "andyszy", main = [MAIN], before = () => {}, refuse =
   const shape = (s) => {
     const c = claude(s.number, ...s.claude), status = { mark: s.mark, claude: c, context: s.mark };
     return { number: s.number, headRefOid: s.head, isDraft: !!s.draft, mergeable: s.mergeable, author: { login: s.author }, labels: all(s.labels.map((name) => ({ name }))), assignees: all(s.assigned.map((login) => ({ login }))), reviewRequests: all([]), reviews: all(s.reviews), comments: all(s.comments),
-      commits: { nodes: [{ commit: { committedDate: iso(START - 1e7), status, statusCheckRollup: { contexts: { nodes: [...s.checks, c] } } } }] }, state: s.state, baseRefName: s.base ?? "main", headRefName: s.branch, body: s.body, tags: all(s.labels.map((name) => ({ name }))), said: all(s.comments), judged: all(s.reviews), shut: { nodes: s.shut ? [{ actor: { login: s.shut } }] : [] },
+      commits: { nodes: [{ commit: { committedDate: iso(START - 1e7), status, statusCheckRollup: { contexts: { nodes: [...s.checks, c] } } } }] }, state: s.state, baseRefName: s.base ?? "main", headRefName: s.branch, body: s.body, tags: all(s.labels.map((name) => ({ name }))), said: { ...all(s.comments), ...s.said }, judged: { ...all(s.reviews), ...s.judged }, shut: { nodes: s.shut ? [{ actor: { login: s.shut } }] : [] },
       changed: s.changed ?? all(s.files.map((path) => ({ path, changeType: "MODIFIED" }))), newest: { nodes: [{ commit: { oid: s.head, status, statusCheckRollup: { contexts: { totalCount: 4 } } } }] } };
   };
   let looks = 0;
   const tools = {
-    me, now: () => at.now, wait: async (ms) => { at.now += ms; },
+    me, id: 7, now: () => at.now, wait: async (ms) => { at.now += ms; },
     files: async (n, page) => state.get(n).files.slice((page - 1) * 100, page * 100).map((f) => (typeof f === "string" ? { filename: f } : { filename: f.to, previous_filename: f.from })),
     ask: async (query) => {
       at.now += 300;
       if (query.includes("pageInfo")) { const nodes = [...state.values()].filter((s) => s.state === "OPEN").map((s) => ({ number: s.number, headRefOid: s.head })); return { repository: { pullRequests: { ...all(nodes), pageInfo: { hasNextPage: false } } } }; }
       before(++looks, state, { say, at });
-      return { repository: { main: { target: { history: { nodes: main.map((oid) => ({ oid })) } } }, page: { text: GUIDE }, ...Object.fromEntries([...query.matchAll(/p(\d+): pullRequest/g)].map(([, n]) => [`p${n}`, state.has(+n) ? shape(structuredClone(state.get(+n))) : null])) } };
+      return { repository: { main: { target: { history: { nodes: main.map((oid) => ({ oid })) } } }, page: { text: GUIDE }, ...Object.fromEntries([...query.matchAll(/p(\d+): pullRequest/g)].map(([, n]) => [`p${n}`, state.has(+n) ? shape(structuredClone(state.get(+n))) : null])) }, user: { databaseId: 7 } };
     },
     write: async (method, path, body) => {
       const no = refuse(method, path, body);
@@ -228,6 +229,52 @@ test("what a maintainer said after a choice stops that one, also when the page w
   const word = { author: { __typename: "User", login: "william-wei-zhu" }, editor: null, authorAssociation: "OWNER", lastEditedAt: null, id: "w", body: "Wait for me.", createdAt: iso(START - 60_000), updatedAt: iso(START - 60_000) };
   const h = hub([1, 2].map((number) => ({ number, comments: [{ ...word, url: `${PR}/${number}#issuecomment-8` }] })));
   assert.deepEqual(await send(h, [said(1, "Go", { read: iso(START - 120_000) }), said(2)]), { 1: { why: "spoke", who: "william-wei-zhu" }, 2: { ok: "train" } });
+});
+
+test("no choice counts for a newer commit, and no Go where GitHub doesn't show every word", async () => {
+  const h = hub([{ number: 1, head: headOf(9) }, { number: 2, head: headOf(8) }, { number: 3, said: { totalCount: 101 } }, { number: 4, judged: { totalCount: 101 } }]);
+  assert.deepEqual(await send(h, [said(1, "Not yet", { note: "Smaller, please." }), said(2, "No", { note: "We have one." }), said(3), said(4)]), { 1: { why: "moved" }, 2: { why: "moved" }, 3: { why: "look" }, 4: { why: "look" } });
+  assert.deepEqual(h.wrote, []);
+});
+
+test("somebody else who has the name now can do nothing", async () => {
+  const h = hub([{ number: 1 }, { number: 2, state: "CLOSED", shut: "andyszy" }]), other = { ...h, tools: { ...h.tools, id: 8 } };
+  assert.deepEqual(await send(other, [said(1)]), { 1: { why: "signin" } });
+  assert.deepEqual(await send(other, [said(1, "No", { note: "We have one." })]), { 1: { why: "signin" } });
+  assert.equal((await undo({ number: 2, sha: headOf(2), what: "open" }, other.tools)).why, "signin");
+  assert.deepEqual(h.wrote, []);
+});
+
+test("a choice keeps the main that was on the page when it was made, whatever the page reads later", async () => {
+  const OLD = "e".repeat(40), item = { number: 1, head: headOf(1), card: null }, first = { at: iso(START), queue: { tip: OLD } }, later = { at: iso(START + 9e5), queue: { tip: MAIN } };
+  const made = keptOf({ sha: headOf(1), card: "", head: headOf(1), choice: "Go", note: "" }, first), noted = keptOf({ ...made, note: "Lovely." }, later), again = restore([item], { 1: noted })[1];
+  assert.ok(answers(again, item));
+  assert.deepEqual(saidOf(item, again, later.at), said(1, "Go", { main: OLD, note: "Lovely." }));
+  const { main, ...before } = noted;
+  assert.equal(saidOf(item, restore([item], { 1: before })[1], later.at).main, "", "one that an older page kept has none");
+  // Another choice is about what is on the page now, and each goes with its own.
+  const next = saidOf({ ...item, number: 2, head: headOf(2) }, keptOf({ sha: headOf(2), card: "", head: headOf(2), choice: "Go", note: "" }, later), later.at), h = hub([{ number: 1 }, { number: 2 }], { main: [MAIN, OLD] });
+  await send(h, [saidOf(item, again, later.at), { ...next, read: iso(START) }]);
+  assert.deepEqual([1, 2].map((n) => clearedBy(h.state.get(n).mark, { number: n, author: "ana", files: h.state.get(n).files }, PEOPLE).read), [OLD.slice(0, 12), MAIN.slice(0, 12)]);
+});
+
+test("two tabs never renew a sign-in at the same time", async () => {
+  // The lock as a browser has it, one for all tabs. GitHub ends a refresh token as soon as it is used.
+  let before = Promise.resolve(), cookie = 1, valid = 1, renewing = 0;
+  const locks = { request: (name, work) => { assert.equal(name, "opencities-sign-in"); return (before = before.then(work)); } };
+  const post = async () => {
+    const sent = cookie;
+    assert.equal(++renewing, 1, "one at a time");
+    await new Promise((done) => setTimeout(done, 5));
+    renewing--;
+    if (sent !== valid) return new Response(null, { status: 401 });
+    cookie = ++valid;
+    return new Response("");
+  };
+  assert.deepEqual((await Promise.all([ask({}, post, locks), ask({}, post, locks)])).map((r) => r.status), [200, 200]);
+  let n = 0;
+  assert.equal((await ask({}, async () => new Response(null, { status: n++ ? 200 : 401 }), locks)).status, 200, "one more try when another tab renewed it");
+  assert.equal(await ask({}, async () => { throw new Error("offline"); }, locks), null);
 });
 
 test("the server takes only what our page sends", () => {

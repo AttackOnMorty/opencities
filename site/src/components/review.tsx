@@ -6,8 +6,8 @@ import { ago, LINK, MARK, number, TONE, user } from "@/components/dev";
 import { Because, Confirm, decide, MAIN, Name, SECOND, UndoIt, whereTo, type One as Decided, type Sent } from "@/components/submit";
 import { T, useText } from "@/components/text";
 import { REPO } from "@/lib/brand";
-import { doesOf } from "@/lib/decide";
-import { answers, cardKeyOf, copied, optionsOf, PLAIN, refreshed, restore, shaOf, type Choice, type Item, type Review } from "@/lib/decisions";
+import { doesOf, saidOf } from "@/lib/decide";
+import { answers, cardKeyOf, copied, keptOf, optionsOf, PLAIN, refreshed, restore, shaOf, type Choice, type Item, type Review } from "@/lib/decisions";
 import type { Key } from "@/lib/language";
 import { GITHUB } from "@/lib/logos";
 import { type LiveAnswer, type Merged, type Tab, TABS, type Why } from "@/lib/queue";
@@ -287,13 +287,13 @@ export function ReviewQueue({ b }: { b: Review }) {
   useEffect(() => { if (open) document.getElementById(`pr-${open}`)?.scrollIntoView(); }, [open, tab]);
 
   const hold = (i: Item) => setStay((all) => (all[i.number] ? all : { ...all, [i.number]: home(i) }));
-  const change = (i: Item, c: Choice) => { hold(i); setChoices((all) => { const next = { ...all, [i.number]: { ...c, read: c.read ?? b.at, main: c.main ?? b.queue.tip ?? "" } }; keep(KEY, next); return next; }); };
+  const change = (i: Item, c: Choice) => { hold(i); setChoices((all) => { const next = { ...all, [i.number]: keptOf(c, b) }; keep(KEY, next); return next; }); };
   // One that is about an older card, or a main of long ago, has to be chosen again beside what is on the page now. Its note stays.
   const told = (a: NonNullable<Sent["answer"]>) => { if ("why" in a && a.why === "card") setChoices((all) => { if (!all[a.number]) return all; const next = { ...all, [a.number]: { ...all[a.number], card: "?" } }; keep(KEY, next); return next; }); };
   // Somebody who opened what was said since they chose has seen it, so it no longer stands in the way.
   const saw = (n: number, at: number) => setChoices((all) => { if (!all[n] || !at) return all; const next = { ...all, [n]: { ...all[n], read: new Date(at).toISOString() } }; keep(KEY, next); return next; });
   const forgetOne = <V,>(all: Record<number, V>, n: number) => Object.fromEntries(Object.entries(all).filter(([k]) => +k !== n)) as Record<number, V>;
-  const sentOf = (i: Item): Decided => { const c = choices[i.number]; return { i, said: { number: i.number, sha: shaOf(i), head: i.head, read: c.read ?? b.at, main: c.main ?? "", card: cardKeyOf(i), choice: c.choice, note: c.note.trim(), settled: c.settled ?? [] } }; };
+  const sentOf = (i: Item): Decided => ({ i, said: saidOf(i, choices[i.number], b.at) });
   const send = async (list: Decided[]) => {
     const now = new Set(list.map((o) => o.said.number)), work = () => decide(false, list.map((o) => o.said), (a, heard) => {
       setSent((old) => old.map((s) => (s.said.number === a.number ? { ...s, answer: a, at: Date.now(), heard } : s)));
