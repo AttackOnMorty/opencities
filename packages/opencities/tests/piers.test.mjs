@@ -3,10 +3,12 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { Box3 } from "three";
 import { addPiers, piersFrom, ringsOf } from "../src/builder/piers.mjs";
 import { buildScene } from "../src/builder/scene.mjs";
 import { checkPiers } from "../src/check.mjs";
 import { unpack } from "../src/engine/pier-kinds.mjs";
+import { buildPiers, layPiers, pierFooting } from "../src/engine/piers.ts";
 
 const place = { center: [21.28, -157.84], reach: 1000 }, KX = 111320 * Math.cos((21.28 * Math.PI) / 180);
 const at = ([east, north]) => ({ lat: 21.28 + north / 111320, lon: -157.84 + east / KX });
@@ -57,4 +59,30 @@ test("the file passes its own check, and a broken one doesn't", async () => {
     await addPiers(folder, () => {}, { read: () => [] });
     assert.equal(existsSync(file), false);
   } finally { rmSync(folder, { recursive: true }); }
+});
+
+const file = (list) => piersFrom(list, place), flat = () => 0, about = (a, b, by = 0.06) => assert.ok(Math.abs(a - b) <= by, `${a} is not about ${b}`);
+test("a deck lies over the water, and stays above the ground where it comes ashore", () => {
+  const shore = (x) => (x < 10 ? (10 - x) * 0.4 : 0), [pierhead, dock] = layPiers(file([pier(1, [[0, 0], [60, 0]]), pier(2, [[60, 0], [60, 20]], { floating: "yes" })]), place.center, shore);
+  about(pierhead.points[0].y, 4.12);
+  about(pierhead.points.at(-1).y, 1.4);
+  assert.ok(pierhead.points.every((p) => p.y > shore(p.x)));
+  assert.ok(dock.points.every((p) => p.y === 0.5));
+  about(dock.half, 0.7);
+});
+test("people walk on a deck and not beside it", () => {
+  const top = pierFooting(layPiers(file([pier(1, [[0, 0], [60, 0]]), pier(2, [[100, 0], [130, 0], [130, 4], [100, 4], [100, 0]])]), place.center, flat));
+  about(top(30, 0), 1.4); about(top(30, 1.3), 1.4); about(top(115, -2), 1.4);
+  for (const [x, z] of [[30, 2], [-3, 0], [115, 1], [115, -5], [500, 500]]) assert.equal(top(x, z), -Infinity);
+});
+test("every pier is drawn, with its deck facing up", async () => {
+  const made = await buildPiers(file([pier(1, [[0, 0], [60, 0], [60, 30]]), pier(2, [[60, 30], [60, 50]], { floating: "yes", width: "2.4" }), pier(3, [[100, 0], [130, 0], [130, 4], [100, 4], [100, 0]])]), place.center, flat, { defines: {}, uniforms: {} }, async () => {});
+  const box = new Box3().setFromObject(made.group), shown = () => made.group.children.filter((m) => m.visible).length, all = shown();
+  about(box.max.y, 2.2); about(box.max.x, 130); about(box.min.z, -50); assert.ok(box.min.y < -1);
+  for (const { geometry: { attributes: { position, normal }, index } } of made.group.children) {
+    assert.ok([...position.array].every(Number.isFinite) && Math.max(...index.array) < position.count);
+    assert.ok([...Array(normal.count).keys()].some((i) => normal.getY(i) > 0.9));
+  }
+  made.follow(5000); assert.ok(shown() < all && shown() > 0);
+  made.dispose();
 });

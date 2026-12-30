@@ -37,9 +37,11 @@ export function pavedOn(ground: Ground, floors: Deck[] = []): Ground {
 }
 
 /** What a person can stand on and bump into: the ground, buildings, raised roads and railways. Sorted into squares, so only the nearest are ever looked at. The railways come after the city, so `railway` answers null until they are there. */
-export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s: Solid, x: number, z: number) => number = (s) => s.high, tunnels: Tunnel[] = [], pits: Pit[] = [], paths?: DeckPaths, railway: () => Footing | null = () => null) {
-  /** The ground, with the banks and platforms of the railways on it. */
-  const ground: Ground = (x, z) => Math.max(earth(x, z), railway()?.ground(x, z) ?? -Infinity);
+export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s: Solid, x: number, z: number) => number = (s) => s.high, tunnels: Tunnel[] = [], pits: Pit[] = [], paths?: DeckPaths, railway: () => Footing | null = () => null, pier: () => ((x: number, z: number) => number) | null = () => null) {
+  /** The banks and platforms of the railways, and the decks of piers. */
+  const laid: Ground = (x, z) => Math.max(railway()?.ground(x, z) ?? -Infinity, pier()?.(x, z) ?? -Infinity);
+  /** The ground, with those on it. */
+  const ground: Ground = (x, z) => Math.max(earth(x, z), laid(x, z));
   let sunken = nearPit(pits), walking = earth;
   const walls = new Map<string, Solid[]>(), roads = new Map<string, Piece[]>();
   const put = <T>(into: Map<string, T[]>, thing: T, x0: number, z0: number, x1: number, z1: number) => {
@@ -99,7 +101,7 @@ export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s:
         // Some road decks leave a gap between the paving and the tunnel wall.
         if (bore.along >= 0 && bore.along <= bore.length) return bore.floor;
       }
-      let up = Math.max(walking(x, z), railway()?.ground(x, z) ?? -Infinity);
+      let up = Math.max(walking(x, z), laid(x, z));
       for (const s of at(walls, x, z)) {
         // Far below or above this roof.
         if (s.low > y + CLIMB || !inside(s, x, z)) continue;
