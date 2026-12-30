@@ -1,3 +1,4 @@
+import { darkens } from "./tunnel-light.ts";
 import * as THREE from "three";
 import { flowers } from "./season.ts";
 import { type Drive, driveOf, type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
@@ -270,6 +271,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
+  if (data.hills?.tunnels) light.tunnels.dig(data.hills.tunnels);
   const storm = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(flowers(extras.blossoms, null)) }, merry = { value: 0 };
   /** What stands on each square, kept so that Christmas lights can be hung on it. */
   const homes: Rows[] = [];
@@ -317,7 +319,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
-  const extra = { defines: detail.defines, uniforms: detail.uniforms };
+  const extra = { defines: { ...detail.defines, ...darkens(light.uniforms) }, uniforms: detail.uniforms };
 
   // Flat layers are painted in order without depth, so they never flicker against each other.
   const flat = (geometry: THREE.BufferGeometry, color: string, order: number, water = 0, lamp = 0, edge?: string) => {
@@ -357,7 +359,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     scene.add(hills.mesh);
     // From low down, a rim of the flat land shows between the hills and the water. On a beach it is sand too.
     if (shore && hills.beaches) { shore.defines.SHORE = 1; Object.assign(shore.uniforms, hills.beaches); }
-    if (data.hills?.tunnels) scene.add(liningOf(data.hills.tunnels.filter((t) => !t.bare)));
+    if (data.hills?.tunnels) scene.add(liningOf(data.hills.tunnels.filter((t) => !t.bare), { ...light.uniforms, uFar, uSnow: snow }));
   }
   if (!data.hills || data.hills.level) {
     flat(flatGeometry(data.green.map(pairs)), look.green, 2);
@@ -660,13 +662,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   fitBuses(cars, country);
   // Real car proportions, in the scene's half meters.
   const body: THREE.BufferGeometry = new THREE.BoxGeometry(3.8, 3, 9).translate(0, 1.6, 0);
-  const traffic = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>(body, new THREE.ShaderMaterial({ vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }), cars.length);
+  const traffic = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>(body, new THREE.ShaderMaterial({ defines: darkens(light.uniforms), vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }), cars.length);
   traffic.frustumCulled = false;
   const paints = ["#f1f1ef", "#34363c", "#b8bcc3", "#8f2f28", "#3a557f"].map((c) => new THREE.Color(c));
   cars.forEach((_, i) => traffic.setColorAt(i, paints[i % paints.length]));
   const seat = new THREE.Object3D();
   let real = false;
-  const near = { body: carGeometry(), paint: new THREE.ShaderMaterial({ defines: { CLOSE: 1 }, vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }) }, far = { body, paint: traffic.material };
+  const near = { body: carGeometry(), paint: new THREE.ShaderMaterial({ defines: { CLOSE: 1, ...darkens(light.uniforms) }, vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }) }, far = { body, paint: traffic.material };
   // High in the mountains there may be no road at all, and an empty list of cars can't be drawn.
   if (cars.length) scene.add(traffic);
 
@@ -704,7 +706,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const loadFleet = async (url: string, turn: number) => {
     const { vehiclesOf } = await import("./explore/vehicles.ts");
     if (turn !== visit) return;
-    const made = await vehiclesOf(scene, traffic, solid, light.uniforms, uFar, storm, detail.small, url);
+    const made = await vehiclesOf(scene, traffic, solid, light.uniforms, uFar, storm, detail.small, url, (x, y, z) => light.tunnels.at(x, y, z).day);
     if (turn !== visit) made.dispose(); else fleet = made;
   };
   const drive = (dt: number) => {
@@ -746,6 +748,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     ballpark,
     far: uFar,
     light: light.uniforms,
+    /** How dark it is inside its tunnels, and whose headlights are in there. */
+    tunnels: light.tunnels,
     pictures, sky, surfaces,
     /** How buildings and trees are drawn, to prepare before the first ones stand. */
     early,
@@ -809,6 +813,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Show plain cars for the first street view, and wherever the models aren't available. */
     showTraffic(camera: THREE.Camera, url?: string, around?: number) {
+      light.tunnels.follow(camera.position, solid);
       if (!real || closed || !url || !cars.length) return;
       if (fleet) fleet.show(camera, around);
       else if (!wanting) {

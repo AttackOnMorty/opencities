@@ -2,6 +2,7 @@ import { mirror } from "./mirror.ts";
 import { PHOTO_ATLAS_GRID, PHOTO_PAD, PHOTO_SIZE } from "./scenery-format.mjs";
 import { dome, horizon } from "./sky.ts";
 import { FOUR_LANES } from "./traffic.ts";
+import { tunneled } from "./tunnel-light.ts";
 
 /** Late afternoon light, shared by every city. */
 export const LIGHT = { sky: "#4a80b4", mid: "#9dbfd6", horizon: "#ecdcc6", storm: "#a3abb4", water: "#3d6278", sand: "#e0d3b5" };
@@ -21,8 +22,14 @@ export const fog = /* glsl */ `
   uniform float uFar;
   uniform float uSnow;
   ${horizon}
+  ${tunneled}
   /** Puts the air in front of a color. d: how deep it lies in the picture, at: where it is. Everything outdoors ends with this, so it also gives shade a cooler and sunlight a warmer tone. After Jetpack City, see DATA-LICENSE.md. */
   vec3 haze(vec3 c, float d, vec3 at) {
+    // In a tunnel. What works out its own light there says OWN_LIGHT, and the rest is taken to lie flat, like the marks on a road.
+    #if defined(TUNNELED) && !defined(OWN_LIGHT)
+    float open = daylight(at);
+    if (open < 1.0) c = c * open + c / mix(1.0, 0.35, uNight) * tubelight(at, vec3(0.0, 1.0, 0.0));
+    #endif
     float g = dot(c, vec3(0.3, 0.59, 0.11)), day = 1.0 - uNight;
     c = mix(c, c * c * (3.0 - 2.0 * c), 0.22 * day * step(g, 1.0));
     c *= mix(vec3(1.0), mix(vec3(0.95, 1.0, 1.05), vec3(1.03, 1.0, 0.95), smoothstep(0.08, 0.6, g)), day * (0.3 + 0.7 * uAir));
@@ -159,6 +166,7 @@ export const buildingFragment = /* glsl */ `
   #else
   #define ROOF 0.9
   #endif
+  #define OWN_LIGHT
   ${fog}
   ${photo}
   ${sunlight}
@@ -542,8 +550,14 @@ export const buildingFragment = /* glsl */ `
     // Floodlights on the crowns of some tall towers.
     if (!roof && tall > 90.0 && pick > 0.5) lit += mix(vec3(1.0, 0.84, 0.62), vec3(0.80, 0.88, 1.0), step(0.8, pick)) * (0.25 + paint) * uNight * 0.55 * smoothstep(tall - 16.0, tall, vWall.y);
     // A landmark whose whole frame is lit after dark, in the same light as its detailed version.
-    if (facade > 6.5) lit = mix(lit, paint * vec3(0.98, 1.0, 1.03) * (roof ? 0.36 : 0.58 + 0.34 * abs(n.x * 0.8 + n.z * 0.6)) * (0.86 + 0.24 * exp(-max(over, 0.0) / 16.0)), uNight);
-    else if (facade > 5.5) lit = mix(lit, mix(paint, vec3(1.0, 0.76, 0.46), 0.42) * (0.78 + 0.37 * abs(n.x * 0.8 + n.z * 0.6)), uNight);
+    float night = uNight;
+    #ifdef TUNNELED
+    float within = daylight(vPos);
+    lit = lit * within + paint * tubelight(vPos, n);
+    night = max(night, 1.0 - within);
+    #endif
+    if (facade > 6.5) lit = mix(lit, paint * vec3(0.98, 1.0, 1.03) * (roof ? 0.36 : 0.58 + 0.34 * abs(n.x * 0.8 + n.z * 0.6)) * (0.86 + 0.24 * exp(-max(over, 0.0) / 16.0)), night);
+    else if (facade > 5.5) lit = mix(lit, mix(paint, vec3(1.0, 0.76, 0.46), 0.42) * (0.78 + 0.37 * abs(n.x * 0.8 + n.z * 0.6)), night);
     gl_FragColor = vec4(haze(lit, vDist, vPos) + lamps * (1.0 - smoothstep(uFar * 0.5, uFar * 1.6, vDist)), uShow);
   }
 `;
@@ -1596,6 +1610,7 @@ export const carVertex = /* glsl */ `
 `;
 
 export const carFragment = /* glsl */ `
+  #define OWN_LIGHT
   ${fog}
   varying vec3 vPos;
   varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt;
@@ -1612,8 +1627,14 @@ export const carFragment = /* glsl */ `
     #else
     bool lamp = abs(vEnd) > 0.5 && vUp < 1.8;
     #endif
+    float night = uNight;
+    #ifdef TUNNELED
+    float within = daylight(vPos);
+    c = c * within + vColor * tubelight(vPos, vN);
+    night = max(night, 1.0 - within);
+    #endif
     // Headlights in front, tail lights behind.
-    if (lamp) c = mix(c, vEnd > 0.0 ? vec3(1.0, 0.93, 0.78) : vec3(0.85, 0.10, 0.06), uNight);
+    if (lamp) c = mix(c, vEnd > 0.0 ? vec3(1.0, 0.93, 0.78) : vec3(0.85, 0.10, 0.06), night);
     gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
 `;

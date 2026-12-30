@@ -1577,7 +1577,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
               coupe.group.visible = coupe.jets.visible = true;
               resize();
             }
-            coupe.pose(pose.dt, { x: ride.x, y: ride.y, z: ride.z, heading: ride.heading, slope: ride.slope, speed: pose.speed, wheel: pose.wheel, high: 0, air: false, hovering: false, boost: false, rising: 0 });
+            city.tunnels.own = { x: ride.x, y: ride.y, z: ride.z, sin: Math.sin(ride.heading), cos: Math.cos(ride.heading), pitch: ride.slope, long: 2.2 };
+            coupe.pose(pose.dt, { under: city.tunnels.at(ride.x, ride.y + 0.5, ride.z), x: ride.x, y: ride.y, z: ride.z, heading: ride.heading, slope: ride.slope, speed: pose.speed, wheel: pose.wheel, high: 0, air: false, hovering: false, boost: false, rising: 0 });
             chase(ride);
             updateDemand();
             wake();

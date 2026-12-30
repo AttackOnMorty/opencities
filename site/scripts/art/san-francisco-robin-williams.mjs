@@ -77,6 +77,6 @@ const tunnels = TUBES.map(({ id, building, bore, tall, from, to }) => {
   }
   putModel(id, `Robin Williams Tunnel, ${id.split("-").at(-1)}`, building, bore.south, body, NOTES, "Robin Williams Tunnel");
   console.log(`${id}: ${round(long)} m long, from ${from.toFixed(1)} to ${to.toFixed(1)} m.`);
-  return { from: [...bore.south, meters(from)], to: [...bore.north, meters(to)], levels: [0], width: 14.4, approach: 5, bare: true };
+  return { from: [...bore.south, meters(from)], to: [...bore.north, meters(to)], levels: [0], width: 14.4, approach: 5, bare: true, lamps: { every: 3.2, across: 0.36, up: 4.7, color: "#ffae58" } };
 });
 save(tunnels);

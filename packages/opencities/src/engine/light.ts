@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { LIGHT, SUN } from "./shaders.ts";
 import type { skyUniforms } from "./sky.ts";
+import { tunnelLight } from "./tunnel-light.ts";
 
 export type Time = "sunrise" | "noon" | "afternoon" | "sunset" | "night";
 type Spot = readonly [east: number, up: number, south: number];
@@ -32,18 +33,18 @@ const at = (v: Spot) => new THREE.Vector3(...v), color = (c: string) => new THRE
 
 /** One city's light. Every material shares these uniforms, so a new time of day reaches all of them at once. */
 export function buildLight() {
-  const start = HOURS.afternoon;
+  const start = HOURS.afternoon, tunnels = tunnelLight();
   const uniforms = {
     uSky: { value: color(start.sky) }, uMid: { value: color(start.mid) }, uHorizon: { value: color(start.horizon) },
     uSun: { value: at(start.sun).normalize() }, uDisc: { value: at(start.disc).normalize() },
     uBeam: { value: at(start.beam) }, uShade: { value: at(start.shade) }, uGround: { value: at(start.ground) }, uGlare: { value: at(start.glare) },
     uDark: { value: start.dark }, uNight: { value: start.night },
-    uDome: { value: null as THREE.Texture | null }, uAir: { value: 0 },
+    uDome: { value: null as THREE.Texture | null }, uAir: { value: 0 }, ...tunnels.uniforms,
   };
   const clear = color(start.horizon), stormy = color(start.storm), beam = at(start.beam), glare = at(start.glare);
   let hour = start, turned = true, up = 1, dark = start.dark;
   return {
-    uniforms,
+    uniforms, tunnels,
     /** Takes the color of the air from the drawn sky, so what is far away fades into the sky behind it. */
     breathe(sky: ReturnType<typeof skyUniforms>, storm: number) { uniforms.uDome.value = sky.uDome.value; uniforms.uAir.value = sky.uDome.value ? sky.uDrawn.value * (1 - storm) : 0; },
     set(time: Time) { if (HOURS[time] === hour) return; hour = HOURS[time]; turned = false; },

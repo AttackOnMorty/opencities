@@ -1,5 +1,7 @@
 /** Tunnel endpoints are [east, south, elevation] in local meters. Each level offsets the same grade. */
-export type Tunnel = { from: [number, number, number]; to: [number, number, number]; levels: number[]; width: number; /** How far the way through is kept open before each end, in meters, for a road that lies in a cutting there. */ approach?: number; /** A model draws the inside, so no plain lining is needed. */ bare?: boolean };
+/** The lamps in a tunnel: one in each of two rows every so many meters, how far each row hangs from the middle as a part of the width, how high above the road, and their color. */
+export type Lamps = { every: number; across: number; up: number; color: string };
+export type Tunnel = { from: [number, number, number]; to: [number, number, number]; levels: number[]; width: number; lamps?: Partial<Lamps>; /** How far the way through is kept open before each end, in meters, for a road that lies in a cutting there. */ approach?: number; /** A model draws the inside, so no plain lining is needed. */ bare?: boolean };
 export const CLEARANCE = 7;
 export const APPROACH = 75;
 export const WALL_HALF = 0.2;
