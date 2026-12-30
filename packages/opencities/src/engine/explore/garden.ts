@@ -313,10 +313,8 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
   };
 }
 
-/** The daylight on plants, and the haze in front of them. */
-export /** Sun, shade, snow and haze on what stands at street level. */
-export /** Daylight, snow and haze for what stands beside a person. Hedges and fences share it. */
-export const light = /* glsl */ `
+/** Daylight, snow and haze on what stands at street level: plants, stairs and fences. */
+export const lit = /* glsl */ `
   uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar, uSnow;
   vec3 lit(vec3 c, vec3 n, float open) {
     c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y) * open * 0.85);
@@ -335,7 +333,7 @@ const cardVertex = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }`;
 const cardFragment = /* glsl */ `
-  uniform sampler2D uLeaves; ${light}
+  uniform sampler2D uLeaves; ${lit}
   varying vec2 vUv; varying vec3 vTint; varying vec3 vOut; varying float vKind; varying float vOpen; varying float vDist;
   void main() {
     vec3 c = vTint;
@@ -358,7 +356,7 @@ const bodyVertex = /* glsl */ `
   void main() { vPaint = aPaint.rgb / 255.0; vBare = 1.0 - aPaint.w / 255.0; vOut = aOut.xyz; vAt = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
 /** Behind the leaves are more leaves, painted on the side and darker. Far off, where nothing stands in front of them, they are as light as the others. */
 const bodyFragment = /* glsl */ `
-  uniform sampler2D uLeaves; uniform float uLeafy, uPictured; ${light}
+  uniform sampler2D uLeaves; uniform float uLeafy, uPictured; ${lit}
   varying vec3 vPaint; varying vec3 vOut; varying vec3 vAt; varying float vDist; varying float vBare;
   vec4 spray(vec2 p) {
     // Every second row starts half a spray further on. The change from one spray to the next must not count as a change in size.
