@@ -13,7 +13,7 @@ import { gon, kit } from "./temple-kit.mjs";
 const out = process.argv[2]; if (!out) throw new Error("Say where to save the models: OUT_FOLDER");
 mkdirSync(out, { recursive: true });
 const { PI, cos, sin, hypot, floor, min, max, sqrt } = Math, TAU = 2 * PI;
-const WALL = "flood #f3f1eb", TRIM = "flood #f8f6f1", ROOF = "lead #a3a8aa", DECK = "concrete #c9c6bf", GLASS = "glass #3a464e", FRAME = "paint #f4f2ec", IRON = "metal #2d3133", DRIVE = "concrete #8f8b83", GRASS = "lawn #3f4c33", STEP = "stone #d9d5cc", LAMP = "lamp #ffe9c4";
+const WALL = "flood #f3f1eb", TRIM = "flood #f8f6f1", ROOF = "lead #a3a8aa", DECK = "concrete #c9c6bf", GLASS = "glass #3a464e", FRAME = "paint #f4f2ec", IRON = "metal #2d3133", DRIVE = "concrete #8f8b83", GRASS = "lawn #476530", STEP = "stone #d9d5cc", LAMP = "lamp #ffe9c4";
 const rad = (d) => (d * PI) / 180, ringOf = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 /** What the two models share, on top of the kit. */
