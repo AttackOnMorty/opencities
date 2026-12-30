@@ -1,0 +1,9 @@
+{
+  "id": "connector/ocean-beach",
+  "name": "San Francisco",
+  "region": "California",
+  "country": "United States",
+  "kind": "city",
+  "center": [37.771, -122.503],
+  "reach": 2600
+}
