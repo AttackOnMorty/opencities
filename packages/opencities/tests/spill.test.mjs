@@ -86,5 +86,5 @@ test("only blocks in reach count, and small moves don't", () => {
 
 test("the walls and the light in front of them ask the same question about each window", () => {
   for (const name of ["floorsOf", "busyOf", "litRoom", "litShop", "lampColor"]) assert.ok(buildingFragment.match(new RegExp(`\\b${name}\\(`, "g")).length > 1, name);
-  assert.match(terrainFragment, /spilled\(vPos\.xz\);\s*c \+= uLamp \* lampGlow\(/, "the even glow comes right after the light it makes room for");
+  assert.match(terrainFragment, /spilled\(vPos\.xz\);\s*c \+= street \* lampGlow\(/, "the even glow comes right after the light it makes room for");
 });
