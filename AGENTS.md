@@ -331,7 +331,6 @@ People who roam can climb the real stairs of a city: long flights up a hill, and
 - **What to put on the map:** `highway=steps` along the middle of each flight, and a `highway=footway` between two flights for their landing. `width` in meters makes it look right.
 - **What is estimated:** a flight without a width is 2.2 m wide. The number of steps follows the slope of our ground, and rails are always drawn the same.
 - **What they look like** is in `engine/explore/stairs.ts`. A landmark's own model keeps its own steps.
-- **Tiled stairs:** list them under `mosaics` in `place.json`, with a `name`, their map ids in `flights`, their `colors` from the lowest step to the highest, and the page of an openly licensed photo as `source`. San Francisco's 16th Avenue steps are the example. The site makes up its own pattern in those colors. **Never copy the pictures on the tiles,** because they belong to the artists.
 
 ## Add a business
 
