@@ -124,3 +124,8 @@ test("less rain makes wild grass more golden, and other tall grass keeps its own
   const marks = (kind) => new Set(chosen(meadowsOf({ plants: [["w1", kind, file.plants[0][2], 0.6]] }, spot)).look.filter((_, i) => i % 4 === 3).slice(0, 3000));
   for (const [kind, mark] of [["meadow", 0], ["prairie", 255], ["wild", 128]]) assert.deepEqual([...marks(kind)], [mark]);
 });
+
+test("the edge of distant wild grass is 8 to 16 meters soft on a map of any size", async () => {
+  const { softSize } = await import("../src/engine/hills.ts");
+  for (const half of [1000, 3200, 6400, 9000, 15000]) { const wide = (2 * half) / softSize(half); assert.ok(wide > 7.9 && wide <= 16, `${half}: ${wide}`); }
+});

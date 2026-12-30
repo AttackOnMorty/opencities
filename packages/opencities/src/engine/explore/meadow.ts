@@ -9,9 +9,9 @@ type Spot = [x: number, z: number];
 /** Tall grass in one outline. `high` is its usual height in meters. */
 export type Meadow = { prairie: boolean; /** Grass that nobody planted or cuts, in a color that comes from the rain. */ wild?: boolean; /** Its sides, each from one corner to the next. */ sides: [ax: number, az: number, bx: number, bz: number][]; high: number; box: [x0: number, z0: number, x1: number, z1: number] };
 /** `density` is tufts per meter each way. Up to `close` meters all of them stand, and at `reach` none. */
-export type Size = { density: number; close: number; reach: number; cards: number };
+export type Size = { density: number; close: number; reach: number; cards: number; /** Each card is bent in the middle, so fewer of them cover the ground as well. */ folded?: boolean };
 export const DESKTOP: Size = { density: 3.2, close: 7, reach: 38, cards: 2 };
-export const PHONE: Size = { density: 2.5, close: 3.5, reach: 26, cards: 2 };
+export const PHONE: Size = { density: 2.5, close: 4, reach: 26, cards: 2, folded: true };
 /** Tufts are chosen again after this many meters, from far enough that none is missing before the next time. */
 const AGAIN = 3;
 /** Nothing grows closer than this to a street, a path or a wall, and it is lower up to a meter from one. */
@@ -140,16 +140,21 @@ const vertex = /* glsl */ `
     float gust = sin(dot(aRoot.xz, vec2(0.52, 0.3)) - uTime * 1.5) * 0.6 + sin(dot(aRoot.xz, vec2(-0.23, 0.71)) - uTime * 1.1) * 0.4;
     vec2 wind = vec2(0.86, 0.35) * (0.16 + 0.15 * gust + 0.035 * sin(uTime * 6.0 + angle * 3.0));
     vec2 bend = lean + wind * (1.0 - 0.4 * prairie) + press * 1.1 * off.xz / max(length(off.xz), 0.08);
-    float free = aSlope.z * ${EDGE.toFixed(1)}, wide = pow(grown, 0.6), across = position.x * min(uWide * wide, uWide + 1.6 * free) * step(0.001, full), arch = t * t;
+    float free = aSlope.z * ${EDGE.toFixed(1)}, wide = pow(grown, 0.6), size = min(uWide * wide, uWide + 1.6 * free) * step(0.001, full), arch = t * t;
     // Only tufts right before the eye need a second card. Farther off a look passes through many of them.
     if (position.z > 0.5) {
       #ifdef PHONE
-      across *= 1.0 - smoothstep(2.5, 4.0, distance(aRoot.xyz, cameraPosition));
+      size *= 1.0 - smoothstep(4.0, 6.5, distance(aRoot.xyz, cameraPosition));
       #else
-      across *= 1.0 - smoothstep(4.5, 7.0, distance(aRoot.xyz, cameraPosition));
+      size *= 1.0 - smoothstep(4.5, 7.0, distance(aRoot.xyz, cameraPosition));
       #endif
     }
-    vec3 p = aRoot.xyz + vec3(side.x * across + bend.x * arch * high, high * t * (1.0 - 0.22 * dot(bend, bend) * t) * (1.0 - 0.45 * press) - 0.02, side.y * across + bend.y * arch * high);
+    float across = position.x * size, fold = 0.0;
+    #ifdef PHONE
+    // Each card is bent like an open book. It then hides the ground from every side, and no straight line of stems shows.
+    fold = (abs(position.x) - 0.25) * 0.9 * size;
+    #endif
+    vec3 p = aRoot.xyz + vec3(side.x * across - side.y * fold + bend.x * arch * high, high * t * (1.0 - 0.22 * dot(bend, bend) * t) * (1.0 - 0.45 * press) - 0.02, side.y * across + side.x * fold + bend.y * arch * high);
     bool flat2 = position.z < 0.0;
     vec2 q = position.xy * min(uWide * 1.7 * grown, 0.4 + 1.8 * free) * step(0.001, full);
     if (flat2) p = aRoot.xyz + vec3(q.x, dot(q, aSlope.xy) + 0.03 + 0.02 * aLook.x, q.y);
@@ -255,8 +260,9 @@ export function meadowOf(scene: THREE.Scene, roads: Roads, world: World, { defin
   const points: number[] = [], faces: number[] = [];
   for (let i = 0; i < size.cards; i++) for (const t of [0, 1, 2]) {
     const n = points.length / 3;
-    points.push(-0.5, t / 2, i, 0.5, t / 2, i);
-    if (t < 2) faces.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+    for (const x of size.folded ? [-0.5, 0, 0.5] : [-0.5, 0.5]) points.push(x, t / 2, i);
+    const wide = size.folded ? 3 : 2;
+    if (t < 2) for (let a = n; a < n + wide - 1; a++) faces.push(a, a + 1, a + wide, a + wide, a + 1, a + wide + 1);
   }
   const flat = points.length / 3;
   for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) points.push(x, z, -1);
