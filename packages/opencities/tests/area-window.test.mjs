@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createAreaWindow, mapFor } from "../src/engine/area-window.ts";
+import { createAreaWindow, mapFor, nested } from "../src/engine/area-window.ts";
+import { ownerOf } from "../src/engine/beside.ts";
 import { neighborsOf } from "../src/engine/regions.ts";
 
 const at = (x, y = 0) => [y / 111320, x / 111320];
@@ -258,4 +259,18 @@ test("the rest of a city is no neighbor of its own city, and leads to the same p
   // Its own map takes over where the city's ends.
   assert.equal(mapFor(areas, areas[0], at(1500)), "shore");
   assert.equal(mapFor(areas, areas[1], at(0)), "city");
+});
+
+test("a borough comes before the city around it, whichever is listed first", () => {
+  const box = (x0, x1, y0, y1) => [[at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]];
+  const city = { ...map("city", 0, 9000), border: box(-8000, 8000, -8000, 8000) }, borough = { ...map("borough", 5000, 4000), border: box(3000, 8020, -3000, 3000) };
+  const town = { ...map("town", 12000, 5000), border: box(8000, 15000, -8000, 8000) };
+  assert.ok(nested(borough.border, city.border)); assert.ok(!nested(city.border, borough.border)); assert.ok(!nested(town.border, city.border));
+  for (const areas of [[city, borough, town], [town, borough, city]]) {
+    const drawn = (x, y = 0) => areas[ownerOf(areas, at(x, y))].id;
+    assert.equal(mapFor(areas, null, at(4000)), "borough"); assert.equal(drawn(4000), "borough");
+    assert.equal(mapFor(areas, null, at(0)), "city"); assert.equal(drawn(0), "city");
+    assert.equal(mapFor(areas, null, at(5000, 5000)), "city"); assert.equal(drawn(5000, 5000), "city");
+    assert.equal(mapFor(areas, null, at(9500)), "town");
+  }
 });

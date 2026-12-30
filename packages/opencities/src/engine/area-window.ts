@@ -29,6 +29,23 @@ export function within(border: Position[][], [lat, lon]: Position) {
   return is ? near : -near;
 }
 
+const boxes = new WeakMap<Position[][], number>(), pairs = new WeakMap<Position[][], WeakMap<Position[][], boolean>>();
+/** How much a border holds, in square degrees, to tell which of two is smaller. */
+function sizeOf(border: Position[][]) {
+  let size = boxes.get(border);
+  if (size === undefined) boxes.set(border, (size = Math.max(0, ...border.map((ring) => Math.abs(ring.reduce((t, [lat, lon], i) => { const [y, x] = ring[(i + 1) % ring.length]; return t + lat * x - y * lon; }, 0) / 2)))));
+  return size;
+}
+/** Whether a border lies inside a larger one, as the Bronx does in New York City. The two may share a stretch, which is drawn a little differently on each. */
+export function nested(inner: Position[][], outer: Position[][]) {
+  if (inner === outer || sizeOf(inner) >= sizeOf(outer)) return false;
+  let known = pairs.get(inner);
+  if (!known) pairs.set(inner, (known = new WeakMap()));
+  let is = known.get(outer);
+  if (is === undefined) { const all = inner.flat(); known.set(outer, (is = all.filter((p) => within(outer, p) > -HYSTERESIS).length >= all.length * 0.9)); }
+  return is;
+}
+
 /** The map that someone at a spot is on, or null where there is none. `now` is the one they come from, and they keep it a little past its border. */
 export function mapFor(areas: Area[], now: Area | null | undefined, point: Position) {
   // Between cities, the real border decides. Without one, or near the end of a map, it is the map someone is deepest in.
@@ -36,7 +53,8 @@ export function mapFor(areas: Area[], now: Area | null | undefined, point: Posit
   for (const area of areas) {
     if (area.link || !area.border || inside(area, point) < END) continue;
     const far = within(area.border, point);
-    if (far >= 0 && far > deep) { home = area; deep = far; }
+    // A borough comes before the city around it.
+    if (far >= 0 && (!home || nested(area.border, home.border!) || (far > deep && !nested(home.border!, area.border)))) { home = area; deep = far; }
   }
   if (home && now && home !== now && !now.link && deep < PAST && inside(now, point) >= END) home = now;
   let best: Area | null = null, margin = -Infinity;
