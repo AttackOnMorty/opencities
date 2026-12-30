@@ -613,7 +613,7 @@
   "dev.decisions": "判断",
   "dev.decisions.about": "メンテナーの判断を待っている pull request です。保留中のもの、自動レビューが人に任せたもの、メンテナーのエージェントがカードを書いたものがあります。それぞれ選んでから、判断をコピーして自分のエージェントに貼り付けてください。",
   "dev.decisions.private": "このページからは何も送信されません。選択とメモはこのブラウザに残るので、再読み込みしても消えません。コピーするか消去するまで保たれます。",
-  "dev.decisions.trusted": "カードは、“Who can merge” にいる人が書いた場合にのみ有効です：{people}。Claude のカードには印が付き、提案にすぎません。",
+  "dev.decisions.trusted": "カードは pull request を要約し、どうするかを勧めます。ここに表示されるのは、メンテナーと Claude のカードだけです。",
   "dev.decisions.format": "<a>エージェントがカードを書く方法</a>。",
   "dev.decisions.token": "このサイトのコピーには GitHub トークンがなく、判断のページに必要です。",
   "dev.decisions.group.decide": "判断するもの",

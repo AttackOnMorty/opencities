@@ -613,7 +613,7 @@
   "dev.decisions": "Päätökset",
   "dev.decisions.about": "Pull requestit, jotka odottavat ylläpitäjän päätöstä: pidossa olevat, ne, jotka automaattinen arvio jätti ihmiselle, ja ne, joille ylläpitäjän agentti kirjoitti kortin. Valitse jokaiselle, kopioi sitten päätöksesi ja liitä ne omalle agentillesi.",
   "dev.decisions.private": "Tältä sivulta ei lähetetä mitään. Valintasi ja muistiinpanosi pysyvät tässä selaimessa, joten ne säilyvät sivun uudelleenlatauksessa, kunnes kopioit tai unohdat ne.",
-  "dev.decisions.trusted": "Kortit lasketaan vain, kun joku kohdasta “Who can merge” on kirjoittanut ne: {people}. Clauden kortit on merkitty, ja ne ovat vain ehdotuksia.",
+  "dev.decisions.trusted": "Kortti tiivistää pull requestin ja suosittelee, mitä tehdä. Täällä näkyvät vain ylläpitäjien ja Clauden kortit.",
   "dev.decisions.format": "<a>Miten agentti kirjoittaa kortin</a>.",
   "dev.decisions.token": "Tässä sivuston kopiossa ei ole GitHub-tunnusta, jota päätökset tarvitsevat.",
   "dev.decisions.group.decide": "Päätettävät",

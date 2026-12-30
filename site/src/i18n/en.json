@@ -613,7 +613,7 @@
   "dev.decisions": "Decisions",
   "dev.decisions.about": "Pull requests that wait on a maintainer's decision: those on hold, those the automatic review left to a person, and those a maintainer's agent wrote a card for. Choose for each, then copy your decisions and paste them into your own agent.",
   "dev.decisions.private": "Nothing is sent from this page. Your choices and notes stay in this browser, so a reload keeps them, until you copy them or forget them.",
-  "dev.decisions.trusted": "Cards count only when someone in “Who can merge” wrote them: {people}. Cards by Claude are marked, and only suggest.",
+  "dev.decisions.trusted": "A card sums up a pull request and recommends what to do. Only cards by the project's maintainers and by Claude show here.",
   "dev.decisions.format": "<a>How an agent writes a card</a>.",
   "dev.decisions.token": "This copy of the site has no GitHub token, which the decisions need.",
   "dev.decisions.group.decide": "To decide",

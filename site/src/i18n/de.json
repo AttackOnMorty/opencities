@@ -613,7 +613,7 @@
   "dev.decisions": "Entscheidungen",
   "dev.decisions.about": "Pull Requests, die auf eine Entscheidung des Projektteams warten: die zurückgestellten, die, die die automatische Durchsicht einem Menschen überlassen hat, und die, zu denen der Agent eines Teammitglieds eine Karte geschrieben hat. Wähle bei jedem, kopiere dann deine Entscheidungen und füge sie in deinen eigenen Agenten ein.",
   "dev.decisions.private": "Von dieser Seite wird nichts gesendet. Deine Auswahl und Notizen bleiben in diesem Browser, sodass sie ein Neuladen überstehen, bis du sie kopierst oder vergisst.",
-  "dev.decisions.trusted": "Karten zählen nur, wenn jemand aus “Who can merge” sie geschrieben hat: {people}. Karten von Claude sind gekennzeichnet und nur Vorschläge.",
+  "dev.decisions.trusted": "Eine Karte fasst einen Pull Request zusammen und empfiehlt, was zu tun ist. Hier erscheinen nur Karten vom Projektteam und von Claude.",
   "dev.decisions.format": "<a>Wie ein Agent eine Karte schreibt</a>.",
   "dev.decisions.token": "Diese Kopie der Seite hat kein GitHub-Token, das die Entscheidungen brauchen.",
   "dev.decisions.group.decide": "Zu entscheiden",

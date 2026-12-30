@@ -613,7 +613,7 @@
   "dev.decisions": "Quyết định",
   "dev.decisions.about": "Các pull request đang chờ quyết định của người bảo trì: những cái đang tạm giữ, những cái mà lượt xem xét tự động để cho người quyết định, và những cái mà tác tử của người bảo trì đã viết thẻ. Chọn cho từng cái, rồi sao chép các quyết định và dán vào tác tử của bạn.",
   "dev.decisions.private": "Trang này không gửi gì đi. Lựa chọn và ghi chú của bạn nằm trong trình duyệt này, nên tải lại trang vẫn còn, cho đến khi bạn sao chép hoặc xóa chúng.",
-  "dev.decisions.trusted": "Thẻ chỉ được tính khi do người trong “Who can merge” viết: {people}. Thẻ của Claude được đánh dấu và chỉ là gợi ý.",
+  "dev.decisions.trusted": "Mỗi thẻ tóm tắt một pull request và đề xuất nên làm gì. Ở đây chỉ hiện thẻ của người bảo trì và của Claude.",
   "dev.decisions.format": "<a>Cách tác tử viết thẻ</a>.",
   "dev.decisions.token": "Bản sao này của trang không có token GitHub, thứ mà phần quyết định cần.",
   "dev.decisions.group.decide": "Cần quyết định",

@@ -613,7 +613,7 @@
   "dev.decisions": "Decisões",
   "dev.decisions.about": "Pull requests que aguardam a decisão de um mantenedor: os que estão em espera, os que a revisão automática deixou para uma pessoa e aqueles para os quais o agente de um mantenedor escreveu um cartão. Escolha em cada um, depois copie suas decisões e cole no seu próprio agente.",
   "dev.decisions.private": "Nada é enviado desta página. Suas escolhas e notas ficam neste navegador, então continuam após recarregar, até você copiá-las ou esquecê-las.",
-  "dev.decisions.trusted": "Os cartões só valem quando alguém em “Who can merge” os escreveu: {people}. Os de Claude estão marcados e são apenas sugestões.",
+  "dev.decisions.trusted": "Um cartão resume um pull request e recomenda o que fazer. Aqui aparecem só os cartões dos mantenedores e do Claude.",
   "dev.decisions.format": "<a>Como um agente escreve um cartão</a>.",
   "dev.decisions.token": "Esta cópia do site não tem um token do GitHub, que as decisões precisam.",
   "dev.decisions.group.decide": "A decidir",
