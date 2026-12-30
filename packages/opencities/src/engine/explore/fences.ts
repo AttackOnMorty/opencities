@@ -56,9 +56,9 @@ type Side = ReturnType<typeof sideOf>;
 export function sheetOf(limits: Limits) { return { solid: sideOf(limits.solid), sheer: sideOf(limits.sheer), casts: 0, cast: new Float32Array(limits.solid * 4), stops: [] as Post[] }; }
 export type Sheet = ReturnType<typeof sheetOf>;
 
-/** People walk along the middle of the drawn sidewalk, which can be wider than the real one. Says whether a piece of fence runs across that. One along the street leaves room beside it, so it may stay. */
+/** The drawn sidewalk can be wider than the real one. Says whether a piece of fence runs across it. One along the street leaves room beside it, so it may stay. */
 export function crossesWalk(roads: Pick<Roads, "near" | "away">) {
-  const cells = new Map<string, Piece[]>(), need = (p: Piece) => p.width / 2 + sidewalkWidth(p.width) * 0.7;
+  const cells = new Map<string, Piece[]>(), need = (p: Piece) => p.width / 2 + sidewalkWidth(p.width);
   const about = (x: number, z: number) => {
     const i = Math.floor(x / 8), j = Math.floor(z / 8), key = `${i},${j}`, known = cells.get(key);
     if (known) return known;

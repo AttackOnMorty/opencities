@@ -155,14 +155,14 @@ test("a fence with no house near it is a field's, which people see through", () 
   assert.equal(kindHere("field", "us/boston", "Massachusetts"), kindHere("fence", "us/boston", "Massachusetts"));
 });
 test("a garden fence stops before the sidewalk, and one along the street stays", () => {
-  // A street 6 m wide runs from west to east, so people walk 5 m from its middle.
+  // A street 6 m wide runs from west to east, so its sidewalks reach 7 m from its middle.
   const roads = roadsOf([[6, -200, 0, 200, 0]]), s = built([way(1, { barrier: "fence" }, [[0, -12], [0, 12]]), way(2, { barrier: "fence" }, [[-20, 4.5], [-4, 4.5]])], { roads });
   const across = s.stops.filter((p) => Math.abs(p.x) < 0.1), beside = s.stops.filter((p) => p.x < -3);
-  for (const p of across) assert.ok(Math.min(Math.abs(p.z), Math.abs(p.to.z)) >= 5.7, `${p.z} ${p.to.z}`);
+  for (const p of across) assert.ok(Math.min(Math.abs(p.z), Math.abs(p.to.z)) >= 6.99, `${p.z} ${p.to.z}`);
   assert.ok(across.some((p) => p.z > 0) && across.some((p) => p.z < 0));
   near(beside.reduce((sum, p) => sum + Math.hypot(p.to.x - p.x, p.to.z - p.z), 0), 16, 0.1);
   const things = thingsOf(() => 0, roads); things.fence(s.stops);
-  for (let x = -3; x <= 3; x += 0.2) for (const z of [-5, 5]) assert.ok(!things.push({ x, y: 0, z }, 0.35, 1.8), `walks past ${x}, ${z}`);
+  for (let x = -3; x <= 3; x += 0.2) for (const z of [-6.6, -5, 5, 6.6]) assert.ok(!things.push({ x, y: 0, z }, 0.35, 1.8), `walks past ${x}, ${z}`);
 });
 test("people fit through a gate in a thick wall", () => {
   const s = built([way(1, { barrier: "wall", width: "1.5" }, [[-20, 0], [0, 0], [20, 0]]), { type: "node", id: 101, tags: { barrier: "gate", width: "0.7" } }]), things = thingsOf(() => 0, roadsOf([]));
