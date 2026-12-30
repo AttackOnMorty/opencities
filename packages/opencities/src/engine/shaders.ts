@@ -912,6 +912,9 @@ export const terrainFragment = /* glsl */ `
   uniform sampler2D uPaintClose; uniform vec3 uWalkColor;
   #endif
   uniform sampler2D uPaint; uniform vec3 uWaterColor; uniform vec3 uRoadColor; uniform vec3 uGroundColor; uniform float uHalf;
+  #ifdef STONE
+  uniform sampler2D uSheer;
+  #endif
   ${rained}
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist;
   #ifdef ROCK
@@ -972,9 +975,9 @@ export const terrainFragment = /* glsl */ `
     if (max(abs(vPos.x), abs(vPos.z)) < CLOSE - 2.0) plain = texture2D(uPaintClose, vec2(vPos.x, -vPos.z) / (2.0 * CLOSE) + 0.5);
     #endif
     #ifdef STONE
-    // The map's shore can run a little inside a sea cliff, which left a hole in the rock. The water lies level, so what stands over it right beside the land is still the cliff, and is drawn as rock in the land's color.
+    // The map's shore can run a little inside a sea cliff, which left a hole in the rock. The water lies level, so what stands over it right beside the land is still the cliff, and is drawn as rock in the land's color. Below a low shore the coarse heights run on into the sea as well, and there is no rock. See sheer.ts.
     float rim = 0.0;
-    if (plain.a < 0.5 && vPos.y > 0.05 && (vPos.y > 1.5 || abs(lean.y) < 0.82 * length(lean))) {
+    if (plain.a < 0.5 && vPos.y > 0.05 && (vPos.y > 1.5 || abs(lean.y) < 0.82 * length(lean)) && texture2D(uSheer, vPos.xz / (2.0 * uHalf) + 0.5).r > 0.96) {
       vec4 land = textureLod(uPaint, spot, log2(60.0 * float(textureSize(uPaint, 0).x) / (2.0 * uHalf)));
       if (land.a > 0.04) { plain = vec4(land.rgb / land.a, 1.0); rim = 1.0; }
     }
