@@ -15,7 +15,8 @@ import { type Framed, framedOn } from "./summit.ts";
 import type { Part } from "./parts.ts";
 import { applyEdits, type Business, type Edits, type Facts, flatten, howKnown, type Landmark, type Place, type Sight } from "./data.ts";
 import { readFacts } from "./facts.ts";
-import type { Time } from "./light.ts";
+import { HOURS, type Time } from "./light.ts";
+import { hourAt, moonAt, moved, nameOf, nightAt, type Sun, sunAt } from "./sun.ts";
 import { apart, beside, blocksOf, holds, only, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
 import { awaited, caughtUp, drawing, prepare as prepareFor, taking } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
@@ -817,6 +818,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     out.toBlob(done, "image/jpeg", 0.92);
   };
   const flare = sunFlare(renderer, city.pictures.uniforms);
+  /** The sun of the last moment, while the map follows the real one. */
+  let followed: Sun | null = null;
   /** When the last picture was drawn. */
   let drawnAt = 0;
   /** `must` draws even while the graphics chip is busy, for a picture that is needed right away. */
@@ -1517,9 +1520,19 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     },
     /** Tints every building by how much is known about it. */
     needsHelp(show: boolean) { city.setHelp(show); next?.setHelp(show); wake(); },
-    /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
-    time(t: Time) { city.setTime(t); next?.setTime(t); wake(); },
-    weather(w: "rain" | "snow" | null) { city.setWeather(w); next?.setWeather(w); wake(); },
+    /** Moves the sun, or brings out the city's lights and the moon in the phase it has today. Places open in the afternoon. */
+    /** A date brings the sun, or the night, that this place has at that moment. Give a new one every minute to follow the sun. It says which time of day that is most like. */
+    time(t: Time | Date): Time {
+      const sun = t instanceof Date ? sunAt(t, ...place.center) : null;
+      // It moves a degree in four minutes, and every step draws all shadows again.
+      if (sun && followed && moved(sun, followed) < 1) return nameOf(sun);
+      followed = sun;
+      const hour = sun ? hourAt(sun, moonAt(t as Date, ...place.center)) : t === "night" ? nightAt(new Date()) : HOURS[t as Time];
+      city.setTime(hour); next?.setTime(hour); wake();
+      return sun ? nameOf(sun) : t as Time;
+    },
+    /** `clouds` is how much of the sky they cover, from 0 to 1. Without it, the day is fair. */
+    weather(w: "rain" | "snow" | null, clouds: number | null = null) { city.setWeather(w, clouds); next?.setWeather(w, clouds); wake(); },
     /** Brings out the cherry blossoms, or puts them away. Null follows the calendar, as when a place opens. */
     bloom(on: boolean | null) { city.setBloom(on); next?.setBloom(on); wake(); },
     /** Draw an externally simulated vehicle. The caller supplies every position and decides when to move. */
