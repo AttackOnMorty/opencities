@@ -87,7 +87,7 @@ test("what is inside the files of a place can ask a person", () => {
   for (const old of [undefined, by("cat")]) assert.match(inside(`${at}models/tower.json`, by("mia"), old), /isn't the pull request's author/);
   assert.equal(insideAsks([{ path: `${at}scene.json`, text: null }], new Map(), "cat"), null);
 });
-test("a name or an address that main doesn't have for a building asks a person, whoever the author is, and never says it", () => {
+test("a name, an address or other free text that main doesn't have for a building asks a person, whoever the author is, and never says it", () => {
   const at = "places/us/boston/", NAME = "The Zebulon Quimby House", STREET = "7 Made-up Lane";
   const main = {
     [`${at}facts.json`]: { w1: { name: "Town Hall", height: 20, website: "https://hall.example" }, w2: { name: "Old Mill", use: "house" } },
@@ -98,19 +98,21 @@ test("a name or an address that main doesn't have for a building asks a person, 
   const says = (name, change, author) => { const now = structuredClone(main); change(now[`${at}${name}.json`]); return insideAsks([{ path: `${at}${name}.json`, text: JSON.stringify(now[`${at}${name}.json`]) }], new Map(Object.entries(main).map(([path, o]) => [path, JSON.stringify(o)])), author ?? "cat"); };
   for (const author of ["cat", "ann"]) for (const [name, change, id] of [
     ["facts", (o) => { o.w9 = { name: NAME, use: "house" }; }, "w9"], ["facts", (o) => { o.w2.name = NAME; }, "w2"], ["facts", (o) => { o.w2.name = "Town Hall"; }, "w2"], ["facts", (o) => { o.w2.alt_name = NAME; }, "w2"], ["facts", (o) => { o.w2.names = { fr: [NAME] }; }, "w2"],
+    // The page of a building shows a use it has no word for as it is written, and the tools for agents pass on all three.
+    ["facts", (o) => { o.w9 = { use: NAME }; }, "w9"], ["facts", (o) => { o.w2.use = NAME; }, "w2"], ["facts", (o) => { o.w2.use = "zebulon_quimby"; }, "w2"], ["facts", (o) => { o.w1.year = `1890, ${NAME}`; }, "w1"], ["facts", (o) => { o.w1.wikidata = NAME; }, "w1"],
     ["street", (o) => { o.shops.push({ id: "n9", name: NAME, kind: "shop", at: [1, 2] }); }, "n9"], ["street", (o) => { o.shops[0].address = STREET; }, "n1"], ["street", (o) => { o.raised.w3 = NAME; }, "w3"],
     ["about", (o) => { o.buildings.w2 = { address: STREET }; }, "w2"], ["about", (o) => { o.buildings.w1.address = STREET; }, "w1"], ["about", (o) => { o.areas.push({ name: NAME, in: ["w2"] }); }, ""],
   ]) {
     const no = says(name, change, author);
-    assert.match(no, new RegExp(`${name}\\.json has a new name or address${id && ` for ${id}`}, and somebody`)); assert.doesNotMatch(no, /Quimby|Made-up/);
+    assert.match(no, new RegExp(`${name}\\.json has a new name, address or description${id && ` for ${id}`}, and somebody`)); assert.doesNotMatch(no, /Quimby|Made-up/i);
   }
   for (const [name, change] of [
-    ["facts", (o) => { o.w1.height = 31; o.w1.website = "https://new.example"; o.w1.wikidata = "Q1"; delete o.w2; }], ["facts", (o) => { delete o.w2.name; o.w5 = { height: 9, use: "yes" }; }],
+    ["facts", (o) => { o.w1.height = 31; o.w1.website = "https://new.example"; o.w1.wikidata = "Q1"; delete o.w2; }], ["facts", (o) => { delete o.w2.name; o.w5 = { height: 9, use: "yes", year: "1801...1850" }; }],
     ["street", (o) => { o.read = "2026-12-30"; o.raised.w4 = "bridge"; o.buried.push("w8"); o.shops[0].hours = "24/7"; delete o.shops[0].address; }], ["street", (o) => { o.shops = []; }],
     ["about", (o) => { o.buildings.w1.website = "https://hall.example"; o.buildings.w1.hours = "Mo-Fr"; o.areas[0].in.push("w2"); }], ["about", (o) => { o.buildings = {}; }],
   ]) assert.equal(says(name, change), null, name);
   // A place that has no such file yet gets every name for the first time.
-  assert.match(inside(`${at}about.json`, JSON.stringify(main[`${at}about.json`])), /new name or address/);
+  assert.match(inside(`${at}about.json`, JSON.stringify(main[`${at}about.json`])), /new name, address or description/);
   assert.equal(inside(`${at}about.json`, JSON.stringify({ buildings: {} })), null);
   assert.match(insideAsks([{ path: `${at}street.json`, text: null }], new Map(), "cat"), /street\.json can't be read/);
 });

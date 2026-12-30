@@ -49,23 +49,25 @@ export function dataReasons(files, { id, fresh, author, country, before, old = n
 
 /** The files that say what a building or a shop is called and where. The map also names homes after the people who live there, and such a name looks like any other. */
 const NAMED = /^places\/[^/]+\/[^/]+\/(?:facts|street|about)\.json$/, MAP_ID = /^[nwr]\d+$/;
-/** What their fields say that is neither a name nor an address. Any other field counts as one. */
-const PLAIN = new Set(["use", "kind", "cuisine", "level", "year", "hours", "entry", "website", "wikidata", "record", "checked", "read", "source", "license", "timeZone", "in", "buried"]);
-/** The names and addresses in such a file, by map id, added to `all`. What stands outside every building, such as a neighborhood, is under "". */
+/** Fields whose words the site never shows as they are written: it links them, reads hours from them, or has its own word for each. Any other field counts as a name. */
+const PLAIN = new Set(["kind", "cuisine", "level", "hours", "entry", "website", "record", "checked", "read", "source", "license", "timeZone", "in", "buried"]);
+/** Fields that the site or its tools for agents pass on as written, with what can't hold anybody's name. A use of "yes" is never shown. */
+const HARMLESS = { use: /^yes$/, year: /^\P{L}*$/u, wikidata: /^Q\d+(;Q\d+)*$/ };
+/** The names, addresses and other free text in such a file, by map id, added to `all`. What stands outside every building, such as a neighborhood, is under "". */
 function namesIn(data, all = new Map(), id = "", field = "") {
-  if (typeof data === "string") { if (!PLAIN.has(field) && !(MAP_ID.test(field) && data === "bridge")) all.set(id, (all.get(id) ?? new Set()).add(data)); }
+  if (typeof data === "string") { if (!PLAIN.has(field) && !(Object.hasOwn(HARMLESS, field) && HARMLESS[field].test(data)) && !(MAP_ID.test(field) && data === "bridge")) all.set(id, (all.get(id) ?? new Set()).add(data)); }
   else if (Array.isArray(data)) for (const x of data) namesIn(x, all, id, field);
   else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) namesIn(x, all, MAP_ID.test(k) ? k : typeof data.id === "string" ? data.id : id, k);
   return all;
 }
-/** Why the names of buildings and shops need a person: one gains a name or an address that main doesn't have for it, and only somebody who looks can tell whether that is a home. The answer has its map id and never the name, because everybody can read it. */
+/** Why the names of buildings and shops need a person: one gains a name, an address or other free text that main doesn't have for it, and only somebody who looks can tell whether that is a home. The answer has its map id and never the name, because everybody can read it. */
 export function namedAnew(files, old) {
   const had = new Map(), mine = files.filter((f) => NAMED.test(f.path));
   for (const { path } of mine) try { namesIn(JSON.parse(old.get(path) ?? "null"), had); } catch { /* main has no names there that count */ }
   for (const { path, text } of mine) {
     let now;
     try { now = namesIn(JSON.parse(text ?? "")); } catch { return `${path} can't be read`; }
-    for (const [id, names] of now) if ([...names].some((n) => !had.get(id)?.has(n))) return `${path} has a new name or address${MAP_ID.test(id) ? ` for ${id}` : ""}, and somebody has to see that it isn't a private home`;
+    for (const [id, names] of now) if ([...names].some((n) => !had.get(id)?.has(n))) return `${path} has a new name, address or description${MAP_ID.test(id) ? ` for ${id}` : ""}, and somebody has to see that it isn't a private home`;
   }
   return null;
 }
