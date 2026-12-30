@@ -1,0 +1,10 @@
+{
+  "about": "Longwy: the ocher limestone of the fortress and its barracks, cream, buff and gray render on the workers' houses, under slate and brown-red tiles. Colors are estimated from openly licensed photos on Wikimedia Commons.",
+  "walls": ["#d3bf96", "#dcd2bd", "#c8b48c", "#e2dccf", "#cdbfa8", "#b9ab95", "#d8c4a8"],
+  "roofs": ["#8d8e90", "#77797c", "#a8a6a1"],
+  "ground": "#a19a8b",
+  "road": "#636467",
+  "green": "#5f7b45",
+  "tiles": ["#565a61", "#8a5342", "#61656b", "#98604a", "#74493c"],
+  "glass": 0.25
+}
