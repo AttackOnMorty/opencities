@@ -51,6 +51,8 @@ export const OPENS_WITHIN = 2000, FREEZES_UNDER = 200;
 export type Bin = { from: number; to: number; values: number[] };
 /** How wide the bars are on a scale from 0 to `most`: 1, 2 or 5 times a power of ten, so that at most 30 fit. */
 export function binWidth(most: number): number {
+  // When nothing took any time, such as places that never froze, any width will do.
+  if (!(most > 0)) return 1;
   const ten = 10 ** Math.floor(Math.log10(most / 30));
   return [1, 2, 5, 10].map((n) => n * ten).find((w) => most / w <= 30)!;
 }

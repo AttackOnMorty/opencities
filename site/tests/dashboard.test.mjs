@@ -178,7 +178,7 @@ test("the ground of all time counts from the project's first day", () => {
 test("a histogram counts every visit once, in steps that are easy to read", () => {
   assert.deepEqual(binsOf([25, 20, 22.2, 24.9, 70.3], 5), [{ from: 20, to: 25, values: [20, 22.2, 24.9] }, { from: 25, to: 30, values: [25] }, { from: 70, to: 75, values: [70.3] }], "a value on an edge goes in the bar that starts there");
   assert.deepEqual(binsOf([99, 100], 5, 100), [{ from: 95, to: 100, values: [99, 100] }], "a full score has no bar beyond the scale");
-  assert.deepEqual([128, 1993, 30, 31].map(binWidth), [5, 100, 1, 2]);
+  assert.deepEqual([128, 1993, 30, 31, 0].map(binWidth), [5, 100, 1, 2, 1]);
   for (const t of JSON.parse(readFileSync(new URL("../src/data/timings.json", import.meta.url), "utf8")).timings.filter((x) => x.each)) {
     const bins = binsOf(t.each, binWidth(Math.max(...t.each)));
     assert.equal(bins.reduce((n, b) => n + b.values.length, 0), t.each.length, `${t.place} ${t.metric}: a visit is missing`);
