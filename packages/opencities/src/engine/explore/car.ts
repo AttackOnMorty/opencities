@@ -124,7 +124,7 @@ export async function loadCar(url: string, renderer: THREE.WebGLRenderer, light:
   const lamp = lit ? lampOf(light) : null;
   const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 v; void main() { v = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 v; void main() { vec2 e = 1.0 - smoothstep(0.35, 1.0, abs(v)); gl_FragColor = vec4(0.03, 0.04, 0.06, 0.55 * e.x * e.y); }" }));
   patch.renderOrder = 11;
-  const lamps = headlights(light), shines = materials.flatMap((m) => ("envMapIntensity" in m ? [{ m, full: m.envMapIntensity }] : []));
+  const lamps = headlights(light), shines = materials.flatMap((m) => ("envMapIntensity" in m ? [{ m, full: m.envMapIntensity as number }] : []));
   group.add(pivot, patch, lamps);
   if (lamp) group.add(lamp.group);
   const from = new THREE.Vector3(), way = new THREE.Vector3(), turned = new THREE.Quaternion();
