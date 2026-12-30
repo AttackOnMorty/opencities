@@ -185,10 +185,9 @@ function Card({ i, at, c, set, open, turn, next, no }: One & { open: boolean; tu
           {picture ? <img src={picture.url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-12 w-16 shrink-0 rounded-md border border-line object-cover" /> : <span aria-hidden="true" className="h-12 w-16 shrink-0 rounded-md bg-line/50" />}
           <span className="grid min-w-0 flex-1 gap-0.5">
             <span className={`text-base font-medium ${open ? "" : "line-clamp-2"}`}><span className="text-muted" dir="ltr">#{i.number}</span> <span dir="auto">{i.title}</span></span>
-            <span className="flex flex-wrap items-baseline gap-x-3 text-sm text-muted">{i.author && <span>{user(i.author)}</span>}<span className={DOT[VOICE[i.claude]]}>{t("dev.claude")} {t(`dev.claude.${i.claude}`)}</span></span>
+            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-muted">{chosen && <span className="max-w-full truncate rounded-full border border-link px-2.5 font-medium text-link"><Label o={chosen} /></span>}{i.author && <span dir="ltr">{i.author}</span>}<span className={DOT[VOICE[i.claude]]}>{t("dev.claude")} {t(`dev.claude.${i.claude}`)}</span></span>
             {!open && <span className="truncate text-sm">{no ? <span className="text-unsure"><NoGo no={no} /></span> : i.section !== "answered" && i.card?.why ? <span dir="auto">{i.card.why}</span> : <Asks i={i} />}</span>}
           </span>
-          {chosen && <span className="shrink-0 rounded-full border border-link px-2.5 py-0.5 text-sm font-medium text-link max-sm:max-w-24 max-sm:truncate sm:max-w-60"><Label o={chosen} /></span>}
           <span aria-hidden="true" className={`mt-1 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
         </button>
       </h3>
@@ -419,7 +418,7 @@ export function ReviewQueue({ b }: { b: Review }) {
       {said === "manual" && <textarea readOnly dir="ltr" className="h-64 w-full rounded-lg border border-line bg-surface p-3 font-mono text-sm" value={text} onFocus={(e) => e.target.select()} aria-label={t("dev.decisions.manual")} />}
       {mine.length > 0 && (tab === "person" || done > 0) && (
         <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap items-center justify-center gap-x-3 border-t border-line bg-surface px-4 py-3 text-base max-sm:justify-between max-sm:py-1.5">
-          <span className="text-muted max-sm:text-sm sm:min-w-36">{t("dev.decisions.decided", { done: number(language, done), all: number(language, mine.length) })}</span>
+          <span className="text-muted sm:min-w-36"><span className="max-sm:sr-only">{t("dev.decisions.decided", { done: number(language, done), all: number(language, mine.length) })}</span><span className="sm:hidden" aria-hidden="true">{number(language, done)}/{number(language, mine.length)}</span></span>
           {/* One line on a phone: the rest is behind a button. */}
           <div className={`contents max-sm:order-last max-sm:w-full max-sm:flex-wrap max-sm:gap-x-4 ${more ? "max-sm:flex" : "max-sm:hidden"}`}>
             {mine.some(taken) && <button type="button" className={`max-sm:min-h-11 max-sm:border-0 max-sm:px-0 ${SECOND}`} onClick={take}><T k="dev.decisions.take" /></button>}

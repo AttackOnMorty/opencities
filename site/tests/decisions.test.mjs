@@ -134,7 +134,7 @@ test("a page that is open puts what GitHub says now on its list, and never keeps
 
 test("the board asks GitHub once for each 100 open pull requests, at most 3 times", async () => {
   const asked = [], page = (nodes, next) => ({ repository: { pullRequests: { pageInfo: { hasNextPage: !!next, endCursor: next ?? null }, nodes } } });
-  const b = await readPulls(async (q) => { asked.push(q); return asked.length === 1 ? page([raw(1, [comment(card()), comment("plain words", { author: { login: "mallory" } })], { body: `long words ![](${ATTACHED})` }), null], "c1") : page([raw(2)]); }, new Date("2026-12-29T02:00:00Z"));
+  const b = await readPulls(async (q) => { asked.push(q); return asked.length === 1 ? page([raw(1, [comment(card()), comment("plain words", { author: { login: "mallory" }, authorAssociation: "NONE" })], { body: `long words ![](${ATTACHED})` }), null], "c1") : page([raw(2)]); }, new Date("2026-12-29T02:00:00Z"));
   assert.equal(asked.length, 2);
   assert.match(asked[0], /pullRequests\(states: OPEN, baseRefName: "main", first: 100, orderBy/);
   assert.match(asked[1], /after: "c1"/);
