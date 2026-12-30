@@ -143,6 +143,7 @@ const fragmentShader = /* glsl */ `
       if (alpha <= 0.0) discard;
       #else
       if (alpha < 0.5) discard;
+      alpha = 1.0;
       #endif
       slope = vec3(0.502);
       through = 0.35 * pow(max(0.0, dot(normalize(vPos - cameraPosition), uSun)), 3.0);
