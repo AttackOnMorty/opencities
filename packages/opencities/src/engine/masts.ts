@@ -8,18 +8,26 @@ const ARM = 1.5, REACH = 800, AGAIN = 60;
 
 /** Leaves out lamps that would stand in the middle of another street, as at a crossing. Roads are [width, x, y, x, y, ...] in half meters. */
 export function besideRoads(lamps: Lamp[], roads: readonly number[][]): Lamp[] {
-  const CELL = 40, cells = new Map<number, number[]>(), key = (i: number, j: number) => (i + 5000) * 10007 + j + 5000;
-  const flat: number[] = [];
-  for (const [wide, ...l] of roads) for (let i = 0; i + 3 < l.length; i += 2) {
-    const ax = l[i] / 2, az = -l[i + 1] / 2, bx = l[i + 2] / 2, bz = -l[i + 3] / 2, r = wide / 2, n = flat.push(ax, az, bx, bz, r) / 5 - 1, long = Math.hypot(bx - ax, bz - az), steps = Math.ceil(long / CELL) || 1, seen = new Set<number>();
-    // The cells beside the line, in steps no longer than a cell.
-    for (let s = 0; s <= steps; s++) { const x = ax + ((bx - ax) * s) / steps, z = az + ((bz - az) * s) / steps, ci = Math.floor(x / CELL), cj = Math.floor(z / CELL); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) seen.add(key(ci + a, cj + b)); }
-    for (const k of seen) { const c = cells.get(k); if (c) c.push(n); else cells.set(k, [n]); }
+  if (!lamps.length) return [];
+  // The lamps lie in a grid and each street looks only at the cells it touches. A city has far more streets than lamps, so this runs while it opens without a stop.
+  const CELL = 40;
+  let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity;
+  for (const [x, , z] of lamps) { west = Math.min(west, x); east = Math.max(east, x); north = Math.min(north, z); south = Math.max(south, z); }
+  const across = Math.floor((east - west) / CELL) + 1, down = Math.floor((south - north) / CELL) + 1, first = new Int32Array(across * down).fill(-1), next = new Int32Array(lamps.length), out = new Uint8Array(lamps.length);
+  lamps.forEach(([x, , z], n) => { const c = Math.floor((z - north) / CELL) * across + Math.floor((x - west) / CELL); next[n] = first[c]; first[c] = n; });
+  for (const l of roads) {
+    const r = l[0] / 2 - 0.6;
+    for (let i = 1; i + 3 < l.length; i += 2) {
+      const ax = l[i] / 2, az = -l[i + 1] / 2, bx = l[i + 2] / 2, bz = -l[i + 3] / 2, dx = bx - ax, dz = bz - az, long = dx * dx + dz * dz || 1;
+      const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - west) / CELL)), x1 = Math.min(across - 1, Math.floor((Math.max(ax, bx) + r - west) / CELL)), z0 = Math.max(0, Math.floor((Math.min(az, bz) - r - north) / CELL)), z1 = Math.min(down - 1, Math.floor((Math.max(az, bz) + r - north) / CELL));
+      for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) for (let n = first[cz * across + cx]; n >= 0; n = next[n]) {
+        if (out[n]) continue;
+        const x = lamps[n][0] - ax, z = lamps[n][2] - az, t = Math.max(0, Math.min(1, (x * dx + z * dz) / long)), u = x - dx * t, v = z - dz * t;
+        if (r > 0 && u * u + v * v < r * r) out[n] = 1;
+      }
+    }
   }
-  return lamps.filter(([x, , z]) => !cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)))?.some((n) => {
-    const [ax, az, bx, bz, r] = flat.slice(n * 5, n * 5 + 5), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.hypot(x - ax - dx * t, z - az - dz * t) < r - 0.6;
-  }));
+  return lamps.filter((_, n) => !out[n]);
 }
 
 const vertex = /* glsl */ `

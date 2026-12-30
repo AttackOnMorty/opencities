@@ -548,6 +548,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       next -= long;
     }
   }
+  await rest();
   const standingLamps = besideRoads(placed, data.roads), spots = standingLamps.map(([x, y, z, wide]): [x: number, y: number, z: number, wide: number] => [x, y, z, wide]);
   // From the street, a lamp is a lamp, not a glow the size of a house.
   const bulb = { value: 1 };

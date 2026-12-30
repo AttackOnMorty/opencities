@@ -21,3 +21,18 @@ test("posts stand near the view after dark, and never more than fit", () => {
   assert.equal(mesh.geometry.instanceCount, 500);
   assert.equal(mesh.geometry.attributes.aAt.getY(0), 0);
 });
+
+test("sorting lamps into a grid leaves out the same ones as looking at every street", () => {
+  let seed = 7;
+  const next = (n) => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5) * n; };
+  const roads = Array.from({ length: 300 }, () => { const x = next(4000), y = next(4000); return [6 + Math.abs(next(30)), x, y, x + next(900), y + next(900), x + next(900), y + next(900)]; });
+  const lamps = Array.from({ length: 1500 }, () => [next(1600), 8, next(1600), 10, 0, 1]);
+  const under = ([x, , z]) => roads.some(([wide, ...l]) => [0, 2].some((i) => {
+    const ax = l[i] / 2, az = -l[i + 1] / 2, dx = l[i + 2] / 2 - ax, dz = -l[i + 3] / 2 - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t) < wide / 2 - 0.6;
+  }));
+  const kept = besideRoads(lamps, roads);
+  assert.ok(kept.length > 100 && kept.length < 1450);
+  assert.deepEqual(kept, lamps.filter((l) => !under(l)));
+  assert.deepEqual(besideRoads([], roads), []);
+});
