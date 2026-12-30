@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildRails } from "../src/engine/rails.ts";
 import { BEDS, systemOf, trackLook } from "../src/engine/rail-kinds.mjs";
 
 const look = (country, tags, where) => trackLook(systemOf({ railway: "rail", ...tags }, country), country, where);
@@ -33,4 +34,21 @@ test("rubber tires, racks, linear motors and old metros look like themselves", (
 test("a track that nothing is known about looks like its country's", () => {
   assert.deepEqual(["us", "de"].map((c) => [trackLook(undefined, c).half, trackLook(undefined, c).bed]), [[0.7175, BEDS.wood], [0.7175, BEDS.concrete]]);
   assert.equal(trackLook(undefined, "us", { street: true }).bed, BEDS.street);
+});
+
+test("two branches that leave a track together never lie on each other's ties, which left them without any", async () => {
+  // One track goes on, and two leave it at the same spot and to the same side, a little apart.
+  const line = (points) => { let last = [0, 0, 0]; return points.flatMap((p) => { const v = p.map((q) => Math.round(q * 10)), d = v.map((q, i) => q - last[i]); last = v; return d; }); };
+  const data = { period: 600, cars: {}, trains: {}, platforms: [], routes: [], trips: [], tracks: [[1, ...line([[-60, 0, 0], [0, 0, 0]])], [1, ...line([[0, 0, 0], [80, 0, 0]])], [1, ...line([[0, 0, 0], [80, 9, 0]])], [1, ...line([[0, 0, 0], [80, 11, 0]])]] };
+  const made = await buildRails(data, () => 0, { defines: {}, uniforms: {} }, async () => {}, "us"), ties = [], rails = [];
+  made.group.traverse((o) => {
+    const p = o.geometry?.attributes.position, a = o.geometry?.attributes.aAbout;
+    if (o.renderOrder !== 8 || !a) return;
+    const at = o.geometry.index.array;
+    for (let i = 0; i < at.length; i += 6) if (a.getY(at[i]) > 195) (a.getY(at[i]) % 10 === 2 ? rails : ties).push([0, 1, 2, 5].map((k) => [p.getX(at[i + k]), p.getZ(at[i + k])]));
+  });
+  const inside = (c, [x, y]) => { const s = c.map((q, i) => { const r = c[(i + 1) % 4]; return (r[0] - q[0]) * (y - q[1]) - (r[1] - q[1]) * (x - q[0]); }); return s.every((v) => v > -1e-4) || s.every((v) => v < 1e-4); };
+  assert.ok(rails.length > 1);
+  for (const c of rails) for (const t of [0.1, 0.5, 0.9]) { const at = [0, 1].map((k) => ((c[0][k] + c[1][k]) * (1 - t) + (c[3][k] + c[2][k]) * t) / 2); assert.ok(ties.some((q) => inside(q, at)), `no ties at ${at}`); }
+  made.dispose();
 });

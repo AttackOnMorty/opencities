@@ -1,8 +1,8 @@
 import { fog, photo, sunlight } from "./shaders.ts";
 
-/** Tracks, their beds and slopes, platforms, bridges and posts. aAbout: meters across, meters along, and what it is, as in rails.ts. */
+/** Tracks, their beds and slopes, platforms, bridges and posts. aAbout: 256ths of a meter across, and ten times what it is, as in rails.ts. aAlong: meters along. */
 export const railVertex = /* glsl */ `
-  attribute vec3 aAbout;
+  attribute vec2 aAbout; attribute float aAlong;
   varying vec3 vPos; varying vec3 vN; varying vec3 vAbout; varying float vDist;
   void main() {
     #ifdef MANY
@@ -10,7 +10,7 @@ export const railVertex = /* glsl */ `
     #else
     vec4 at = vec4(position, 1.0); vN = normal;
     #endif
-    vPos = at.xyz; vAbout = aAbout;
+    vPos = at.xyz; vAbout = vec3(aAbout.x / 256.0, aAlong, aAbout.y / 10.0);
     vec4 mv = modelViewMatrix * at;
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;

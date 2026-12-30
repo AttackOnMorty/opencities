@@ -65,15 +65,26 @@ export function lineOf(line: number[], from = 0): Point[] {
 
 /** How thick a platform is where nothing is under it. */
 const THICK = 1.4;
+/** How many of the last corners a new one is compared with. */
+const RECENT = 20;
+/** How far across a corner is, in 256ths of a meter, and what it belongs to, in tenths, are kept in two bytes each. `rail-shaders.ts` turns them back. */
+export const FINE = { across: 256, what: 10 };
+const whole = (v: number) => Math.max(-32767, Math.min(32767, Math.round(v)));
 /** Triangles collected for one square of the map, in lists of plain numbers that double when they are full. London has over a million corners. */
 export class Corners {
-  private corners = 0; private many = 0; private place = new Float32Array(192); private facing = new Int8Array(256); private about = new Float32Array(192); private index = new Uint32Array(384);
+  private corners = 0; private many = 0; private place = new Float32Array(192); private facing = new Int8Array(256); private about = new Int16Array(128); private along = new Float32Array(64); private index = new Uint32Array(384);
   get empty() { return !this.many; }
   private corner(p: Point, n: [number, number, number], u: number, v: number, kind: number) {
+    const x = Math.fround(p.x), y = Math.fround(p.y), z = Math.fround(p.z), t = Math.fround(v), across = whole(u * FINE.across), what = whole(kind * FINE.what), nx = Math.round(n[0] * 127), ny = Math.round(n[1] * 127), nz = Math.round(n[2] * 127);
+    // The next piece of a strip begins where the last one ended, so it takes the corners that are there already.
+    for (let j = this.corners - 1, end = Math.max(0, this.corners - RECENT); j >= end; j--) {
+      const q = j * 3, m = j * 4;
+      if (this.place[q] === x && this.place[q + 2] === z && this.place[q + 1] === y && this.along[j] === t && this.about[j * 2] === across && this.about[j * 2 + 1] === what && this.facing[m] === nx && this.facing[m + 1] === ny && this.facing[m + 2] === nz) return j;
+    }
     const i = this.corners++, a = i * 3, b = i * 4;
-    if (a === this.place.length) { const place = new Float32Array(a * 2), about = new Float32Array(a * 2), facing = new Int8Array(b * 2); place.set(this.place); about.set(this.about); facing.set(this.facing); this.place = place; this.about = about; this.facing = facing; }
-    const { place, about, facing } = this;
-    place[a] = p.x; place[a + 1] = p.y; place[a + 2] = p.z; about[a] = u; about[a + 1] = v; about[a + 2] = kind;
+    if (a === this.place.length) { const place = new Float32Array(a * 2), about = new Int16Array(i * 4), along = new Float32Array(i * 2), facing = new Int8Array(b * 2); place.set(this.place); about.set(this.about); along.set(this.along); facing.set(this.facing); this.place = place; this.about = about; this.along = along; this.facing = facing; }
+    const { place, about, along, facing } = this;
+    place[a] = p.x; place[a + 1] = p.y; place[a + 2] = p.z; about[i * 2] = across; about[i * 2 + 1] = what; along[i] = v;
     facing[b] = Math.round(n[0] * 127); facing[b + 1] = Math.round(n[1] * 127); facing[b + 2] = Math.round(n[2] * 127);
     return i;
   }
@@ -81,24 +92,23 @@ export class Corners {
     if (this.many + 3 > this.index.length) { const more = new Uint32Array(this.index.length * 2); more.set(this.index); this.index = more; }
     this.index[this.many++] = i; this.index[this.many++] = j; this.index[this.many++] = k;
   }
-  private loose = 0;
+  private open: number[] = [];
   /** One corner of a triangle. Every third one closes it. */
-  add(p: Point, n: [number, number, number], u: number, v: number, kind: number) { const i = this.corner(p, n, u, v, kind); if (++this.loose === 3) { this.side(i - 2, i - 1, i); this.loose = 0; } }
+  add(p: Point, n: [number, number, number], u: number, v: number, kind: number) { this.open.push(this.corner(p, n, u, v, kind)); if (this.open.length === 3) { this.side(this.open[0], this.open[1], this.open[2]); this.open.length = 0; } }
   quad(a: Point, b: Point, c: Point, d: Point, n: [number, number, number], u: [number, number, number, number], v: [number, number, number, number], kind: number | [number, number, number, number]) {
-    const same = typeof kind === "number", i = this.corner(a, n, u[0], v[0], same ? kind : kind[0]);
-    this.corner(b, n, u[1], v[1], same ? kind : kind[1]); this.corner(c, n, u[2], v[2], same ? kind : kind[2]); this.corner(d, n, u[3], v[3], same ? kind : kind[3]);
-    this.side(i, i + 1, i + 2); this.side(i, i + 2, i + 3);
+    const at = (p: Point, m: number) => this.corner(p, n, u[m], v[m], typeof kind === "number" ? kind : kind[m]), i = at(a, 0), j = at(b, 1), k = at(c, 2), l = at(d, 3);
+    this.side(i, j, k); this.side(i, k, l);
   }
   /** Four corners of a round face, each with its own direction. */
   round(p: Point[], n: [number, number, number][], u: number[], v: number[], kind: number) {
-    const i = this.corner(p[0], n[0], u[0], v[0], kind); for (let m = 1; m < 4; m++) this.corner(p[m], n[m], u[m], v[m], kind);
-    this.side(i, i + 1, i + 2); this.side(i, i + 2, i + 3);
+    const [i, j, k, l] = p.map((q, m) => this.corner(q, n[m], u[m], v[m], kind));
+    this.side(i, j, k); this.side(i, k, l);
   }
   done() {
     const g = new THREE.BufferGeometry(), n = this.corners, index = this.index.subarray(0, this.many);
     g.setAttribute("position", new THREE.BufferAttribute(this.place.slice(0, n * 3), 3));
     g.setAttribute("normal", new THREE.BufferAttribute(this.facing.slice(0, n * 4), 4, true));
-    g.setAttribute("aAbout", new THREE.BufferAttribute(this.about.slice(0, n * 3), 3));
+    g.setAttribute("aAbout", new THREE.BufferAttribute(this.about.slice(0, n * 2), 2)); g.setAttribute("aAlong", new THREE.BufferAttribute(this.along.slice(0, n), 1));
     g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(index) : index.slice(), 1));
     g.computeBoundingSphere();
     return g;
@@ -225,10 +235,13 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   };
   /** Whether another track passes over a spot beside one with a rail that feeds its trains. */
   const crossed = (own: number, x: number, y: number, z: number) => others(own, x, z, WIDE, (_, __, up) => Math.abs(up - y) < 2);
+  /** On whose ties each track lies at its ends. Of two branches side by side only one can lie on the other, or neither has any. */
+  const rests = new Map<number, Set<number>>();
   /** How far a track that branches off lies on the ties of the one it leaves, from its `end`: the points along it, each with the other track, how far along that one it is, which way that one goes, and how far to its side. */
   const joined = (own: number, line: Point[], end: 0 | 1) => {
-    const path = end ? [...line].reverse() : line, [p, q] = path, long = Math.hypot(q.x - p.x, q.z - p.z) || 1, first = [(q.x - p.x) / long, (q.z - p.z) / long], ways: number[][] = [], met: number[] = [];
-    others(own, p.x, p.z, 0.3, (_, __, y, ___, u, w, piece, t) => { if (Math.abs(y - p.y) > 0.6) return; const l = Math.hypot(u, w) || 1, at = t * l; if (at < l - 0.3) { ways.push([u / l, w / l]); met.push(piece.track); } if (at > 0.3) { ways.push([-u / l, -w / l]); met.push(piece.track); } });
+    const path = end ? [...line].reverse() : line, [p, q] = path, long = Math.hypot(q.x - p.x, q.z - p.z) || 1, first = [(q.x - p.x) / long, (q.z - p.z) / long], ways: number[][] = [], met: number[] = [], seen = new Set<Piece>();
+    // A piece can come up in two squares, and must not count as a track that goes on.
+    others(own, p.x, p.z, 0.3, (_, __, y, ___, u, w, piece, t) => { if (Math.abs(y - p.y) > 0.6 || seen.has(piece)) return; seen.add(piece); const l = Math.hypot(u, w) || 1, at = t * l; if (at < l - 0.3) { ways.push([u / l, w / l]); met.push(piece.track); } if (at > 0.3) { ways.push([-u / l, -w / l]); met.push(piece.track); } });
     if (ways.length < 2) return [];
     // A track that ends beside one that goes on is a branch. Where all of them end, the two that go on straightest are the main track.
     let best = 1, own2 = false; const all = [first, ...ways]; all.forEach((a, i) => all.forEach((b, j) => { if (j <= i) return; const k = a[0] * b[0] + a[1] * b[1]; if (k < best) { best = k; own2 = i === 0; } }));
@@ -237,10 +250,10 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
     for (let i = 0; i + 1 < path.length; i++) {
       const a = path[i], b = path[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(l / 2.5));
       for (let k = i ? 1 : 0; k <= n; k++) {
-        const t = k / n, at: Point = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }; let near = 9, found: (typeof out)[number] | null = null;
-        others(own, at.x, at.z, 2.7, (dx, dz, y, _, u, w, piece, s) => { const long = Math.hypot(u, w) || 1, off = (-dx * -w + -dz * u) / long, far = Math.abs(off); if (Math.abs(y - at.y) > 0.6 || Math.abs((b.x - a.x) * u + (b.z - a.z) * w) < 0.9 * l * long || Math.hypot(dx, dz) > far + 0.4 || far >= near || !met.includes(piece.track)) return; const look = lookOf(piece.track); if (far > tie + looks[look].tie) return; near = far; found = { gone: gone + l * t, p: at, look, along: piece.from + s * long, dir: [u / long, w / long], off }; });
+        const t = k / n, at: Point = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }; let near = 9, on = -1, found: (typeof out)[number] | null = null;
+        others(own, at.x, at.z, 2.7, (dx, dz, y, _, u, w, piece, s) => { const long = Math.hypot(u, w) || 1, off = (-dx * -w + -dz * u) / long, far = Math.abs(off); if (Math.abs(y - at.y) > 0.15 || Math.abs((b.x - a.x) * u + (b.z - a.z) * w) < 0.9 * l * long || Math.hypot(dx, dz) > far + 0.4 || far >= near || !met.includes(piece.track) || rests.get(piece.track)?.has(own)) return; const look = lookOf(piece.track); if (far > tie + looks[look].tie) return; near = far; on = piece.track; found = { gone: gone + l * t, p: at, look, along: piece.from + s * long, dir: [u / long, w / long], off }; });
         if (!found) return out;
-        out.push(found);
+        out.push(found); rests.set(own, (rests.get(own) ?? new Set()).add(on));
       }
       gone += l;
     }
@@ -336,7 +349,8 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
             const face: [number, number, number] = [-sides[j][1] * -a, 0, sides[j][0] * -a], top = beside(j, way * (HALF + 0.5), -0.1), none: [number, number, number, number] = [0, 0, 0, 0], low = { ...top, y: feet[j][s].y - 0.3 }, mid = beside(j, 0, -0.1), far = { ...feet[j][s], y: low.y };
             bed.quad({ ...mid, y: low.y }, low, top, mid, face, none, none, STONE); bed.quad(low, far, feet[j][s], top, face, none, none, STONE);
           }
-          bed.quad(edge(i, way), edge(i + 1, way), feet[i + 1][s], feet[i][s], [out[0] * 0.55, 0.83, out[2] * 0.55], [0, 0, h[1], h[0]], [0, 0, end[1], end[0]], SLOPE);
+          const up = (j: number): [number, number, number] => [sides[j][0] * way * 0.55, 0.83, sides[j][1] * way * 0.55], a = up(i), b = up(i + 1);
+          bed.round([edge(i, way), edge(i + 1, way), feet[i + 1][s], feet[i][s]], [a, b, b, a], [0, 0, h[1], h[0]], [0, 0, end[1], end[0]], SLOPE);
         }
       }
       if (bridge) {
