@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildRails, carShape, lineOf } from "../src/engine/rails.ts";
+import { buildRails, carShape, Corners, lineOf } from "../src/engine/rails.ts";
 import { timeline } from "../src/engine/timetable.ts";
 import { checkRails } from "../src/check.mjs";
 import { clearBlocks, layViaducts, onMap } from "../src/builder/viaducts.mjs";
@@ -169,4 +169,12 @@ test("a station too short to draw is refused, and a map that a viaduct doesn't r
   const { center, list, lay } = aloft(), laid = lay([[1, 0, 0, 0, 6000, 0, 0]]), short = (to) => checkRails({ ...laid, viaducts: [{ ...laid.viaducts[0], halls: [[1000, to]] }] });
   assert.deepEqual(short(1100), []); assert.match(short(1020)[0], /at least 10 m/);
   assert.equal(onMap(list, { reach: 700 }, center).length, 1); assert.equal(onMap(list, { reach: 400 }, center).length, 0);
+});
+
+test("corners keep their numbers while their lists grow", () => {
+  const c = new Corners(); assert.ok(c.empty);
+  for (let i = 0; i < 20_000; i++) { const q = (x) => ({ x: i + x, y: 1, z: 2 }); c.quad(q(0), q(1), q(2), q(3), [0, 1, 0], [i, 0, 0, 0], [0, 0, 0, 0], 5); }
+  const g = c.done(), at = g.attributes; assert.equal(at.position.count, 80_000); assert.equal(g.index.count, 120_000);
+  assert.equal(at.position.getX(79_999), 20_002); assert.equal(at.aAbout.getX(79_996), 19_999); assert.equal(at.normal.getY(40_000), 1);
+  assert.deepEqual([...g.index.array.slice(-6)], [79_996, 79_997, 79_998, 79_996, 79_998, 79_999]);
 });
