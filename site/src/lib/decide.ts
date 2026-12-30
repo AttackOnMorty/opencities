@@ -11,6 +11,8 @@ import { MOVING, PROJECT, REQUIRED, standing, type Moving } from "./queue.ts";
 export type Said = { number: number; sha: string; head: string; read: string; main: string; card: string; choice: string; note: string };
 /** A kept choice as it is sent. What the reader saw goes with it, never what a newer page says. */
 export const saidOf = (i: Item, c: Choice, at: string): Said => ({ number: i.number, sha: shaOf(i), head: i.head, read: c.read ?? at, main: c.main ?? "", card: cardKeyOf(i), choice: c.choice, note: c.note.trim() });
+/** Whether a kept choice is the very one that was sent. Another tab may hold a newer one by now, also with the same words about another version. */
+export const isSent = (c: Choice | undefined, s: Said): c is Choice => !!c && c.sha === s.sha && (c.head ?? s.head) === s.head && c.card === s.card && c.choice === s.choice && c.note.trim() === s.note;
 /** With `dry` nothing is written. Otherwise `asked` is when the server answered the question before Submit, because a Take back since then wins, also when this comes late. */
 export type Batch = { dry: boolean; asked?: string; decisions: Said[] };
 export type Undo = { number: number; sha: string; what: "back" | "open" };
@@ -247,22 +249,23 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
     /** What took a Go off, or null: the person's own Take back since they were asked, or somebody else's mark since the page was read. A page that lost its connection offers Take back while this goes on, and that has to win, however the two cross. A later mark hides an earlier one, so this needs them all. */
     const asked = since(b.asked ?? "1970-01-01", began);
     const late = () => now() - began > LATEST;
-    /** Every mark that a commit ever had, the newest first, or null when GitHub doesn't give them all, or `stop` says that there is no time left. */
-    const marksOn = async (sha: string, stop = () => false) => {
-      const all: Awaited<ReturnType<Tools["marks"]>> = [], page = async (n: number) => { const some = await tools.marks(sha, n); return { some: some.filter((s) => s.context === MARK), full: some.length === 100 }; };
+    type Marks = Awaited<ReturnType<Tools["marks"]>> | null;
+    /** The marks of a commit, the newest first, or null when GitHub doesn't give them. A new one is always on the first page. */
+    const marksOn = async (sha: string, pages = 1): Promise<Marks> => {
+      const all: NonNullable<Marks> = [];
       try {
-        for (let n = 1, full = true; full; n++) {
-          if (n > PAGES || stop()) return null;
-          const got = await page(n);
-          all.push(...got.some); full = got.full;
-          // The older ones took their time, and a new one is always on the first page.
-          if (!full && n > 1) all.unshift(...(await page(1)).some);
+        for (let n = 1; n <= pages; n++) {
+          // Reading many never takes the time that the last look needs.
+          if (n > 1 && late()) return null;
+          const some = await tools.marks(sha, n);
+          all.push(...some.filter((s) => s.context === MARK));
+          if (some.length < 100) return all;
         }
-        return all;
+        return pages === 1 ? all : null;
       } catch (e) { console.warn(`/api/decide: the marks of ${sha}: ${(e as Error).message}`); }
       return null;
     };
-    const taken = (d: Said, marks: Awaited<ReturnType<typeof marksOn>>): No | Done | null => {
+    const taken = (d: Said, marks: Marks): No | Done | null => {
       if (!marks) return { why: "down" };
       const before = Date.parse(markOf(first.pulls.get(d.number)!)?.createdAt ?? "1970-01-01"), mine = (s: { creator: Who }) => same(s.creator?.login, me);
       const off = marks.find((s) => { const at = Date.parse(s.created_at); return s.state !== "success" && (at > before || at >= (mine(s) ? asked : since(d.read, began))); });
@@ -270,15 +273,16 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
     };
     await each(goes, async (d) => {
       if (late()) return;
-      // A train can take a mark at once, and the ones before this took their time. So each is looked at once more right before its own, and the newest marks last of all.
-      const p = await again(d, second.heads);
+      // A train can take a mark at once, and the ones before this took their time, as a long list of marks does. So each is looked at once more right before its own, and the newest marks last of all.
+      const old = await marksOn(d.sha, PAGES), p = await again(d, second.heads);
       if (!p) return;
       if (turned(d, p)) return say(d.number, { why: "waiting" });
       if (await stands(d, p, second)) return say(d.number, { ok: "train" });
-      const marks = await marksOn(d.sha, late), off = taken(d, marks);
-      if (marks && off) lasting.delete(d.number);
-      // This person cleared it again after that, somewhere else, so it can land although this Go adds nothing.
-      if (off) return say(d.number, marks?.[0]?.state === "success" && same(marks[0].creator?.login, me) ? { why: "still" } : off);
+      const newest = await marksOn(d.sha), marks = old && newest && [...newest, ...old], off = taken(d, marks), m = marks?.[0];
+      // This person may have cleared it again after that, somewhere else, so it can land although this Go adds nothing.
+      if (m && !(m.state === "success" && same(m.creator?.login, me))) lasting.delete(d.number);
+      else if (m && Date.parse(m.created_at) > Date.parse(markOf(p)?.createdAt ?? "1970-01-01")) lasting.add(d.number);
+      if (off) return say(d.number, lasting.has(d.number) ? { why: "still" } : off);
       if (late()) return;
       const { ok, status } = await mark(d, "success", clearWords(d.number, me, d.main.slice(0, 12)));
       if (ok || status === 0 || status >= 500) marked.push(d); else say(d.number, { why: failed(status) });

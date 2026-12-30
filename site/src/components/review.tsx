@@ -7,7 +7,7 @@ import { Because, Confirm, decide, First, MAIN, Name, SECOND, UndoIt, whereTo, t
 import { T, useText } from "@/components/text";
 import { alone } from "@/lib/ask";
 import { REPO } from "@/lib/brand";
-import { closedSince, doesOf, saidOf, withoutGo } from "@/lib/decide";
+import { closedSince, doesOf, isSent, saidOf, withoutGo, type Answer } from "@/lib/decide";
 import { answers, cardKeyOf, copied, keptOf, optionsOf, PLAIN, refreshed, restore, shaOf, type Choice, type Item, type Review } from "@/lib/decisions";
 import type { Key } from "@/lib/language";
 import { GITHUB } from "@/lib/logos";
@@ -290,8 +290,9 @@ export function ReviewQueue({ b }: { b: Review }) {
 
   const hold = (i: Item) => setStay((all) => (all[i.number] ? all : { ...all, [i.number]: home(i) }));
   const change = (i: Item, c: Choice) => { hold(i); setChoices((all) => { const next = { ...all, [i.number]: keptOf(c, b) }; keep(KEY, next); return next; }); };
+  const saidIn = (list: Decided[], a: Answer) => list.find((o) => o.said.number === a.number)!.said;
   // One that is about an older card, or a main of long ago, has to be chosen again beside what is on the page now. Its note stays.
-  const told = (a: NonNullable<Sent["answer"]>) => { if ("why" in a && a.why === "card") setChoices((all) => { if (!all[a.number]) return all; const next = { ...all, [a.number]: { ...all[a.number], card: "?" } }; keep(KEY, next); return next; }); };
+  const told = (a: Answer, list: Decided[]) => { const s = saidIn(list, a); if ("why" in a && a.why === "card") setChoices((all) => { if (!isSent(all[a.number], s)) return all; const next = { ...all, [a.number]: { ...all[a.number], card: "?" } }; keep(KEY, next); return next; }); };
   const undone = (a: NonNullable<Sent["answer"]>) => { if ("ok" in a && a.ok === "back") setChoices((all) => { if (!all[a.number]) return all; const next = { ...all, [a.number]: withoutGo(all[a.number]) }; keep(KEY, next); return next; }); };
   // Somebody who opened what was said since they chose has seen it, so it no longer stands in the way.
   const saw = (n: number, at: number) => setChoices((all) => { if (!all[n] || !at) return all; const next = { ...all, [n]: { ...all[n], read: new Date(at).toISOString() } }; keep(KEY, next); return next; });
@@ -300,9 +301,9 @@ export function ReviewQueue({ b }: { b: Review }) {
   const send = async (list: Decided[], asked: number) => {
     const now = new Set(list.map((o) => o.said.number)), work = () => decide(asked, list.map((o) => o.said), (a, heard) => {
       setSent((old) => old.map((s) => (s.said.number === a.number ? { ...s, answer: a, at: Date.now(), heard } : s)));
-      told(a);
-      // Another tab may hold a newer answer by now, and only the one that was sent is done.
-      if ("ok" in a) { const o = list.find((x) => x.said.number === a.number)!; setChoices((all) => { const c = all[a.number]; if (!c || c.choice !== o.said.choice || c.note.trim() !== o.said.note) return all; const next = forgetOne(all, a.number); keep(KEY, next); return next; }); setStay((all) => forgetOne(all, a.number)); }
+      const s = saidIn(list, a);
+      told(a, list);
+      if ("ok" in a) { setChoices((all) => { if (!isSent(all[a.number], s)) return all; const next = forgetOne(all, a.number); keep(KEY, next); return next; }); setStay((all) => forgetOne(all, a.number)); }
     });
     setSent((old) => [...list.map((o) => ({ ...o, answer: null, at: 0, heard: 0 })), ...old.filter((s) => !now.has(s.said.number))]);
     setSaid(""); setText("");
@@ -334,7 +335,7 @@ export function ReviewQueue({ b }: { b: Review }) {
   return (
     <div className="ph-no-capture grid grid-cols-1 gap-5">
       {sent.length > 0 && <Happened sent={sent} all={all} landed={landed} live={live} clock={clock} saw={(s) => saw(s.said.number, s.heard)} undone={(s, a) => { setSent((old) => old.map((x) => (x === s ? { ...x, answer: a, at: Date.now() } : x))); if (a) undone(a); again(); }} close={() => setSent([])} />}
-      {asking && account?.who && <Confirm list={asking} me={account.who.login} close={() => setAsking(null)} saw={(d, at) => saw(d.number, at)} told={told} undone={undone} send={(list, asked) => void send(list, asked)} />}
+      {asking && account?.who && <Confirm list={asking} me={account.who.login} close={() => setAsking(null)} saw={(d, at) => saw(d.number, at)} told={(a) => told(a, asking)} undone={undone} send={(list, asked) => void send(list, asked)} />}
       <nav aria-label={t("dev.queue")} className="flex flex-wrap gap-2">
         {([...TABS, "all"] as const).map((x) => <a key={x} href={`#${x}`} aria-current={x === tab} className={PILL} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); history.pushState(null, "", `#${x}`); show(x); }}>{t(`dev.tab.${x}`)} <b className="font-normal opacity-70">{number(language, counts[x])}</b></a>)}
       </nav>
