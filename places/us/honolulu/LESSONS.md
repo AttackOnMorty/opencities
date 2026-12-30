@@ -13,3 +13,14 @@
 - Pools and solar panels made of `glass` light up like windows after dark. Use `paint` and `metal`.
 - `island-houses.mjs` draws a house from a list of roof parts, for other neighborhoods with low houses and deep eaves.
 - Colors, doors, windows and the kinds of plants are typical ones. No openly licensed photo of the lane was found.
+
+## The streets around Kaalawai Place
+
+- **Two commands draw a whole neighborhood from the laser scan,** and they work for any place in the US whose scan has about ten points to a square meter:
+  - `node site/scripts/art/neighborhood-scan.mjs places/us/honolulu "21.25815, -157.7983" 500 kaalawai-streets "Homes near Kaalawai Place" andyszy kaalawai` measures the homes within 500 m and writes `site/scripts/art/kaalawai-streets.json`. It takes about 8 minutes and reads 21 million points. The last word names a drawing whose ground it leaves alone.
+  - `node --experimental-strip-types site/scripts/art/neighborhood.mjs places/us/honolulu kaalawai-streets` draws them, in about 2 minutes. After a conflict in `scene.json` or `trees.bin`, take main's files, run `kaalawai.mjs` first and then only this one.
+- Of 278 homes here, 273 got their own roof. Half of all roof heights are within 5 cm of the scan, and the worst tenth is more than 13 cm off.
+- **The map's streets are often wider than the real ones,** so real hedges and garden walls stood on them and stopped people. Everything within a mapped street is left out.
+- Paving on top of a mapped street hides its markings when it lies high, and flickers from the air when it lies low. So the streets stay the map's own.
+- The scan is from 2020. Homes built since then keep the plain block or the older roof.
+- The light version of each block has only roofs, plain walls and the larger lawns, because it loads with the city.
