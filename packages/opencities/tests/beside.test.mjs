@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closest, drawerOf, ownerOf } from "../src/engine/beside.ts";
+import { closest, drawerOf, fitting, ownerOf, sharesOf } from "../src/engine/beside.ts";
 
 const west = { id: "west", center: [0, 0], reach: 3000, border: [[[-1, -1], [1, -1], [1, 0.02], [-1, 0.02]]] };
 const east = { id: "east", center: [0, 0.04], reach: 3000, border: [[[-1, 0.02], [1, 0.02], [1, 1], [-1, 1]]] };
@@ -163,4 +163,38 @@ test("very large overlaps stay within the texture budget, and invalid bounds can
   assert.ok(grid.cols * grid.rows <= 512 * 512);
   assert.ok(grid.x0 <= -90000 && grid.x0 + grid.cols * grid.dx >= 90000);
   assert.throws(() => maskGrid([0, 0], [{ x: 0, z: 0, reach: -1 }]), /bounds/);
+});
+
+test("a neighbor that fits only in part comes with its nearest squares", () => {
+  const none = [false, false], sizes = [174, 59];
+  // Without `least` the large one stays out, as a map that can't be divided would.
+  assert.deepEqual(closest([900, 1200], none, { sizes, room: 137 }).wanted, [1]);
+  assert.deepEqual(closest([900, 1200], none, { sizes, room: 137, least: 0.5 }).wanted, [0]);
+  // Too little room for half of it.
+  assert.deepEqual(closest([900, 1200], none, { sizes, room: 80, least: 0.5 }).wanted, [1]);
+  // Each leaves room for the other, so both come. Where all fit whole, nobody gives anything up.
+  const shares = sharesOf(sizes, 137);
+  assert.ok(Math.abs(shares[0] - 91.33) < 0.01 && shares[1] === 59);
+  assert.deepEqual(closest([900, 1200], none, { sizes: shares, room: 137, least: 0.5 }).wanted, [0, 1]);
+  assert.deepEqual(sharesOf(sizes, 240), sizes);
+  assert.deepEqual(sharesOf([174], 137), [137]);
+  // San Francisco beside Daly City and Ocean Beach: a small neighbor costs the large one only what it needs.
+  const three = sharesOf([176, 22], 137);
+  assert.deepEqual(three, [115, 22]);
+  assert.deepEqual(closest([900, 1200], none, { sizes: three, room: 137, least: 0.5 }).wanted, [0, 1]);
+  assert.deepEqual(closest([1200, 900], none, { sizes: three, room: 137, least: 0.5 }).wanted, [1, 0]);
+});
+
+test("the squares that fit are the nearest ones, after the ground and the streets", () => {
+  const all = [[300, 10], [100, 20], [200, 30], [400, 5]].map(([far, mb]) => ({ key: `${far}`, box: [0, 0, 0, 0], high: 0, mb, far })), far = (s) => s.far;
+  const keys = (list) => list.map((s) => s.key);
+  // The ground takes 15 of the 80 megabytes.
+  const some = fitting(all, all, 80, 66, far);
+  assert.deepEqual([keys(some.now), keys(some.later), some.used], [["100", "200"], ["300", "400"], 65]);
+  // Squares that another map draws are never loaded, and take nothing.
+  const own = fitting(all, all.slice(0, 2), 80, 80, far);
+  assert.deepEqual([keys(own.now), keys(own.later), own.used], [["100", "300"], [], 45]);
+  assert.equal(fitting(all, all, 80, Infinity, far).later.length, 0);
+  // A map without these numbers comes whole.
+  assert.equal(fitting(all.map(({ mb, ...s }) => s), all.map(({ mb, ...s }) => s), 0, 50, far).now.length, 4);
 });
