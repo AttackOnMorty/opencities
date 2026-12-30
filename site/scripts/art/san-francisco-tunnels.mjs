@@ -99,9 +99,11 @@ export async function putGround(spots, read) {
 /** Lays each road through the hill, `wide` meters wide, on an even grade from one end to the other. */
 export function putRoads({ ends: [south, north], along, long }, wide, from, to) {
   south.forEach((_, side) => {
-    const [a, b] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], deck = [wide], parts = round(long / 40);
+    // It goes on for 1.5 m over the road outside. If both ended at the same spot, a strip of the ground would show between them.
+    const [start, stop] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], over = 1.5 / hypot(stop[0] - start[0], stop[1] - start[1]);
+    const [a, b] = [[start, stop], [stop, start]].map(([p, q]) => [p[0] + (p[0] - q[0]) * over, p[1] + (p[1] - q[1]) * over]), deck = [wide], parts = round(long / 40);
     for (let i = 0; i <= parts; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / parts, a[1] + ((b[1] - a[1]) * i) / parts]; deck.push(round(p[0] * 2), round(p[1] * 2), round((from + ((to - from) * along(p)) / long + 0.1) * 20) / 10); }
-    const old = scene.decks.findIndex((d) => d[1] === deck[1] && d[2] === deck[2] && d.at(-3) === deck.at(-3) && d.at(-2) === deck.at(-2)), k = old < 0 ? scene.decks.length : old;
+    const near = (d, n) => hypot(d.at(n) - deck.at(n), d.at(n + 1) - deck.at(n + 1)) < 8, old = scene.decks.findIndex((d) => near(d, 1) && near(d, -3)), k = old < 0 ? scene.decks.length : old;
     scene.decks[k] = deck;
     // `oneWay` only lists roads of 9 m and wider, which have cars.
     if (wide >= 9 && !scene.oneWay.decks.includes(k)) scene.oneWay.decks.push(k);
@@ -119,7 +121,7 @@ export function putCars({ ends: [south, north] }) {
   const pieces = ["decks", "roads"].flatMap((list) => scene[list].map((r, i) => { const step = list === "decks" ? 3 : 2, p = []; for (let k = 1; k < r.length; k += step) p.push([r[k] / 2, r[k + 1] / 2]); return { list, i, wide: r[0], p }; }));
   const way = ([a, b]) => { const d = hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1], minus = (a, b) => [a[0] - b[0], a[1] - b[1]];
   const drives = south.map((_, side) => {
-    const [from, to] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], tunnel = pieces.find(({ list, p }) => list === "decks" && hypot(...minus(p[0], from)) < 1 && hypot(...minus(p.at(-1), to)) < 1), drive = [tunnel];
+    const [from, to] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], tunnel = pieces.find(({ list, p }) => list === "decks" && hypot(...minus(p[0], from)) < 4 && hypot(...minus(p.at(-1), to)) < 4), drive = [tunnel];
     // The piece that goes on within 25 m. Bridges and the ground's road overlap a little, so it may begin before the end.
     const grow = (end, ahead) => {
       for (;;) {
