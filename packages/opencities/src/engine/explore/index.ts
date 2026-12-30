@@ -705,6 +705,8 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
         sideways = forward = 0;
         held.clear();
         floor = driving ? drive.floor(at, turn) : world.floor(at.x, at.y, at.z);
+        // A dock that loads after they came lifts them out of the water.
+        if (!air && !skis && floor > at.y) at.y = floor;
         if (driving) poseCar(dt, floor, air && pack, false, 0);
         // Skis stay as they were.
         else if (skis) avatar.play("idle");
