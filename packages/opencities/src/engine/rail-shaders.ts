@@ -19,7 +19,7 @@ export const railVertex = /* glsl */ `
 export const railFragment = /* glsl */ `
   ${fog}
   ${sunlight}
-  uniform float uStorm;
+  uniform float uStorm; uniform vec4 uLooks[LOOKS];
   varying vec3 vPos; varying vec3 vN; varying vec3 vAbout; varying float vDist;
   float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
   // How much of a pixel this wide lies between a and b, so thin things fade instead of flickering.
@@ -28,19 +28,40 @@ export const railFragment = /* glsl */ `
   void main() {
     vec3 n = normalize(vN), c; float alpha = 1.0, close = 1.0 - smoothstep(60.0, 260.0, vDist);
     #ifdef OVER
-    float w = fwidth(vAbout.x), l = fwidth(vAbout.y) / 0.6, side = abs(vAbout.x), rail = cover(side, 0.70, 0.79, w), tie = (upTo(vAbout.y / 0.6 + l * 0.5, 0.42) - upTo(vAbout.y / 0.6 - l * 0.5, 0.42)) / max(l, 0.0001);
-    tie *= cover(side, 0.0, 1.28, w);
-    if (vAbout.z > 14.5) { c = vec3(0.10, 0.11, 0.14); alpha = 0.42 * (1.0 - smoothstep(0.45, 1.0, side)) * smoothstep(70.0, 180.0, vDist); } else if (vAbout.z > 4.5) { c = vec3(0.93, 0.74, 0.16); alpha = 1.0 - smoothstep(150.0, 500.0, vDist); } else {
-    c = mix(vec3(0.53, 0.51, 0.48), vec3(0.42, 0.33, 0.27), rail);
-    // Worn steel shines along the top.
-    float shiny = cover(side, 0.725, 0.765, w); c = mix(c, vec3(0.74, 0.75, 0.76), shiny * 0.8);
-    alpha = max(rail, tie * 0.85);
-    // From high above, two rails become one dark line.
-    float far = smoothstep(0.35, 1.4, w); c = mix(c, vec3(0.33, 0.28, 0.25), far); alpha = mix(alpha, 0.62, far); }
+    float w = fwidth(vAbout.x), side = abs(vAbout.x);
+    if (vAbout.z > 19.5) {
+      int own = int(vAbout.z - 19.5) * 2; vec4 size = uLooks[own], sort = uLooks[own + 1];
+      float every = size.w, l = fwidth(vAbout.y) / every, share = sort.x < 0.5 || sort.x > 3.5 ? 0.43 : 0.40, a = size.x - 0.01, b = size.x + 0.075;
+      float railed = 1.0 - step(1.5, sort.z), rail = max(cover(side, a, b, w), size.y > 0.0 ? cover(vAbout.x, size.y - 0.01, size.y + 0.075, w) : 0.0) * railed, shiny = max(cover(side, a + 0.025, b - 0.02, w), size.y > 0.0 ? cover(vAbout.x, size.y + 0.015, size.y + 0.055, w) : 0.0) * railed;
+      float tie = (upTo(vAbout.y / every + l * 0.5, share) - upTo(vAbout.y / every - l * 0.5, share)) / max(l, 0.0001), far = smoothstep(0.35, 1.4, w);
+      if (sort.x > 2.5 && sort.x < 3.5) {
+        // In a street only the tops of the rails show, each with a groove for the wheels on its inner side.
+        float groove = cover(side, a - 0.045, a + 0.015, w); c = mix(vec3(0.16, 0.16, 0.17), vec3(0.66, 0.67, 0.68), rail / max(rail + groove, 0.001));
+        alpha = min(1.0, groove + rail) * 0.9 * (1.0 - smoothstep(500.0, 1400.0, vDist));
+      } else {
+        // Wood is dark and concrete pale. On a slab the rails are only held by a row of clamps.
+        bool slab = sort.x > 1.5 && sort.x < 2.5; vec3 under = slab ? vec3(0.36, 0.36, 0.36) : sort.x < 0.5 || sort.x > 3.5 ? vec3(0.37, 0.31, 0.26) * (0.9 + 0.2 * grain(vec2(floor(vAbout.y / every), 7.0))) : vec3(0.63, 0.615, 0.58);
+        tie *= slab ? cover(side, a - 0.11, b + 0.11, w) * railed : cover(side, 0.0, size.z, w);
+        c = mix(under, vec3(0.42, 0.33, 0.27), rail); c = mix(c, vec3(0.74, 0.75, 0.76), shiny * 0.8); alpha = max(rail, tie * 0.85);
+        // Ways for tires, then what lies between the rails: a rack, the plate of a linear motor, or a rail that takes the current back.
+        float way = sort.z > 0.5 ? cover(side, sort.z > 1.5 ? 0.68 : 0.90, sort.z > 1.5 ? 0.96 : 1.18, w) : 0.0; c = mix(c, sort.z > 1.5 ? vec3(0.72, 0.71, 0.69) : vec3(0.50, 0.49, 0.48), way);
+        float between = sort.y < 0.5 ? 0.0 : sort.y < 1.5 ? cover(side, 0.0, 0.07, w) : sort.y < 2.5 ? cover(side, 0.0, 0.18, w) : cover(side, 0.0, 0.055, w); c = mix(c, sort.y < 1.5 ? vec3(0.24, 0.22, 0.21) : sort.y < 2.5 ? vec3(0.70, 0.71, 0.72) : vec3(0.40, 0.33, 0.29), between);
+        alpha = max(alpha, max(way, between));
+        // From high above, two rails become one dark line.
+        c = mix(c, slab ? vec3(0.42, 0.41, 0.40) : vec3(0.33, 0.28, 0.25), far); alpha = mix(alpha, slab ? 0.5 : 0.62, far);
+      }
+    } else if (vAbout.z > 14.5) { c = vec3(0.10, 0.11, 0.14); alpha = 0.42 * (1.0 - smoothstep(0.45, 1.0, side)) * smoothstep(70.0, 180.0, vDist); } else { c = vec3(0.93, 0.74, 0.16); alpha = 1.0 - smoothstep(150.0, 500.0, vDist); }
     #else
     float kind = vAbout.z;
     vec3 stones = vec3(0.50, 0.465, 0.43) * (1.0 + (grain(vPos.xz * 9.0) - 0.5) * 0.42 * close + (grain(vPos.xz * 0.6) - 0.5) * 0.06);
-    if (kind < 0.5) c = stones * mix(vec3(1.0), vec3(0.86, 0.80, 0.75), 1.0 - smoothstep(0.4, 1.5, abs(vAbout.x)));
+    if (kind > 19.5) {
+      float bed = uLooks[int(kind - 19.5) * 2 + 1].x;
+      c = stones * mix(vec3(1.0), vec3(0.86, 0.80, 0.75), 1.0 - smoothstep(0.4, 1.5, abs(vAbout.x)));
+      // Slabs of concrete 5 m long, a little darker where trains drip on them. Under an open bridge it is dark between the ties.
+      if (bed > 1.5 && bed < 2.5) { float w = fwidth(vAbout.y) / 5.0; c = vec3(0.66, 0.65, 0.62) * (1.0 + (grain(vPos.xz * 3.0) - 0.5) * 0.08 * close) * (1.0 - 0.10 * (1.0 - smoothstep(0.2, 0.7, abs(vAbout.x)))) * (1.0 - 0.45 * clamp((upTo(vAbout.y / 5.0 + w * 0.5, 0.012) - upTo(vAbout.y / 5.0 - w * 0.5, 0.012)) / max(w, 0.0001), 0.0, 1.0)); }
+      else if (bed > 3.5) c = vec3(0.17, 0.17, 0.17);
+    }
+    else if (kind > 15.5) c = kind < 16.5 ? vec3(0.79, 0.76, 0.66) : vec3(0.37, 0.31, 0.27);
     else if (kind < 1.5) c = mix(stones, vec3(0.36, 0.45, 0.22) * (0.93 + 0.14 * grain(vPos.xz * 1.7)), smoothstep(0.7, 1.3, vAbout.x));
     else if (kind < 2.5) c = vec3(0.42, 0.45, 0.44);
     else if (kind < 3.5) c = vec3(0.62, 0.60, 0.56);
