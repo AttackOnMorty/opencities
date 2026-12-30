@@ -50,10 +50,25 @@ test("a pond is level, an island in it stays, and a steep stream keeps its own h
   const stream = map((e) => 100 - e / 10, { inland: true, water: [box(-600, -30, 600, 30)] }), was = heights(stream);
   settleWater(stream); assert.deepEqual(heights(stream), was);
 });
-test("a ship moves with its water, and a bridge doesn't", () => {
-  const model = (name) => ({ name, near: [600, 0], foot: 100, corners: [600, 100, 0, 0, 20, 0], faces: [] }), scene = { ...map((e, n) => (e <= 0 ? 4 : hill(60, 0, e, n, 10, 150)), coast), models: [model("ship"), model("bridge")] };
+test("a ship moves with its water, and a bridge whose piers reach down doesn't", () => {
+  const model = (name, low) => ({ name, near: [600, 0], foot: 100, corners: [600, low, 0, 0, 20, 0], faces: [] }), scene = { ...map((e, n) => (e <= 0 ? 4 : hill(60, 0, e, n, 10, 150)), coast), models: [model("ship", 100), model("bridge", -30)] };
   settleWater(scene, (name) => name === "ship");
-  assert.deepEqual(scene.models.map((m) => [m.foot, m.corners[1], m.corners[4]]), [[0, 0, 20], [100, 100, 20]]);
+  assert.deepEqual(scene.models.map((m) => [m.foot, m.corners[1], m.corners[4]]), [[0, 0, 20], [100, -30, 20]]);
+});
+test("the water stays under a landmark that stands in it, and comes down gently around it", () => {
+  const pier = { name: "pier", near: [6000, 0], foot: 60, corners: [6000, 60, 0, 0, 300, 0], faces: [] }, scene = { ...map((e, n) => (e <= 0 ? 4 : hill(600, 0, e, n, 10, 250)), coast), models: [pier] };
+  settleWater(scene);
+  const now = heights(scene);
+  assert.ok(at(now, 600, 0) >= 5.8 && at(now, 600, 0) <= 10, String(at(now, 600, 0)));
+  for (let e = 600; e < 900; e += 20) assert.ok(at(now, e, 0) - at(now, e + 20, 0) < 1.5 && at(now, e, 0) <= hill(600, 0, e, 0, 10, 250) + 0.1, `${e}: ${at(now, e, 0)}`);
+  assert.equal(at(now, 950, 0), 0);
+  assert.deepEqual([pier.foot, pier.corners[1]], [60, 60]);
+});
+test("the sea never rises over the landmarks on its shore", () => {
+  const quay = { name: "quay", near: [0, 0], foot: 22, corners: Array.from({ length: 8 }, (_, i) => (i ? [0, 0, 100] : [600, 22, -400])).flat(), faces: [] }, seabed = () => map((e) => (e <= 0 ? 8 : e < 200 ? 2.2 : 0), { ...coast, hills: { low: -5 } });
+  const alone = seabed(), scene = { ...seabed(), models: [quay] };
+  settleWater(alone); settleWater(scene);
+  assert.equal(at(heights(alone), 500, 0), 5); assert.ok(at(heights(scene), 500, 0) <= 2.3, String(at(heights(scene), 500, 0)));
 });
 test("real hills that the outlines take for sea can be kept", () => {
   const make = () => map((e, n) => (e <= 0 ? 4 : hill(500, 0, e, n, 90, 200)), coast), one = make(), two = make();

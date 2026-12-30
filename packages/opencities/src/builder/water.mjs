@@ -1,5 +1,6 @@
 // Lays the sea, lakes and rivers level. World heights and laser scans both measure water badly: they blur the towers, ships and cliffs on its shore into it, so it rose into hills, and in some places they hold the seabed instead. The site does this when it prepares a place, so it helps every map without building one again. The place's own scene.json keeps what was measured.
 import { finerOf } from "../engine/fine.ts";
+import { groundOf } from "../engine/hills.ts";
 
 /** How far a false hill in a river may reach along it, in meters. A true slope is longer, and stays. */
 const REACH = 120;
@@ -8,6 +9,8 @@ const STEEP = 0.01;
 /** World heights are never kept below this, so a map whose lowest spot lies here has the seabed in it. */
 const SEABED = -4.9;
 const SEA = 2, FRESH = 1;
+/** Around a landmark that stands in the water, the water comes down to its level by this much for each meter away from it. */
+const EASE = 0.02;
 
 /** Marks the spots of the height grid that lie in one of the outlines, which are in half meters. */
 function fill(rings, { half, across }, out, value) {
@@ -46,10 +49,10 @@ export function seaOf(heights, low = 0) {
 }
 
 /** The new heights of a grid, in meters, with its water level. */
-export function levelled(up, wet, { half, across, low = 0 }) {
+export function levelled(up, wet, { half, across, low = 0 }, most = Infinity, stands = new Set()) {
   const out = Float32Array.from(up), size = up.length, cell = (2 * half) / (across - 1), sea = [], beside = (k, use) => { const x = k % across, y = (k - x) / across; for (let j = Math.max(0, y - 1); j <= Math.min(across - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(across - 1, x + 1); i++) if (i !== x || j !== y) use(j * across + i); };
   for (let k = 0; k < size; k++) if (wet[k] === SEA) sea.push(up[k]);
-  const level = seaOf(sea, low);
+  const found = seaOf(sea, low), level = found === null ? null : Math.min(found, most);
   if (level !== null) for (let k = 0; k < size; k++) if (wet[k] === SEA) { out[k] = level; beside(k, (q) => { if (!wet[q] && out[q] < level) out[q] = level; }); }
   // Water that touches is looked at together.
   const seen = new Uint8Array(size);
@@ -66,7 +69,7 @@ export function levelled(up, wet, { half, across, low = 0 }) {
     let now = new Map(pool.map((k) => [k, out[k]]));
     const reach = Math.max(1, Math.round(REACH / cell));
     for (const pick of [Math.min, Math.max]) for (let n = 0; n < reach; n++) { const next = new Map(); for (const k of pool) { let v = now.get(k); beside(k, (q) => { const w = now.get(q) ?? (wet[q] === SEA && tidal ? level : undefined); if (w !== undefined) v = pick(v, w); }); next.set(k, v); } now = next; }
-    const after = Float32Array.from(now.values()).sort(), still = !tidal && ranked(after, 1) - ranked(after, 0) < 2 ? ranked(after, 0.25) : null;
+    const after = Float32Array.from(now.values()).sort(), still = !tidal && ranked(after, 1) - ranked(after, 0) < 2 && !pool.some((k) => stands.has(k) && up[k] < ranked(after, 0.25) - 0.3) ? ranked(after, 0.25) : null;
     for (const [k, v] of now) {
       if (still !== null) out[k] = still;
       // Near the sea a river is as high as the sea, and farther up it climbs away from it.
@@ -75,6 +78,38 @@ export function levelled(up, wet, { half, across, low = 0 }) {
     }
   }
   return { up: out, level };
+}
+
+/** Heights in meters as steps of 10 cm from one to the next. */
+const packed = (list) => { let before = 0; return Array.from(list, (v) => { const d = Math.round(v * 10), s = d - before; before = d; return s; }); };
+
+/** The spots where a model touches the ground, as [east, south, height of its lowest corner there], in meters. */
+function feetOf(m, ground) {
+  const lowest = new Map();
+  for (let i = 0, e = 0, u = 0, n = 0; i < m.corners.length; i += 3) {
+    e += m.corners[i]; u += m.corners[i + 1]; n += m.corners[i + 2];
+    const k = `${Math.round(e / 40)},${Math.round(n / 40)}`;
+    if (!(lowest.get(k)?.[2] <= u / 10)) lowest.set(k, [e / 10, -n / 10, u / 10]);
+  }
+  return [...lowest.values()].filter(([x, z, h]) => h <= ground(x, z) + 0.15);
+}
+
+/** Lifts the water again where a landmark would hang over it, never above what was measured. */
+function hold(now, up, feet, spot, hills, before) {
+  const { across, cell } = hills;
+  for (const exact of [false, true]) {
+    const after = groundOf({ ...hills, fine: undefined, steps: packed(now) }), floor = new Map();
+    for (const [x, z, h] of feet) if (h - after(x, z) > 0.2 && before(x, z) - after(x, z) > 0.2) for (const k of spot(x, z)) { const to = exact ? up[k] : Math.min(up[k], h); if (to > now[k] && !(floor.get(k) >= to)) floor.set(k, to); }
+    // From the highest down, each spot passes on a little less than it has.
+    const line = [...floor].sort((a, b) => a[1] - b[1]);
+    while (line.length) {
+      const [k, h] = line.pop(), to = Math.min(h, up[k]);
+      if (to <= now[k]) continue;
+      now[k] = to;
+      const x = k % across, next = to - EASE * cell;
+      for (const q of [x && k - 1, x < across - 1 && k + 1, k - across, k + across]) if (q > 0 && q < now.length && next > now[q]) { let i = line.length; while (i && line[i - 1][1] > next) i--; line.splice(i, 0, [q, next]); }
+    }
+  }
 }
 
 /** Lays the water of a map level, and moves the ships on it along. `afloat` says which contributed models float, and `hillsAt` lists [east, north, radius] in meters where the map takes real hills for sea. Returns whether anything changed. */
@@ -86,19 +121,24 @@ export function settleWater(scene, afloat = () => false, hillsAt = []) {
   if (!wet.includes(SEA) && !wet.includes(FRESH)) return false;
   const cell = (2 * half) / (across - 1), low = seaOf(up.filter((_, k) => wet[k] === SEA), hills.low) ?? 0;
   for (const [e, n, r] of hillsAt) for (let k = 0; k < wet.length; k++) if (wet[k] && up[k] > low + 1.5 && Math.hypot((k % across) * cell - half - e, half - Math.floor(k / across) * cell - n) < r) wet[k] = 0;
-  const { up: now } = levelled(up, wet, hills);
-  const packed = (list) => { let before = 0; return Array.from(list, (v) => { const d = Math.round(v * 10), s = d - before; before = d; return s; }); };
+  // Contributed landmarks were placed on the heights that were measured, and stay there. So the sea never rises over the ones on its shore, and never drops away from under one that stands in the water.
+  const before = groundOf(hills), feet = (scene.models ?? []).filter((m) => !afloat(m.name)).flatMap((m) => feetOf(m, before));
+  const spot = (x, z) => { const i = Math.floor((x + half) / cell), j = Math.floor((z + half) / cell); return i < 0 || j < 0 || i >= across - 1 || j >= across - 1 ? [] : [j * across + i, j * across + i + 1, (j + 1) * across + i, (j + 1) * across + i + 1]; };
+  const shore = feet.filter(([x, z]) => spot(x, z).some((k) => wet[k] === SEA)).map(([x, z]) => before(x, z)).sort((a, b) => a - b);
+  const { up: now } = levelled(up, wet, hills, shore.length < 5 ? Infinity : Math.max(0, ranked(shore, 0.5)), new Set(feet.flatMap(([x, z]) => spot(x, z))));
+  hold(now, up, feet, spot, { ...hills, cell }, before);
   const next = { ...hills, steps: packed(now) };
   if (hills.fine) {
-    // Finer squares keep their own heights on land. In the water they take those of the grid around them.
+    // Finer squares keep their own heights on land. In the water they take those of the grid around them, where that changed.
     const n = hills.fine.across, w = n + 1, small = { half, across: (across - 1) * n + 1 }, own = finerOf(hills, up), heights = [], wide = small.across;
     const water = new Uint8Array(wide ** 2), wetFine = wetOf({ ...scene, hills: small });
     water.set(wetFine);
     for (const [k, list] of own) {
       const x = k % across, y = (k - x) / across, [a, b, c, d] = [now[k], now[k + 1], now[k + across], now[k + across + 1]];
+      const kept = [k, k + 1, k + across, k + across + 1].every((q) => Math.abs(now[q] - up[q]) < 0.05);
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const u = i / n, v = j / n, flat = u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
-        heights.push(water[(y * n + j) * wide + x * n + i] ? flat : list[j * w + i]);
+        heights.push(!kept && water[(y * n + j) * wide + x * n + i] ? flat : list[j * w + i]);
       }
     }
     next.fine = { ...hills.fine, steps: packed(heights) };
