@@ -87,8 +87,6 @@ The order matters: when two of them pull against each other, the higher one wins
 - [ ] The skyline looks right
 - [ ] The five landmarks look good, with the most famous first, and are spread over the map
 
-**No new music.** Contributors don't add any, and neither do we. Ask for it to be taken out of a pull request that brings some.
-
 ## Who can merge
 
 | Who | What they merge |

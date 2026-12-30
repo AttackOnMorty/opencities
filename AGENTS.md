@@ -467,10 +467,6 @@ This shows two of Tokyo's five.
 - `npm run new` keeps the list, and the facts of a landmark with a `shape`, when you build the place again.
 - On the running site, take the whole tour: press "Tour the top 5 landmarks", fly to all five and see the badge. Your avatar flies there by itself when you choose a landmark, and getting near checks it off. A click on a landmark you haven't visited flies you there too, also from the ordinary map, and a checked one opens its page. Then name the five in the pull request.
 
-## No new music
-
-Don't add or suggest any music, not even as a link in a pull request. The site has none, and a new place needs none.
-
 ## Improve the look
 
 Read `STYLE.md` first. A change to the engine affects every city, so show before and after pictures of three cities. `node site/scripts/shots.mjs OUT_FOLDER` takes them while the site is running. It needs a browser, so run `npx playwright-core install chromium` once, or set `CHANNEL=chrome` to use your own Chrome.
