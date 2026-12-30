@@ -8,7 +8,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { MARK, clearWords, forTrain, mayClear, mergers, pullUrl, ranOn, still, twinsNow } from "./auto-merge.mjs";
+import { MARK, clearWords, forTrain, mayClear, mergers, placesAt, pullUrl, ranOn, still, twinsNow } from "./auto-merge.mjs";
 import { changesOf } from "./findings.mjs";
 import { askGitHub, checks, cleanUp, gently, mustGently, handedOver, isLive, mainRemote, mergeOf, must, newCode, REPO, run, stillRead, watch } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
@@ -64,7 +64,7 @@ if (pr.state === "OPEN" && values.train) {
   const me = await must("gh", ["api", "user", "-q", ".login"], top), people = await mergers(base, root);
   // What joining it changes on main, from git, so that a renamed file counts where it came from as well as where it goes. Trains ask the same.
   const joined = await changes(root, main, now);
-  if (!mayClear(people, me, user, joined.map((c) => c.path))) stop(`${me} can't clear #${number}, so trains wouldn't count it. "Who can merge" in docs/reviewing.md says who can: only those who merge everything clear their own, or anything outside places/.`);
+  if (!mayClear(people, me, user, joined.map((c) => c.path), await placesAt(main, root))) stop(`${me} can't clear #${number}, so trains wouldn't count it. "Who can merge" in docs/reviewing.md says who can: only those who merge everything clear their own, or anything but places with their own build script and drawing scripts.`);
   // The mark names the main that was read. Trains wait once main changes one of its files after that, and so does this.
   const seen = passed.main.slice(0, 12), since = await sinceRead(root, seen, main, passed.sha, joined);
   if (since) stop(`Nothing was cleared: ${since}. Review it again: npm run review -- ${number} --train`);
@@ -143,7 +143,7 @@ const get = async (path) => { try { const r = await fetch(`${SITE}/${path}`, { s
 const certificate = `contributors/${user}/${number}`, live = [...places.map((p) => p.split("/").at(-1)), certificate];
 let good = true;
 for (const path of live) { const ok = await until(2, async () => { const r = await get(path); return r.ok && (path !== certificate || r.text.includes(`/certificates/${user}/${number}.jpg`)); }); good &&= Boolean(ok); console.log(`${ok ? "✓" : "✗"} ${SITE}/${path}`); }
-console.log((await get("contributors")).text.includes(`${user}/${number}`) ? "✓ on the contributors page" : "! Not on the contributors page yet. It updates itself, usually within an hour.");
+console.log((await get("contributors")).text.includes(`${user}/${number}`) ? "✓ on the contributors page" : "! Not on the contributors page yet. It updates itself, usually within an hour. William's own work on the site never shows there.");
 if (!good) stop("A live page doesn't work, so nothing was posted or cleaned up. Look at it, then run this again.");
 
 /** Asks the site once more right before something that can't be undone, because it can go back to an older version while this runs. Only a site that never named a commit gets past without one. */
