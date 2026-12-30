@@ -1602,6 +1602,8 @@ export const streetFragment = /* glsl */ `
         }
       }
       if (wide) line = max(line, within(abs(off - half_ * 0.5), -1.0, 0.07) * dashes(along, uLane) * open);
+      // No crossings on raised roads, so nothing is worked out for them there.
+      #ifndef RAISED
       if (half_ >= 3.0) {
         vec3 bars = lit ? uBars[0] : uBars[1]; vec3 edges = lit ? uEdges[0] : uEdges[1];
         float painted = 0.0;
@@ -1616,6 +1618,7 @@ export const streetFragment = /* glsl */ `
         float comes = oneWay ? step(0.0, vMark.y) : step(0.0, across * vMark.y * uLeft);
         line = max(line, within(free, 5.2, 5.6) * step(off, half_ - 0.4) * step(0.5, vMark.x) * comes);
       }
+      #endif
       c = mix(c, vec3(0.80, 0.80, 0.77), line * worn);
       c = mix(c, uGold, gold * worn);
     }

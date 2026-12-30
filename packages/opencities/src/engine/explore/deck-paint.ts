@@ -69,7 +69,7 @@ export function deckPaint(scene: THREE.Scene, decks: Deck[], skin: Skin, marks: 
   // The offset has no slope factor: that would pull the paint through the walls beside it, by two pixels at any distance.
   // Openings in the ground are far below, so they cut nothing here. Puddles up here mirror no lamps, as on a phone.
   const { PITS: _, PIT_BOXES: __, TUNNELS: ___, ...defines } = skin.defines as Record<string, unknown>;
-  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...defines, SMALL: 1 }, vertexShader: streetVertex, fragmentShader: streetFragment, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8,
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: { ...defines, SMALL: 1, RAISED: 1 }, vertexShader: streetVertex, fragmentShader: streetFragment, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -8,
     uniforms: { ...skin.uniforms, ...mirror.uniforms, ...markUniforms(marks), uWalk: { value: 0 }, uSett: { value: new THREE.Vector2(1, 1) }, uSettDark: { value: new THREE.Vector3() }, uSettLight: { value: new THREE.Vector3() } } }));
   mesh.renderOrder = 5.2; mesh.frustumCulled = false; mesh.visible = false;
   scene.add(mesh);
