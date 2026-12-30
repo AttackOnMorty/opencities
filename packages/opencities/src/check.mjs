@@ -19,7 +19,7 @@ import { onFloor } from "./engine/room.ts";
 import { fingerprint } from "./engine/road-facts.ts";
 import { checkFences } from "./builder/fences.mjs";
 import { drySummer, KINDS as PLANTS, LIMITS as SIZES, TALL, unpack } from "./engine/garden-kinds.mjs";
-import { isArea, KINDS as PIERS, WIDE } from "./engine/pier-kinds.mjs";
+import { isArea, KINDS as PIERS, WIDE as PIER_WIDE } from "./engine/pier-kinds.mjs";
 import { STYLES } from "./engine/styles.ts";
 import { checkHouses } from "./houses.mjs";
 import { checkOtherStyles, checkStyle, checkStyleName } from "./look.mjs";
@@ -657,7 +657,7 @@ export function checkPiers({ source, license, read, piers, marinas, ...other }, 
     const say = (m) => bad.push(`${id}: ${m}`);
     if (!/^w\d{1,15}$/.test(id ?? "") || ids.has(id)) say("needs its own map id");
     ids.add(id);
-    if (!PIERS.includes(kind) || rest.length || (wide !== undefined && (isArea(kind) || typeof wide !== "number" || !(wide >= WIDE[0] && wide <= WIDE[1])))) { say("has a kind or a width we don't use"); continue; }
+    if (!PIERS.includes(kind) || rest.length || (wide !== undefined && (isArea(kind) || typeof wide !== "number" || !(wide >= PIER_WIDE[0] && wide <= PIER_WIDE[1])))) { say("has a kind or a width we don't use"); continue; }
     test(id, line, isArea(kind) ? 3 : 2, say);
   }
   for (const [id, line, ...rest] of marinas) { const say = (m) => bad.push(`${id}: ${m}`); if (!/^[wr]\d{1,15}$/.test(id ?? "") || rest.length) say("needs its own map id"); test(id, line, 3, say); }
