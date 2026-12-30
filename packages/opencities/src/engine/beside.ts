@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { buildCity, type SceneData } from "./build.ts";
 import { type Edits, flatten, type Place } from "./data.ts";
-import { type Area, inside, mapFor, within } from "./area-window.ts";
+import { type Area, inside, mapFor, nested, within } from "./area-window.ts";
 import { zeroOf } from "./sea.mjs";
 import { squaresFrom, unpack } from "./pack.ts";
 import { bringIn, type Rows, type Spot } from "./squares.ts";
@@ -29,7 +29,9 @@ export function ownerOf(areas: Area[], at: [lat: number, lon: number]) {
     const deep = inside(a, at);
     if (deep < 0) return;
     const far = a.border && !a.link ? within(a.border, at) : -1, own = far >= 0;
-    if ((own && !home) || (own === home && (own ? far : deep) > score)) { best = i; score = own ? far : deep; home = own; }
+    // A borough comes before the city around it.
+    const inner = own && home && nested(a.border!, areas[best].border!), outer = own && home && nested(areas[best].border!, a.border!);
+    if ((own && !home) || inner || (own === home && !outer && (own ? far : deep) > score)) { best = i; score = own ? far : deep; home = own; }
   });
   return best;
 }
