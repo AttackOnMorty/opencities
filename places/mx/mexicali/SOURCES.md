@@ -23,13 +23,14 @@ The building totals count unique mapped structures and supplemental outlines. Mu
 
 - Umbral de La Chinesca (`w1230836990`). Two plain piers, a beam and a raised middle. The street stays open beneath. Red supports and dark roof tones refer to the March 2026 view by ProtoplasmaKid. Dimensions above the ground are estimates. No lettering, lattice, brackets, eaves or texture.
   [Shape reference](https://commons.wikimedia.org/wiki/File:Arco_chino_en_La_Chinesca,_Mexicali.jpg) checked 2026-12-30.
-- Catedral de Guadalupe (`w558315991`). Single mapped footprint with a simple gable. Roof pitch and height are estimates.
+- Catedral de Guadalupe (`w558315991`). One mapped envelope with a plain gabled nave and a single northern tower. The March 2026 view by ProtoplasmaKid shows the ochre tone and upper silhouette. Placement within the outline and all heights are estimates. No clock, arches, sign or religious art.
+  [Shape reference](https://commons.wikimedia.org/wiki/File:Catedral_de_Mexicali_01.jpg) checked 2026-12-30.
 - Escuela Cuauhtémoc (`w373200189`). The OSM height tag gives 7 m and two levels. This is a mapped value without an independent survey. No ornamental details.
 - Rectoría de la UABC (`w194026755`). One block on the mapped footprint. The height is estimated and the facade is generic.
 
 Plaza Calafia uses four plain native sections of one structure. The exterior follows OSM `w194043382`. The central opening follows pitch `w610293952` with a 2 m display margin. The 11 m stand height is illustrative. Both ways were checked on 2026-12-30. The sports area is tagged as leisure in OSM, so it is counted here once in addition to the base building extract, with an estimated height.
 
-The [13 March 2026 gate photograph by ProtoplasmaKid](https://commons.wikimedia.org/wiki/File:Arco_chino_en_La_Chinesca,_Mexicali.jpg) is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The schematic colors and raised middle reflect a visual observation. No part of the photograph is embedded.
+The [13 March 2026 gate photograph by ProtoplasmaKid](https://commons.wikimedia.org/wiki/File:Arco_chino_en_La_Chinesca,_Mexicali.jpg) and [15 March 2026 cathedral photograph by the same author](https://commons.wikimedia.org/wiki/File:Catedral_de_Mexicali_01.jpg) are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The schematic colors and massing reflect visual observations. No part of either photograph is embedded.
 
 ## Supplemental building outlines
 

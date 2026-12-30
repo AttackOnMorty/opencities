@@ -3,9 +3,10 @@
   "name": "Catedral de Guadalupe",
   "by": "chekos",
   "shapeSources": [
-    "https://github.com/chekos/baja-california-3d/blob/6f4181b0a9718dc08b2d3de2b0494592d437437f/review/opencities-revision/osm/mexicali.json"
+    "https://github.com/chekos/baja-california-3d/blob/6f4181b0a9718dc08b2d3de2b0494592d437437f/review/opencities-revision/osm/mexicali.json",
+    "https://commons.wikimedia.org/wiki/File:Catedral_de_Mexicali_01.jpg"
   ],
-  "notes": "Single mapped footprint with a simple gable. Roof pitch and height are estimates.",
+  "notes": "One mapped envelope with a plain gabled nave and a single northern tower. The March 2026 view by ProtoplasmaKid shows the ochre tone and upper silhouette. Placement within the outline and all heights are estimates. No clock, arches, sign or religious art.",
   "sections": [
     {
       "outline": [
@@ -62,10 +63,64 @@
           -115.4897294
         ]
       ],
-      "top": 12.5,
+      "top": 7.5,
+      "windows": "none",
+      "wall": "#ad5736",
+      "roofColor": "#d3b69d"
+    },
+    {
+      "outline": [
+        [
+          32.6631473,
+          -115.4893108
+        ],
+        [
+          32.6632443,
+          -115.4893108
+        ],
+        [
+          32.6632443,
+          -115.4897076
+        ],
+        [
+          32.6631473,
+          -115.4897076
+        ]
+      ],
+      "top": 14.5,
+      "base": 7.5,
       "roof": "gable",
-      "roofHeight": 2.5,
-      "windows": "none"
+      "roofHeight": 2,
+      "windows": "none",
+      "wall": "#b45d3a",
+      "roofColor": "#cfb59b"
+    },
+    {
+      "outline": [
+        [
+          32.6632515,
+          -115.4893054
+        ],
+        [
+          32.6633009,
+          -115.4893054
+        ],
+        [
+          32.6633009,
+          -115.489363
+        ],
+        [
+          32.6632515,
+          -115.489363
+        ]
+      ],
+      "top": 24.5,
+      "base": 7.5,
+      "roof": "dome",
+      "roofHeight": 2,
+      "windows": "none",
+      "wall": "#b45d3a",
+      "roofColor": "#d3c4a8"
     }
   ]
 }
