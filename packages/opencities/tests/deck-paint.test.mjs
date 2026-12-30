@@ -80,3 +80,9 @@ test("the paint reaches the edge beside another raised road, and nowhere else", 
   for (const [, north] of reach(road, [12, 0, 27.2, 36, 200, 27.2, 36])) near(Math.abs(north), 6.75);
   for (const [, north] of reach(road, [12, 200, 0, 40, 400, 0, 40])) near(Math.abs(north), 6.75);
 });
+
+test("the paint takes the light of a tunnel, in a place that has one", () => {
+  const defines = (uTubes) => { const paint = deckPaint(new THREE.Scene(), [main], { defines: {}, uniforms: { uTubes: { value: uTubes } } }, marksOf("us/boston")); try { return paint.mesh.material.defines; } finally { paint.dispose(); } };
+  assert.equal(defines(1).TUNNELED, 1);
+  assert.ok(!("TUNNELED" in defines(0)));
+});
