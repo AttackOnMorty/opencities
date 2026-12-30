@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
 import * as THREE from "three";
 import { checkNear } from "../src/check.mjs";
-import { nearby, readNear, ROOM, solidFirst } from "../src/engine/near.ts";
+import { apart, nearby, readNear, ROOM } from "../src/engine/near.ts";
 import { lawn, patches } from "../src/engine/lawn.ts";
 
 test("the phone patch stays bounded even on a park-sized triangle, and never grows on a planting bed", () => {
@@ -679,17 +679,19 @@ test("a detailed landmark unpacks to its real size", () => {
   assert.ok(n.index.every((v) => v < n.head.corners));
   assert.equal(String.fromCharCode(...n.image.slice(8, 12)), "WEBP");
 });
-test("a landmark's pictures come after everything solid, and no triangle is lost", () => {
-  const { index, place } = readNear(buffer(gunzipSync(file("elizabeth-tower.bin")))), before = index.slice(), { sorted, solid } = solidFirst(index, place);
-  const pictured = (list, i) => [0, 1, 2].some((j) => [10, 11].includes(place[list[i + j] * 4 + 3] & 15));
-  const triangles = (list, wanted) => { const found = []; for (let i = 0; i < list.length; i += 3) if (pictured(list, i) === wanted) found.push(list.slice(i, i + 3).join()); return found; };
-  assert.ok(solid > 0 && solid < sorted.length, "the tower has walls and clock faces");
-  assert.deepEqual(triangles(sorted.subarray(0, solid), true), []);
-  assert.deepEqual(triangles(sorted.subarray(solid), false), []);
-  for (const wanted of [true, false]) assert.deepEqual(triangles(sorted, wanted), triangles(index, wanted));
-  assert.deepEqual(index, before, "the lawn still needs the first order");
-  const walls = sorted.subarray(0, solid);
-  assert.equal(solidFirst(walls, place).sorted, walls);
+test("a landmark is drawn in two parts, and of two surfaces in the same spot the same one stays on top", () => {
+  const read = (name) => readNear(buffer(gunzipSync(readFileSync(new URL(`../../../places/${name}.bin`, import.meta.url)))));
+  // The tower's file starts with its walls and has more of them after its clock faces. The monument's starts with its paving, which lies exactly on the granite border.
+  for (const [name, solid] of [["gb/london/near/elizabeth-tower", true], ["pl/warsaw/near/prince-jozef-poniatowski-monument-small", false]]) {
+    const { index, place } = read(name), before = index.slice(), { sorted, parts } = apart(index, place);
+    const triangles = (list, wanted) => { const found = []; for (let i = 0; i < list.length; i += 3) if ([0, 1, 2].some((j) => [10, 11].includes(place[list[i + j] * 4 + 3] & 15)) !== wanted) found.push(list.slice(i, i + 3).join()); return found; };
+    assert.deepEqual(parts.map((p) => p.solid), [solid, !solid], name);
+    for (const p of parts) assert.deepEqual(triangles(sorted.subarray(p.start, p.start + p.count), p.solid), triangles(index, p.solid), name);
+    assert.equal(parts[0].count + parts[1].count, index.length);
+    assert.deepEqual(index, before, "the lawn still needs the first order");
+  }
+  const { index, place } = read("pl/warsaw/near/prince-jozef-poniatowski-monument-small");
+  assert.equal(apart(index, place).sorted, index);
 });
 test("a file that is cut short is refused", () => {
   const b = gunzipSync(file("elizabeth-tower-small.bin")).subarray(0, 90_000);

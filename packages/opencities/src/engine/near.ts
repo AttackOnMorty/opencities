@@ -62,19 +62,21 @@ export function readNear(file: ArrayBuffer) {
   return { head, index, place, normal, color, picture, grass, image: head.picture ? all.slice(at) : null };
 }
 
-/** The same triangles, with those that show a picture last, and how many corners come before them. */
-export function solidFirst(index: Uint32Array, place: Uint16Array) {
+/** The same triangles in two parts: the solid ones, and those that show a picture. The part that the file starts with stays first, because the later of two surfaces in the same spot is the one people see. */
+export function apart(index: Uint32Array, place: Uint16Array) {
   const pictured = (i: number) => [index[i], index[i + 1], index[i + 2]].some((v) => { const kind = place[v * 4 + 3] & 15; return kind === 10 || kind === 11; });
-  const last: number[] = [];
-  for (let i = 0; i < index.length; i += 3) if (pictured(i)) last.push(i);
-  const solid = index.length - last.length * 3;
-  if (!last.length || !solid) return { sorted: index, solid };
+  const first = pictured(0), later: number[] = [];
+  for (let i = 3; i < index.length; i += 3) if (pictured(i) !== first) later.push(i);
+  const split = index.length - later.length * 3, parts = [{ solid: !first, start: 0, count: split }];
+  if (!later.length) return { sorted: index, parts };
+  parts.push({ solid: first, start: split, count: later.length * 3 });
+  if (later[0] === split) return { sorted: index, parts };
   const sorted = new Uint32Array(index.length);
   let next = 0, from = 0;
-  for (const i of last) { sorted.set(index.subarray(from, i), next); next += i - from; from = i + 3; }
+  for (const i of later) { sorted.set(index.subarray(from, i), next); next += i - from; from = i + 3; }
   sorted.set(index.subarray(from), next);
-  last.forEach((i, n) => sorted.set(index.subarray(i, i + 3), solid + n * 3));
-  return { sorted, solid };
+  later.forEach((i, n) => sorted.set(index.subarray(i, i + 3), split + n * 3));
+  return { sorted, parts };
 }
 
 /** Swaps a landmark's plain shape for its detailed one while the view is close, one download at a time. `spots` may grow as more of the map arrives. */
@@ -262,7 +264,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         if (!gone && !stop.signal.aborted && !deferred) deferred = { spot, data };
         sheet.dispose(); blank.dispose(); bitmap?.close(); return;
       }
-      const { sorted, solid } = solidFirst(index, place);
+      const { sorted, parts } = apart(index, place);
       g.setIndex(new THREE.BufferAttribute(sorted, 1));
       const packed = new THREE.InterleavedBuffer(place, 4);
       g.setAttribute("position", new THREE.InterleavedBufferAttribute(packed, 3, 0));
@@ -273,16 +275,13 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(32768, 32768, 32768), 57000);
       const shadow = new THREE.WebGLRenderTarget(side, side, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(side, side, THREE.UnsignedIntType) });
       const uniforms: Record<string, THREE.IUniform> = { ...host.skin.uniforms, uSheet: { value: sheet }, uSpots: { value: Array.from({ length: 16 }, (_, i) => new THREE.Vector4(...(head.spots?.[i] ?? [0, 0, 1, 1]))) }, uOwnMap: { value: shadow.depthTexture }, uOwnView: { value: new THREE.Matrix4() }, uOwnCell: { value: 1 }, uFoot: { value: spot.at.y } };
-      const look = { vertexShader: nearVertex, fragmentShader: nearFragment, side: THREE.DoubleSide, uniforms }, materials: THREE.ShaderMaterial[] = [];
-      // Only pictures have holes. A surface that may have some makes the graphics chip color everything hidden behind it too, so the rest gets a material without.
-      if (solid) {
-        g.addGroup(0, solid, materials.length);
-        materials.push(new THREE.ShaderMaterial({ ...look, defines: { ...host.skin.defines, SOLID: 1 } }));
-      }
-      if (solid < sorted.length) {
-        g.addGroup(solid, sorted.length - solid, materials.length);
-        materials.push(new THREE.ShaderMaterial({ ...look, defines: host.skin.defines, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
-      }
+      const look = { vertexShader: nearVertex, fragmentShader: nearFragment, side: THREE.DoubleSide, uniforms };
+      // Only pictures have holes. A surface that may have some makes the graphics chip color everything hidden behind it too, so the rest gets a material without. Of the two, three.js draws the one that was made first.
+      const materials = parts.map(({ solid, start, count }, i) => {
+        g.addGroup(start, count, i);
+        if (solid) return new THREE.ShaderMaterial({ ...look, defines: { ...host.skin.defines, SOLID: 1 } });
+        return new THREE.ShaderMaterial({ ...look, defines: host.skin.defines, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+      });
       if (head.paving) for (const m of materials) m.setValues(PAVED);
       const mesh = new THREE.Mesh(g, materials);
       mesh.position.set(spot.at.x + head.low[0], spot.at.y + head.low[1], spot.at.z + head.low[2]);
