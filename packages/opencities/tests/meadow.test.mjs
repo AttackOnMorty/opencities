@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import test from "node:test";
-import { tallFrom } from "../src/builder/gardens.mjs";
+import { paintTall, tallFrom } from "../src/builder/gardens.mjs";
 import { checkGardens, checkTallGrass } from "../src/check.mjs";
 import { plantsOf } from "../src/engine/explore/garden.ts";
+import { flatGeometry } from "../src/engine/build.ts";
+import { pairs } from "../src/engine/facades.ts";
 import { choosing, DESKTOP, fromEdge, meadowOf, meadowsOf, PHONE, roomFor, share, sidesOf, within } from "../src/engine/explore/meadow.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 
@@ -51,7 +53,7 @@ test("a step forward moves no tuft, and shows none before the next choice", () =
   wide.spots.forEach((s, i) => { if (seen(s) > wide.look[i * 4 + 2] / 255 + 0.01) assert.ok(before.has(key(s)), key(s)); });
 });
 test("the grass is made near a meadow and put away again", () => {
-  const scene = new THREE.Scene(), world = { ground: () => 0, near: () => [], decksBy: () => [], push: () => false }, meadow = meadowOf(scene, roadsOf([]), world, {}, file, spot, true);
+  const scene = new THREE.Scene(), world = { ground: () => 0, near: () => [], decksBy: () => [], push: () => false }, meadow = meadowOf(scene, roadsOf([]), world, { defines: {}, uniforms: {} }, file, spot, true);
   meadow.follow(new THREE.Vector3(500, 0, 0), 0.016);
   assert.equal(scene.children.length, 0);
   for (let i = 0; i < 3000 && !scene.children.some((m) => m.visible); i++) meadow.follow(new THREE.Vector3(0, 0, 0), 0.016);
@@ -60,6 +62,17 @@ test("the grass is made near a meadow and put away again", () => {
   assert.equal(scene.children.filter((m) => m.visible).length, 0);
   meadow.dispose();
   assert.equal(scene.children.length, 0);
+});
+test("the ground under tall grass has its color, once, and farmland stays", () => {
+  const farm = [1, 0, 0, 10, 0, 10, 10], old = [3, 0, 0, 1, 0, 1, 1], painted = paintTall({ green: [], fields: [farm, old] }, file.plants, place.center);
+  assert.deepEqual(painted.fields[0], farm);
+  assert.equal(painted.fields.length, 3);
+  // Its hole and its separate part too: 120 m square without 20 m square, and 40 m square, in half meters.
+  const g = flatGeometry(painted.fields.slice(1).map((r) => pairs(r.slice(1)))), at = g.getAttribute("position"), index = g.index?.array ?? Array.from({ length: at.count }, (_, i) => i);
+  let area = 0;
+  for (let i = 0; i < index.length; i += 3) { const [a, b, c] = [0, 1, 2].map((n) => [at.getX(index[i + n]), at.getZ(index[i + n])]); area += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; }
+  assert.ok(Math.abs(area - (120 * 120 - 20 * 20 + 40 * 40)) < 200, area);
+  assert.deepEqual(paintTall({ green: [] }, [], place.center), { green: [] });
 });
 test("the check compares the list with what was planted", () => {
   assert.deepEqual(checkGardens({ source: "OpenStreetMap contributors", read: "2026-12-30", ...file }, place), []);

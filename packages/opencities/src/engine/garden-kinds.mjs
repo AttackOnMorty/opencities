@@ -1,5 +1,7 @@
 /** Tall grass, from "tallGrass" in `place.json`: a `meadow` is hay before it is cut, and a `prairie` stands in clumps. */
 export const TALL = ["meadow", "prairie"];
+/** The color of tall grass on the map, from above and from far away. */
+export const MEADOW = "#87854f";
 /** What stands in `gardens.json`. A `hedge` follows its line, and a `block` fills the outline it is given. */
 export const KINDS = ["hedge", "block", "bed", "shrub", ...TALL];
 /** Meters, for a hedge whose height or width isn't on the map. */

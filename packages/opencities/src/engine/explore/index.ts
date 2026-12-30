@@ -356,7 +356,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   void gardens?.then(async (f) => {
     if (!f?.plants.some(([, kind]) => TALL_GRASS.includes(kind))) return;
     const { meadowOf } = await import("./meadow.ts");
-    if (!closed()) meadow = meadowOf(city.scene, net, walls, surface, f, spot, city.closeUp.small);
+    if (!closed()) meadow = meadowOf(city.scene, net, walls, { defines: city.skin.defines, uniforms: surface }, f, spot, city.closeUp.small);
   }).catch((e) => console.warn("The tall grass is missing:", e));
   let items: ReturnType<typeof streetFurniture> | undefined;
   if (furniture) void Promise.all([import("./street-furniture.ts"), furniture.read(), file]).then(([{ streetFurniture }, f, street]) => {

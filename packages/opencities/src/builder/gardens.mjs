@@ -1,7 +1,7 @@
-// Hedges, shrubs, flower beds and tall grass. `npm run new` runs this, and `npm run gardens` reads them again. It writes only gardens.json, so nothing else about a place changes.
+// Hedges, shrubs, flower beds and tall grass. `npm run new` runs this, and `npm run gardens` reads them again. It writes gardens.json, and in scene.json only the paint under tall grass.
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { LIMITS, pack } from "../engine/garden-kinds.mjs";
+import { LIMITS, pack, TALL, unpack } from "../engine/garden-kinds.mjs";
 import { project, simplify } from "./geo.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { join as joined } from "./shapes.mjs";
@@ -58,6 +58,37 @@ export function tallFrom(elements, list, { center }) {
   });
 }
 
+/** Paints the ground under the tall grass in the color it has from afar, because its stems are only drawn close by. It stands in `fields` in `scene.json`, with the shade 3. */
+export function paintTall(scene, plants, center) {
+  const { exact: to } = project(center), kept = (scene.fields ?? []).filter(([shade]) => shade !== 3);
+  const { fields: _, ...rest } = scene, same = (p, q) => p[0] === q[0] && p[1] === q[1];
+  const turning = (r) => Math.sign(r.reduce((n, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return n + x * b - a * y; }, 0));
+  const holds = (r, [x, y]) => r.reduce((is, [ax, ay], i) => { const [bx, by] = r[(i + 1) % r.length]; return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !is : is; }, false);
+  const tall = plants.filter(([, kind]) => TALL.includes(kind)).flatMap(([, , steps]) => {
+    // The one line is cut into its rings again. A part and its holes make one outline, where each hole runs the other way around, or it is painted too.
+    const line = unpack(steps).map(([lat, lon]) => to({ lat, lon }).map(Math.round)), rings = [];
+    for (let i = 0; i < line.length;) {
+      if (i && same(line[i], line[0])) { i++; continue; }
+      const end = line.findIndex((p, k) => k > i && same(p, line[i])), ring = line.slice(i, end < 0 ? line.length : end);
+      rings.push(ring); i = end < 0 ? line.length : end + 1;
+    }
+    // Which part each hole belongs to, and the shortest way there that crosses nothing.
+    const deep = rings.map((r) => rings.filter((o) => o !== r && holds(o, r[0]))), sides = rings.flatMap((r) => r.map((p, i) => [p, r[(i + 1) % r.length]]));
+    const off = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])), clear = (p, q) => !sides.some(([a, b]) => off(p, q, a) * off(p, q, b) < 0 && off(a, b, p) * off(a, b, q) < 0);
+    return rings.flatMap((r, i) => {
+      if (deep[i].length % 2) return [];
+      let out = turning(r) > 0 ? r : r.toReversed(), left = rings.filter((_, k) => deep[k].length === deep[i].length + 1 && deep[k].includes(r)).map((h) => (turning(h) < 0 ? h : h.toReversed()));
+      while (left.length) {
+        const ways = left.flatMap((h) => h.flatMap((p, k) => out.map((q, n) => ({ h, k, n, long: Math.hypot(p[0] - q[0], p[1] - q[1]), p, q })))).sort((a, b) => a.long - b.long), way = ways.find(({ p, q }) => clear(p, q)) ?? ways[0], { h, k, n } = way;
+        out = [...out.slice(0, n + 1), ...h.slice(k), ...h.slice(0, k + 1), ...out.slice(n)];
+        left = left.filter((o) => o !== h);
+      }
+      return [[3, ...out.flat()]];
+    });
+  });
+  return kept.length + tall.length ? { ...rest, fields: [...kept, ...tall] } : rest;
+}
+
 /** Writes `gardens.json`. `extract` is a downloaded map, which saves asking at all. */
 export async function addGardens(folder, say, { extract, read } = {}) {
   const place = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), file = join(folder, "gardens.json"), [lat, lon] = place.center;
@@ -67,6 +98,10 @@ export async function addGardens(folder, say, { extract, read } = {}) {
   const plants = [...gardensFrom(found, place), ...tallFrom(found, tall, place)];
   if (!plants.length) { if (existsSync(file)) rmSync(file); return say(`Gardens: the map has no hedges, shrubs, flower beds or tall grass in ${place.name}.`); }
   writeFileSync(file, `{"source":"OpenStreetMap contributors","license":"ODbL","read":"${new Date().toISOString().slice(0, 10)}","plants":[\n${plants.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
+  if (existsSync(join(folder, "scene.json"))) {
+    const before = readFileSync(join(folder, "scene.json"), "utf8"), after = JSON.stringify(paintTall(JSON.parse(before), plants, place.center));
+    if (after !== before) writeFileSync(join(folder, "scene.json"), after);
+  }
   const n = (k) => plants.filter((p) => p[1] === k).length;
   say(`Gardens: ${n("hedge") + n("block")} hedges, ${n("bed")} flower beds and ${n("shrub")} shrubs in ${place.name}${tall.length ? `, and tall grass in ${tall.length}` : ""}.`);
 }
