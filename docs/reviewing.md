@@ -87,8 +87,6 @@ The order matters: when two of them pull against each other, the higher one wins
 - [ ] The skyline looks right
 - [ ] The five landmarks look good, with the most famous first, and are spread over the map
 
-**No new music.** Contributors don't add any, and neither do we. Ask for it to be taken out of a pull request that brings some.
-
 ## Who can merge
 
 | Who | What they merge |
@@ -269,7 +267,7 @@ A merge train joins every small change that is ready and everything that a maint
 - **When a train fails,** the others go on together, and the failed one is tried again by halves. Only one that fails alone twice within a day stays out, until it has a new commit or that day is over. A check that stopped or gave no answer never counts against anyone. When `main` itself breaks twice in a day before its own checks say so, a good one can stay out by mistake until that day is over
 - **A pull request stays open until its train lands.** Then GitHub shows all of them as merged at about the same moment, and they are live a few minutes later, or once the checks on `main` pass if the live site [follows `release`](#the-release-branch). One that didn't make it stays open
 - **One that conflicts** stays out of this train, and the others go on
-- **A train never changes `.github/`, and never adds a symbolic link,** also not one that a person cleared. A person merges that. What a cleared one changes, and so who may clear it, comes from git, which lists every file and where a renamed one was
+- **A train never changes `.github/`, and never adds a symbolic link,** also not one that a person cleared. A person merges that. The one exception is a link from `.claude/skills/NAME` to `../../.agents/skills/NAME`, which puts our own skill where Claude Code looks for it. What a cleared one changes, and so who may clear it, comes from git, which lists every file and where a renamed one was
 - **Every landed pull request gets a comment** that says a train landed it, and the label `merged-by-itself`. The rules above for changes that were taken back stay the same
 
 ### Clear one for a train
@@ -318,7 +316,7 @@ Merge trains don't open the live site, so a job does. It opens https://opencitie
 
 ## When a place leaves a shared style
 
-A pull request that gives a place its own style can leave one other place alone on the old shared style. The checks on `main` would then fail for that other place, not for this one. While the repository variable `STYLE_CHECK` is `on`, the pull request's own check fails first and says what to do. Otherwise it only warns. To switch it off, delete the variable.
+A pull request that gives a place its own style can leave one other place alone on the old shared style. The checks on `main` would then fail for that other place, not for this one. So the pull request's own check fails first and says what to do. If that check is wrong, set the repository variable `STYLE_CHECK` to `off`, and it only warns. GitHub gives no variables to a pull request from a fork, so there it always fails.
 
 ## When a change breaks main
 
