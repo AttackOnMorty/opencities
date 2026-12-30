@@ -77,13 +77,12 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run road-facts -- places/us/boston` | Read what the map says about a place's streets again: names, one-way streets, lanes, speed limits, sidewalks and bike lanes. It changes nothing else. `npm run new` and `npm run roads` already do this |
 | `npm run trains -- places/us/boston` | Lay a place's railways again, with their platforms, lines and trains. It changes only `rails.json`. `npm run new` already does this. Run it again after `npm run roads` or a change of the ground. See "Tracks and trains" |
 | `npm run viaducts -- places/fr/paris` | Put a place's metro viaducts at the right height again after its ground has changed. `npm run trains` already does this. See "Tracks and trains" |
+| `npm run bridges -- places/us/pittsburgh` | Draw the bridges in a place's `bridges/` folder on the map it already has. It changes nothing else. `npm run new` already does this. See "Add a famous bridge" |
 | `npm run beaches -- places/us/honolulu` | Read a place's sandy beaches again. `npm run new` already does this |
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
 | `npm run postboxes -- places/us/boston` | Read where its postboxes stand again. `npm run new` already does this. See "Postboxes" |
 | `npm run gardens -- places/us/boston` | Read its hedges, shrubs and flower beds again. `npm run new` already does this. See "Hedges and flower beds" |
-| `npm run piers -- places/us/boston` | Read its piers, floating docks and marinas again. `npm run new` already does this. See "Piers and boats" |
-| `npm run ports -- places/us/oakland` | Read its container terminals and their cranes again. `npm run new` already does this. See "Container ports" |
 | `npm run furniture -- places/us/boston` | Read a city's fire hydrants, litter bins, benches and planters again. `npm run new` already does this |
 | `npm run signs -- places/us/san-francisco` | Read the street names at corners again. `npm run new` already does this for cities without street plates. Paris, London, Amsterdam and New York use `npm run road-facts` instead |
 | `npm run about -- places/us/boston` | Read what the building panel says again: addresses, opening hours, websites and official records. `npm run new` already does this |
@@ -101,7 +100,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run ready -- us/portland` | Do everything a new or changed place needs before its pull request, and write the description. The site may be running already, or it starts it |
 | `npm run review -- 31` | For maintainers: prepare the review of a pull request, or of every one that only changes buildings with `npm run review -- buildings`. See [docs/reviewing.md](docs/reviewing.md) |
 | `npm run finish -- 31` | For whoever may merge it: merge a reviewed pull request, push, check the live pages and clean up. With `--train` it pushes nothing and clears the reviewed commit for the next merge train, and `--not` takes that back. See "Who can merge" in [docs/reviewing.md](docs/reviewing.md) |
-| `npm run decided -- decisions.json` | For maintainers: take the choices copied on `/dev/queue`, and say which commits with a Go may be cleared for the next merge train, which have to be read first and which are left alone. `--go 31@COMMIT` says so on that pull request and clears it. See "Land what got a Go" in [docs/decision-cards.md](docs/decision-cards.md) |
+| `npm run decided -- decisions.json` | For maintainers: take the choices copied on `/dev/queue`, where they can also be submitted without an agent, and say which commits with a Go may be cleared for the next merge train, which have to be read first and which are left alone. `--go 31@COMMIT` says so on that pull request and clears it. See "Land what got a Go" in [docs/decision-cards.md](docs/decision-cards.md) |
 | `npm run thank -- 31 32` | For whoever merged by hand: thank the contributors, with links to their work and their certificates. `npm run finish` does it by itself. `--show` only prints the words |
 | `npm run reports` | For maintainers: read what visitors reported as wrong, building by building. See [docs/reports.md](docs/reports.md) |
 | `npm run check` | Check every place. Add `-- places/us/chicago` for one |
@@ -125,8 +124,6 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/postboxes.json` | Where the place's postboxes stand, from OpenStreetMap. Made by a command, so never edit it by hand. See "Postboxes" |
 | `places/<country>/<place>/gardens.json` | Hedges, shrubs and flower beds, from OpenStreetMap. Made by a command, so never edit it by hand. See "Hedges and flower beds" |
-| `places/<country>/<place>/piers.json` | Piers, floating docks and the outlines of marinas, from OpenStreetMap. Made by a command, so never edit it by hand. See "Piers and boats" |
-| `places/<country>/<place>/ports.json` | Container terminals and the cranes on their quays, from OpenStreetMap. Made by a command, so never edit it by hand. See "Container ports" |
 | `places/<country>/<place>/furniture.json` | Street furniture from OpenStreetMap and which kinds the viewer may fill in near crossings. Made by `npm run furniture`, so never edit it by hand |
 | `places/<country>/<place>/signs.json` | Street names and the directions of the streets at each corner. Made by `npm run signs`, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
@@ -148,6 +145,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `site/scripts/maps.mjs` | Sends each place's large files to file storage when opencities.dev is built, and only those that changed. It does nothing unless `MAPS_URL` is set, so forks, local copies and pull requests need no keys. See "Storage and hosting" in [docs/shared-map.md](docs/shared-map.md) |
 | `site/scripts/slim.mjs`, `site/scripts/bring.mjs` | Make the branch `slim`, a copy of `main` without its largest map files, which Vercel builds opencities.dev from, and get those files back from GitHub for a place that changed. `.github/workflows/slim.yml` moves it after every push to `main`. Never push to it by hand. See "Storage and hosting" in [docs/shared-map.md](docs/shared-map.md) |
 | `site/src/lib/github.ts` | Asks GitHub about claims and merged pull requests, for the site. It works without a token. opencities.dev sets `GITHUB_TOKEN`, which only reads public repositories, because GitHub answers few requests without one |
+| `site/src/lib/sign-in.ts`, `site/src/lib/decide.ts` | Sign-in with GitHub, for the few who may merge, and what Submit on `/dev/queue` writes in their name. Off unless `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_SECRET` are set, so forks and local copies need nothing. If you change what a cookie holds or what is written, change the `privacy.sign` lines in every language too. See "Submit on the page" in [docs/decision-cards.md](docs/decision-cards.md) |
 | `site/src/lib/makers.ts` | Who built each place and whose 3D model each building has, for the city's panel and the building's page. It comes from `by` on each file and `maintainers` in `place.json`, so there is no list to edit |
 | `site/src/lib/merged.ts`, `site/scripts/merged.mjs` | Saves the list of merged pull requests and the files that their certificates need each time the site is built, so the contributors pages and the certificates never wait for GitHub. Only a pull request that merged after the last build is asked for, and its certificate says "ready soon" if GitHub refuses. An empty or broken list is never saved |
 | `site/src/lib/claims.ts` | Reads which places people are building now from the open issues and pull requests, for the search and the list of places |
@@ -235,13 +233,14 @@ Find its map id by clicking it on the site, or search `facts.json` for its name.
 
 ## Add a famous bridge
 
-`npm run new` raises every bridge off the ground with estimated heights. To give one its towers and cables, write `bridges/<name>.json` and run the same `npm run new` command again. It is drawn when the place is built, so the first four cities don't support it yet.
+`npm run new` raises every bridge off the ground with estimated heights. It also draws the towers and cables of a suspension or cable-stayed bridge of 150 m or more, if OpenStreetMap says where its towers stand. It names the others, and `npm run check` keeps naming them, because they still look like a plain road. To give one its towers and cables, or to correct one, write `bridges/<name>.json` and run `npm run bridges -- places/us/pittsburgh`. This works in every place, also in one made from laser scans.
 
 - `type` is `suspension`, `truss`, `arch` or `stayed` (straight cables from the towers to the road). For `stayed`, each tower can have its own `deck` height, `stays` is the number of cables on each side of a tower, and `backStays` is `middle` or `sides`. It can have a single tower. Its legs lean together, unless `crossbars` gives the heights of the bars between two upright ones. When each tower is one pole between two roads, add `"mast": { "base": 10.5, "tip": 3.5 }`, half its thickness at the foot and the top, with `metalFrom` and `metal` for a different color higher up.
 - An `arch` stands over the road, with the road hanging from it. `ends` holds its two feet, and `towers` the pairs of stone towers beyond them. `"arch": { "top": 134, "foot": 10, "thick": 18, "endThick": 57, "apart": 30, "panels": 28 }` gives the heights of its highest point and its feet over the water, how deep its truss is in the middle and at the ends, the distance between its two sides, and into how many panels it is divided.
 - `deck` is the road's height over the water in meters, and `width` is the distance between the outer cables.
+- `ropes` is how far apart a suspension bridge's vertical ropes are, in meters. Without it they stand about 14 m apart. `lowest` is how high the main cable hangs over the road in the middle. Add `"gathered": true` when the main cables meet at the top of a single tower. `clear` lists spots, each `[lat, lon]`, where a laser scan drew an anchorage as a tall block without a name. The command takes that block away, and a file in `buildings/` draws the real one.
 - `towers` is a list of `{ "at": [lat, lon], "top": 82.9 }` in order from one side to the other. `ends` holds the two spots where the cables or trusses meet the road.
-- `legs`, `legThickness` (half a leg's width), `towerWidth` (between the outer legs, if wider than the road), `crossbars` (heights in meters) and `braced` shape the towers. `cables` lists how far each cable is from the middle.
+- `legs`, `legThickness` (half a leg's width), `towerWidth` (between the outer legs, if wider than the road), `crossbars` (heights in meters) and `braced` shape the towers. `"legs": 0` draws no towers, for when somebody drew them in `buildings/`. `"braced": [2, 3]` is two crosses below the road and three above it. `cables` lists how far each cable is from the middle.
 - `color`, `towerColor`, `facts`, `shapeSources` and `notes` work as they do for buildings.
 
 `places/us/new-york/bridges/` has five examples, `places/us/boston/bridges/` has a cable-stayed one, `places/hk/hong-kong/bridges/` has one with masts, and `places/au/sydney/bridges/` has an arch.
@@ -282,7 +281,7 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 
 **Other options, and the fields in `models/<id>.json`**
 
-- `building` is the landmark's map id. `replaces` lists any other map ids the model stands in for. Add `"partly": true` (`--partly`) when it covers only one wing, so the rest of the building stays. Check that the wing's old block doesn't show through. Add `"hollow": true` (`--hollow`) when other buildings stand inside its outline, as within a city wall. Otherwise a click on any of them opens the model's page. Add `"open": true` (`--open`) when people walk through or under it, such as the canopy over Fremont Street in Las Vegas. Otherwise the whole model stops them. Add `"afloat": true` when it is a ship, so it moves with the water when the site lays that level. Add `"land": true` when it is the ground itself, such as the Valley of Rocks on Exmoor, so the houses that stand on it stay when the place is built again.
+- `building` is the landmark's map id. `replaces` lists any other map ids the model stands in for. Add `"partly": true` (`--partly`) when it covers only one wing, so the rest of the building stays. Check that the wing's old block doesn't show through. Add `"hollow": true` (`--hollow`) when other buildings stand inside its outline, as within a city wall. Otherwise a click on any of them opens the model's page. Add `"open": true` (`--open`) when people walk through or under it, such as the canopy over Fremont Street in Las Vegas. Otherwise the whole model stops them. Add `"land": true` when it is the ground itself, such as the Valley of Rocks on Exmoor, so the houses that stand on it stay when the place is built again.
 - `houses` keeps a page for every house in a row that is one model. `--houses` writes it from the outlines on the map: each house's `building`, which is the model's own or in `replaces`, and its `outline`. A tap then opens the house under it. The houses keep their own names in `facts.json`, so `name` is only for the model.
 - `at` is the model's own spot, as `[lat, lon]`.
 - `corners` holds `[east, up, north]` for each corner in whole decimeters from that spot. Each corner is written as the difference from the one before it.
@@ -317,24 +316,6 @@ People who roam see the real hedges, shrubs and flower beds of a city. Where the
 - **What to put on the map:** `barrier=hedge` along the middle of a hedge, `natural=shrubbery` around a planted area, `landuse=flowerbed` around a flower bed, and `natural=shrub` on a single shrub. `height` and `width` in meters make it look right.
 - **What is estimated:** a hedge without a height is 1 m high, and without a width 0.8 m wide. The map hardly ever says which flowers a bed has, so their colors are made up.
 - **What they look like** is in `engine/explore/garden.ts`. The kinds and the usual sizes are in `engine/garden-kinds.mjs`.
-
-## Piers and boats
-
-The piers and floating docks of a place come from OpenStreetMap, and `npm run new` writes them into `piers.json` with the outlines of its marinas. People who roam can walk on them. A place without any on the map has no file. To add or correct one, change it on OpenStreetMap, then run `npm run piers -- places/us/boston`.
-
-- **What to put on the map:** `man_made=pier` along the middle of a pier or around it, with `floating=yes` for a dock that floats, and `leisure=marina` around the whole harbor. `width` in meters makes it look right.
-- **Broad piers** drawn as an outline, 6 m or more, are part of the ground in `scene.json`, so `npm run piers` leaves them out.
-- **What is estimated:** a pier's width without a `width`, its height over the water, and its posts.
-- **The boats are made up.** The map doesn't say which boats lie in a harbor, so `builder/boats.mjs` puts some at the docks inside each marina when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real. What they look like is in `engine/boat-shapes.ts`, and `engine/boats.ts` draws them.
-
-## Container ports
-
-Where the container terminals are and where most of their cranes stand comes from OpenStreetMap, and `npm run new` writes them into `ports.json`. A place without a container terminal has no file. To correct one, change it on OpenStreetMap, then run `npm run ports -- places/us/oakland`.
-
-- **What to put on the map:** `industrial=container_terminal` around the terminal, and `man_made=crane` with `crane:type=portal_crane` on each crane at the quay.
-- **When the map doesn't say it:** `builder/ports.mjs` lists a few terminals with the page that says what they are, and others that are closed. Add one there only with such a page.
-- **What is made up:** which containers and ships are there, and cranes at a terminal where the map has fewer than two. `builder/yards.mjs` places them when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real, and never put a shipping line's name or colors on them.
-- **What they look like** is in `engine/ports.ts`, and their usual sizes in `engine/port-kinds.mjs`.
 
 ## Postboxes
 
@@ -442,7 +423,7 @@ npm run new -- "Kyoto, Japan" --reach 3000
 - If the map still tags a finished building as under construction, add `"completed": [{ "id": "w123456", "why": "...", "source": "...", "checked": "2026-12-23" }]` to `place.json` and run the same command again. The builder draws it as the kind of building named in its `construction` tag. In `why`, say what the page in `source` says about its progress. Remove the line once the map agrees.
 - The free map service is sometimes busy. Wait a few minutes and run the same command again. Finished downloads are kept, so it continues where it stopped.
 - **For a big city, download the map first.** The free service isn't meant for that much data. Get a `.osm.pbf` file of the area from [BBBike](https://download.bbbike.org/osm/bbbike/) or [Geofabrik](https://download.geofabrik.de/), keep it in `.cache/`, and add `--extract .cache/NewYork.osm.pbf`.
-- Then set `style` in `place.json` to one of the shared styles in `packages/opencities/src/engine/styles.ts`. **If none fits, give your place its own `style.json` in its folder,** as `places/gb/bristol` has, and set `style` to your place's name. Don't add it to `styles.ts`.
+- Then set `style` in `place.json` to one of the shared styles in `packages/opencities/src/engine/styles.ts`. **If none fits, give your place its own `style.json` in its folder,** as `places/gb/bristol` has, and set `style` to your place's name. Don't add it to `styles.ts`. A country's usual flat and pitched roofs come from `COUNTRY_ROOFS` there by themselves, on top of a shared style.
 - Street signs follow the city or district at each corner. Elsewhere they are plain. To give a city its own signs, add its design and the area where it is used in `packages/opencities/src/engine/explore/signs/`. See "Street level" in `BUILDING.md`.
 - **Keep what is only about your place in its own files,** so your pull request doesn't collide with others:
   - Its own heights, ground or trees go in `packages/opencities/src/builder/cities/<country>-<place>.mjs`. Copy one that is close to what you need. It is found by itself, and its `box` must hold your place and touch no other city's box.
@@ -458,7 +439,7 @@ npm run new -- "Kyoto, Japan" --reach 3000
 - **Every place must be ready to join one shared map,** as planned in [docs/shared-map.md](docs/shared-map.md). `npm run new` does all of it, and `npm run check` says if something is missing. You don't need to run `npm run tiles`. If you change the code or add a new kind of data, first read "Keep every place ready for the shared map" in `BUILDING.md`.
 - Improve two or three landmarks before opening the pull request. A simple shape is enough, and a landmark that still has its plain block never holds up a merge.
 - **Every new place must stay within the speed limits** in "Speed" in `BUILDING.md`. With the site running, `npm run speed -- us/portland` measures it. Put the table it prints in the pull request.
-- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `piers.json`, `ports.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
+- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
 
 ## List its five landmarks
 
@@ -559,7 +540,7 @@ Clean up as soon as your work is in `main` and its check on GitHub has passed. D
 **If you merged someone else's pull request for a maintainer,** finish these too, without waiting to be asked:
 
 1. **Check that it is closed.** GitHub closes it when it merges.
-2. **Check the live site.** The change should be there about 20 minutes after the merge, once the checks on `main` passed, and https://opencities.dev/contributors should list the pull request. The one exception is William's own work on the site, which that page leaves out. That page updates itself, usually within an hour. For a single building or landmark model that affects nothing else, skip the look at the live page, but still check the contributors page.
+2. **Check the live site.** The change should be there 20 minutes to two hours after the merge: the checks on `main` have to pass, and the site gets at most one new version an hour. `/api/version` names the version that is live. And https://opencities.dev/contributors should list the pull request. The one exception is William's own work on the site, which that page leaves out. That page updates itself, usually within an hour. For a single building or landmark model that affects nothing else, skip the look at the live page, but still check the contributors page.
 3. **Thank the contributor** in a comment on the pull request. `npm run finish` posts a short one by itself, and `npm run thank -- 31` does it after a merge by hand. To write your own, say what got better, with a link to see it live. List anything you changed while merging, and why. Link their certificate, at `/contributors/USERNAME/NUMBER`, and suggest one thing they could do next. Pull requests #17 and #18 are good examples.
 
 **Leave everything else alone.** Several people and agents may be working at once. Never remove a branch or worktree that has changes not in `main`, that a program is still using, or that someone else made. Tell the person you are helping about it instead. Never delete `main`, `.env.local` or another contributor's fork.
