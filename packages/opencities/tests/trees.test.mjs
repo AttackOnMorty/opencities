@@ -416,3 +416,9 @@ test("no tree shader declares more inputs than WebGL has room for", () => {
   assert.equal(inputs(treeVertex), 6);
   for (const kind of [["TWIGS"], ["TWIGS", "MIDDLE"]]) assert.ok(inputs(vertexShader, kind) <= 16, `${kind.join(" and ")}: ${inputs(vertexShader, kind)}`);
 });
+
+test("low bushes on a dry hill are simpler up close, and trees there aren't", () => {
+  const corners = (tall, cushions) => { const [near] = treeShapes(false, cushions).sort(new Float32Array([0, 0, 100 + tall, 0.5]), new Float32Array(3)); return near[0].model.attributes.position.count; };
+  assert.ok(corners(1.5, true) * 2.5 < corners(1.5, false));
+  assert.equal(corners(8, true), corners(8, false));
+});

@@ -125,7 +125,7 @@ function lump(detail: number, seed: number) {
 }
 
 /** A tree one meter tall. `aLeaf` is 1 on leaves and 0 on the trunk. Normals point out of the whole crown, which lights it softly. A simple tree ends with a plain trunk, which only a headset draws, because there it stands close by. */
-export function treeGeometry(fine: boolean, shape: number = ROUND) {
+export function treeGeometry(fine: boolean, shape: number = ROUND, cushion = false) {
   const position: number[] = [], normal: number[] = [], leaf: number[] = [], n = new THREE.Vector3();
   /** The middle of the crown, and how much its light changes from top to bottom. A narrow crown is lit from the side. */
   const [mid, tall] = shape === COLUMN ? [0.5, 0.2] : shape === PALM ? [0.7, 1.1] : [0.55, 1.1];
@@ -145,7 +145,9 @@ export function treeGeometry(fine: boolean, shape: number = ROUND) {
       leaf.push(isLeaf);
     }
   };
-  if (shape === CONE) {
+  // The lobes of a round tree, but only the top one is as fine. Its trunk never shows.
+  if (cushion) crown(crownOf(ROUND).map((part, i) => [...part, i ? 0 : 1]));
+  else if (shape === CONE) {
     if (fine) trunk(0.02, 0.01, 0.65);
     // Join staggered tips instead of stacking skirts. A broad pine can then
     // round out in the middle without opening gaps between the tiers.
@@ -239,7 +241,7 @@ export function treeGeometry(fine: boolean, shape: number = ROUND) {
   } else if (fine) {
     add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 5, 1, true).translate(0, 0.22, 0), 0);
   } else add(lump(1, 2).scale(0.33, 0.37, 0.33).translate(0, 0.62, 0), 1);
-  if (fine && shape !== PALM && shape !== CONE && shape < UMBRELLA) crown(crownOf(shape));
+  if (fine && !cushion && shape !== PALM && shape !== CONE && shape < UMBRELLA) crown(crownOf(shape));
   if (!fine) add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 3, 1, true).translate(0, 0.22, 0), 0);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
@@ -251,13 +253,16 @@ export function treeGeometry(fine: boolean, shape: number = ROUND) {
 /** How many corners of a tree are leaves. */
 export const leavesOf = (g: THREE.BufferGeometry) => (g.attributes.aLeaf.array as Float32Array).reduce((n, leaf) => n + leaf, 0);
 
-/** The shapes trees are drawn with, each made when a tree first needs it. */
-export function treeShapes(conifers = false) {
+/** Below this height in meters, a plant of a dry hill is a low cushion, as `CUSHIONS` in the shader draws it. */
+const CUSHION = 2.6;
+
+/** The shapes trees are drawn with, each made when a tree first needs it. With `cushions`, low bushes have a simpler shape up close: Santorini has 74,000, and as full trees they were 3 million triangles. */
+export function treeShapes(conifers = false, cushions = false) {
   const made = new Map<string, THREE.BufferGeometry>(), usual = conifers ? CONE : ROUND;
-  const model = (fine: boolean, shape: number) => {
-    const key = `${fine},${shape}`, known = made.get(key);
+  const model = (fine: boolean, shape: number, cushion = false) => {
+    const key = `${fine},${shape},${cushion}`, known = made.get(key);
     if (known) return known;
-    const g = treeGeometry(fine, shape);
+    const g = treeGeometry(fine, shape, cushion);
     g.userData.leaves = leavesOf(g);
     made.set(key, g);
     return g;
@@ -271,7 +276,7 @@ export function treeShapes(conifers = false) {
         let shape = Math.floor(spots[i * 4 + 2] / 100);
         // A tree of the place's usual shape looks the same whether or not the file names it.
         if (shape === usual) { shape = USUAL; spots[i * 4 + 2] -= 100 * usual; }
-        put(near, model(true, shape || usual), i);
+        put(near, cushions && (shape === USUAL || shape === ROUND) && spots[i * 4 + 2] % 100 < CUSHION ? model(true, ROUND, true) : model(true, shape || usual), i);
         put(far, model(false, shape ? ROUND : usual), i);
       }
       const all = spots.length / 4, whole = [new THREE.InstancedBufferAttribute(spots, 4), new THREE.InstancedBufferAttribute(feet, 3)];
@@ -386,7 +391,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   /** How trees are drawn close by and far away. Made at the first use, when everything the photos need is there. */
   let bark: THREE.ShaderMaterial[] | undefined;
   const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })))); return bark; };
-  const brushOf = () => { const shapes = treeShapes(conifers); owned.push(shapes); return { shapes, materials: barkOf() }; };
+  const brushOf = () => { const shapes = treeShapes(conifers, cushions); owned.push(shapes); return { shapes, materials: barkOf() }; };
   let brush: ReturnType<typeof brushOf> | undefined;
   /** Plants a list of trees in short steps, and says how to take them away again. */
   const planting = (list: Int16Array) => {
