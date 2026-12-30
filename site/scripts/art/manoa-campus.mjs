@@ -42,7 +42,7 @@ function kennedy(d) {
 
 // ---------- Jefferson Hall ----------
 function jefferson(d) {
-  const W = -19.7, E = 19.5, S = -33, N = 31.7, floor = 30.3, plan = rect(W, E, S, N), inner = rect(W + 4.6, E - 4.6, S + 4.6, N - 4.6), hall = rect(W + 7.8, E - 7.8, S + 7.4, N - 7.4);
+  const W = -19.7, E = 19.5, S = -33, N = 31.7, floor = 30.42, plan = rect(W, E, S, N), inner = rect(W + 4.6, E - 4.6, S + 4.6, N - 4.6), hall = rect(W + 7.8, E - 7.8, S + 7.4, N - 7.4);
   slab(d, WHITE, plan, 41, 43); d.k.lid(ROOF, rect(W + 0.4, E - 0.4, S + 0.4, N - 0.4), 42.5); for (const f of around(plan)) d.pane(WHITE, side(f.plan(f.long, -0.4), f.plan(0, -0.4)), 0.4, f.long - 0.4, 42.5, 43, 0);
   // A dark ribbon of windows between two pale bands.
   const ribbon = rect(W + 0.9, E - 0.9, S + 0.9, N - 0.9); walls(d, GLASS, ribbon, 39.3, 41); for (const f of around(ribbon)) d.row(IRON, f, 0, f.long, 1.2, 0.09, 39.3, 41, 0, 0.1);
@@ -67,6 +67,12 @@ function jefferson(d) {
     d.wall(WHITE, f, 0, f.long, 24.5, floor - 0.3, 0, holes); d.band(f, 0, f.long, floor - 0.35, floor, 0.12, WHITE);
   });
   { const f = around(t)[1]; d.balustrade(f, 0, f.long, floor, floor + 0.95, { m: WHITE, every: step8(f.long), gap: 0.5 }); const g = around(t)[0]; d.balustrade(g, 18, g.long, floor, floor + 0.95, { m: WHITE, every: 5, gap: 0.5 }); }
+}
+/** Ways under the eaves on all four sides of a plan, each `w` wide. People can only leave a way at its ends, so one across each corner leads from side to side. It has to come first. */
+function ring([[u0, v0], , [u1, v1]], w, high) {
+  const h = w / 2, arms = [[[u0 + h, v0], [u0 + h, v1]], [[u1 - h, v0], [u1 - h, v1]], [[u0, v0 + h], [u1, v0 + h]], [[u0, v1 - h], [u1, v1 - h]]];
+  const corners = [[u0 + h, v0 + h, 1], [u1 - h, v1 - h, 1], [u1 - h, v0 + h, -1], [u0 + h, v1 - h, -1]].map(([u, v, s]) => [w * Math.SQRT2, high, [u - 0.7 * w, v + 0.7 * w * s], [u + 0.7 * w, v - 0.7 * w * s]]);
+  return [...corners, ...arms.map(([p, q]) => [w, high, p, q])];
 }
 const step8 = (l) => l / 8;
 
@@ -205,8 +211,8 @@ function hamilton(d) {
 const commons = (name) => `https://commons.wikimedia.org/wiki/File:${name}`;
 const note = "Roofs, heights and floors come from the 2020 laser scan of the US Geological Survey. ";
 await build([
-  { id: "kennedy-theatre", building: "w230066551", name: "Kennedy Theatre", mid: [2591, 146], draw: kennedy, ways: [[12, 2.9, [28, -13], [28, 11]]], notes: `${note}The front follows the photo on https://manoa.hawaii.edu/campus-environments/kennedy-theater/. The back of the building, the number of beams and the colors are estimated.` },
-  { id: "jefferson-hall", building: "w230066547", name: "Jefferson Hall", mid: [2681, 149], draw: jefferson, notes: `${note}The fronts follow the photos on https://manoa.hawaii.edu/campus-environments/jefferson-hall/ and ${commons("JeffersonHall-wide.JPG")}. The number of beams and piers is estimated, and the two stone lions at the door are left out.` },
+  { id: "kennedy-theatre", building: "w230066551", name: "Kennedy Theatre", mid: [2591, 146], draw: kennedy, ways: [[12, 2.9, [28, -13], [28, 11]]], floors: [[rect(14.5, 29.8, -18.8, 17.3), 30.05]], notes: `${note}The front follows the photo on https://manoa.hawaii.edu/campus-environments/kennedy-theater/. The back of the building, the number of beams and the colors are estimated.` },
+  { id: "jefferson-hall", building: "w230066547", name: "Jefferson Hall", mid: [2681, 149], draw: jefferson, ways: ring(rect(-20.5, 20.3, -33.8, 32.5), 5.2, 5), floors: [[rect(-18.7, 21.8, -39, 30.7), 30.42]], notes: `${note}The fronts follow the photos on https://manoa.hawaii.edu/campus-environments/jefferson-hall/ and ${commons("JeffersonHall-wide.JPG")}. The number of beams and piers is estimated, and the two stone lions at the door are left out.` },
   { id: "hale-manoa", building: "w230066565", name: "Hale Mānoa", mid: [2662, 27], draw: hale, notes: `${note}The front follows ${commons("HaleManoa-wide.JPG")}. The number of bays, the ground floor and the colors are estimated.` },
   { id: "korean-studies", building: "r6682316", name: "Center for Korean Studies", mid: [2674, 352], draw: korea, notes: `${note}The fronts follow the photos on https://manoa.hawaii.edu/koreanstudies/about/buildings/. The painted patterns are left out, and the doors, brackets and colors are simplified.` },
   { id: "bachman-hall", building: "w315988972", name: "Bachman Hall", mid: [2076, -85], draw: bachman, notes: `${note}The front follows the photo on https://manoa.hawaii.edu/campus-environments/bachman-hall/. The other sides, the garden court and the colors are estimated.` },

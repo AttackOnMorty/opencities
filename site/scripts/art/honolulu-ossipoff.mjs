@@ -56,7 +56,9 @@ function pacific(d) {
   const wing = (u0, u1, v0, v1, { low = eave, high, hip = Math.min(u1 - u0, v1 - v0) / 2, along = u1 - u0 > v1 - v0 ? "u" : "v", open = [], inset = 1.9, blank = [] }) => {
     const p = rect(u0, u1, v0, v1), q = grow(p, -inset); if (high) d.ridged(SHINGLE, u0, u1, v0, v1, low, high, { along, hip }); for (const f of around(p)) d.curb(EAVE, f, 0, f.long, low - 0.35, low + 0.02, -0.2, 0); d.k.lid(EAVE, p, low - 0.33, true);
     around(q).forEach((f, i) => {
-      if (open.includes(i)) { const n = Math.max(1, Math.round(f.long / 3.6)); for (let k = 0; k <= n; k++) { const s = 0.15 + ((f.long - 0.3) * k) / n; d.curb(POSTS, f, s - 0.14, s + 0.14, g - 1, low - 0.3, -0.28, 0); } const b = side(f.plan(0, -2.4), f.plan(f.long, -2.4)); d.pane(DARK, b, 0, b.long, g, low - 0.3, 0); d.row(POSTS, b, 0, b.long, 1.8, 0.1, g, low - 0.3, 0, 0.06); return; }
+      if (open.includes(i)) { const n = Math.max(1, Math.round(f.long / 3.6)); for (let k = 0; k <= n; k++) { const s = 0.15 + ((f.long - 0.3) * k) / n; d.curb(POSTS, f, s - 0.14, s + 0.14, g - 1, low - 0.3, -0.28, 0); } const b = side(f.plan(0, -2.4), f.plan(f.long, -2.4)); d.pane(DARK, b, 0, b.long, g, low - 0.3, 0); d.row(POSTS, b, 0, b.long, 1.8, 0.1, g, low - 0.3, 0, 0.06);
+        // Its floor, on a low wall down to the ground, which falls away on the north side.
+        d.pane(MASON, f, 0, f.long, g - 2, g + 0.05, 0); d.face(ROOF, [0, 1, 0], f.at(0, g + 0.05, 0), f.at(f.long, g + 0.05, 0), f.at(f.long, g + 0.05, -2.4), f.at(0, g + 0.05, -2.4)); return; }
       d.pane(MASON, f, 0, f.long, g - 2, low - 0.3, 0); if (blank.includes(i)) return; const n = Math.floor(f.long / 5.5); for (let k = 0; k < n; k++) { const s = (f.long * (k + 0.5)) / n; d.pane(DARK, f, s - 0.7, s + 0.7, g + 0.9, g + 2.7, 0.02); d.row(MASON, f, s - 0.7, s + 0.7, 0.28, 0.1, g + 0.9, g + 2.7, 0.02, 0.08); }
     });
   };

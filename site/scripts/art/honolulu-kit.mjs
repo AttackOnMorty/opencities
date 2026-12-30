@@ -49,6 +49,14 @@ export function place(d, s, u, v, turn = 0) {
 }
 export { around, grow, side };
 
+/** How far a strip of floor reaches from its middle line: half its width of 2 m, and the 0.8 m that the viewer adds. */
+const REACH = 1.8;
+/** Strips that hold people up on a terrace or a porch at `z`, as `floors` in scene.json. Without them people stand on the map's own ground, under the paving, wherever a roof hangs over it. `spot` turns the plan into half meters from the map's middle. */
+function strips([[u0, v0], , [u1, v1]], z, spot) {
+  const n = Math.ceil((u1 - u0 - 2 * REACH) / 2.4), out = [];
+  for (let i = 0; i <= n; i++) { const u = u0 + REACH + ((u1 - u0 - 2 * REACH) * i) / n; out.push([2, ...[v0 + REACH, v1 - REACH].flatMap((v) => [...spot(u, v).map((x) => Math.round(x * 10) / 10), Math.round(z * 200) / 100])]); }
+  return out;
+}
 /** Puts drawings on the map: node script.mjs places/us/honolulu [id ...]. Or saves them as .glb files: node script.mjs --save folder [id ...].
  * Each has a `draw`, its middle `mid` in meters east and north of the map's middle, and what `addLandmark` asks for. */
 export async function build(list) {
@@ -59,9 +67,14 @@ export async function build(list) {
     const d = london(), zero = ground([east * 2, north * 2]), a = (turn * Math.PI) / 180, spot = (u, v) => [CENTER[0] + (north + u * Math.sin(a) + v * Math.cos(a)) / 111320, CENTER[1] + (east + u * Math.cos(a) - v * Math.sin(a)) / EAST].map((n) => Math.round(n * 1e6) / 1e6);
     draw(d); d.lower(zero); d.turn(turn);
     if (save) { mkdirSync(save, { recursive: true }); writeFileSync(join(save, `${rest.id}.glb`), d.save()); continue; }
-    const file = join(dir, "landmark.glb"), { ways, ...o } = rest;
+    const file = join(dir, "landmark.glb"), { ways, floors = [], ...o } = rest;
     writeFileSync(file, d.save());
     await addLandmark(folder, file, { at: spot(0, 0), by: "andyszy", source: "https://www.usgs.gov/3d-elevation-program", license: "ODbL-1.0", credit: "US Geological Survey 3DEP", ...o, ...(ways && { gates: ways.map(([width, height, p, q]) => ({ width, height, ends: [spot(...p), spot(...q)] })) }) }, console.log);
+    if (!floors.length) continue;
+    // A second run replaces the strips of the first. No other landmark's floor lies this close.
+    const path = join(folder, "scene.json"), scene = JSON.parse(readFileSync(path, "utf8")), half = (u, v) => [2 * (east + u * Math.cos(a) - v * Math.sin(a)), 2 * (north + u * Math.sin(a) + v * Math.cos(a))];
+    scene.floors = [...(scene.floors ?? []).filter(([, x, y]) => Math.hypot(x / 2 - east, y / 2 - north) > 45), ...floors.flatMap(([plan, z]) => strips(plan, z, half))];
+    writeFileSync(path, JSON.stringify(scene));
   }
   rmSync(dir, { recursive: true });
 }

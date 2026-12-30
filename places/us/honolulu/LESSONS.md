@@ -8,3 +8,4 @@
 - The map gives the State Capitol 31 m and Honolulu Hale 23 m. The 2020 laser scan shows the crown and the tower higher.
 - ʻIolani Palace already has a detailed shape in `buildings/w67136074.json`. The Capitol's two pools are on the map, so its model has none.
 - Colors are estimated from openly licensed photos. Sides that no photo shows are plain. The files in `models/` say which.
+- **A terrace or porch under a roof needs `floors`, or feet sink into it.** Where a roof hangs over a floor, people stand on the map's own ground. Give the building `floors` in its script, and `honolulu-kit.mjs` lays strips into `scene.json`. `ways` lets people in under the roof. A way can only be left at its ends, so Jefferson Hall has one across each corner. Keep a floor at least 10 cm over the ground, or the ground shows through.
