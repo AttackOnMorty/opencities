@@ -1,4 +1,4 @@
-﻿import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { getBytes } from "../net.mjs";
 import { overturePieces } from "../overture.mjs";
@@ -67,9 +67,9 @@ async function outlines(box, say) {
 }
 
 export default {
-  box: [38.08, -1.33, 38.145, -1.26], floors: FLOOR, outlines, houses: unmapped, hilly: true,
+  box: [38.08, -1.33, 38.135, -1.26], floors: FLOOR, outlines, houses: unmapped, hilly: true,
   source: {
-    name: "Dirección General del Catastro (accessed December 29, 2026); Overture Maps Foundation, from Microsoft Global ML Building Footprints",
+    name: "Direcci�n General del Catastro (accessed December 29, 2026); Overture Maps Foundation, from Microsoft Global ML Building Footprints",
     license: "Cadastre: its INSPIRE license, which allows transformed works that credit it. Overture: ODbL-1.0; CC BY 4.0",
     url: "https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
     used: "Buildings and floors that OpenStreetMap doesn't have",
