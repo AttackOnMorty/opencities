@@ -1337,7 +1337,7 @@
 "w1186108684":{"name":"St. Marks Square","height":4.5},
 "w1186109887":{"name":"San Francisco Fire Station 5","height":12.5},
 "w1204801755":{"name":"Visa","use":"office","height":18.5},
-"w1206216224":{"name":"Castro Theatre","year":"1922-06-22","use":"cinema","website":"https://www.castrotheatre.com/","wikidata":"Q2941518","height":14.5},
+"w1206216224":{"name":"Castro Theatre","year":"1922-06-22","use":"cinema","website":"https://www.castrotheatre.com/","wikidata":"Q2941518"},
 "w1212166677":{"name":"Building 5","use":"hospital","height":28},
 "w1212173437":{"name":"Star View Court","use":"apartments","height":16.5},
 "w1224029679":{"name":"Building 22","height":7.5},
@@ -1580,5 +1580,7 @@
 "w542375290":{"name":"Salesforce Transit Center","use":"transportation","wikidata":"Q7833806"},
 "w537838948":{"name":"Golden Gate Bridge","wikidata":"Q44440"},
 "r20197830":{"name":"Alcatraz Island","website":"https://www.nps.gov/alca/","wikidata":"Q131354"},
-"w261412900":{"name":"Painted Ladies"}
+"w261412900":{"name":"Painted Ladies"},
+"w264449303":{"name":"Four Seasons Houses"},
+"r3829019":{"name":"Sutro Tower"}
 }
