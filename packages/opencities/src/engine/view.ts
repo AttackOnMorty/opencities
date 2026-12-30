@@ -17,7 +17,7 @@ import { applyEdits, type Business, type Edits, type Facts, flatten, howKnown, t
 import { readFacts } from "./facts.ts";
 import type { Time } from "./light.ts";
 import { apart, beside, blocksOf, holds, only, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
-import { prepare as prepareFor } from "./prepare.ts";
+import { awaited, caughtUp, drawing, prepare as prepareFor, taking } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
 import { tilesOf } from "./house-roofs.ts";
 import { lookOf } from "./styles.ts";
@@ -350,7 +350,6 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   // Asked while the chip has nothing to do yet, so nobody waits for the answer.
   city.pictures.check(renderer);
   renderer.capabilities.getMaxAnisotropy();
-  const preparing = Promise.all([prepare(city.early), prepare(city.scene)]);
   /** The ground of this city, or of the one next to it. */
   const groundAt = (x: number, z: number) => next?.ground(x, z) ?? city.ground(x, z);
   const startAt = initialPose ? viewOf(place, initialPose) : home;
@@ -358,8 +357,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let focusHeight = initialPose?.height;
 
   // The chosen building, and tags for businesses.
-  const glow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: "#f5c044", transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }));
-  const edge = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: "#f5c044", transparent: true, depthWrite: false }));
+  /** A shape that shows nothing until something is chosen. Without a position, three.js would prepare a program that nothing uses. */
+  const unseen = () => new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3));
+  const glow = new THREE.Mesh(unseen(), new THREE.MeshBasicMaterial({ color: "#f5c044", transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }));
+  const edge = new THREE.LineSegments(unseen(), new THREE.LineBasicMaterial({ color: "#f5c044", transparent: true, depthWrite: false }));
   let chosenAt = 0;
   edge.renderOrder = 23;
   edge.visible = false;
@@ -367,6 +368,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   glow.renderOrder = 22;
   glow.visible = false;
   city.scene.add(glow);
+  // After the two above: the ground is painted with the same programs as they are.
+  const preparing = Promise.all([prepare(city.early), prepare(city.scene)]);
   type Tag = { node: HTMLElement; at: THREE.Vector3; /** A stop on the tour, by its number. */ pin?: string; /** The moving ring around the stop someone is on the way to. */ ring?: Animation; /** A peak or a waterfall, named from this many meters away unless a hill is in front. */ from?: number; fame?: number; /** The page behind it. */ sight?: string; /** Down in a valley or on a slope, not up on a summit. */ low?: boolean };
   const tags: Tag[] = [], tagAt = (text: string, at: THREE.Vector3, color: string, tap?: () => void) => {
     const node = document.createElement(tap ? "button" : "span");
@@ -812,12 +815,24 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     out.toBlob(done, "image/jpeg", 0.92);
   };
   const flare = sunFlare(renderer, city.pictures.uniforms);
-  const draw = (now: number) => {
+  /** When the last picture was drawn. */
+  let drawnAt = 0;
+  /** `must` draws even while the graphics chip is busy, for a picture that is needed right away. */
+  const draw = (now: number, must = false) => {
     frame = 0;
     // Render once to start streaming, then skip hidden intermediate renders.
     if (!revealed && !releaseDraw && coming && !coming.covered()) {
       return;
     }
+    // A photo or a program waits for the graphics chip, or the chip still takes in a large photo. So leave the last picture up until that is done, for 0.06 s and 0.4 s at most. A headset needs every picture.
+    const chip = renderer.getContext() as WebGL2RenderingContext;
+    if (!must && !headset && !shot && ((now - drawnAt < 60 && awaited(chip)) || (now - drawnAt < 400 && taking(chip)))) {
+      frame = requestAnimationFrame(draw);
+      return;
+    }
+    drawnAt = now;
+    // A headset draws all the time, so nobody waits for its pictures.
+    if (!headset) drawing(chip);
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
     before = now;
     if (inside) {
@@ -1249,13 +1264,25 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         if (!rows) throw new Error(`${key} is missing.`);
         return rows;
       };
+      let handing = false;
+      /** Gives the squares that arrived to the graphics chip once it is free. While it still takes in a photo, the page would freeze until that is done. */
+      const handOver = () => {
+        if (handing) return;
+        handing = true;
+        void caughtUp(renderer.getContext() as WebGL2RenderingContext, 400).then(() => {
+          handing = false;
+          if (gone()) return;
+          city.send();
+          if (performance.now() - shadedAt > 2500) { city.shade(); shadedAt = performance.now(); }
+          wake();
+        });
+      };
       const steps = (spot: Spot, rows: Rows) => [...city.square(spot, rows, shown && revealed && !still), () => {
         here.push(rows);
         if(rows.p.length)roofTiles.push({box:spot.box,rows});
         closeUp(rows);
         if (!shown) return;
-        city.send();
-        if (performance.now() - shadedAt > 2500) { city.shade(); shadedAt = performance.now(); }
+        handOver();
         wake();
       }];
       await breath();
@@ -1670,7 +1697,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         // elapsed in this map while it was parked at its starting position.
         view.style.transition = "none";
         before = performance.now();
-        draw(before);
+        draw(before, true);
       } else wake();
     },
     /** The person as another map needs them: where they are on Earth, and everything they are doing. */
