@@ -11,6 +11,9 @@ const beside = (b, to) => {
 };
 const pairs = (f, step = 2) => Array.from({ length: Math.floor(f.length / step) }, (_, i) => [f[i * step], f[i * step + 1]]);
 
+/** Whether a point lies inside a ring. */
+const holds = (ring, [x, y]) => ring.reduce((inside, [a, b], i) => { const [c, d] = ring.at(i - 1); return b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a ? !inside : inside; }, false);
+
 /** A road that hangs this much lower than its bridge says, in meters, was only a guess. */
 const LOW = 8;
 /** The steepest that a road comes down from a bridge that was raised. */
@@ -48,6 +51,9 @@ export function hang(scene, bridges, center) {
   const towers = bridges.flatMap((b) => b.towers.map((t) => ({ at: to({ lat: t.at[0], lon: t.at[1] }), wide: (b.towerWidth ?? b.width) + 16 })));
   const isTower = (ring) => towers.some(({ at, wide }) => ring.every(([x, y]) => Math.hypot(x - at[0], y - at[1]) < wide));
   if (scene.parts) { const before = scene.parts.length; scene.parts = scene.parts.filter((r) => !isTower(pairs(r.slice(10)))); counts.blocks = before - scene.parts.length; }
+  // A laser scan can draw an anchorage as a tall block without a name, and the viewer gives it office windows.
+  const spots = bridges.flatMap((b) => (b.clear ?? []).map(([lat, lon]) => to({ lat, lon })));
+  if (spots.length) { const before = scene.buildings.length; scene.buildings = scene.buildings.filter((r) => r[0] !== 0 || !spots.some((q) => holds(pairs(r.slice(2)), q))); counts.blocks += before - scene.buildings.length; }
   // No longer plain roads.
   if (scene.unhung) scene.unhung = scene.unhung.filter(([, , lat, lon]) => !over.some((on) => on(to({ lat, lon }))));
   if (!scene.unhung?.length) delete scene.unhung;
