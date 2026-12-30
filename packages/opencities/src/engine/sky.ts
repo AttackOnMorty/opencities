@@ -70,6 +70,10 @@ export const dome = /* glsl */ `
     }
     vec3 c = mix(gradient, film(sky.rgb * .74), .84);
     if (dusk > 0.) {
+      // Clouds near the moon catch its light: thin edges shine like silver, and thick ones glow a little from behind.
+      float edge = 4. * veil * (1. - veil), near = pow(sun, 1100.), wide = pow(sun, 90.);
+      vec3 lit = uGlare * vec3(1.15, 1.05, .95) * (edge * (near * .9 + wide * .42) + (1. - veil) * (near * .28 + wide * .1));
+      c += lit;
       vec3 bare = c + uGlare * pow(sun, 180.) * .45 * veil, p = uEquator * d;
       float band = exp(-9. * abs(dot(p, vec3(-.867666, -.198076, .455984))));
       vec2 q = (p.xy + p.z * vec2(.4, .8)) * 11.;
