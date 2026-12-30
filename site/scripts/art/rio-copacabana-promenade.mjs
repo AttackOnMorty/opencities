@@ -4,6 +4,7 @@
 // The promenade follows the map's own line of Avenida Atlântica, on the side of the sea, and is as wide as the sidewalk that people see there when they roam.
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
+import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
 import { withPictures } from "./masonry.mjs";
@@ -12,6 +13,8 @@ import { glb, shape } from "./tools.mjs";
 const by = process.env.BY, folder = "places/br/rio-de-janeiro";
 if (!by) throw new Error("Say whose work this is: BY=your-github-username node --experimental-strip-types site/scripts/art/rio-copacabana-promenade.mjs");
 const read = (file) => JSON.parse(readFileSync(`${folder}/${file}`, "utf8")), placed = readFileSync(`${folder}/place.json`, "utf8"), { center } = JSON.parse(placed), scene = read("scene.json"), ground = groundOf(scene.hills);
+// The map stands a model on the builder's ground, in whole decimeters, which can differ from the ground it draws by a few of them.
+const builder = groundFrom(scene.hills), footOf = (x, y) => Math.round(10 * builder([x * 2, y * 2])) / 10;
 const KY = 111320, KX = KY * Math.cos((center[0] * Math.PI) / 180), dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 // The carriageway beside the sea, from the fort of Copacabana to Leme, as the ends of its pieces on the map.
@@ -59,7 +62,7 @@ mkdirSync(".cache", { recursive: true });
 try {
   // The detail of a model loads near its middle, so 4 km of paving are eight models.
   for (let k = 0; k < PIECES; k++) {
-    const from = k * each, to = from + each, [ox, oy] = at((from + to) / 2, WIDE / 2), foot = ground(ox, -oy), near = shape(), far = shape(), picture = { png, surface: "stone", lit: false, position: [], uv: [] };
+    const from = k * each, to = from + each, [ox, oy] = at((from + to) / 2, WIDE / 2), foot = footOf(ox, oy), near = shape(), far = shape(), picture = { png, surface: "stone", lit: false, position: [], uv: [] };
     const put = (s, u, up) => { const [x, y] = at(s, u); return [x - ox, ground(x, -y) - foot + up, oy - y]; };
     const strip = (step, u, parts, up, add) => {
       const n = Math.ceil((to - from) / step);
@@ -75,7 +78,8 @@ try {
     strip(12, [0, WIDE + 0.15], 1, [0.3, 0.3], (p) => far.tri("stone #a09d96", ...p));
     writeFileSync(file, withPictures(glb(near), [picture])); writeFileSync(plain, glb(far));
     await addLandmark(folder, file, {
-      plain, open: true, partly: true, building: "w42292908", id: `copacabana-promenade-${k + 1}`, name: "Copacabana Promenade", at: [center[0] + oy / KY, center[1] + ox / KX], by,
+      // The paving follows the ground by itself. Without `terrainFit` the builder would bury the light version, as the foot of a building.
+      plain, open: true, partly: true, terrainFit: true, building: "w42292908", id: `copacabana-promenade-${k + 1}`, name: "Copacabana Promenade", at: [center[0] + oy / KY, center[1] + ox / KX], by,
       source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/rio-copacabana-promenade.mjs", credit: by, license: "MIT",
       notes: `Part ${k + 1} of ${PIECES} of the seafront promenade, from Copacabana to Leme. The shape of the black and white waves is from openly licensed photos on Wikimedia Commons. Their size, 6 m from crest to crest, is estimated from a cycle lane, palm trees and the width of the promenade in the photos. The promenade follows the map's line of the avenue. Its width is that of the sidewalk that the viewer draws, 7 m, and the city's aerial photo shows about the same. The cycle lane, kiosks and lifeguard posts are left out.`,
     }, console.log);
