@@ -4,7 +4,7 @@ import { buildScene, hidePrivate } from "../src/builder/scene.mjs";
 import { fromMap } from "../src/builder/about.mjs";
 import { shopsFrom } from "../src/builder/street.mjs";
 import { checkAbout, checkPrivate, checkStreet } from "../src/check.mjs";
-import { houseNumber, nameOnly } from "../src/private.mjs";
+import { houseNumber, nameOnly, namesToRead } from "../src/private.mjs";
 
 const box = (x, y, w) => [[0, 0], [w, 0], [w, w], [0, w], [0, 0]].map(([a, b]) => ({ lon: x + a, lat: y + b }));
 const tags = { building: "house", height: "8", name: "Example Home", "name:en": "Example Home", "addr:street": "Main Street", "addr:housenumber": "1", "contact:phone": "1", website: "https://example.com", wikidata: "Q1" };
@@ -67,4 +67,12 @@ test("the check names a phone number's place and never the number", () => {
   assert.match(bad[0], /^n1: its address holds a phone number/);
   assert.doesNotMatch(bad[0], /\d{4}/);
   assert.match(checkAbout({ license: "ODbL", read: "2026-12-30", buildings: { w1: { address: "09121234567 Main Street" } } })[0], /^w1: its address holds a phone number/);
+});
+
+test("the names to read are new ones on homes and shops, without chains and well-known buildings", () => {
+  const facts = { w1: { name: "Example Home", use: "detached" }, w2: { name: "Example House", use: "house", wikidata: "Q1" }, w3: { name: "Example School", use: "school" }, w4: { name: "Old Cottage" }, w5: { height: 9 }, w6: { name: "Chain", use: "yes" } };
+  const shops = [{ id: "n1", name: "Example's home", kind: "bakery" }, { id: "n2", name: "Chain", kind: "cafe" }, { id: "n3", name: "Old Shop", kind: "gift" }];
+  const before = { facts: { w4: { name: "Old Cottage" } }, shops: [{ id: "n3", name: "Older Shop" }] };
+  assert.deepEqual(namesToRead({ facts, shops }, before), { homes: [{ id: "w1", kind: "detached", name: "Example Home" }], shops: [{ id: "n1", kind: "bakery", name: "Example's home" }, { id: "n3", kind: "gift", name: "Old Shop" }] });
+  assert.deepEqual(namesToRead({}), { homes: [], shops: [] });
 });
