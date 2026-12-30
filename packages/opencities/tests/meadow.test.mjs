@@ -155,3 +155,9 @@ test("the edge of distant wild grass is 8 to 16 meters soft on a map of any size
   const { softSize } = await import("../src/engine/hills.ts");
   for (const half of [1000, 3200, 6400, 9000, 15000]) { const wide = (2 * half) / softSize(half); assert.ok(wide > 7.9 && wide <= 16, `${half}: ${wide}`); }
 });
+test("a hill that is cut into parts shows no line of low grass where they meet", () => {
+  const part = (x0, x1) => { const sides = sidesOf([[x0, -50], [x1, -50], [x1, 50], [x0, 50]]); return { prairie: false, sides, high: 1, box: [x0, -50, x1, 50] }; };
+  const whole = chosen([part(-50, 50)]).spots, cut = chosen([part(-50, 5), part(-5, 50)]).spots;
+  assert.ok(whole.length > 100);
+  assert.deepEqual(cut, whole);
+});
