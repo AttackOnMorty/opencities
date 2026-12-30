@@ -297,6 +297,7 @@ A place with a `rails.json` has tracks with their beds, slopes, bridges, wires a
 
 - **`npm run trains` makes the file** from OpenStreetMap: tracks, platforms, lines with their colors, directions and stops. `npm run new` runs it too. To correct a line or a track, fix it on OpenStreetMap and run the command again. "Trains" in `BUILDING.md` says how it works.
 - **People can walk on it.** Platforms, banks and railway bridges hold whoever roams, in every place with a `rails.json`, also one that a script made (`engine/footing.ts`).
+- **People can ride on top.** Trains, aerial lift cabins and street traffic hold and carry whoever lands on them (`engine/explore/carry.ts`). Something new that moves needs a list of `Mover`s to do the same.
 - **What it estimates:** how high bridges and viaducts are, what the trains look like, and how often they run, unless the map gives a line's `interval`. So never call it a timetable that people can travel by.
 - **Trams aren't drawn,** because their tracks lie in the street with the cars.
 - **A place can have a script of its own instead,** and then the command leaves its file alone. `places/pl/warsaw` is the example. `site/scripts/art/warsaw-rails.mjs` makes its file from OpenStreetMap's tracks and the survey office's ground heights. What it can't read from a map is in `warsaw-rails.json` beside it: where the stations are, what the trains look like, and which stations each route calls at.
@@ -322,7 +323,7 @@ The piers and floating docks of a place come from OpenStreetMap, and `npm run ne
 - **What to put on the map:** `man_made=pier` along the middle of a pier or around it, with `floating=yes` for a dock that floats, and `leisure=marina` around the whole harbor. `width` in meters makes it look right.
 - **Broad piers** drawn as an outline, 6 m or more, are part of the ground in `scene.json`, so `npm run piers` leaves them out.
 - **What is estimated:** a pier's width without a `width`, its height over the water, and its posts.
-- **The boats are made up.** The map doesn't say which boats lie in a harbor, so `builder/boats.mjs` puts some at the docks inside each marina when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real. What they look like is in `engine/boats.ts`.
+- **The boats are made up.** The map doesn't say which boats lie in a harbor, so `builder/boats.mjs` puts some at the docks inside each marina when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real. What they look like is in `engine/boat-shapes.ts`, and `engine/boats.ts` draws them.
 
 ## Postboxes
 

@@ -776,7 +776,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       traffic.visible = distance < 3500;
       rails?.follow(distance);
       piers?.follow(distance);
-      boats?.follow(distance);
+      boats?.follow(distance, eye);
       ports?.follow(distance);
     },
     terrainStatus: () => hills?.status() ?? null,
@@ -803,7 +803,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Adds the boats in the marinas, after the piers. */
     async addBoats(file: BoatFile, ready: (what: THREE.Object3D) => Promise<void>) {
-      const { buildBoats } = await import("./boats.ts"), made = buildBoats(file, ground, this.skin);
+      const { buildBoats } = await import("./boats.ts"), made = buildBoats(file, ground, this.skin, detail.small);
       if (!closed) await ready(made.group);
       if (closed || boats) return made.dispose();
       boats = made;
