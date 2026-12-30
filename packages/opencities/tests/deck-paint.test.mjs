@@ -65,3 +65,18 @@ test("a piece that carries on from a one-way road is one-way too, up to the next
   assert.deepEqual(stripsOf([road(0, 200), road(200, 400), road(400, 600), road(600, 800), side], new Set([0])).map((s) => s.oneWay), [1, 1, 1, 0, 0]);
   assert.deepEqual(stripsOf([road(0, 200), road(200, 400, 9)], new Set([0])).map((s) => s.oneWay), [1, 0]);
 });
+
+test("the paint reaches the edge beside another raised road, and nowhere else", () => {
+  // How far the paint reaches to each side of the first road, along it.
+  const reach = (...decks) => {
+    const paint = deckPaint(new THREE.Scene(), decks, { defines: {}, uniforms: {} }, marksOf("us/boston"));
+    try { paint.follow(0, 0); const { position } = paint.mesh.geometry.attributes; return Array.from({ length: position.count }, (_, i) => [position.getX(i), -position.getZ(i)]).filter(([, n]) => Math.abs(n) < 6.82); } finally { paint.dispose(); }
+  };
+  const near = (value, wanted) => assert.ok(Math.abs(value - wanted) < 0.001, `${value}, not ${wanted}`), road = [12, -200, 0, 40, 200, 0, 40];
+  // A road beside it along its eastern half, with both edges on one line.
+  const beside = [12, 0, 27.2, 40, 200, 27.2, 40];
+  for (const [x, north] of reach(road, beside)) near(Math.abs(north), north > 0 && x >= 0 && x <= 100 ? 6.8 : 6.75);
+  // One that passes under it at a lower level, and one that only carries on.
+  for (const [, north] of reach(road, [12, 0, 27.2, 36, 200, 27.2, 36])) near(Math.abs(north), 6.75);
+  for (const [, north] of reach(road, [12, 200, 0, 40, 400, 0, 40])) near(Math.abs(north), 6.75);
+});
