@@ -20,7 +20,7 @@ export const fog = /* glsl */ `
   ${day}
   uniform vec3 uHorizon; uniform vec3 uMid;
   uniform float uFar;
-  uniform float uSnow;
+  uniform float uSnow; uniform float uRain;
   ${horizon}
   /** Puts the air in front of a color. d: how deep it lies in the picture, at: where it is. Everything outdoors ends with this, so it also gives shade a cooler and sunlight a warmer tone. After Jetpack City, see DATA-LICENSE.md. */
   vec3 haze(vec3 c, float d, vec3 at) {
@@ -649,7 +649,7 @@ const sand = /* glsl */ `
 /** Rain on the ground as seen from farther off: everything a little darker, and streets most, with the sky on them when they are seen from low down. A steep one sheds the water, so it shines less. */
 const rained = /* glsl */ `
   vec3 rained(vec3 c, float street, float up, vec3 at, float far) {
-    float rain = uStorm * (1.0 - uSnow);
+    float rain = uRain * (1.0 - uSnow);
     if (rain < 0.01) return c;
     float low = 1.0 - clamp(normalize(cameraPosition - at).y, 0.0, 1.0);
     c *= 1.0 - rain * mix(0.2, 0.34, street);
@@ -977,8 +977,7 @@ export const skyFragment = /* glsl */ `
       vec3 at = vDir * 170.0, cell = floor(at);
       float star = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
       stars = vec3(0.85, 0.9, 1.0) * step(0.9965, star) * (star - 0.9965) * 285.0 * (1.0 - smoothstep(0.1, 0.45, length(fract(at) - 0.5))) * smoothstep(0.05, 0.4, up) * dusk;
-      c += stars;
-      c = mix(c, vec3(0.93, 0.94, 0.90), smoothstep(0.99972, 0.9998, sun) * dusk);
+      c = withMoon(c + stars, c, d, dusk);
     }
     if (uAir > 0.) {
       vec3 air = mix(airAt(d), drawnSky(d, gradient, stars, sun, dusk), smoothstep(.0, .055, up));
@@ -1636,7 +1635,7 @@ export const streetFragment = /* glsl */ `
     }
     #endif
     c = mix(c, vec3(0.90, 0.92, 0.95), uSnow * (uWalk > 0.5 ? 0.85 : 0.55));
-    float rain = uStorm * (1.0 - uSnow);
+    float rain = uRain * (1.0 - uSnow);
     vec3 water = rain > 0.01 ? rainOn(across, along, half_, rain) : vec3(0.0);
     // What soaks up water turns darker.
     c *= mix(1.0, uWalk > 0.5 ? 0.66 : 0.58, water.x) * mix(1.0, 0.8, water.y);
