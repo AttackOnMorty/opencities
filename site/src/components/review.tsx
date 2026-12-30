@@ -184,7 +184,7 @@ function Card({ i, at, c, set, open, turn, next, no }: One & { open: boolean; tu
         <button type="button" aria-expanded={open} onClick={turn} className="flex min-h-11 w-full cursor-pointer items-start gap-3 py-3 text-start">
           {picture ? <img src={picture.url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-12 w-16 shrink-0 rounded-md border border-line object-cover" /> : <span aria-hidden="true" className="h-12 w-16 shrink-0 rounded-md bg-line/50" />}
           <span className="grid min-w-0 flex-1 gap-0.5">
-            <span className={`text-base font-medium ${open ? "" : "line-clamp-2"}`}><span className="text-muted" dir="ltr">#{i.number}</span> <span dir="auto">{i.title}</span></span>
+            <span className={`text-base font-medium ${open ? "" : "line-clamp-2"}`}><span className="text-muted" dir="ltr">#{i.number}</span> <span dir="auto">{i.title || t(`dev.kind.${i.kind}`)}</span></span>
             <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-muted">{chosen && <span className="max-w-full truncate rounded-full border border-link px-2.5 font-medium text-link"><Label o={chosen} /></span>}{i.author && <span dir="ltr">{i.author}</span>}<span className={DOT[VOICE[i.claude]]}>{t("dev.claude")} {t(`dev.claude.${i.claude}`)}</span></span>
             {!open && <span className="truncate text-sm">{no ? <span className="text-unsure"><NoGo no={no} /></span> : i.section !== "answered" && i.card?.why ? <span dir="auto">{i.card.why}</span> : <Asks i={i} />}</span>}
           </span>
