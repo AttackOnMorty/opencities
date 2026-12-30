@@ -83,6 +83,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run postboxes -- places/us/boston` | Read where its postboxes stand again. `npm run new` already does this. See "Postboxes" |
 | `npm run gardens -- places/us/boston` | Read its hedges, shrubs and flower beds again. `npm run new` already does this. See "Hedges and flower beds" |
 | `npm run piers -- places/us/boston` | Read its piers, floating docks and marinas again. `npm run new` already does this. See "Piers and boats" |
+| `npm run ports -- places/us/oakland` | Read its container terminals and their cranes again. `npm run new` already does this. See "Container ports" |
 | `npm run furniture -- places/us/boston` | Read a city's fire hydrants, litter bins, benches and planters again. `npm run new` already does this |
 | `npm run signs -- places/us/san-francisco` | Read the street names at corners again. `npm run new` already does this for cities without street plates. Paris, London, Amsterdam and New York use `npm run road-facts` instead |
 | `npm run about -- places/us/boston` | Read what the building panel says again: addresses, opening hours, websites and official records. `npm run new` already does this |
@@ -125,6 +126,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/postboxes.json` | Where the place's postboxes stand, from OpenStreetMap. Made by a command, so never edit it by hand. See "Postboxes" |
 | `places/<country>/<place>/gardens.json` | Hedges, shrubs and flower beds, from OpenStreetMap. Made by a command, so never edit it by hand. See "Hedges and flower beds" |
 | `places/<country>/<place>/piers.json` | Piers, floating docks and the outlines of marinas, from OpenStreetMap. Made by a command, so never edit it by hand. See "Piers and boats" |
+| `places/<country>/<place>/ports.json` | Container terminals and the cranes on their quays, from OpenStreetMap. Made by a command, so never edit it by hand. See "Container ports" |
 | `places/<country>/<place>/furniture.json` | Street furniture from OpenStreetMap and which kinds the viewer may fill in near crossings. Made by `npm run furniture`, so never edit it by hand |
 | `places/<country>/<place>/signs.json` | Street names and the directions of the streets at each corner. Made by `npm run signs`, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
@@ -325,6 +327,15 @@ The piers and floating docks of a place come from OpenStreetMap, and `npm run ne
 - **What is estimated:** a pier's width without a `width`, its height over the water, and its posts.
 - **The boats are made up.** The map doesn't say which boats lie in a harbor, so `builder/boats.mjs` puts some at the docks inside each marina when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real. What they look like is in `engine/boat-shapes.ts`, and `engine/boats.ts` draws them.
 
+## Container ports
+
+Where the container terminals are and where most of their cranes stand comes from OpenStreetMap, and `npm run new` writes them into `ports.json`. A place without a container terminal has no file. To correct one, change it on OpenStreetMap, then run `npm run ports -- places/us/oakland`.
+
+- **What to put on the map:** `industrial=container_terminal` around the terminal, and `man_made=crane` with `crane:type=portal_crane` on each crane at the quay.
+- **When the map doesn't say it:** `builder/ports.mjs` lists a few terminals with the page that says what they are, and others that are closed. Add one there only with such a page.
+- **What is made up:** which containers and ships are there, and cranes at a terminal where the map has fewer than two. `builder/yards.mjs` places them when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real, and never put a shipping line's name or colors on them.
+- **What they look like** is in `engine/ports.ts`, and their usual sizes in `engine/port-kinds.mjs`.
+
 ## Postboxes
 
 People who roam see the real postboxes of a city, in their country's own shape and color. Where they stand comes from OpenStreetMap, and `npm run new` writes them into `postboxes.json`. To correct one, fix it on OpenStreetMap, then run `npm run postboxes -- places/us/boston`.
@@ -447,7 +458,7 @@ npm run new -- "Kyoto, Japan" --reach 3000
 - **Every place must be ready to join one shared map,** as planned in [docs/shared-map.md](docs/shared-map.md). `npm run new` does all of it, and `npm run check` says if something is missing. You don't need to run `npm run tiles`. If you change the code or add a new kind of data, first read "Keep every place ready for the shared map" in `BUILDING.md`.
 - Improve two or three landmarks before opening the pull request. A simple shape is enough, and a landmark that still has its plain block never holds up a merge.
 - **Every new place must stay within the speed limits** in "Speed" in `BUILDING.md`. With the site running, `npm run speed -- us/portland` measures it. Put the table it prints in the pull request.
-- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `piers.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
+- A place's map, photos and trees can be at most 10 MB, counted after compression. `npm run check` measures it. `street.json`, `furniture.json`, `signs.json`, `postboxes.json`, `gardens.json`, `piers.json`, `ports.json`, `road-facts.json`, `about.json` and `sights.json` load later or are tiny on the site, so they don't count, but each can be at most 6 MB before compression.
 
 ## List its five landmarks
 
