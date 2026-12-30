@@ -1,4 +1,6 @@
-import type * as THREE from "three";
+import * as THREE from "three";
+
+const own = new THREE.Color();
 
 /**
  * Makes the finished picture solid. Soft edges, such as those of leaves, leave their alpha in the canvas,
@@ -7,10 +9,12 @@ import type * as THREE from "three";
  */
 export function solid(renderer: THREE.WebGLRenderer) {
   const gl = renderer.getContext(), { color } = renderer.state.buffers;
-  // three.js remembers these two, so leave both as it thinks they are.
+  // three.js remembers the mask and the clear color, so change both through it and put both back.
+  // Its own clear color comes from three.js, because asking WebGL can make the page wait for the graphics card.
   color.setMask(true);
   color.setClear(0, 0, 0, 1, false);
   gl.colorMask(false, false, false, true);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.colorMask(true, true, true, true);
+  renderer.setClearColor(renderer.getClearColor(own), renderer.getClearAlpha());
 }
