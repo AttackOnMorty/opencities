@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { daysTo, flowsOf, groundOf, pulseOf, readPulls } from "../src/lib/metrics.ts";
-import { filesFor, kindOf, pullOf, readQueue, shapeQueue } from "../src/lib/queue.ts";
+import { filesFor, kindOf, landingOf, pullOf, questionFor, readLive, readQueue, shapeQueue, tabOf } from "../src/lib/queue.ts";
 import { titled } from "../src/lib/titled.ts";
 
 // Answers as GitHub gives them, cut down to what the pages read.
@@ -10,7 +10,7 @@ const run = (name, conclusion, workflow = "Check") => ({ __typename: "CheckRun",
 const claude = (state, description = null, login = "github-actions", targetUrl = "https://github.com/william-wei-zhu/opencities/pull/1#review-1") => ({ __typename: "StatusContext", context: "claude-review", state, description, targetUrl, creator: { login } });
 const PASSED = [run("places", "SUCCESS"), run("tests", "SUCCESS"), run("build", "SUCCESS")];
 const node = (more = {}) => ({
-  number: 1, title: "Add a building", isDraft: false, mergeable: "MERGEABLE", createdAt: "2026-05-01T00:00:00Z", baseRefName: "main", author: { login: "ana" },
+  number: 1, headRefOid: "a".repeat(40), title: "Add a building", isDraft: false, mergeable: "MERGEABLE", createdAt: "2026-05-01T00:00:00Z", baseRefName: "main", author: { login: "ana" },
   labels: { nodes: [] }, assignees: { nodes: [] }, reviewRequests: { nodes: [] }, reviews: { nodes: [] },
   files: { totalCount: 1, nodes: [{ path: "places/us/boston/buildings/w1.json", changeType: "MODIFIED" }] },
   ...more,
@@ -30,6 +30,13 @@ test("a pull request is a building, a place or the whole site, by its files", ()
   assert.equal(kinds(["places/us/boston/buildings/w1.json"], 120), "site", "a list GitHub cut short");
   assert.equal(kinds([]), "site");
   assert.equal(kinds(["packages/opencities/src/builder/cities/us-boston.mjs"]), "site", "code alone is no place");
+});
+
+test("the queue says which commit and which review of Claude's it is about", () => {
+  const p = pullOf(node(), live);
+  assert.deepEqual([p.head, p.review], ["a".repeat(40), "https://github.com/william-wei-zhu/opencities/pull/1#review-1"]);
+  assert.equal(pullOf(node({ contexts: [claude("SUCCESS", null, "someone")] }), live).review, null, "only the job's own check");
+  assert.match(questionFor(null, "2026-05-01T00:00:00Z"), /nodes \{ number headRefOid /);
 });
 
 test("a new place brings its own code and stays a place, as the guide asks", () => {
@@ -60,6 +67,8 @@ test("each pull request waits for whoever has to act next", () => {
   assert.deepEqual(stateOf({ reviews: { nodes: [said("APPROVED", "ana")] }, files: { totalCount: 1, nodes: [{ path: "site/src/app/page.tsx" }] } }), ["reviewer", []], "nobody approves their own");
   assert.deepEqual(stateOf({ reviews: { nodes: [said("APPROVED", "bob", "CONTRIBUTOR")] }, files: { totalCount: 1, nodes: [{ path: "site/src/app/page.tsx" }] } }), ["reviewer", []], "only a maintainer's review counts");
   assert.deepEqual(stateOf({}), ["ready", [{ k: "small" }]], "a small change with everything passed");
+  const talk = (login, authorAssociation = "MEMBER") => stateOf({ comments: { nodes: [{ authorAssociation, author: { login } }] } })[0];
+  assert.deepEqual([talk("will"), talk("bob", "NONE"), talk("ana"), talk("github-actions")], ["reviewer", "ready", "ready", "ready"], "a maintainer's comment leaves a small change to them, and nobody else's does");
   assert.equal(stateOf({ contexts: [...PASSED, claude("PENDING", "Claude isn't sure, so a person decides")] })[0], "reviewer");
   assert.equal(stateOf({ contexts: [...PASSED] })[0], "reviewer", "no word from Claude yet");
   assert.equal(stateOf({ contexts: [...PASSED, claude("SUCCESS", null, "someone")] })[0], "reviewer", "only GitHub's own job speaks for Claude");
@@ -72,6 +81,58 @@ test("each pull request waits for whoever has to act next", () => {
   const error = pullOf(node({ contexts: [...PASSED, claude("ERROR", "Claude couldn't review it, so a person decides")] }), live);
   assert.deepEqual([error.state, error.claude], ["reviewer", "unsure"], "an error leaves it to a person, it isn't a no");
   assert.equal(pullOf(node({ contexts: [...PASSED, claude("FAILURE", null, "github-actions", "https://github.com/william-wei-zhu/opencities/pull/7#review-1")] }), live).claude, "none", "an answer about another pull request doesn't count");
+});
+
+test("a person is asked only about what nothing else will move", () => {
+  const T0 = Date.parse("2026-05-01T12:00:00Z"), at = (hours) => new Date(T0 + hours * 3600_000), SITE = { files: { totalCount: 1, nodes: [{ path: "site/src/app/page.tsx" }] } };
+  const done = PASSED.map((c) => ({ ...c, completedAt: "2026-05-01T12:00:00Z" })), tab = (more, hours = 0) => { const p = pullOf(node(more), live, [], at(hours)); return p.slow ? `${tabOf(p)}, slow` : tabOf(p); };
+  assert.equal(tab({}), "auto", "a small change that passed lands by itself");
+  assert.equal(tab(SITE), "person");
+  assert.equal(tab({ contexts: [...PASSED, claude("PENDING", "Claude isn't sure, so a person decides")] }), "person", "a small change that Claude isn't sure of");
+  assert.equal(tab({ contexts: [...PASSED, claude("PENDING", "Two reviews answered at once, so a person decides")] }), "person", "every wait that ends with a person");
+  assert.equal(tab({ reviews: { nodes: [said("COMMENTED")] } }), "person", "the job leaves one that somebody reviewed to them");
+  assert.equal(tab({ ...SITE, labels: { nodes: [{ name: "hold" }] } }), "author");
+  assert.equal(tab({ ...SITE, isDraft: true }), "author");
+  assert.equal(tab({ ...SITE, mark: { state: "SUCCESS", creator: { login: "andyszy" } } }), "auto");
+  assert.equal(tab({ ...SITE, contexts: done }, 0.9), "auto", "Claude still has time");
+  assert.equal(tab({ ...SITE, contexts: done }, 1.1), "person, slow", "no word from Claude for an hour");
+  assert.equal(tab({ ...SITE, contexts: [...done, claude("PENDING", "Claude is reading it")] }, 1.1), "person, slow");
+  assert.equal(tab({ ...SITE, contexts: [done[0], done[1], run("build", null)] }, 9), "auto", "a check that still runs isn't slow: GitHub stops it");
+  const none = (hours) => { const n = node({ ...SITE, contexts: [] }); n.commits.nodes[0].commit.committedDate = "2026-05-01T12:00:00Z"; return tabOf(pullOf(n, live, [], at(hours))); };
+  assert.deepEqual([none(0.5), none(2)], ["auto", "person"], "checks that never started");
+});
+
+const mark = (state, login = "andyszy", type = "User") => ({ nodes: [{ commit: { status: { context: { state, creator: { login, __typename: type } } } } }] });
+test("what landed says whose decision it was", () => {
+  const how = (more) => { const { how, by } = landingOf({ mergedAt: "2026-05-04T03:00:00Z", mergedBy: { login: "will" }, ...more }); return [how, by]; };
+  assert.deepEqual(how({ commits: mark("SUCCESS") }), ["go", "andyszy"], "the train pushes as whoever runs it, so the mark counts");
+  assert.deepEqual(how({ labels: { nodes: [{ name: "merged-by-itself" }] } }), ["itself", null]);
+  assert.deepEqual(how({ commits: mark("FAILURE") }), ["hand", "will"], "a Go that was taken off is none");
+  assert.deepEqual(how({ commits: mark("SUCCESS", "github-actions", "Bot") }), ["hand", "will"], "nor is a job's");
+});
+
+test("an open page reads its list again by number, 25 at a time", async () => {
+  const SITE = "c".repeat(40), was = Array.from({ length: 27 }, (_, i) => pullOf(node({ number: i + 1, contexts: [...PASSED, claude("SUCCESS", null, "github-actions", `https://github.com/william-wei-zhu/opencities/pull/${i + 1}#review-1`)] }), live)), asked = [];
+  const again = { 2: { headRefOid: "b".repeat(40) }, 3: { state: "MERGED", mergedAt: "2026-05-04T03:00:00Z", mergedBy: { login: "will" }, mergeCommit: { oid: "new" } }, 4: { state: "CLOSED" } };
+  const past = (...oids) => ({ history: { nodes: oids.map((oid) => ({ oid })) } }), ask = (onMain) => async (question) => {
+    asked.push(question);
+    const numbers = [...question.matchAll(/p(\d+): pullRequest\(number: \1\)/g)].map((m) => Number(m[1]));
+    return { repository: { ...(question.includes("site: object") ? { main: { target: past(...onMain) }, site: past(SITE, "old") } : {}), ...Object.fromEntries(numbers.map((n) => [`p${n}`, n === 5 ? null : { state: "OPEN", ...node({ number: n }), ...again[n] }])) } };
+  };
+  const l = await readLive(ask(["train", SITE, "old"]), { at: "2026-05-04T00:00:00Z", pulls: was }, SITE);
+  assert.deepEqual(asked.map((q) => q.match(/pullRequest\(/g).length), [25, 2]);
+  assert.deepEqual(asked.map((q) => q.includes(`oid: "${SITE}"`)), [true, false], "the live commit is asked for once");
+  assert.deepEqual([l.read, Object.keys(l.pulls).length], ["2026-05-04T00:00:00Z", 26], "one that GitHub no longer has is left out");
+  assert.deepEqual(l.waiting, ["train", "new"], "what main has and the site doesn't, also what landed a moment later");
+  assert.equal((await readLive(ask(["train", "old"]), { at: "", pulls: was }, SITE)).waiting, null, "a site that isn't one of main's versions says nothing");
+  assert.deepEqual([1, 2].map((n) => l.pulls[n].small), [true, false], "new commits can bring other files, so it is no small change until the whole list is read");
+  assert.deepEqual(l.pulls[3].landing, { at: "2026-05-04T03:00:00Z", how: "hand", by: "will", commit: "new" });
+  assert.deepEqual([1, 3, 4].map((n) => l.pulls[n].closed), [false, false, true]);
+  const settling = async (q) => (q.includes("{ mergeable }") ? { repository: { p1: { mergeable: "CONFLICTING" } } } : { repository: { p1: { state: "OPEN", ...node({ number: 1, mergeable: "UNKNOWN" }) } } });
+  assert.deepEqual((await readLive(settling, { at: "", pulls: was.slice(0, 1) }, "", new Date(), 0)).pulls[1].why, [{ k: "conflicts" }], "a conflict that GitHub was still working out");
+  const quiet = [];
+  await readLive(async (q) => { quiet.push(q); return { repository: {} }; }, { at: "", pulls: was.slice(0, 1) }, "main; }");
+  assert.doesNotMatch(quiet[0], /object/, "only a whole commit goes into the question");
 });
 
 test("checks, Claude and who is asked are read as they are", () => {
@@ -103,22 +164,29 @@ test("the queue is grouped by state, oldest first, with main, release and what m
   assert.deepEqual(q.merged.map((m) => [m.number, m.title, m.author]), [[8, "Add Turku", "ana"], [7, "Tidy", null]]);
   assert.equal(q.mergedCount, 140, "the count is GitHub's, the list only the newest hundred");
   assert.deepEqual([q.main, q.running, q.behind], [{ result: "fail", sha: "c1" }, true, 4]);
-  assert.deepEqual(shapeQueue([page([])], live, "x"), { at: "x", pulls: [], merged: [], mergedCount: 0, main: null, running: false, behind: null });
+  assert.deepEqual(shapeQueue([page([])], live, "x"), { at: "x", pulls: [], merged: [], mergedCount: 0, more: false, main: null, running: false, behind: null });
 });
 
-test("the queue reads every page, and refuses half of one", async () => {
-  const asked = [], more = (after, end) => ({ repository: { pullRequests: { nodes: [node({ number: asked.length })], pageInfo: { hasNextPage: !end, endCursor: `c${asked.length}` } } } });
-  const q = await readQueue(async (question) => { asked.push(question); return more(null, asked.length === 2); }, live, new Date("2026-05-05T00:00:00Z"));
+test("the queue reads every page, and says when it is only a part", async () => {
+  const HEAD = { repository: {} }, main = (question) => question.includes("defaultBranchRef");
+  const asked = [], heads = [], more = (after, end) => ({ repository: { pullRequests: { nodes: [node({ number: asked.length })], pageInfo: { hasNextPage: !end, endCursor: `c${asked.length}` } } } });
+  const q = await readQueue(async (question) => { if (main(question)) { heads.push(question); return HEAD; } asked.push(question); return more(null, asked.length === 2); }, live, new Date("2026-05-05T00:00:00Z"));
   assert.equal(asked.length, 2);
-  assert.match(asked[0], /merged:>=2026-05-04T00:00:00Z/);
+  assert.equal(heads.length, 1);
+  assert.match(heads[0], /merged:>=2026-05-04T00:00:00Z/);
   assert.match(asked[1], /after: "c1"/);
   assert.equal(q.pulls.length, 2);
-  await assert.rejects(readQueue(async () => more(null, false), live), /More open pull requests/);
+  assert.equal(q.more, false);
+  for (const [n, listed, more, questions] of [[200, 200, false, 8], [201, 200, true, 8]]) {
+    let i = 0;
+    const part = await readQueue(async (question) => { if (main(question)) return HEAD; const from = 25 * i++; return { repository: { pullRequests: { nodes: Array.from({ length: Math.min(25, n - from) }, (_, j) => node({ number: from + j + 1 })), pageInfo: { hasNextPage: from + 25 < n, endCursor: `c${i}` } } } }; }, live);
+    assert.deepEqual([part.pulls.length, part.more, i], [listed, more, questions], `${n} open`);
+  }
   // #99 has 161 files: one more question reads the rest, so a place with many files is still a place.
   const big = { totalCount: 161, nodes: Array.from({ length: 100 }, (_, i) => ({ path: `places/us/portland/buildings/w${i}.json`, changeType: "ADDED" })), pageInfo: { hasNextPage: true, endCursor: "f1" } };
   const rest = { nodes: Array.from({ length: 61 }, (_, i) => ({ path: `places/us/portland/buildings/x${i}.json`, changeType: "ADDED" })), pageInfo: { hasNextPage: false, endCursor: "f2" } };
   const questions = [];
-  const paged = await readQueue(async (question) => { questions.push(question); return questions.length === 1 ? page([node({ number: 99, files: big }), node({ number: 5 })]) : { repository: { p99: { files: rest } } }; }, live);
+  const paged = await readQueue(async (question) => { if (main(question)) return HEAD; questions.push(question); return questions.length === 1 ? page([node({ number: 99, files: big }), node({ number: 5 })]) : { repository: { p99: { files: rest } } }; }, live);
   assert.equal(questions.length, 2);
   assert.match(questions[1], /p99: pullRequest\(number: 99\) \{ files\(first: 100, after: "f1"\)/);
   assert.doesNotMatch(questions[1], /p5:/);
@@ -161,6 +229,31 @@ test("the pulse reads closed pull requests only until the pulse began", async ()
   assert.deepEqual([got.open.length, got.closed.length], [1, 200]);
 });
 
+test("a history too long to read leaves out only what is older", async () => {
+  const now = new Date("2026-05-14T00:00:00Z"), at = (i) => new Date(now.getTime() - (i + 1) * 300_000).toISOString();
+  // One pull request opened and merged every five minutes: 3,000 of them take a little over ten days.
+  const github = (closed, open = 1) => async (path) => {
+    const q = new URLSearchParams(path.split("?")[1]), size = +q.get("per_page"), from = (+q.get("page") - 1) * size, n = q.get("state") === "open" ? open : closed;
+    return Array.from({ length: Math.max(0, Math.min(size, n - from)) }, (_, j) => q.get("state") === "open" ? rest(9000 + from + j, at(from + j)) : rest(from + j + 100, at(from + j), { merged_at: at(from + j), closed_at: at(from + j) }));
+  };
+  for (const [n, more] of [[2999, false], [3000, false], [3001, true]]) {
+    const got = await readPulls(github(n), now);
+    assert.deepEqual([got.closed.length, got.more, got.openMore, got.read.toISOString()], [Math.min(n, 3000), more, false, more ? "2026-05-03T13:55:01.000Z" : "2026-04-29T00:00:00.000Z"], `${n} closed`);
+    const p = pulseOf(got.open, got.closed, null, [], now, got.read), week = flowsOf(got.open, got.closed, null, 7, now, got.read), day = flowsOf(got.open, got.closed, null, 1, now, got.read);
+    assert.deepEqual([p.days[0].day, day.now.merged, day.before.merged, week.now.merged], [more ? "2026-05-04" : "2026-05-01", 288, 288, 2016]);
+    assert.equal(week.before === null, more, "a week that was only partly read isn't compared");
+  }
+  // The first one left out was older than what the page asks for, so nothing is missing.
+  const quiet = await readPulls(async (path) => path.includes("state=open") ? [] : path.includes("per_page=1&") ? [rest(1, "2026-04-20T00:00:00Z")] : Array.from({ length: 100 }, (_, i) => rest(i, at(0))), now);
+  assert.equal(quiet.more, false);
+  const back = [rest(3, at(0), { merged_at: at(0) })], old = [{ number: 1, merged_at: "2026-05-01T00:00:00Z", user: { login: "bo", type: "User" } }];
+  assert.equal(pulseOf([], back, old, [], now, new Date("2026-05-10T00:00:00Z")).people, null, "nobody knows who merged first in between");
+  const crowd = await readPulls(github(10, 401), now), p = pulseOf(crowd.open, crowd.closed, null, [], now, crowd.read, crowd.openMore);
+  assert.deepEqual([crowd.open.length, crowd.openMore, p.openMore, p.oldest], [400, true, true, null]);
+  assert.equal((await readPulls(github(10, 400), now)).openMore, false);
+  assert.deepEqual(pulseOf([], [], null, [], new Date("2026-05-14T12:00:00Z"), new Date("2026-05-14T09:00:00Z")).days, [], "no whole day was read");
+});
+
 test("ground that two maps share counts once", () => {
   const one = groundOf([{ center: [0, 0], reach: 1000 }]), side = 2 * Math.round(1000 * 1.05) / 1000;
   assert.ok(Math.abs(one - side * side) < 0.05, `${one}`);
@@ -177,7 +270,7 @@ test("the newest that merged are listed, from every page of GitHub's search", as
   // GitHub gives them in an order of its own, so the newest of all is on the last page.
   const all = [...Array.from({ length: 229 }, (_, i) => hit(i + 1)), hit(230)], asked = [];
   const found = (i) => ({ issueCount: 230, pageInfo: { hasNextPage: i < 2, endCursor: `s${i}` }, nodes: all.slice(i * 100, i * 100 + 100) });
-  const q = await readQueue(async (question) => { asked.push(question); const i = asked.length - 1; return i ? { search: found(i) } : page([node()], { top: { search: found(0) } }); }, live, new Date("2026-05-05T00:00:00Z"));
+  const q = await readQueue(async (question) => { if (question.includes("OPEN")) return page([node()]); asked.push(question); const i = asked.length - 1; return { search: found(i), repository: {} }; }, live, new Date("2026-05-05T00:00:00Z"));
   assert.deepEqual([q.merged.length, q.merged[0].number, q.merged.at(-1).number, q.mergedCount, asked.length], [100, 230, 131, 230, 3]);
   assert.match(asked[1], /after: "s0"/);
   assert.match(asked[2], /after: "s1"/);
@@ -190,13 +283,30 @@ test("a country leaves a title wherever it stands, and the place's own name take
     // A place that isn't on the map yet has no name here, so only the country goes.
     ["Add Osaka in Japan", ["jp/osaka"], "Add Osaka"], ["Add Osaka in the Netherlands with five landmarks", [], "Add Osaka with five landmarks"], ["Add Tbilisi in Georgia", ["ge/tbilisi"], "Add Tbilisi"],
   ]) assert.equal(titled(title, ids, PLACES), says, title);
+  assert.equal(pullOf(node({ title: "Fix roads in Japan", files: { totalCount: 401, nodes: [{ path: "places/jp/kyoto/place.json" }] } }), live, PLACES).title, "Fix roads", "no place is guessed from a list that was cut off");
   const open = pullOf(node({ title: "Add Kyoto in Japan", files: { totalCount: 1, nodes: [{ path: "places/jp/kyoto/place.json" }] } }), live, PLACES);
   const { merged } = shapeQueue([page([], { top: { search: { nodes: [{ number: 1, title: "Add Kyoto in Japan", mergedAt: "2026-05-04T00:00:00Z", author: null, files: { nodes: [{ path: "places/jp/kyoto/place.json" }] } }] } } })], live, "2026-05-05T00:00:00Z", PLACES);
   assert.deepEqual([open.title, merged[0].title], ["Add Kyoto, Kyoto Prefecture", "Add Kyoto, Kyoto Prefecture"]);
 });
 test("a name that only holds a country's stays whole", () => {
   for (const [title, ...ids] of [["Add benches, litter bins and fire hydrants to Singapore", "sg/singapore"], ["Add benches, Singapore", "sg/singapore"], ["Add Portland, OR", "us/portland"], ["Add a 3D model of Raffles Hotel in Singapore", "sg/singapore"], ["Shape Chapultepec Castle in Mexico City", "mx/mexico-city"], ["Add Albuquerque, New Mexico", "us/albuquerque"], ["Add Delft, South Holland", "nl/delft"], ["Add Atlanta, Georgia", "us/atlanta"], ["Add a bridge in Atlanta, Georgia", "us/atlanta"],
-    ["Give Fort Louis in Saint Martin its walls", "mf/saint-martin"], ["Shape FIESP and Japan House on Avenida Paulista in São Paulo", "br/sao-paulo"], ["Put a garden in Japan House", "br/sao-paulo"], ["Detail Faisal Mosque, Pakistan Monument Museum and the skyline", "pk/islamabad"], ["Let people walk in us", "us/boston"]]) assert.equal(titled(title, ids, PLACES), title);
+    ["Give Fort Louis in Saint Martin its walls", "mf/saint-martin"], ["Let people walk in us", "us/boston"]]) assert.equal(titled(title, ids, PLACES), title);
+});
+test("a title that may still name a country isn't shown", () => {
+  for (const [title, ids, says] of [
+    ["Improve maps (Japan and France)", [], "Improve maps"], ["Improve maps [Japan、France]", [], ""], ["Improve maps [Japan / France]", [], ""], ["Add roads across Japan and France", [], ""],
+    ["Fix Japan's roads", [], ""], ["Fix Japan’s roads", [], ""], ["Straighten the roads of Japan", [], ""], ["Straighten Dutch roads", [], ""], ["Fix roads [JP/FR]", [], ""], ["Fix the U.S. roads", [], ""], ["地图：日本和法国", [], ""], ["Fix UK roads", [], ""], ["Fix roads in JP", [], ""], ["Fix ｊａｐａｎ roads", [], ""], ["修台灣道路", [], ""], ["修臺灣道路", [], ""], ["Fix roads in ID", [], ""], ["Roads from (ID)", [], ""], ["Fix roads in mỹ", [], ""], ["Run CI for a PR with an ID", [], "Run CI for a PR with an ID"],
+    ["Fix roads in the Republic of Georgia", ["us/atlanta"], ""], ["Straighten roads in the Republic  of Singapore", ["sg/singapore"], "Singapore"],
+    // The place that it changes stands in, unless there are several.
+    ["Add Japanese gardens", ["jp/kyoto"], "Kyoto, Kyoto Prefecture"], ["Move roads from Japan to Kyoto", ["jp/kyoto"], "Kyoto, Kyoto Prefecture"], ["Straighten roads across Japan and Poland", ["jp/kyoto", "pl/krakow"], ""], ["Straighten roads across Japan", ["jp/osaka"], ""],
+    // Harmless, but nothing here can tell. It only makes the title plainer.
+    ["Put a garden in Japan House", ["br/sao-paulo"], ""], ["Add Tokyo Station and Japan House", ["jp/kyoto"], "Kyoto, Kyoto Prefecture"],
+    ["Add Savannah, Georgia", ["us/savannah"], "Add Savannah, Georgia"], ["Add Georgia", [], ""],
+    ["Let us walk in it", [], "Let us walk in it"], ["Fix the OR gate, IDs and a TV tower", [], "Fix the OR gate, IDs and a TV tower"], ["Shape two towers on the island", [], "Shape two towers on the island"],
+  ]) assert.equal(titled(title, ids, PLACES), says, title);
+  assert.equal(titled("Straighten roads across Japan", ["jp/kyoto"], PLACES, false), "", "files that weren't read can be of other places");
+  assert.equal(titled("Fix roads in Japan", ["jp/kyoto"], PLACES, false), "Fix roads");
+  assert.equal(titled("Move roads from Georgia", ["us/atlanta"], PLACES, false), "");
 });
 test("a window is compared with the one before it, with or without pull request 1", () => {
   const now = new Date("2026-05-31T00:00:00Z"), read = new Date("2026-05-16T00:00:00Z"), merge = (n, day) => rest(n, `2026-05-${day}T00:00:00Z`, { merged_at: `2026-05-${day}T06:00:00Z` });
