@@ -1,82 +1,47 @@
 {
-"w203557310":{"name":"District Court","use":"courthouse"},
-"w203693767":{"name":"Naya Buspark"},
-"w203693777":{"name":"Naya Buspark"},
-"w203693778":{"name":"Naya Buspark"},
-"w286867321":{"name":"KYC Community Building"},
-"w341261381":{"name":"probably building?"},
-"w341823056":{"name":"not sure of access"},
-"w341823057":{"name":"not sure of access"},
-"w341823058":{"name":"not sure of access"},
-"w341823059":{"name":"not sure of access"},
-"w341823061":{"name":"not sure of access"},
-"w341823062":{"name":"not sure of access"},
-"w341823063":{"name":"not sure of access"},
-"w341823064":{"name":"not sure of access"},
-"w341823065":{"name":"not sure of access"},
-"w341823066":{"name":"not sure of access"},
-"w341823067":{"name":"not sure of access"},
-"w341823068":{"name":"not sure of access"},
-"w341823071":{"name":"not sure of access"},
-"w341823074":{"name":"not sure of access"},
-"w341823075":{"name":"not sure of access"},
-"w341823077":{"name":"not sure of access"},
-"w341823078":{"name":"not sure of access"},
-"w341823080":{"name":"not sure of access"},
-"w341823082":{"name":"not sure of access"},
-"w341823083":{"name":"not sure of access"},
-"w341823084":{"name":"not sure of access"},
-"w341823086":{"name":"not sure of access"},
-"w341823088":{"name":"not sure of access"},
-"w341823089":{"name":"not sure of access"},
-"w341823090":{"name":"not sure of access"},
-"w341823091":{"name":"not sure of access"},
-"w341823093":{"name":"not sure of access"},
-"w341823094":{"name":"not sure of access"},
-"w341823095":{"name":"not sure of access"},
-"w341823097":{"name":"not sure of access"},
-"w341823098":{"name":"not sure of access"},
-"w341823099":{"name":"not sure of access"},
-"w341823101":{"name":"not sure of access"},
-"w341823102":{"name":"not sure of access"},
-"w341823103":{"name":"not sure of access"},
-"w341823105":{"name":"not sure of access"},
-"w341823108":{"name":"not sure of access"},
-"w341823109":{"name":"not sure of access"},
-"w341823111":{"name":"not sure of access"},
-"w341823112":{"name":"not sure of access"},
-"w341823113":{"name":"not sure of access"},
-"w341823114":{"name":"not sure of access"},
-"w341823116":{"name":"not sure of access"},
-"w341823119":{"name":"not sure of access"},
-"w341823120":{"name":"not sure of access"},
-"w341823125":{"name":"not sure of access"},
-"w341823126":{"name":"not sure of access"},
-"w341823127":{"name":"not sure of access"},
-"w341823129":{"name":"not sure of access"},
-"w341823130":{"name":"not sure of access"},
-"w341823132":{"name":"not sure of access"},
-"w341823133":{"name":"not sure of access"},
-"w341823135":{"name":"not sure of access"},
-"w341823136":{"name":"not sure of access"},
-"w341823137":{"name":"not sure of access"},
-"w341823139":{"name":"not sure of access"},
-"w341823140":{"name":"not sure of access"},
-"w341823142":{"name":"not sure of access"},
-"w341823144":{"name":"not sure of access"},
-"w341823146":{"name":"not sure of access"},
-"w341823151":{"name":"not sure of access"},
-"w341823154":{"name":"not sure of access"},
-"w341823156":{"name":"not sure of access"},
-"w341823160":{"name":"not sure of access"},
-"w341823163":{"name":"not sure of access"},
-"w341823167":{"name":"not sure of access"},
-"w341823175":{"name":"not sure of access"},
-"w341823177":{"name":"not sure of access"},
-"w341845196":{"name":"Kalinchowk Gaunpalika office","website":"https://www.kalinchowkmun.gov.np/"},
-"w343114678":{"name":"Kalinag Temple","use":"place_of_worship"},
-"w910398345":{"name":"Bhimeshwor Baira Pra. Vi."},
-"w1009270803":{"name":"Nepal Bar Association Dolakha"},
-"w1009270804":{"name":"District Government Attorney Office"},
-"w1009270835":{"name":"Survey Office Dolakha","use":"office"}
+  "w203557310": {
+    "name": "District Court",
+    "use": "courthouse"
+  },
+  "w203693767": {
+    "name": "Naya Buspark"
+  },
+  "w203693777": {
+    "name": "Naya Buspark"
+  },
+  "w203693778": {
+    "name": "Naya Buspark"
+  },
+  "w286867321": {
+    "name": "KYC Community Building"
+  },
+  "w341845196": {
+    "name": "Kalinchowk Gaunpalika office",
+    "website": "https://www.kalinchowkmun.gov.np/"
+  },
+  "w343114678": {
+    "name": "Kalinag Temple"
+  },
+  "w910398345": {
+    "name": "Bhimeshwor Baira Pra. Vi."
+  },
+  "w1009270803": {
+    "name": "Nepal Bar Association Dolakha"
+  },
+  "w1009270804": {
+    "name": "District Government Attorney Office"
+  },
+  "w1009270835": {
+    "name": "Survey Office Dolakha",
+    "use": "office"
+  },
+  "n2901364741": {
+    "name": "Bhimsen Temple"
+  },
+  "n2901365407": {
+    "name": "Tripura Sundari Temple"
+  },
+  "n1518483676": {
+    "name": "Saatdobato"
+  }
 }

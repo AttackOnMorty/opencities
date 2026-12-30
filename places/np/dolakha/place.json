@@ -49,40 +49,91 @@
   "added": "2026-12-29",
   "view": {
     "at": [
-      27.66838,
-      86.04993
+      27.67789,
+      86.07633
     ],
     "facing": 45,
-    "distance": 1200,
+    "distance": 350,
     "rise": 0.3
   },
   "walk": {
     "at": [
-      27.66838,
-      86.0505
+      27.67765,
+      86.0762
     ],
-    "facing": 45
+    "facing": 25
   },
   "landmarks": [
     {
-      "id": "w203557310",
-      "name": "District Court"
+      "id": "n2901364741",
+      "name": "Bhimsen Temple",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.67782,
+              86.07633
+            ],
+            [
+              27.67796,
+              86.07633
+            ]
+          ],
+          "width": 16,
+          "low": 0,
+          "high": 14
+        }
+      ]
+    },
+    {
+      "id": "n2901365407",
+      "name": "Tripura Sundari Temple",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.67799,
+              86.07828
+            ],
+            [
+              27.67813,
+              86.07828
+            ]
+          ],
+          "width": 14,
+          "low": 0,
+          "high": 12
+        }
+      ]
+    },
+    {
+      "id": "w343114678",
+      "name": "Kalinag Temple"
+    },
+    {
+      "id": "n1518483676",
+      "name": "Saatdobato",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.66315,
+              86.0481
+            ],
+            [
+              27.66329,
+              86.0481
+            ]
+          ],
+          "width": 18,
+          "low": 0,
+          "high": 8
+        }
+      ]
     },
     {
       "id": "w286867321",
       "name": "KYC Community Building"
-    },
-    {
-      "id": "w341845196",
-      "name": "Kalinchowk Gaunpalika Office"
-    },
-    {
-      "id": "w203693767",
-      "name": "Naya Buspark"
-    },
-    {
-      "id": "w1009270835",
-      "name": "Survey Office Dolakha"
     }
   ],
   "private": [
