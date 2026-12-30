@@ -13,6 +13,7 @@ import { loadAvatar } from "./avatar.ts";
 import { carryOf } from "./carry.ts";
 import { besideOf } from "./beside.ts";
 import { aboveHead, bubbleOf, fits, labelOf } from "./bubble.ts";
+import { glintsOf, type Headlights } from "./glints.ts";
 import { lampOf } from "./lamp.ts";
 import { type Host, ME, type Other, othersOf } from "./others.ts";
 import { isGear, isRide, type PaintName, type RideName, type Way } from "./kit.ts";
@@ -338,6 +339,9 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   addTraveler(stage, avatar.group, avatar.jets, bubble.sprite, label.sprite);
   const marks = marksOf(id, left), raised = city.country ? undefined : deckPaint(city.scene, decks, city.skin, marks, { single: oneWayDecks && new Set(oneWayDecks), paths: deckPaths, ownLines });
   const streets = streetsOf(stage, roads, green, city.ground, city.skin, city.country, pits, arms, city.closeUp.small, junctions, marks, new Set(oneWay ? oneWay.map((i) => roads[i]) : roads.filter(([w]) => w >= FOUR_LANES)), walks), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(stage, net, walls, surface, city.spots, city.dim, left, things.stand, city.country, junctions);
+  const glints = glintsOf(city.scene, city.light, city.skin.uniforms.uSnow, city.scale, city.closeUp.small), signsLit = () => streets.signs(city.nightLights(), () => shops?.lights() ?? [], spot);
+  /** The person's own car, as its headlights see it. */
+  const own: Headlights = { x: 0, y: 0, z: 0, sin: 0, cos: 1, pitch: 0, long: 2.25 };
   const fronts = frontages(stage, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
   if (sides) void sides.then(() => { if (!closed() && sidewalk) streets.sidewalks(sidewalk); });
@@ -712,7 +716,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       if (streets.shiny()) {
         // The lights ahead count, because nobody sees what a puddle behind them mirrors.
         camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(20);
-        streets.lights(city.nightLights(), city.cars, () => shops?.lights() ?? [], spot, at.x + gaze.x, at.z + gaze.z);
+        streets.lights(signsLit(), city.cars, at.x + gaze.x, at.z + gaze.z);
       }
       // Only traffic that could be reached in this step.
       things.drive(city.cars, at);
@@ -888,6 +892,11 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
+      if (glints.falling(dt, at.y)) {
+        camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(12);
+        if (coupe) Object.assign(own, { x: at.x, y: at.y, z: at.z, sin: Math.sin(turn), cos: Math.cos(turn) });
+        glints.show(glints.choose(posts.lit, signsLit(), city.cars, coupe ? own : null, at.x + gaze.x, at.z + gaze.z));
+      }
       if (roam) {
         trim.follow(at, contact);
         avatar.group.visible = false;
@@ -970,7 +979,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); raised?.dispose(); garden?.dispose(); meadow?.dispose(); climbs?.dispose(); fenced?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); stage.removeFromParent(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); raised?.dispose(); garden?.dispose(); meadow?.dispose(); climbs?.dispose(); fenced?.dispose(); trim.dispose(); posts.dispose(); glints.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); stage.removeFromParent(); },
   };
   await Promise.all([stage.settled(), cars]);
   // The first picture had to lay all of this at once, which froze the page. So it lies there before, one part at a time.
