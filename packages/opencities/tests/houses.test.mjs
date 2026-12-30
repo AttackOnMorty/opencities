@@ -84,9 +84,9 @@ test("upright pieces count as wall, so lamps light them and snow stays off", () 
     for (const [n, m] of styled.marks.values()) (h[n] ??= []).push(...m);
     for (const g of houseFronts([{ b: [], p: [...styled.whole, ...styled.split], t: [], h }], () => 0, 25, 10, true, true)) {
       if (!g?.attributes) continue;
-      const { normal, aWall } = g.attributes;
+      const { aTurn: turn, aWall } = g.attributes;
       // The shader reads a wall's height below zero as a roof.
-      for (let i = 0; i < normal.count; i++) assert.equal(aWall.getY(i) < 0, normal.getY(i) > 0.5, name);
+      for (let i = 0; i < turn.count; i++) assert.equal(aWall.getY(i) < 0, turn.getY(i) > 0.5, name);
     }
   }
 });
