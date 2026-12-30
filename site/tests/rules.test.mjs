@@ -5,7 +5,7 @@ import { asks, RULES_AT, RULES_URL } from "../scripts/kinds.mjs";
 import { undo } from "../src/lib/decide.ts";
 import { change, readNow } from "../src/lib/rule-desk.ts";
 import { itemsNow } from "../src/lib/decisions.ts";
-import { changeOf, letsIn, mayChoose, stopped, wouldLetIn } from "../src/lib/rules.ts";
+import { changeOf, letsIn, mayChoose, offersRule, rulesTab, stopped, wouldLetIn } from "../src/lib/rules.ts";
 import { keep, sessionOf } from "../src/lib/sign-in.ts";
 
 // The route names its files as the site does, with "@/", which Node doesn't know.
@@ -329,11 +329,11 @@ test("an answer that GitHub can't give is a 503 without details, and isn't asked
   clock += 2_000; assert.equal((await GET()).status, 200);
 });
 
-test("one that nothing lands goes to a person after an hour, and at once when the second read says no", () => {
+test("one that nothing lands goes to a person after two hours, and at once when the second read says no", () => {
   const T = 1_800_000_000_000, H = 3600_000, on = (at) => ({ on: true, by: "sam", at });
   const now = (kinds) => ({ everything: ["sam"], back: [], secondRead: true, rules: { kinds, first: [], known: [] } }), p = (more) => ({ author: "sam", kinds: ["words"], since: T, second: false, ...more });
-  assert.deepEqual([0.9, 1.1].map((h) => stopped(p(), now({ words: on(T - H) }), T + h * H)), [null, "slow"]);
-  assert.equal(stopped(p({ since: T - 9 * H }), now({ words: on(T) }), T + H / 2), null, "an old one has an hour from when its kind was chosen");
+  assert.deepEqual([1.9, 2.1].map((h) => stopped(p(), now({ words: on(T - H) }), T + h * H)), [null, "slow"]);
+  assert.equal(stopped(p({ since: T - 9 * H }), now({ words: on(T) }), T + H), null, "an old one has two hours from when its kind was chosen");
   assert.equal(stopped(p({ kinds: ["words", "code"], second: true }), now({ words: on(T), code: on(T) }), T), "second");
   assert.equal(stopped(p({ second: true }), now({ words: on(T) }), T), null, "only code needs that read");
   assert.equal(stopped(p({ since: null }), now({ words: on(T) }), T), null, "nobody knows since when it waits");
@@ -358,4 +358,27 @@ test("the question before a choice names the pull requests as GitHub has them no
   assert.deepEqual(await named(says("2027-01-15T07:59:00Z", pulls)), [1, 2, 3], "an answer from before the page was read");
   for (const get of [async () => new Response(null, { status: 503 }), async () => { throw new Error("offline"); }]) assert.deepEqual(await named(get), [1, 2, 3]);
   assert.deepEqual(await itemsNow(null, says("2027-01-15T08:01:00Z", pulls)), []);
+});
+
+test("one that the rules bring to a person keeps the section that says what others wrote", () => {
+  const T = 1_800_000_000_000, H = 3600_000, on = { on: true, by: "sam", at: T };
+  const now = (kinds, first = []) => ({ everything: ["sam"], back: [], secondRead: true, rules: { kinds, first, known: [] } });
+  const item = (more) => ({ number: 7, author: "sam", kinds: ["words"], since: T, second: false, small: false, state: "ready", claude: "pass", checks: [], tab: "person", section: "go", ask: { k: "kind" }, ...more });
+  const at = (i, rules, when = T) => { const { tab, section, ask, ruleAsk } = rulesTab(i, rules, when); return [tab, section, ask?.k ?? null, ruleAsk ?? null]; };
+  assert.deepEqual(at(item(), null), ["person", "go", "kind", null], "without the rules nothing moves");
+  assert.deepEqual(at(item(), now({ words: on })), ["auto", "go", null, null]);
+  assert.deepEqual(at(item(), now({ words: on }), T + 3 * H), ["person", "go", "slow", null]);
+  assert.deepEqual(at(item({ kinds: ["code"], second: true }), now({ code: on })), ["person", "decide", "kind", "second"], "the second read's no isn't under Claude's go");
+  assert.deepEqual(at(item({ kinds: ["code"], second: true, section: "answered" }), now({ code: on })), ["person", "answered", "kind", "second"]);
+  assert.deepEqual(at(item({ tab: "auto", ask: null, small: true }), now({ words: on }, [7])), ["person", "go", "kind", "first"]);
+  assert.deepEqual(at(item({ state: "hold", tab: "author", ask: null }), now({ words: on })), ["author", "go", null, null]);
+});
+
+test("a Go stays on its card only when the box appears beside it", () => {
+  const now = { everything: ["sam"], back: [], secondRead: true, rules: { kinds: { words: { on: false, by: null, at: 0 } }, first: [], known: [] } }, p = (more) => ({ number: 7, author: "sam", kinds: ["words"], small: false, state: "ready", claude: "pass", checks: [], tab: "person", ...more });
+  assert.equal(offersRule(p(), now, true), true);
+  assert.equal(offersRule(p({ kinds: ["always"] }), now, true), false, "nobody can turn that kind on");
+  assert.equal(offersRule(p({ kinds: ["always"], claude: "unsure" }), now, true), true, "a sentence for Claude");
+  assert.equal(offersRule(p(), null, true), false, "the rules are off");
+  assert.equal(offersRule(p({ claude: "unsure" }), now, false), false, "somebody who can't choose");
 });

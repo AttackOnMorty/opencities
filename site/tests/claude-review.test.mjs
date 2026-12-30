@@ -361,3 +361,10 @@ test("the second read asks a stronger Claude for a review alone, and only a fini
     rmSync(folder, { recursive: true });
   }
 });
+
+test("Claude's card has one short line for a phone, and a card without it still counts", () => {
+  assert.equal(cardFrom({ card: { ...CARD, glance: `A tram on\nMain Street. ${"x".repeat(200)}` } }).glance.length, 90);
+  assert.ok(cardFrom({ card: { ...CARD, glance: "A tram on\nMain Street." } }).glance === "A tram on Main Street.");
+  assert.ok(cardFrom({ card: CARD }) && !("glance" in cardFrom({ card: CARD })));
+  assert.ok(WITH_CARD.properties.card.required.includes("glance"));
+});
