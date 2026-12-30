@@ -13,8 +13,20 @@ export type Wall = { a: THREE.Vector2; dx: number; dy: number; len: number; foot
 type Mesh = ReturnType<typeof cornersOf>;
 export type Spot = readonly [u: number, h: number, v: number];
 
+export type Kit = {
+  quad(p: Spot, q: Spot, r: Spot, s: Spot, color: Color, way?: Spot): void;
+  panel(u0: number, u1: number, h0: number, h1: number, v: number, color: Color): void;
+  box(u0: number, u1: number, h0: number, h1: number, v0: number, v1: number, color: Color): void;
+  strip(u0: number, h0: number, u1: number, h1: number, wide: number, v: number, color: Color): void;
+  triangle(p: Spot, q: Spot, r: Spot, color: Color): void;
+  glass(u0: number, u1: number, h0: number, h1: number, v: number): void;
+  window(u: number, w: number, h0: number, h1: number, v: number, frame: Color, bar?: "across" | "upright" | "both"): void;
+  arch(u: number, w: number, h: number, v: number, color: Color): void;
+  face(u0: number, v0: number, u1: number, v1: number): { k: Kit; len: number };
+};
+
 /** A small set of shapes that every style is made of. Another style should need only these. */
-export function kit(mesh: Mesh, { a, dx, dy, foot }: Wall, seed: number) {
+export function kit(mesh: Mesh, { a, dx, dy, foot }: Wall, seed: number): Kit {
   const about = [seed, 0, FACADE.plain, 80];
   const put = ([u, h, v]: Spot, n: Color, color: Color, x = u, /* Upright pieces are wall, so lamps light them and snow stays off. Only what faces up counts as roof. */ y = n[1] > 0.5 ? -1 : Math.max(h, 0.01), kind: readonly number[] = about) => mesh.put(a.x + dx * u + dy * v, foot + h, -(a.y + dy * u - dx * v), n[0], n[1], n[2], x, y, kind, color);
   /** A flat piece with four corners, facing `along`, `up` and `out` as the wall sees it. */
@@ -25,7 +37,7 @@ export function kit(mesh: Mesh, { a, dx, dy, foot }: Wall, seed: number) {
     mesh.again(first); mesh.again(third);
     put(s, n, color);
   };
-  const tool = {
+  const tool: Kit = {
     quad,
     panel: (u0: number, u1: number, h0: number, h1: number, v: number, color: Color) => quad([u0, h0, v], [u1, h0, v], [u1, h1, v], [u0, h1, v], color),
     /** A block that stands out of the wall. Its back isn't drawn. */
@@ -58,9 +70,19 @@ export function kit(mesh: Mesh, { a, dx, dy, foot }: Wall, seed: number) {
       if (bar !== "upright") tool.panel(u - w / 2, u + w / 2, (h0 + h1) / 2 - 0.035, (h0 + h1) / 2 + 0.035, v + 0.05, frame);
       if (bar !== "across") tool.panel(u - 0.035, u + 0.035, h0, h1, v + 0.05, frame);
     },
+    /** A half circle of glass or color on top of an opening, such as an arched window. */
+    arch(u: number, w: number, h: number, v: number, color: Color) {
+      const at = (i: number): Spot => [u + Math.cos((i * Math.PI) / 6) * w / 2, h + Math.sin((i * Math.PI) / 6) * w / 2, v];
+      for (let i = 0; i < 6; i++) tool.triangle([u, h, v], at(i), at(i + 1), color);
+    },
+    /** Another wall that stands on this one, such as the slanted side of a bay window. `u` starts at its left again. */
+    face(u0: number, v0: number, u1: number, v1: number): { k: Kit; len: number } {
+      const len = Math.hypot(u1 - u0, v1 - v0), c = (u1 - u0) / len, s = (v1 - v0) / len;
+      return { k: kit(mesh, { a: new THREE.Vector2(a.x + dx * u0 + dy * v0, a.y + dy * u0 - dx * v0), dx: dx * c + dy * s, dy: dy * c - dx * s, len, foot }, seed), len };
+    },
   };
   return tool;
 }
-type Kit = ReturnType<typeof kit>;
 
-export type House = { k: Kit; /** How long the wall is, and how high its gutter. */ len: number; eaves: number; /** The wall's color, and a number from 0 to 1 for each choice that this house makes. */ wall: Color; roll: (salt: number) => number; /** Whether this is the side with the door, and the free space in front of it in meters. */ front: boolean; gap: number; shop: boolean; walk: number; /** Whether it stands in line with that side, as part of the same front. */ street: boolean; /** The line of the roof above this wall, from left to right, where it rises above the gutter. */ gable?: [u: number, top: number][] };
+
+export type House = { k: Kit; /** How long the wall is, and how high its gutter. */ len: number; eaves: number; /** The wall's color, and a number from 0 to 1 for each choice that this house makes. */ wall: Color; roll: (salt: number) => number; /** Whether this is the side with the door, and the free space in front of it in meters. */ front: boolean; gap: number; shop: boolean; /** Whether it is near enough to see boards and shingles. */ fine: boolean; walk: number; /** Whether it stands in line with that side, as part of the same front. */ street: boolean; /** The line of the roof above this wall, from left to right, where it rises above the gutter. */ gable?: [u: number, top: number][] };

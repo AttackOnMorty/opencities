@@ -240,6 +240,7 @@ What we have learned so far about building cities, towns and national parks, and
 - **The front door faces the nearest street** that no other building stands in front of. A corner house has it on its narrow side.
 - **Surveyed outlines often bend in the middle of a front,** so a gable can span two or three walls. Follow the roof line above each wall instead of looking for one with the whole gable.
 - **Half-timbering stays off a house of recorded brick or stone, and off flat roofs.** Beams over dark brick or on a modern block look wrong, and the map says what it is.
+- **One outline can be a whole row.** In much of San Francisco the map joins neighbors into one block. A style with a `row` width cuts its fronts into houses, on every street that the block faces.
 - **Choose small areas with a source.** A rule for a whole city puts brownstones where none stand.
 - **Still missing:** people can walk through the steps in front of a brownstone, and the free side walls of brownstones and shophouses keep the usual windows.
 

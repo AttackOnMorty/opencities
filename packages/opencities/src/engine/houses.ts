@@ -24,6 +24,8 @@ type HouseStyle = {
   around?: true;
   /** The walls between the beams are plaster, so a house keeps its look where the map records brick, stone or concrete. */
   plaster?: true;
+  /** The usual width of one house in meters, for a style whose houses stand in rows. A longer outline is several houses in one, with a front on every street. */
+  row?: number;
 };
 
 /** The catalog. A new style needs an entry here and its front in house-fronts.ts. Every color and proportion is typical of the style, not recorded for one house. */
@@ -31,6 +33,10 @@ export const HOUSES: { [name: string]: HouseStyle } = {
   brownstone: { walls: ["#80604f", "#77594a", "#8c6c5a", "#94765f", "#7b5e50", "#93594a", "#86513f", "#a8937b"], roofs: ["#5b5753", "#6b6762", "#4f4c4a"], roof: "flat", pitch: 0, most: 0 },
   "half-timbered": { walls: ["#efe6d2", "#f3ecdd", "#e9d9b8", "#e5cda3", "#ecd9c6", "#dfc3a0", "#e2dcc8", "#d9b48c"], roofs: ["#8d4f38", "#7f4631", "#95583f", "#74452f"], roof: "street", pitch: 1.05, most: 6, around: true, plaster: true },
   shophouse: { walls: ["#e9dfc9", "#a9c8c4", "#e7c9a0", "#d9a9a0", "#b9cda8", "#efe9da", "#c5d3df", "#e3bb7e", "#d7c1d1", "#8fb5b0"], roofs: ["#a5654c", "#9a5a43", "#b0725a", "#8d5540"], roof: "along", pitch: 0.5, most: 2.6, walk: 2.2 },
+  italianate: { walls: ["#d8cfb8", "#c9d2d4", "#e6dcc3", "#b7c4b1", "#cbb8a4", "#8fa3ad", "#efe9dc", "#c7a98e", "#a9b7a0", "#d9c08f"], roofs: ["#6b6863", "#77736c", "#5d5b58"], roof: "flat", pitch: 0, most: 0, row: 7.6 },
+  stick: { walls: ["#cfd8d6", "#e2d3b2", "#a8b9a4", "#7f97a6", "#d9b9a0", "#efe6d0", "#b5a0a8", "#c4b27e", "#93a89a", "#d6dadb"], roofs: ["#6b6863", "#77736c", "#5d5b58"], roof: "flat", pitch: 0, most: 0, row: 7.6 },
+  "queen-anne": { walls: ["#e9dfc6", "#b9c8c9", "#d6b7a3", "#a7b79d", "#c9b3bd", "#e3cd94", "#8ea2b0", "#f0eadc", "#b98f7d", "#cdd3bd"], roofs: ["#5f5b57", "#6d6761", "#544f4c"], roof: "street", pitch: 0.95, most: 3.4, row: 7.6 },
+  "sunset-row": { walls: ["#f0e6d2", "#e8d3b0", "#dfe3dc", "#e9c9b4", "#d5dfe2", "#efe3a8", "#d9d2c4", "#c9d6c4", "#f3efe6", "#e3c1b4"], roofs: ["#8a8680", "#97938c", "#7b7772"], roof: "flat", pitch: 0, most: 0, row: 7.6 },
 };
 
 /** Kinds of building that may be an ordinary house. Anything else, such as a church, a school or an office, keeps its own look. */
@@ -110,7 +116,8 @@ export function styleHouses(data: SceneData, center: [number, number], { rules }
     return { name: rule.style, style: { ...style, walls: rule.walls ?? style.walls, roofs: rule.roofs ?? style.roofs } };
   };
   /** The front door's side, the free sides and what is in front of them. */
-  const look = (ring: THREE.Vector2[], eaves: number, group: number, around = false) => {
+  const look = (ring: THREE.Vector2[], eaves: number, group: number, around = false, row = 0) => {
+    const facing: { i: number; gap: number; len: number }[] = [];
     let front = -1, free = 0, gap = 0, best = Infinity;
     const n = ring.length;
     if (n > SIDES) return;
@@ -123,26 +130,32 @@ export function styleHouses(data: SceneData, center: [number, number], { rules }
       free += 2 ** i;
       if (len < 2.8) continue;
       const [x, y] = at(0.5, 0);
+      let nearest = Infinity;
       for (const w of ways.at(x, y)) {
         const dx = w.x1 - w.x0, dy = w.y1 - w.y0, t = Math.max(0, Math.min(1, ((x - w.x0) * dx + (y - w.y0) * dy) / (dx * dx + dy * dy || 1))), ox = w.x0 + dx * t - x, oy = w.y0 + dy * t - y, away = Math.hypot(ox, oy);
         if (ox * nx + oy * ny < 0.75 * away) continue;
         // A corner house has its door on the narrow side, unless that is much farther from a street.
+        nearest = Math.min(nearest, away - w.half);
         const score = away - w.half + len * 0.25;
         if (away - w.half < 28 && score < best) { best = score; front = i; gap = away - w.half; }
       }
+      if (row && len > row * 1.5 && nearest < 14) facing.push({ i, gap: nearest, len });
     }
     // A back wing has no door side, but the timber goes on around it.
-    if (front < 0) return around && free ? { front, free, gap: 0, shop: 0 as 0 | 1, len: 0 } : undefined;
-    const a = ring[front], b = ring[(front + 1) % n], len = a.distanceTo(b), nx = (b.y - a.y) / len, ny = (a.x - b.x) / len;
-    // A shop on the street stands just inside this wall.
-    const shop = shops.at((a.x + b.x) / 2, (a.y + b.y) / 2).some(({ x, y }) => { const along = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / len, out = (x - a.x) * nx + (y - a.y) * ny; return along > -0.5 && along < len + 0.5 && out > -9 && out < 2.5; });
-    // Another building may stand between the house and the road.
-    for (const out of [1.5, 3]) { const x = (a.x + b.x) / 2 + nx * out, y = (a.y + b.y) / 2 + ny * out; if (shapes.at(x, y).some((s) => s.group !== group && inside(x, y, s.ring))) gap = Math.min(gap, out - 1.5); }
-    return { front, free, gap: Math.max(0, Math.min(250, Math.round(gap * 10))), shop: (shop ? 1 : 0) as 0 | 1, len };
+    if (front < 0) return around && free ? { front, free, gap: 0, shop: 0 as 0 | 1, len: 0, more: [] } : undefined;
+    const doorOn = (front: number, gap: number) => {
+      const a = ring[front], b = ring[(front + 1) % n], len = a.distanceTo(b), nx = (b.y - a.y) / len, ny = (a.x - b.x) / len;
+      // A shop on the street stands just inside this wall.
+      const shop = shops.at((a.x + b.x) / 2, (a.y + b.y) / 2).some(({ x, y }) => { const along = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / len, out = (x - a.x) * nx + (y - a.y) * ny; return along > -0.5 && along < len + 0.5 && out > -9 && out < 2.5; });
+      // Another building may stand between the house and the road.
+      for (const out of [1.5, 3]) { const x = (a.x + b.x) / 2 + nx * out, y = (a.y + b.y) / 2 + ny * out; if (shapes.at(x, y).some((s) => s.group !== group && inside(x, y, s.ring))) gap = Math.min(gap, out - 1.5); }
+      return { front, free, gap: Math.max(0, Math.min(250, Math.round(gap * 10))), shop: (shop ? 1 : 0) as 0 | 1, len };
+    };
+    return { ...doorOn(front, gap), more: facing.filter((f) => f.i !== front).map((f) => doorOn(f.i, f.gap)) };
   };
 
   const plain = (id: string | 0, height: number, outline: number[], number: number, own: Shape, group = 100_000 + number, painted = "", tiled = "") => {
-    const { ring } = own, { name, style } = styleFor(id, number, ring, height) ?? {}, seen = style && !(style.plaster && painted && bright(painted) < PLASTER) && look(ring, height, own.group);
+    const { ring } = own, { name, style } = styleFor(id, number, ring, height) ?? {}, seen = style && !(style.plaster && painted && bright(painted) < PLASTER) && look(ring, height, own.group, false, style.row);
     if (!name || !style || !seen) return;
     const pick = (list: string[], salt: number) => list[Math.floor(rollOf(number, salt) * list.length)], wall = painted || pick(style.walls, 31), tile = tiled || pick(style.roofs, 37), mark = [seen.front, seen.free, seen.gap, seen.shop] as const;
     // A ridge only fits an outline close to a rectangle.
@@ -161,7 +174,7 @@ export function styleHouses(data: SceneData, center: [number, number], { rules }
       marks.set(group, [name, [[group, 0, ...mark, Math.round(style.walk! * 10)]]]);
     } else {
       whole.push([top, 0, kind, rise, turn, 4, wall, tile, group, id, ...outline] as Part);
-      marks.set(group, [name, [[group, 0, ...mark, 0]]]);
+      marks.set(group, [name, [[group, 0, ...mark, 0], ...seen.more.map((m): Mark => [group, 0, m.front, m.free, m.gap, m.shop, 0])]]);
     }
     return true;
   };
@@ -182,9 +195,9 @@ export function styleHouses(data: SceneData, center: [number, number], { rules }
     // Measured sections keep their shape and roof, and only get the walls and the front.
     const own: Mark[] = [];
     list.forEach((p, nth) => {
-      const s = sections.get(p)!, seen = p[1] < 2 && s.top > 3 && look(s.ring, s.top, group, style.around);
+      const s = sections.get(p)!, seen = p[1] < 2 && s.top > 3 && look(s.ring, s.top, group, style.around, style.row);
       if (!p[6] || p[5] !== 4) repaint.set(p, [p[0], p[1], p[2], p[3], p[4], 4, p[6] || style.walls[Math.floor(rollOf(group, 31) * style.walls.length)], ...p.slice(7)] as Part);
-      if (seen) own.push([group, nth, seen.front, seen.free, seen.gap, seen.shop, 0]);
+      if (seen) for (const m of [seen, ...seen.more]) own.push([group, nth, m.front, m.free, m.gap, m.shop, 0]);
     });
     if (own.length) marks.set(group, [name, own]);
   }

@@ -83,6 +83,12 @@ test("a house of recorded brick, or a measured one with flat roofs, gets no timb
   assert.equal(marks(part(5, 0, ""), part(5, 0, "", 12)), 0);
 });
 
+test("a long outline of several row houses has a front on each of its streets, and a single house has one", () => {
+  const block = (x) => ({ buildings: [["w1", 18, 0, 0, x, 0, x, 60, 0, 60]], parts: [], roads: [[8, -100, -20, 200, -20], [8, x + 20, -100, x + 20, 200]] });
+  assert.deepEqual(marksOf(dress("stick", block(80)), "stick").map((m) => m[2]).sort(), [0, 1]);
+  assert.equal(marksOf(dress("brownstone", block(80)), "brownstone").length, 1);
+});
+
 test("fronts have real corners and stay within the limit of triangles", () => {
   for (const name of DRAWN) for (const walking of [true, false]) {
     const styled = dress(name, row(18)), h = {};
