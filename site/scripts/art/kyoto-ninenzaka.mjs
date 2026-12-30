@@ -37,6 +37,8 @@ await place.model({
     far.tri("stone #8f8d88", at(a, -HALF, top + 0.06), at(b, HALF, top + 0.06), at(a, HALF, top + 0.06)); far.tri("stone #8f8d88", at(a, -HALF, top + 0.06), at(b, -HALF, top + 0.06), at(b, HALF, top + 0.06));
   }
 });
-place.hold(line, 1.8, line.long, 0, HALF, UP - 0.01);
-place.hold(stairs, 0, stairs.long - 1, 0, HALF, 0.08);
+// The lane tilts sideways, up to 28 cm from its middle to its edge. Strips that run across it, one behind the other, follow that. One along it would let shoes sink on the high side.
+for (let i = 0; i <= 50; i++) place.hold({ at: (u) => line.at(1.2 + ((line.long - 2.2) * i) / 50, u) }, -HALF + 0.4, HALF - 0.4, 0, 1.8, UP - 0.01);
+// Each step is level from side to side, and lies this high over the middle of the map's slope, give or take half a step.
+place.hold(stairs, 1, stairs.long - 1, 0, HALF, 0.15);
 place.finish("Paving and steps of Ninenzaka");
