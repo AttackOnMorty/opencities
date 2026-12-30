@@ -12,7 +12,7 @@ import { floodedIn, roofedIn } from "./records.mjs";
 import { curbsTreesIn } from "./records.mjs";
 import { keepOffRoads } from "./curbs.mjs";
 import { comparesKinds, trueFloorsIn } from "./records.mjs";
-import { surfacePassages, typicalRoofIn } from "./records.mjs";
+import { fullerIn, surfacePassages, typicalRoofIn, usualHeightsIn, widestIn } from "./records.mjs";
 import { countsFromSea } from "./records.mjs";
 import { lakeShoreIn } from "./records.mjs";
 import { roadSurveyIn } from "./records.mjs";
@@ -300,6 +300,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const p = project(center), half = halfOf(reach), h = half * 2, far = reach * 2, known = knownBridges([...bridges, ...roadsOver(models)], p);
   const line = (g) => (g ?? []).filter(Boolean).map(p.to);
   // On a wide map people look from a few spots, given as [lat, lon], and not from the middle.
+  if (looked.length) looked = [...looked, ...fullerIn(center)];
   const eyes = looked.map(([lat, lon]) => p.to({ lat, lon })), fromEyes = ([x, y]) => eyes.reduce((n, q) => Math.min(n, Math.hypot(q[0] - x, q[1] - y)), Infinity) / 2;
   const outers = (e) => (e.type === "way" ? [line(e.geometry)] : join((e.members ?? []).filter((m) => m.type === "way" && m.role !== "inner").map((m) => line(m.geometry)))).filter((c) => c.length > 3 && c[0][0] === c.at(-1)[0] && c[0][1] === c.at(-1)[1]).map((c) => c.slice(0, -1));
   const holes = (e) => (e.type === "way" ? [] : join(e.members.filter((m) => m.type === "way" && m.role === "inner").map((m) => line(m.geometry)))).filter((c) => c.length > 3).map((c) => c.slice(0, -1));
@@ -393,14 +394,16 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // A survey can count floors instead of measuring, and draw a house's true walls.
   for (const b of houses) if (!b.id) { const { floors, own, official } = more[b.n]; b.own = own; if (official) b.official = official; if (floors) b.t = { "building:levels": String(floors), building: "house" }; }
   // In a park, mappers count the floors of hotels first, so a few known heights say little about the rest.
-  const bands = [[0, 250, 6.5], [250, 900, 9], [900, Infinity, 12]].map(([lo, hi, usual]) => {
+  // Even with 15% variation, guesses must stay below the 28 m cutoff for towers built since a scan.
+  const own = usualHeightsIn(center), bands = [[0, 250, 6.5], [250, 900, 9], [900, Infinity, 12]].map(([lo, hi, usual], i) => {
+    if (own) return [hi, own[i]];
     const these = [...found, ...houses].filter((b) => b.size >= lo && b.size < hi), known = these.map((b) => heightOf(b.t, 0, home)).filter(([, how]) => how).map(([v]) => v);
     return [hi, known.length >= 20 && !(kind === "park" && known.length < these.length * 0.05) ? Math.min(HIGHEST, Math.max(3.5, median(known))) : usual];
   });
   towers ||= comparesKinds(center);
   const typical = towers ? typicalBy([...found, ...houses], home) : null, parks = towers ? map.ground.filter((e) => /^(park|garden|pitch)$/.test(e.tags?.leisure ?? "")).flatMap(outers).map((r) => [boxOf(r), insideOf(r)]) : [];
   const inPark = ([x, y]) => parks.some(([b, r]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && r([x, y]));
-  const beside = kind === "park" ? () => null : nearbyHeight([...found, ...houses].flatMap((b) => { const [height, how] = heightOf(b.t, 0, home); return how && !isRuin(b.t) ? [forNearby(b, height)] : []; }));
+  const beside = kind === "park" || own ? () => null : nearbyHeight([...found, ...houses].flatMap((b) => { const [height, how] = heightOf(b.t, 0, home); return how && !isRuin(b.t) ? [forNearby(b, height)] : []; }));
   const usual = (b) => (typical && b.size < 900 && inPark(middle(b.ring)) ? 4.5 : Math.min(HIGHEST, beside(forNearby(b)) ?? typical?.(b) ?? bands.find(([hi]) => b.size < hi)[1]));
   for (const b of [...found, ...houses]) { const known = heightOf(b.t, 0, home); [b.height, b.how] = known[1] ? known : [varied(usual(b), b.n), 0]; }
   // Remains that nobody measured are low walls. In Rome, 343 of them stood as tall as the houses around.
@@ -576,6 +579,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), shown: twice(groundFrom(hills, true)), built: twice(withinAny([...found, ...blocks].map((b) => b.ring))), wet: twice(wetAt), known, told: heightsAlong(lines, p), seen, surveyed: surveyedRoads });
   toMiddle(solved.V, models, p);
   const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(lines, p) });
+  for (const r of [...paved, ...decks]) r[0] = Math.min(r[0], widestIn(center));
   // Paths come first in the list.
   oneWay.roads = oneWay.roads.map((i) => i + roads.length);
   platforms(decks, deckPaths, models);
