@@ -312,6 +312,7 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
 }
 
 /** The daylight on plants, and the haze in front of them. */
+export /** Sun, shade, snow and haze on what stands at street level. */
 export const light = /* glsl */ `
   uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar, uSnow;
   vec3 lit(vec3 c, vec3 n, float open) {
