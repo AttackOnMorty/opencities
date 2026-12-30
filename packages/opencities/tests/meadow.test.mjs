@@ -6,7 +6,8 @@ import { checkGardens, checkTallGrass, checkWildGrass } from "../src/check.mjs";
 import { plantsOf } from "../src/engine/explore/garden.ts";
 import { flatGeometry } from "../src/engine/build.ts";
 import { pairs } from "../src/engine/facades.ts";
-import { choosing, DESKTOP, fromEdge, golden, meadowOf, meadowsOf, PHONE, roomFor, share, sidesOf, within } from "../src/engine/explore/meadow.ts";
+import { golden, wildColor } from "../src/engine/garden-kinds.mjs";
+import { choosing, DESKTOP, fromEdge, meadowOf, meadowsOf, PHONE, roomFor, share, sidesOf, within } from "../src/engine/explore/meadow.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { drySummer, unpack } from "../src/engine/garden-kinds.mjs";
 
@@ -74,6 +75,11 @@ test("the ground under tall grass has its color, once, and farmland stays", () =
   for (let i = 0; i < index.length; i += 3) { const [a, b, c] = [0, 1, 2].map((n) => [at.getX(index[i + n]), at.getZ(index[i + n])]); area += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; }
   assert.ok(Math.abs(area - (120 * 120 - 20 * 20 + 40 * 40)) < 200, area);
   assert.deepEqual(paintTall({ green: [] }, [], place.center), { green: [] });
+  // Wild grass is painted too, in a color of its own that the rain gives it, and it goes again with the grass.
+  const hill = paintTall({ green: [], fields: [farm] }, file.plants.map(([id, , ...r]) => [id, "wild", ...r]), place.center, 583);
+  assert.ok(hill.rain === 583 && hill.fields.length > 1 && hill.fields.slice(1).every(([shade]) => shade === 4));
+  assert.deepEqual(paintTall(hill, [], place.center), { green: [], fields: [farm] });
+  assert.notEqual(wildColor(300), wildColor(1300));
 });
 test("the check compares the list with what was planted", () => {
   assert.deepEqual(checkGardens({ source: "OpenStreetMap contributors", read: "2026-12-30", ...file }, place), []);

@@ -646,6 +646,11 @@ const sand = /* glsl */ `
   vec3 sandy(vec3 color, vec3 real) { return color * clamp(0.62 + 0.6 * dot(real, vec3(0.3, 0.5, 0.2)), 0.7, 1.04); }
 `;
 
+/** Wild grass in the color that its rain gives it, with the light and dark of the photo: bushes, rocks and paths in it. */
+export const strawy = /* glsl */ `
+  vec3 strawy(vec3 color, vec3 real) { return color * clamp(0.5 + 1.1 * dot(real, vec3(0.3, 0.5, 0.2)), 0.55, 1.15); }
+`;
+
 /** Rain on the ground as seen from farther off: everything a little darker, and streets most, with the sky on them when they are seen from low down. A steep one sheds the water, so it shines less. */
 const rained = /* glsl */ `
   vec3 rained(vec3 c, float street, float up, vec3 at, float far) {
@@ -794,6 +799,10 @@ export const terrainFragment = /* glsl */ `
   uniform vec3 uSandColor;
   ${sand}
   #endif
+  #ifdef STRAW
+  uniform vec3 uWildColor;
+  ${strawy}
+  #endif
   #ifdef CLIFFS
   ${grass}
   /** Granite seen from the side, at a spot along the wall and up it: broad stains, streaks that water left, and ledges. */
@@ -847,6 +856,11 @@ export const terrainFragment = /* glsl */ `
     float beach = 1.0 - smoothstep(0.05, 0.15, distance(plain.rgb, uSandColor));
     real = mix(real, sandy(uSandColor, real), beach);
     #endif
+    #ifdef STRAW
+    // A photo is put together from several seasons, so wild grass doesn't take its color from it.
+    float straw = 1.0 - smoothstep(0.02, 0.06, distance(plain.rgb, uWildColor));
+    real = mix(real, strawy(uWildColor, real), straw);
+    #endif
     #ifndef CLIFFS
     real *= 1.0 + 0.07 * grain * (1.0 - smoothstep(150.0, 420.0, vDist));
     #else
@@ -862,6 +876,9 @@ export const terrainFragment = /* glsl */ `
     real *= 1.0 - 0.13 * white;
     vec3 snowy = real;
     wild = 1.0 - 0.85 * white;
+    #endif
+    #ifdef STRAW
+    wild = max(wild, straw);
     #endif
     #ifdef SAND
     // No grass grows on a beach.
