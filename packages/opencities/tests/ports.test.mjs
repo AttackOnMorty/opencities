@@ -23,8 +23,9 @@ test("a port keeps its terminals and the cranes beside them", () => {
   const { terminals, cranes: kept } = portsFrom([yard, way(2, PORT, [[0, 100], [200, 100], [200, 350], [0, 350], [0, 100]]), way(3, PORT, [[0, 900], [100, 900], [100, 1000], [0, 900]]), ...cranes, crane(14, [1500, 1500]), crane(15, [0, 200], { "crane:type": "tower_crane" }), crane(16, [2, 25])], place);
   assert.deepEqual(terminals.map((t) => t[0]), ["w1"]);
   assert.deepEqual(kept.map((c) => c[0]), ["n11", "n12", "n13"]);
-  assert.deepEqual(checkPorts({ source: "OpenStreetMap contributors", read: "2026-12-30", terminals, cranes: kept }, place), []);
-  assert.ok(checkPorts({ source: "OpenStreetMap contributors", read: "2026-12-30", terminals, cranes: [["n1", [1, 2, 3, 4]]] }, place).length);
+  assert.deepEqual(checkPorts({ source: "OpenStreetMap contributors", license: "ODbL", read: "2026-12-30", terminals, cranes: kept }, place), []);
+  assert.equal(checkPorts({ source: "OpenStreetMap contributors", license: "ODbL", read: "2026-12-30", terminals, cranes: kept, note: "Hello" }, place).length, 1);
+  assert.ok(checkPorts({ source: "OpenStreetMap contributors", license: "ODbL", read: "2026-12-30", terminals, cranes: [["n1", [1, 2, 3, 4]]] }, place).length);
 });
 test("cranes stand at the quay and face the water, and are never added where the map has them", () => {
   const all = lay([yard, ...cranes]).cranes.filter((c) => c[3] !== YARD);

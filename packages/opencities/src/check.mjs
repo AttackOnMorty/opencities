@@ -612,8 +612,8 @@ export function checkPiers({ source, license, read, piers, marinas, ...other }, 
 }
 
 /** `ports.json` is made by a command: [map id, outline] for each container terminal and [map id, spot] for each crane, in steps of millionths of a degree. Both can end in "idle". */
-export function checkPorts({ source, read, terminals, cranes }, { center, reach }) {
-  if (!/OpenStreetMap/.test(source ?? "") || !DAY.test(read ?? "") || !Array.isArray(terminals) || !Array.isArray(cranes)) return ["must be made with npm run ports"];
+export function checkPorts({ source, license, read, terminals, cranes, ...other }, { center, reach }) {
+  if (source !== "OpenStreetMap contributors" || license !== "ODbL" || typeof read !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(read) || Object.keys(other).length || !Array.isArray(terminals) || !Array.isArray(cranes)) return ["must be made with npm run ports"];
   const bad = [], ids = new Set(), { exact } = project(center);
   for (const [list, least, most] of [[terminals, 3, Infinity], [cranes, 1, 1]]) for (const [id, line, ...rest] of list) {
     const say = (m) => bad.push(`${id}: ${m}`), known = `${id},${least > 1 ? JSON.stringify(line) : ""}`;
