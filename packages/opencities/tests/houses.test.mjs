@@ -89,6 +89,13 @@ test("a long outline of several row houses has a front on each of its streets, a
   assert.equal(marksOf(dress("brownstone", block(80)), "brownstone").length, 1);
 });
 
+test("a height that goes to the ridge leaves the house as tall as it was measured", () => {
+  const house = { buildings: [["w1", 13, 0, 0, 16, 0, 16, 40, 0, 40]], parts: [], roads: [[8, -100, -20, 200, -20]] };
+  const [part] = dress("shotgun", house).whole;
+  assert.equal(part[0], 13);
+  assert.ok(part[3] > 0 && part[0] - part[3] >= 2 * 3.6 - 1);
+});
+
 test("fronts have real corners and stay within the limit of triangles", () => {
   for (const name of DRAWN) for (const walking of [true, false]) {
     const styled = dress(name, row(18)), h = {};

@@ -1,42 +1,7 @@
-import { HOUSES } from "../houses.ts";
 import { type Color, type House, type Kit, rgb, shade } from "./kit.ts";
+import { decorate, gablet, garage, pick, row, steps } from "./parts.ts";
 
-const pick = <T,>(list: T[], roll: number) => list[Math.floor(roll * list.length)];
 const TRIM = ["#f6f1e4", "#fbf8f0", "#efe4c8", "#e8e4da"], ACCENT = ["#7d3b32", "#2f4f5c", "#5b6b3f", "#8a6a2f", "#4b3f57", "#33453d", "#a4693a"], DOOR = ["#4a2a1c", "#6b2f25", "#2b3a40", "#33251d"];
-
-/** Cuts a long wall into houses of the usual width. Each makes its own choices, and the first one keeps the wall's own color. */
-function row({ len, wall, roll }: House, style: string, draw: (from: number, wide: number, wall: Color, own: (salt: number) => number) => void) {
-  const count = Math.max(1, Math.round(len / HOUSES[style].row!)), wide = len / count;
-  for (let n = 0; n < count; n++) { const own = (salt: number) => roll(salt + n * 37); draw(n * wide, wide, n ? rgb(pick(HOUSES[style].walls, own(71))) : wall, own); }
-}
-
-/** Steps from the sidewalk up to the front door, with a low wall on both sides. */
-function steps(k: Kit, u: number, half: number, rise: number, deep: number, color: Color, wall: Color, fine: boolean) {
-  const count = Math.max(3, Math.round(rise / (fine ? 0.19 : 0.5))), landing = Math.min(0.9, deep * 0.3), run = (deep - landing) / count;
-  k.quad([u - half, rise, landing], [u + half, rise, landing], [u + half, rise, 0], [u - half, rise, 0], color, [0, 1, 0]);
-  for (let i = 0; i < count; i++) {
-    const v = landing + i * run, h = rise * (1 - i / count), low = rise * (1 - (i + 1) / count);
-    k.panel(u - half, u + half, low, h, v, shade(color, 0.8));
-    k.quad([u - half, low, v + run], [u + half, low, v + run], [u + half, low, v], [u - half, low, v], color, [0, 1, 0]);
-  }
-  for (const s of [-1, 1]) {
-    const x0 = u + s * half, x1 = x0 + s * 0.18, rail = 0.75, [l, r] = s < 0 ? [x1, x0] : [x0, x1];
-    for (const [x, out] of [[x0, -s], [x1, s]]) {
-      k.quad([x, 0, 0], [x, 0, landing], [x, rise + rail, landing], [x, rise + rail, 0], wall, [out, 0, 0]);
-      k.quad([x, 0, landing], [x, 0, deep], [x, rail, deep], [x, rise + rail, landing], wall, [out, 0, 0]);
-    }
-    k.quad([l, rail, deep], [r, rail, deep], [r, rise + rail, landing], [l, rise + rail, landing], wall, [0, 0.8, 0.6]);
-    k.box(l - 0.05, r + 0.05, 0, rail + 0.35, deep - 0.05, deep + 0.22, wall);
-  }
-}
-
-/** A garage door of wide panels, with small panes along its top. */
-function garage(k: Kit, u: number, w: number, top: number, v: number, color: Color, trim: Color) {
-  k.box(u - w / 2 - 0.14, u + w / 2 + 0.14, 0, top + 0.16, v, v + 0.06, trim);
-  k.panel(u - w / 2, u + w / 2, 0, top, v + 0.08, color);
-  for (let i = 1; i < 4; i++) k.panel(u - w / 2, u + w / 2, (top * i) / 4 - 0.02, (top * i) / 4 + 0.02, v + 0.09, shade(color, 0.7));
-  for (let i = 0; i < 4; i++) k.glass(u - w / 2 + (w * (i + 0.16)) / 4, u - w / 2 + (w * (i + 0.84)) / 4, top * 0.8, top * 0.94, v + 0.1);
-}
 
 /** The wooden row houses of 1870 to 1910: a bay window on one side, steps to a porch on the other, and a rich top. */
 function victorian(house: House, kind: "italianate" | "stick" | "queen-anne") {
@@ -116,33 +81,6 @@ function victorian(house: House, kind: "italianate" | "stick" | "queen-anne") {
     const top = Math.max(...gable.map((p) => p[1]));
     if (top - eaves > 0.8) decorate(k, gable, eaves, top, house.wall, rgb(pick(TRIM, roll(73))), rgb(pick(ACCENT, roll(74))));
   } else row(house, kind, (from, wide, wall, own) => gablet(k, from + 0.1, from + wide - 0.1, eaves, 2.7, 0.3, wall, rgb(pick(TRIM, own(73))), rgb(pick(ACCENT, own(74)))));
-}
-
-/** A small gable on a flat roof, with its own roof behind it. */
-function gablet(k: Kit, u0: number, u1: number, h: number, rise: number, v: number, wall: Color, trim: Color, accent: Color) {
-  const u = (u0 + u1) / 2, back = -2.6, roof = rgb("#5f5b57"), slope = (u1 - u0) / 2, l = Math.hypot(rise, slope);
-  k.quad([u0, h, back], [u0, h, v], [u, h + rise, v], [u, h + rise, back], roof, [-rise / l, slope / l, 0]);
-  k.quad([u1, h, v], [u1, h, back], [u, h + rise, back], [u, h + rise, v], roof, [rise / l, slope / l, 0]);
-  // Seen from behind, it is closed.
-  k.quad([u1, h, back], [u0, h, back], [u, h + rise, back], [u, h + rise, back], shade(wall, 0.8), [0, 0, -1]);
-  decorate(k, [[u0, h], [u, h + rise], [u1, h]], h, h + rise, wall, trim, accent, v);
-}
-
-/** Shingles, a small window or a sunburst, and boards along the edge of a gable. */
-function decorate(k: Kit, line: [number, number][], h0: number, top: number, wall: Color, trim: Color, accent: Color, v = 0.12) {
-  const tip = line.find((p) => p[1] === top)![0], shingle = shade(wall, 0.86);
-  for (let i = 0; i + 1 < line.length; i++) {
-    const [a, x] = line[i], [b, y] = line[i + 1];
-    if (x > h0) k.triangle([a, h0, v], [b, y, v], [a, x, v], shingle);
-    if (y > h0) k.triangle([a, h0, v], [b, h0, v], [b, y, v], shingle);
-    k.strip(a, x - 0.08, b, y - 0.08, 0.28, v + 0.06, trim);
-  }
-  const [l, r] = [line[0][0], line[line.length - 1][0]], tall = top - h0;
-  // Rows of shingles.
-  for (let h = h0 + 0.3; h < top - 0.5; h += 0.3) { const s = (h - h0) / tall; k.panel(l + (tip - l) * s + 0.15, r - (r - tip) * s - 0.15, h, h + 0.04, v + 0.01, shade(shingle, 0.8)); }
-  k.box(l, r, h0 - 0.12, h0 + 0.1, 0.06, v + 0.16, trim);
-  if (tall > 1.9) k.window(tip, 0.75, h0 + 0.45, h0 + Math.min(1.5, tall * 0.55), v + 0.02, trim);
-  else k.arch(tip, Math.min(1.1, tall * 0.8), h0 + 0.18, v + 0.03, accent);
 }
 
 /** The stucco rows of 1925 to 1955: a garage below, one floor above it, an entry tunnel or steps at the side, and a front with a little ornament. */

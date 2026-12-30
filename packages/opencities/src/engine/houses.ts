@@ -18,10 +18,14 @@ type HouseStyle = {
   roof: "flat" | "street" | "along";
   /** How steep the roof is, as rise over run, and the most it rises in meters. */
   pitch: number; most: number;
+  /** The recorded height goes to the ridge, so the roof is part of it. The walls stay at least this high, in meters. */
+  within?: number;
   /** How deep the covered walkway at the front is, in meters. */
   walk?: number;
   /** Whether it shows on every free side, or only toward the street. */
   around?: true;
+  /** The front goes on along walls that stand back from it, such as the door beside a garage. */
+  wings?: true;
   /** The walls between the beams are plaster, so a house keeps its look where the map records brick, stone or concrete. */
   plaster?: true;
   /** The usual width of one house in meters, for a style whose houses stand in rows. A longer outline is several houses in one, with a front on every street. */
@@ -37,6 +41,10 @@ export const HOUSES: { [name: string]: HouseStyle } = {
   stick: { walls: ["#cfd8d6", "#e2d3b2", "#a8b9a4", "#7f97a6", "#d9b9a0", "#efe6d0", "#b5a0a8", "#c4b27e", "#93a89a", "#d6dadb"], roofs: ["#6b6863", "#77736c", "#5d5b58"], roof: "flat", pitch: 0, most: 0, row: 7.6 },
   "queen-anne": { walls: ["#e9dfc6", "#b9c8c9", "#d6b7a3", "#a7b79d", "#c9b3bd", "#e3cd94", "#8ea2b0", "#f0eadc", "#b98f7d", "#cdd3bd"], roofs: ["#5f5b57", "#6d6761", "#544f4c"], roof: "street", pitch: 0.95, most: 3.4, row: 7.6 },
   "sunset-row": { walls: ["#f0e6d2", "#e8d3b0", "#dfe3dc", "#e9c9b4", "#d5dfe2", "#efe3a8", "#d9d2c4", "#c9d6c4", "#f3efe6", "#e3c1b4"], roofs: ["#8a8680", "#97938c", "#7b7772"], roof: "flat", pitch: 0, most: 0, row: 7.6 },
+  "little-box": { walls: ["#efd9a7", "#bcd3d6", "#e8b9a0", "#c9d8b4", "#f2ead6", "#d9c4d6", "#e6c98a", "#a9c4c0", "#f0d7cf", "#dcd6c6"], roofs: ["#827e78", "#918c85", "#767169"], roof: "flat", pitch: 0, most: 0, row: 9.8, wings: true },
+  "french-quarter": { walls: ["#e3cfa3", "#d9a98a", "#c98f72", "#efe6d0", "#a8614a", "#93513f", "#d8c3b0", "#b9c4b4", "#e7bf8d", "#cdb79a"], roofs: ["#5b5d60", "#66686a", "#6f5f57", "#53565a"], roof: "along", pitch: 0.6, most: 3.2, within: 4, row: 8.6 },
+  "creole-cottage": { walls: ["#e9d9a9", "#c7d6c9", "#e5b99b", "#b6cdd8", "#efe9da", "#d7a7a0", "#dcc588", "#c5b9d0", "#f0d3b8", "#a9c0a4"], roofs: ["#66625f", "#75706b", "#6e4f43", "#5b5a5a"], roof: "along", pitch: 0.8, most: 3.6, within: 3.4, row: 8.6 },
+  shotgun: { walls: ["#f1ecdf", "#bcd4dc", "#f0d58f", "#d8a3a6", "#b9d2b0", "#e8b98d", "#cbbbd8", "#dfe3e4", "#9dbcc0", "#ecd9c4"], roofs: ["#6a6663", "#7a746f", "#5c5a59"], roof: "street", pitch: 0.6, most: 2.4, within: 3.6, row: 8 },
 };
 
 /** Kinds of building that may be an ordinary house. Anything else, such as a church, a school or an office, keeps its own look. */
@@ -166,8 +174,8 @@ export function styleHouses(data: SceneData, center: [number, number], { rules }
     // The viewer runs the ridge along the longer side, unless `turn` is 1.
     const frontLong = beside === longer, turn = (style.roof === "street") === frontLong ? 1 : 0;
     const run = ((style.roof === "street") === beside ? length : width) / 2;
-    const rise = fits ? Math.max(2, Math.round(2 * Math.min(style.most, style.pitch * run))) : 0, kind = fits ? ROOF.gable : 0;
-    const top = Math.round(height * 2) + rise, set = style.walk && height > 5.5 && seen.len < 14 ? setBack(ring, ring.map((_, i) => i === seen.front), style.walk) : null;
+    const wanted = fits ? Math.max(2, Math.round(2 * Math.min(style.most, style.pitch * run))) : 0, rise = style.within ? Math.max(0, Math.min(wanted, Math.round(2 * (height - style.within)))) : wanted, kind = rise ? ROOF.gable : 0;
+    const top = Math.round(height * 2) + (style.within ? 0 : rise), set = style.walk && height > 5.5 && seen.len < 14 ? setBack(ring, ring.map((_, i) => i === seen.front), style.walk) : null;
     if (set && area / seen.len > 6) {
       // The upper floors reach over the walkway, and the ground floor stands back from the street.
       split.push([top, 7, kind, rise, turn, 4, wall, tile, group, id, ...outline] as Part, [7, 0, 0, 0, 0, 3, wall, "", group, id, ...set.flatMap((p) => [Math.round(p.x * 20) / 10, Math.round(p.y * 20) / 10])] as Part);
