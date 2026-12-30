@@ -1,5 +1,6 @@
 // What every street with paving of its own needs: a line to lay it along, the map's ground under it, and strips that hold people up. seoul-supyo-paving.mjs and rio-copacabana-promenade.mjs are older and do it by themselves.
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
 import { withPictures } from "./masonry.mjs";
@@ -21,22 +22,25 @@ export function paver(folder, script) {
   const by = process.env.BY;
   if (!by) throw new Error(`Say whose work this is: BY=your-github-username node --experimental-strip-types site/scripts/art/${script}`);
   const text = readFileSync(`${folder}/place.json`, "utf8"), factText = readFileSync(`${folder}/facts.json`, "utf8"), known = JSON.parse(factText), named = {}, { center } = JSON.parse(text), scene = () => JSON.parse(readFileSync(`${folder}/scene.json`, "utf8")), ground = groundOf(scene().hills), url = `https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/${script}`;
-  const KY = 111320, KX = KY * Math.cos((center[0] * Math.PI) / 180), up = (x, y) => ground(x, -y), floors = [];
+  const KY = 111320, KX = KY * Math.cos((center[0] * Math.PI) / 180), up = (x, y) => ground(x, -y), builder = groundFrom(scene().hills), floors = [];
   return {
     scene: scene(), up,
     /** Meters east and north of the place's center. */
     flat: ([lat, lon]) => [(lon - center[1]) * KX, (lat - center[0]) * KY],
     /**
      * Makes one model around `[x, y]`. Detail loads near a model's middle, so a street longer than about 500 m takes several.
+     * It follows the ground by itself. Without `terrainFit` the builder would bury the light version, as the foot of a building.
      * `draw` gets the detailed shape, the light one, a list for pictures, and `put(x, y, h)`: a spot `h` meters over the ground.
      */
     async model({ at: [ox, oy], ...o }, draw) {
       named[o.building] = o.name;
-      const near = shape(), far = shape(), pictures = [], foot = up(ox, oy), file = `.cache/${o.id}.glb`, plain = `.cache/${o.id}-far.glb`;
+      const near = shape(), far = shape(), pictures = [], 
+        // The map stands a model on the builder's ground, in whole decimeters, which can differ from the ground it draws by a few of them.
+        foot = Math.round(10 * builder([ox * 2, oy * 2])) / 10, file = `.cache/${o.id}.glb`, plain = `.cache/${o.id}-far.glb`;
       draw({ near, far, pictures, put: (x, y, h) => [x - ox, up(x, y) - foot + h, oy - y] });
       mkdirSync(".cache", { recursive: true });
       writeFileSync(file, pictures.length ? withPictures(glb(near), pictures) : glb(near)); writeFileSync(plain, glb(far));
-      try { await addLandmark(folder, file, { plain, open: true, partly: true, at: [center[0] + oy / KY, center[1] + ox / KX], by, source: url, credit: by, license: "MIT", ...o }, console.log); } finally { for (const f of [file, plain]) unlinkSync(f); }
+      try { await addLandmark(folder, file, { plain, open: true, partly: true, terrainFit: true, at: [center[0] + oy / KY, center[1] + ox / KX], by, source: url, credit: by, license: "MIT", ...o }, console.log); } finally { for (const f of [file, plain]) unlinkSync(f); }
     },
     /** Holds people up between two distances along a line, `h` meters over the ground. It reaches `half` meters to both sides of `u`, and also past its two ends. */
     hold({ at }, from, to, u, half, h) {
