@@ -1,0 +1,20 @@
+{
+  "id": "superkilen-black-square",
+  "name": "Den Sorte Plads",
+  "building": "w154917035",
+  "by": "andyszy",
+  "at": [
+    55.701179,
+    12.542679
+  ],
+  "source": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/copenhagen-superkilen.mjs",
+  "license": "MIT",
+  "near": true,
+  "partly": true,
+  "replaces": [],
+  "open": true,
+  "notes": "The black square of Superkilen. Its outline and islands are read from the architects' plan (CC BY 2.0) and fitted to the map's corners, to about 2 m. The white lines flow around the islands by a formula, as they do in openly licensed photos of 2013 and 2022, so no single line is exact. Their spacing, 75 cm where nothing is in the way, is estimated. Left out: the mound at the north end, the fountain, the octopus slide and other furniture.",
+  "terrainFit": true,
+  "corners": [-80,1,-390,-77,1,224,-143,-2,-181,384,2,-76,-22,0,127,103,0,-21,-25,1,-117,-150,1,384,120,0,-10,107,0,-23,-116,1,147,193,-2,198,-545,-1,-371,126,1,97,24,0,117,-77,-5,139,195,6,-163,-94,-3,142,118,4,-24,63,0,-13,-157,-1,154,-101,-3,21,219,6,-45,117,-3,-28,-220,3,123,-102,-6,18,220,9,-39,118,-6,-21,40,-1,-7,-9,0,-40],
+  "faces": [["#55565a","plain",0,1,2,3,4,0,5,3,6,5,4,3,0,7,1,4,7,0,4,8,7,9,4,5,9,8,4,8,10,7,9,10,8,11,10,9,2,1,12,12,1,13,13,1,7,12,14,15,12,13,14,14,7,16,14,13,7,15,14,17,17,16,18,17,14,16,18,16,19,15,20,21,15,17,20,20,18,22,20,17,18,22,19,23,22,18,19,21,24,25,21,20,24,24,22,26,24,20,22,26,23,27,26,22,23,27,23,28,10,16,7,10,19,16,11,19,10,11,23,19,29,23,11,23,29,28]]
+}
