@@ -29,16 +29,21 @@ export const rooms = /* glsl */ `
 /** What a surface needs to look up the light on it. Comes after `fog`, which has uNight. */
 export const spill = /* glsl */ `
   uniform sampler2D uSpillNear; uniform sampler2D uSpillFar; uniform vec4 uSpillNearAt; uniform vec4 uSpillFarAt; // the middle of each picture, half its width, and how much it counts
+  float spillShare = 0.0; // how much of the light on the last spot comes from the pictures
   /** Light from windows that falls on a spot, seen from above. */
   vec3 spilled(vec2 p) {
+    spillShare = 0.0;
     if (uNight < 0.02 || uSpillFarAt.w <= 0.0) return vec3(0.0);
     vec2 a = (p - uSpillNearAt.xy) / uSpillNearAt.z, b = (p - uSpillFarAt.xy) / uSpillFarAt.z;
     float near = uSpillNearAt.w * (1.0 - smoothstep(0.78, 0.97, max(abs(a.x), abs(a.y)))), far = uSpillFarAt.w * (1.0 - smoothstep(0.75, 0.98, max(abs(b.x), abs(b.y))));
+    spillShare = mix(far, 1.0, near);
     vec3 c = vec3(0.0);
     if (near < 1.0 && far > 0.0) c = textureLod(uSpillFar, b * 0.5 + 0.5, 0.0).rgb * far;
     if (near > 0.0) c = mix(c, textureLod(uSpillNear, a * 0.5 + 0.5, 0.0).rgb, near);
     return c * uNight * 3.0;
   }
+  /** The even glow of street lamps, right after 'spilled': faint where the pictures have a pool for each lamp, and all of it beyond them, so a city has no bright middle. */
+  vec3 lampGlow(vec3 faint, vec3 whole) { return mix(whole, faint, spillShare) * uNight; }
   /** The same on something upright that faces n, by how far up it is: the light in front of it, fainter higher up. */
   vec3 spilledOn(vec3 at, vec3 n, float up) { return spilled(at.xz + n.xz * 2.0) * exp(-max(up, 0.0) / 8.0) * mix(0.62, 1.0, max(n.y, 0.0)); }
 `;
@@ -223,10 +228,10 @@ export function buildSpill(uniforms: ReturnType<typeof spillUniforms>, uHours: T
       if (night < 0.02 || closed || !ready(renderer)) return;
       // Made-up shop light steps back once the real opening hours are known.
       if (Math.abs(uHours.value - hours) > 0.2) { hours = uHours.value; version++; }
-      const close = 1 - THREE.MathUtils.smoothstep(distance, 350, 600);
+      const close = 1 - THREE.MathUtils.smoothstep(distance, 350, 600), wide = 1 - THREE.MathUtils.smoothstep(distance, 1500, 3500);
       let busy = false;
       for (const p of pictures) {
-        const wanted = p.map === "uSpillFar" ? 1 : close;
+        const wanted = p.map === "uSpillFar" ? wide : close;
         if (wanted > 0 && !p.job && stale(p.drawn, x, z, version, p.slack)) {
           const moved = stale(p.drawn, x, z, p.drawn?.version ?? -1, p.slack);
           if (moved || performance.now() - p.since > CALM) {

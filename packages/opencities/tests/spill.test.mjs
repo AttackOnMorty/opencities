@@ -59,6 +59,11 @@ test("after dark the light is drawn once, and again only when the view moves on 
   assert.equal(gpu.drawn, 7);
   look(40, 0, 2000);
   assert.equal(u.uSpillNearAt.value.w, 0, "from high up the wide picture is enough");
+  const before = gpu.drawn;
+  look(3000, 0, 5000);
+  assert.ok(u.uSpillFarAt.value.w === 0 && gpu.drawn === before, "from where the whole city shows, every street has the same even glow, and nothing is drawn for it");
+  look(40, 0);
+  assert.equal(u.uSpillFarAt.value.w, 1);
   spill.dispose();
   assert.equal(u.uSpillFarAt.value.w, 0);
 });
@@ -81,5 +86,5 @@ test("only blocks in reach count, and small moves don't", () => {
 
 test("the walls and the light in front of them ask the same question about each window", () => {
   for (const name of ["floorsOf", "busyOf", "litRoom", "litShop", "lampColor"]) assert.ok(buildingFragment.match(new RegExp(`\\b${name}\\(`, "g")).length > 1, name);
-  assert.match(terrainFragment, /spilled\(vPos\.xz\)/);
+  assert.match(terrainFragment, /spilled\(vPos\.xz\);\s*c \+= uLamp \* lampGlow\(/, "the even glow comes right after the light it makes room for");
 });
