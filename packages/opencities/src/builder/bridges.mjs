@@ -130,7 +130,8 @@ export function shapeBridge(b, center, heightAt) {
   const move = (p, m) => [p[0] + side[0] * m * 2, p[1] + side[1] * m * 2], n1 = (v) => Math.round(v * 10) / 10, deck = (p) => heightAt(p, 120) ?? b.deck;
   const beam = (color, half, p, z, q, w) => beams.push([color, half, n1(p[0]), n1(p[1]), n1(z * 2), n1(q[0]), n1(q[1]), n1(w * 2)]);
   const truss = b.type === "truss", half = b.width / 2, tint = b.towerColor ?? b.color;
-  for (const t of b.towers) {
+  // With no legs, the towers are buildings of the map.
+  for (const t of b.legs === 0 ? [] : b.towers) {
     const p = spot(t.at), legs = b.legs ?? 2, thick = b.legThickness ?? 2, wide = b.towerWidth ?? b.width;
     const place = Array.from({ length: legs }, (_, i) => move(p, -wide / 2 + (wide * i) / Math.max(1, legs - 1)));
     for (const q of place) beam(tint, thick, q, -2, q, t.top);

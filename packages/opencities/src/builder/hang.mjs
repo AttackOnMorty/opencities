@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { roadHeights, shapeBridge } from "./bridges.mjs";
 import { project } from "./geo.mjs";
+import { fingerprint } from "../engine/road-facts.ts";
 
 /** How far along a bridge, and how far beside it, a point in half meters is, both in meters. */
 const beside = (b, to) => {
@@ -51,11 +52,12 @@ export function hang(scene, bridges, center) {
   const mine = (points) => points.filter((q) => over.some((on) => on(q))).length > points.length * 0.8;
   const colors = scene.deckColors ?? scene.decks.map(() => ""), keep = scene.decks.map((d) => d[0] >= 2 || !mine(pairs(d.slice(1), 3)));
   // Cables come last in the list, so the numbers of the roads stay the same.
+  counts.kept = keep;
   scene.decks = scene.decks.filter((_, i) => keep[i]);
   scene.deckColors = colors.filter((_, i) => keep[i]);
   scene.beams = (scene.beams ?? []).filter((r) => !mine([[r[2], r[3]], [r[5], r[6]]]));
   // Small and right where a tower stands, so it is that tower.
-  const towers = bridges.flatMap((b) => b.towers.map((t) => ({ at: to({ lat: t.at[0], lon: t.at[1] }), top: t.top, wide: (b.towerWidth ?? b.width) + 16 })));
+  const towers = bridges.filter((b) => b.legs !== 0).flatMap((b) => b.towers.map((t) => ({ at: to({ lat: t.at[0], lon: t.at[1] }), top: t.top, wide: (b.towerWidth ?? b.width) + 16 })));
   const isTower = (ring) => towers.some(({ at, wide }) => ring.every(([x, y]) => Math.hypot(x - at[0], y - at[1]) < wide));
   if (scene.parts) { const before = scene.parts.length; scene.parts = scene.parts.filter((r) => !isTower(pairs(r.slice(10)))); counts.blocks = before - scene.parts.length; }
   // The map can also have a tower as a building of its own, about as high as the real one.
@@ -82,8 +84,13 @@ export function hangBridges(folder, say = () => {}) {
   const from = join(folder, "bridges");
   if (!existsSync(from)) throw new Error(`${folder} has no bridges folder. AGENTS.md says how to write one, under "Add a famous bridge".`);
   const read = (f) => JSON.parse(readFileSync(f, "utf8")), bridges = readdirSync(from).filter((f) => f.endsWith(".json")).sort().map((f) => read(join(from, f)));
-  const place = read(join(folder, "place.json")), file = join(folder, "scene.json"), scene = read(file), counts = hang(scene, bridges, place.center);
+  const place = read(join(folder, "place.json")), file = join(folder, "scene.json"), scene = read(file), listed = join(folder, "road-facts.json"), about = existsSync(listed) ? read(listed) : null, fits = about?.fits === fingerprint(scene), counts = hang(scene, bridges, place.center);
   writeFileSync(file, JSON.stringify(scene));
+  // The facts of each street are listed in the order of the roads. The cables have none.
+  if (fits) {
+    for (const k of ["name", "kind"]) { const old = about.decks[k].filter((_, i) => counts.kept[i]); about.decks[k] = scene.decks.map((_, i) => old[i] ?? 0); }
+    writeFileSync(listed, `${JSON.stringify({ ...about, fits: fingerprint(scene) })}\n`);
+  }
   // Nothing on the map has these any more, so the search must not find them.
   const known = join(folder, "facts.json");
   if (counts.ids && existsSync(known)) { const facts = read(known); for (const id of counts.ids) delete facts[id]; writeFileSync(known, `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`); }

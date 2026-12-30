@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { roadHeights, roadWidths, shapeBridge } from "../src/builder/bridges.mjs";
 import { project } from "../src/builder/geo.mjs";
-import { hang, liftRoads } from "../src/builder/hang.mjs";
+import { hang, hangBridges, liftRoads } from "../src/builder/hang.mjs";
 import { hangFromMap, hungBridges, hungTowers, takeHung } from "../src/builder/hung.mjs";
+import { fingerprint } from "../src/engine/road-facts.ts";
 import { checkRopes } from "../src/changed.mjs";
 
 // A bridge of 1,000 m from west to east, with towers 500 m apart and its road 40 m up.
@@ -138,4 +142,27 @@ test("a tower that the map drew as a building goes, and a low house beside it st
   const ring = [-506, -20, -494, -20, -494, 20, -506, 20], scene = { decks: structuredClone(decks), beams: [], buildings: [["w5", 198, ...ring], ["w6", 20, ...ring]] };
   assert.deepEqual(hang(scene, [spec], center).ids, ["w5"]);
   assert.deepEqual(scene.buildings.map((r) => r[0]), ["w6"]);
+});
+
+test("a bridge whose towers are buildings keeps them and gets only cables and ropes", () => {
+  const spec = { type: "suspension", legs: 0, deck: 40, width: 20, color: "#999999", towers: [-250, 250].map((x) => ({ at: [at(x).lat, at(x).lon], top: 100 })), ends: [at(-500), at(500)].map((q) => [q.lat, q.lon]) };
+  const scene = { decks: structuredClone(decks), beams: [], buildings: [["w5", 198, -506, -20, -494, -20, -494, 20, -506, 20]] };
+  hang(scene, [spec], center);
+  assert.equal(scene.buildings.length, 1);
+  assert.ok(scene.beams.length && scene.beams.length === ropesOf(scene.beams).length);
+});
+
+test("the facts of each street still fit after a bridge is drawn", () => {
+  const folder = mkdtempSync(join(tmpdir(), "bridge-")), write = (f, v) => writeFileSync(join(folder, f), JSON.stringify(v)), read = (f) => JSON.parse(readFileSync(join(folder, f), "utf8"));
+  const spec = { type: "suspension", deck: 40, width: 20, color: "#999999", towers: [-250, 250].map((x) => ({ at: [at(x).lat, at(x).lon], top: 100 })), ends: [at(-500), at(500)].map((q) => [q.lat, q.lon]) };
+  // An old cable stands before the road in the list.
+  const scene = { roads: [], decks: [[1, -900, 0, 200, 900, 0, 200], ...decks], beams: [], buildings: [] };
+  mkdirSync(join(folder, "bridges")); write("bridges/a.json", spec); write("place.json", { center }); write("scene.json", scene);
+  write("road-facts.json", { fits: fingerprint(scene), names: ["", "Main Street"], kinds: [{}], roads: { name: [], kind: [] }, decks: { name: [0, 1], kind: [0, 0] } });
+  hangBridges(folder);
+  const after = read("scene.json"), file = read("road-facts.json");
+  assert.equal(file.fits, fingerprint(after));
+  assert.equal(file.decks.name.length, after.decks.length);
+  assert.deepEqual([after.decks[0][0], file.decks.name[0], file.decks.name[1]], [20, 1, 0]);
+  rmSync(folder, { recursive: true });
 });
