@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { pairs } from "../facades.ts";
 import type { Place } from "../data.ts";
 import type { Ground } from "../hills.ts";
+import { UNPAVED } from "../paved.ts";
 import { inPit, type Pit } from "../pit.ts";
 import type { Solid } from "../pick.ts";
 import type { RoadFacts, Sides } from "../road-facts.ts";
@@ -58,7 +59,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   // One look for every cobbled street of a place, walking streets included. Without a look of its own, a stone is 14 cm and gray.
   const stones = { uSett: { value: new THREE.Vector2(0.14, 0.14) }, uSettDark: { value: new THREE.Vector3(0.40, 0.40, 0.405) }, uSettLight: { value: new THREE.Vector3(0.62, 0.60, 0.57) } };
   const mesh = (order: number, walk: number) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: small ? { ...skin.defines, SMALL: 1 } : { ...skin.defines }, vertexShader: streetVertex, fragmentShader: streetFragment, uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8 }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: small ? { ...skin.defines, SMALL: 1 } : { ...skin.defines }, vertexShader: streetVertex, fragmentShader: streetFragment, uniforms: { ...skin.uniforms, ...mirror.uniforms, ...painted, ...stones, uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8, ...(walk !== 1 && UNPAVED) }));
     m.renderOrder = order; m.frustumCulled = false;
     scene.add(m);
     return m;
