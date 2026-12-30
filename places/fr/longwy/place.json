@@ -152,7 +152,7 @@
     {"id":"r7744951","name":"Porte de France"},
     {"id":"w81536030","name":"Église Saint-Dagobert","names":{"fr":"Église Saint-Dagobert de Longwy-Haut"}},
     {"id":"w81539677","name":"Hôtel de Ville"},
-    {"id":"w709154233","name":"Gare de Longwy","wikidata":"Q2847945","names":{"zh":"龙韦站","fr":"Longwy","hi":"लोंगवी रेलवे स्टेशन"}},
+    {"id":"w709154233","name":"Gare de Longwy","wikidata":"Q2847945","names":{"zh":"龙韦站","fr":"Gare de Longwy","hi":"लोंगवी रेलवे स्टेशन"}},
     {"id":"w240763891","name":"Église Saint-Martin","names":{"fr":"Église Saint-Martin de Mont-Saint-Martin","tr":"Saint-Martin de Mont-Saint-Martin Kilisesi"}}
   ],
   "view": {
