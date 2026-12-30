@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { letGo } from "./corners.ts";
 import type { Ground } from "./hills.ts";
 import { floats, isArea, topOf, unpack, wideOf } from "./pier-kinds.mjs";
 import { railVertex } from "./rail-shaders.ts";
@@ -144,10 +145,9 @@ export async function buildPiers(file: PierFile, center: [number, number], groun
   for (const { deck, piles } of squares.values()) {
     for (const c of [deck, piles]) {
       if (!c.index.length) continue;
-      const g = c.done(), mesh = new THREE.Mesh(g, paint);
+      const g = letGo(c.done()), mesh = new THREE.Mesh(g, paint);
       mesh.renderOrder = 7; disposable.push(g); group.add(mesh);
       if (c === piles) fine.push(mesh);
-      // The numbers are on the graphics card now, so the lists can go.
       c.position = c.normal = c.about = c.index = [];
     }
     await rest();
