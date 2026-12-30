@@ -132,7 +132,7 @@ export function boatShape(name: string, rig = false, fine = false) {
     for (const k of [-1, 1]) {
       s.tube(sail ? TEAK : STEEL, rail(-0.46, 0.485, 0.002, 14, k, 1), 0.0028, 4);
       for (const z of [-0.42, 0.02, 0.34]) { const y = deck(at(z)) + 0.006, x = k * beam(at(z)) * 0.88; s.block(STEEL, z - 0.011, z + 0.011, y, y + 0.003, 0, 0); s.tube(STEEL, [[x, y, z - 0.011], [x, y + 0.002, z], [x, y, z + 0.011]], 0.0016, 4); }
-      for (const z of open ? [-0.2, 0.15] : [-0.3, -0.05, 0.18]) {
+      for (const z of open ? [-0.25, 0.05] : [-0.32, -0.12, 0.08]) {
         // They lie against the side, which leans in below the deck.
         const y = deck(at(z)), r = 0.0085, hang = (down: number): P => [k * (beyond(z, y - down) + r * 0.9), y - down, z];
         s.tube(FENDER, [0.075, 0.055, 0.03, 0.012].map(hang), r, 7);
