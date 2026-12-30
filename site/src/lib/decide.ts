@@ -60,8 +60,8 @@ export type Tools = {
 };
 /** How long a mark waits after the comment before it, so that GitHub's clock can't put them the other way round. */
 const SETTLED = 10_000;
-/** No Go is marked later than this after its request began, because the server stops each request after two minutes, and what it marked still has to be checked again. */
-const LATEST = 60_000;
+/** No Go is marked later than this after its request began, because the server stops each request after five minutes, and what it marked still has to be checked again. */
+export const LATEST = 180_000;
 /** The most pages of statuses that are read for one commit. */
 const PAGES = 5;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
