@@ -133,5 +133,27 @@
     "facing": 169,
     "distance": 950,
     "rise": 0.21
-  }
+  },
+  "landmarks": [
+    {
+      "id": "w396967184",
+      "name": "Parroquia Santa Cruz"
+    },
+    {
+      "id": "w831300042",
+      "name": "Edificio Playa Pucón"
+    },
+    {
+      "id": "w603532792",
+      "name": "Biblioteca Municipal de Pucón"
+    },
+    {
+      "id": "w266894373",
+      "name": "Municipalidad de Pucón"
+    },
+    {
+      "id": "w181098467",
+      "name": "Centro Comercial Suiza"
+    }
+  ]
 }
