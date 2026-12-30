@@ -207,9 +207,12 @@ const fragment = /* glsl */ `
       float a = d.x, b = d.y, c = d.z;
       // Two in five are leaves that end halfway up. The others are thin stems with seeds.
       bool leaf = c < 0.42;
-      float up = y / (leaf ? 0.35 + 0.35 * a : 0.7 + 0.3 * a), from = leaf ? 1.0 : 0.76;
+      float up = y / (leaf ? 0.35 + 0.35 * a : 0.7 + 0.3 * a), from = leaf ? 1.0 : vWild > 0.5 ? 0.62 : 0.76;
       float thick = leaf ? 0.34 * (1.0 - up * up) : 0.12 * (1.0 - 0.4 * up), head = 0.0;
-      if (up > from) { head = sin(3.14159 * clamp((up - from) / (1.0 - from), 0.0, 1.0)); thick = max(thick * 0.6, 0.34 * head * (0.62 + 0.38 * sin(up * 150.0 + a * 40.0))); }
+      if (up > from) { head = sin(3.14159 * clamp((up - from) / (1.0 - from), 0.0, 1.0));
+        // The seeds of wild grass hang long, thin and uneven, so a hill doesn't look sown with wheat.
+        thick = max(thick * 0.6, vWild > 0.5 ? 0.17 * head * (0.45 + 0.55 * b) * (0.75 + 0.25 * sin(up * 95.0 + a * 40.0 + sign(x - one - 0.5) * 1.5)) : 0.34 * head * (0.62 + 0.38 * sin(up * 150.0 + a * 40.0)));
+      }
       float gap = abs(x - one - 0.5 - (b - 0.5) * (0.4 + 1.9 * y * y));
       float much = clamp((thick - gap) / fine + 0.5, 0.0, 1.0) * step(up, 1.0) * step(a * 0.999, vFull);
       // Too thin to see one by one, so let part of what is behind through.
