@@ -87,6 +87,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run about -- places/us/boston` | Read what the building panel says again: addresses, opening hours, websites and official records. `npm run new` already does this |
 | `npm run sights -- places/us/yosemite` | Read the pages of a park's peaks, waterfalls and other named spots again. `npm run new` already does this for parks |
 | `npm run tree-shapes -- places/us/new-york` | Give trees the shape of their species from a survey, the city's own list or OpenStreetMap. It keeps their positions and heights. Run it again after `npm run measure`, including in Honolulu |
+| `npm run famous-trees -- places/jp/osaka` | Name and plant the trees that a place is known for, listed as `famousTrees` in its `place.json`. It changes only `trees.bin`. `npm run new` and `npm run tree-shapes` already do this. See "List the trees a place is known for" |
 | `node site/scripts/art/leaves.mjs /path/to/jetpack-trees` | Pack the Jetpack City twigs, slopes and bark, including the tropical cards, for computers and phones |
 | `node --experimental-strip-types packages/opencities/tests/crowns.mjs` | Compare trees at 6 and 15 m in `.cache/crowns.png` and all versions at 30, 60 and 120 m in `.cache/middle.png`. No browser needed |
 | `npm run languages -- places/us/boston` | Add names in languages the site has learned since the place was built, and name its five landmarks in every language |
@@ -120,6 +121,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/interiors/<map id>.json` and `.glb` | **Contributed insides of public buildings.** See [docs/interiors.md](docs/interiors.md) |
 | `places/<country>/<place>/road-facts.json` | What OpenStreetMap says about each street in `scene.json`: its name, which way traffic goes, lanes, speed limit, sidewalks and bike lanes. Made by a command. To correct one, fix it on OpenStreetMap and run the command again. See "What the map says about a street" in `BUILDING.md` |
 | `packages/opencities/src/plants/<id>.json` | **Contributed plants**, shared by every place. See "Add a plant" |
+| `packages/opencities/src/stand-ins.json` | Plants without an entry of their own, and the one each should look like. See "Add a plant" |
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/postboxes.json` | Where the place's postboxes stand, from OpenStreetMap. Made by a command, so never edit it by hand. See "Postboxes" |
 | `places/<country>/<place>/gardens.json` | Hedges, shrubs and flower beds, from OpenStreetMap. Made by a command, so never edit it by hand. See "Hedges and flower beds" |
@@ -358,13 +360,13 @@ The map draws a tree by its species. The catalog of plants says how each one loo
 ```
 
 - **A genus, a species and a garden variety are all one kind of entry.** `parent` is the `id` of the wider one: a Kanzan is a `flowering-cherry`, and that is a `prunus`. Leave it out at the top.
-- `shape` is `round`, `cone`, `palm`, `column`, `slender`, `spreading`, `oval`, `layered`, `open`, `umbrella`, `parasol`, `banyan`, `liveoak`, `cherry` or `kanzan`, and `leaves` is `green` or `red`. A plant takes what it doesn't say from its parent, so add them only when it looks different. Without any, it is round and green. Red leaves are drawn only on a round tree. The last two shapes flower in spring, `cherry` nearly white and `kanzan` pink.
+- `shape` is `round`, `cone`, `palm`, `column`, `slender`, `spreading`, `oval`, `layered`, `open`, `umbrella`, `parasol`, `banyan`, `liveoak`, `cherry`, `kanzan`, `evergreen`, `olive`, `bottlebrush`, `weeping`, `strawberry` or `jacaranda`, and `leaves` is `green` or `red`. A plant takes what it doesn't say from its parent, so add them only when it looks different. Without any, it is round and green. Red leaves are drawn only on a round tree. Three shapes flower, `cherry` nearly white, `kanzan` pink and `jacaranda` violet. `evergreen` is dense, dark and glossy, like a street magnolia.
 - `alsoCalled` lists other names that cities use, as they write them. Capital letters, quotes, `x` and `var.` make no difference. The longest name that matches wins, so "Prunus 'Kanzan' Select" finds this entry, and a cherry that the catalog doesn't know finds `prunus`.
-- **Add a plant when it looks different from its parent, or when a list uses a name that the catalog misses.** A tree without an entry is drawn round, so nothing breaks.
+- **Add a plant when it looks different from its parent, or when a list uses a name that the catalog misses.** If it only looks much like one we have, add its name to `packages/opencities/src/stand-ins.json` instead, under the `id` it should look like: `"gleditsia": ["Koelreuteria"]`. A misspelled genus finds the right one if a single letter is off. A name that nothing matches is drawn round, so nothing breaks.
 - Never change an `id`, even when botanists rename the plant. Put the new name in `scientific` and the old one in `alsoCalled`.
 - `npm run check` names a broken entry, a missing parent and a name that two entries claim.
 - **A change shows on the map only after the trees are made again,** with `npm run tree-shapes -- places/us/new-york` for each place it matters to. Washington uses `node site/scripts/art/washington-trees.mjs` instead.
-- **To connect a city's own tree list,** add `trees` to its file in `packages/opencities/src/builder/cities/`, and give each tree `shape: shapeOf(name)` from `builder/plants.mjs`. `us-washington.mjs` is a short example. If the list also holds a genus alone or empty planting sites, use `speciesShape(name)`, as `us-honolulu.mjs` does.
+- **To connect a city's own tree list,** add `trees` to its file in `packages/opencities/src/builder/cities/`, and give each tree `shape: shapeOf(name)` from `builder/plants.mjs`. `us-washington.mjs` is a short example. If the list also holds empty planting sites, use `speciesShape(name)`, as `us-honolulu.mjs` does.
 
 ### Let the cherry trees flower
 
@@ -376,7 +378,25 @@ A place whose trees include `cherry` or `kanzan` can say when they flower. Add t
 
 - `from` and `to` are the first and the last day of an ordinary spring, as month and day, from a page that says so. A season can run over New Year, for places in the south.
 - On those days the trees flower by themselves. The weather menu also gets a line for them, so people can see them at any time of the year. Without `blossoms` there is no such line.
+- For a city of jacarandas, add `"tree": "jacaranda"`, as `places/mx/mexico-city` has. The line in the menu then says so.
 - Look at it from the air, on foot and at night. `places/us/washington` is the example.
+
+### List the trees a place is known for
+
+The map rarely says what kind a tree is, and many streets have no trees on it at all. If a place is known for its trees, such as the jacarandas of Mexico City, list them in its `place.json` and run `npm run famous-trees -- places/mx/mexico-city`:
+
+```json
+"famousTrees": [
+  { "species": "Jacaranda mimosifolia", "streets": ["Avenida Amsterdam"], "rows": true, "apart": 14, "tall": 11, "source": "https://example.org/the-exact-page", "checked": "2026-12-30" },
+  { "species": "Prunus x yedoensis", "parks": [[35.7147, 139.7738]], "count": 800, "source": "https://example.org/the-exact-page", "checked": "2026-12-30" }
+]
+```
+
+- **The page must say that these trees stand there.** If it doesn't name the street or the park, leave the entry out.
+- `streets` holds names as `road-facts.json` or `signs.json` has them, and `between` two spots that keep only a stretch. `parks` holds a spot inside each park.
+- Without more, every tree there whose species nobody recorded becomes that species. A tree with a known species keeps it. `count` is the number that the page gives. If it gives none and other trees stand there too, `share` is your estimate, such as 0.4.
+- `rows` plants the trees that the map lacks: `true` on both sides of the street, or `"middle"` between its two directions. `apart` and `tall` are in meters. Their exact spots are estimated.
+- Where the city has its own list of trees, `"listed": true` in place of a species plants everything it has there. San Francisco uses it for Dolores Street.
 
 ## Add a place
 

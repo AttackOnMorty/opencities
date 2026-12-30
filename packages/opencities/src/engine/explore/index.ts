@@ -674,6 +674,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
       const safe = ready(), before = at.y;
       if (safe) refresh(at.x, at.z);
       streets.follow(at.x, at.z, contact);
+      streets.plant(at.x, at.z, things.planting, net, things.treesNear);
       if (streets.shiny()) {
         // The lights ahead count, because nobody sees what a puddle behind them mirrors.
         camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(20);

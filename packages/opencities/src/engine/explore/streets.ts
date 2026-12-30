@@ -4,7 +4,9 @@ import type { Ground } from "../hills.ts";
 import { inPit, type Pit } from "../pit.ts";
 import type { Solid } from "../pick.ts";
 import type { RoadFacts, Sides } from "../road-facts.ts";
-import { type Piece, roadsOf } from "./roads.ts";
+import { type Bed, bedGeometry, bedOf } from "./beds.ts";
+import { type Piece, type Roads, roadsOf } from "./roads.ts";
+import type { Post } from "./things.ts";
 import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
 import { lieOf, mirrorOf, nearbyLights, nightSources, type NightSource } from "./puddles.ts";
 import type { Lights } from "../neon.ts";
@@ -17,6 +19,8 @@ export type Paths = { walk: Road[]; plazas: number[][]; cycles: Road[]; blue: Ro
 export type Skin = { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> };
 /** How far streets are drawn in detail, how far someone walks before they are drawn again, and how long each piece is. */
 const REACH = 280, AGAIN = 70, STEP = 3;
+/** How far from a person trunks have soil around them, and how far someone walks before they are looked up again. */
+const BEDS = { far: 110, phone: 60, again: 20 };
 
 type Sidewalk = Sides & { quay?: boolean };
 // The older, coarse grid blends both levels into one slope. Clipping the
@@ -52,6 +56,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   const layers = [sides, asphalt];
   let paths: Paths | undefined;
   let sidewalks: Map<Road, Sidewalk> | undefined;
+  let beds: ReturnType<typeof mesh> | undefined, bx = Infinity, bz = Infinity, growing: unknown, laid = 0, built = -1;
   let cx = Infinity, cz = Infinity, mirrored: Solid[] | undefined;
   let sourceFile: Lights | null = null, sources: NightSource[] = [], fixed: NightSource[] = [], lastLights = -Infinity;
 
@@ -447,8 +452,21 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     },
     follow(x: number, z: number, solids: Solid[]) {
       const moved = Math.hypot(x - cx, z - cz) >= AGAIN;
-      if (moved) { cx = x; cz = z; build(); indexSides(); }
+      if (moved) { cx = x; cz = z; build(); indexSides(); laid++; }
       if (moved || solids !== mirrored) { mirrored = solids; mirror.draw(solids, cx, cz); }
+    },
+    /** Cuts a square of soil into the paving around each trunk that stands in it. `trees` gives those around a spot, and `version` changes when they do. */
+    plant(x: number, z: number, version: unknown, net: Roads, trees: (x: number, z: number, far: number) => Post[]) {
+      if (country || (version === growing && built === laid && Math.hypot(x - bx, z - bz) < BEDS.again)) return;
+      bx = x; bz = z; growing = version; built = laid;
+      const top = (a: number, b: number) => this.floor(a, ground(a, b), b);
+      // The curb rises 16 cm, and is lower at a crossing.
+      const paved = (a: number, b: number) => top(a, b) - ground(a, b) > 0.12;
+      const all = trees(x, z, small ? BEDS.phone : BEDS.far).map((t) => bedOf(t, net, paved)).filter((b): b is Bed => b !== null);
+      beds ??= mesh(5.12, 6);
+      beds.geometry.dispose();
+      beds.geometry = bedGeometry(all, top, ground);
+      beds.visible = all.length > 0;
     },
     /** Whether the streets mirror lights now: only after dark in the rain, and never on a phone. */
     shiny() {
@@ -463,6 +481,6 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       if (now - lastLights >= 250) { lastLights = now; fixed = [...sources, ...shops()]; }
       mirror.lights(nearbyLights(fixed, cars, x, z));
     },
-    dispose() { cells.clear(); mirror.dispose(); for (const m of layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
+    dispose() { cells.clear(); mirror.dispose(); for (const m of beds ? [...layers, beds] : layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
   };
 }
