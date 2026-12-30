@@ -60,28 +60,21 @@ function namesIn(data, all = new Map(), id = "", field = "") {
   else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) namesIn(x, all, MAP_ID.test(k) ? k : typeof data.id === "string" ? data.id : id, k);
   return all;
 }
-/** The files where people write names by hand, with the fields that hold them. Everything else there is checked by `npm run check` or has rules of its own. */
-const WRITTEN = [[/^places\/[^/]+\/[^/]+\/place\.json$/, new Set(["name", "names", "why", "also", "landmarks", "completed", "unfinished", "named"])], [/^places\/[^/]+\/[^/]+\/models\/[^/]+\.json$/, new Set(["name"])]];
-/** The files that a command or a drawing script makes and that can hold words that people see, such as the names of streets, lines and signs. */
-const DRAWN = /^places\/[^/]+\/[^/]+\/(?:signs|road-facts|scene|lights|rails|christmas)\.json$/;
+/** Files of a place that don't have to be looked through for new names: buildings, bridges and businesses, which the review reads like every small change, and two that hold only places on the map. Every other one is, so a new kind of file is safe on its first day. */
+const NAMELESS = /^places\/[^/]+\/[^/]+\/(?:(?:buildings|bridges|businesses)\/[^/]+|border|sites)\.json$/;
+/** Fields for whoever looks after the files, which the site never shows as a name: credits, and remarks on how something was made. */
+const REMARKS = new Set(["sources", "source", "license", "by", "maintainers", "checked", "read", "notes", "about"]);
 /** Text that somebody could read as a name, or a phone number. Colors, map ids and the words that only our own code reads, such as `opera-garnier` or `deckPaths`, aren't. */
 const wordy = (s) => /^\+\d[\d ()-]{7,}$/.test(s) || /\p{L}/u.test(s) && !/^#[0-9a-f]{3,8}$/i.test(s) && !MAP_ID.test(s) && !/^[a-z0-9][A-Za-z0-9-]*$/.test(s);
-/** Every text in a file, also the names of its fields, because a name can be one. */
+/** Every text in a file but the remarks, also the names of its fields, because a name can be one. */
 function textsIn(data, all = new Set()) {
   if (typeof data === "string") { if (wordy(data)) all.add(data); }
   else if (Array.isArray(data)) for (const x of data) textsIn(x, all);
-  else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) { if (wordy(k)) all.add(k); textsIn(x, all); }
+  else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) if (!REMARKS.has(k)) { if (wordy(k)) all.add(k); textsIn(x, all); }
   return all;
 }
 const parse = (text) => { try { return JSON.parse(text ?? "null"); } catch { return undefined; } };
-/** The names in a file that people write. `inside` says that a field around it holds names. Who took a photo or made a map is a credit, so `sources` stays out. */
-function writtenIn(data, fields, all = new Set(), inside = false) {
-  if (typeof data === "string") { if (inside && wordy(data)) all.add(data); }
-  else if (Array.isArray(data)) for (const x of data) writtenIn(x, fields, all, inside);
-  else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) if (!PLAIN.has(k) && k !== "sources") writtenIn(x, fields, all, inside || fields.has(k));
-  return all;
-}
-/** The largest of those. Its models have ids that can look like a phone number, so only new text in it counts. */
+/** The largest files. Their models have ids that can look like a phone number, so only new text in them counts. */
 export const LARGE = /^places\/[^/]+\/[^/]+\/(?:scene|road-facts|rails)\.json$/;
 /** Main's own facts of the place, whose names are known already. by-rule.mjs hands them over even when the pull request leaves that file alone. */
 export const factsPath = (path) => /^places\/[^/]+\/[^/]+\//.exec(path)?.[0] + "facts.json";
@@ -98,11 +91,10 @@ export function namedAnew(files, old) {
   const known = new Set();
   for (const text of old.values()) textsIn(parse(text), known);
   for (const { path, text } of files) {
-    const fields = WRITTEN.find(([file]) => file.test(path))?.[1];
-    if (!fields && !DRAWN.test(path)) continue;
+    if (!/^places\/.*\.json$/.test(path) || NAMED.test(path) || NAMELESS.test(path)) continue;
     const data = typeof text === "string" ? parse(text) : undefined;
     if (data === undefined) return `${path} can't be read`;
-    if ([...(fields ? writtenIn(data, fields) : textsIn(data))].some((t) => !known.has(t))) return `${path} has a new name or other text, and somebody has to see that it isn't a private home`;
+    if ([...textsIn(data)].some((t) => !known.has(t))) return `${path} has a new name or other text, and somebody has to see that it isn't a private home`;
   }
   return null;
 }
