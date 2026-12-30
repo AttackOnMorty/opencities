@@ -165,3 +165,7 @@ The distant outline uses the same measured roof planes, cones and chimneys as th
 - For returns over 0.22 m above ground near (85, 31) and (89, 37) m east and north, medians of 0.76 and 0.77 m suggest tables. Use current map positions. Canopy near (71, 27) reaches 5 m. Returns at 96–97 m east suggest a rail but do not resolve infill.
 
 Widths, offsets, landings, planting, rails, furniture and materials are estimates. The survey file stores selected map lines and fitted terrain. Patterns are original. No graphics, imagery or outside meshes are included.
+
+## Pioneer Courthouse Square
+
+Original geometry by modeselektr, December 28, 2026. [OSM contributors](https://www.openstreetmap.org/relation/11590670) (ODbL 1.0), [2019 Metro LiDAR](https://www.fisheries.noaa.gov/inport/item/71982) (public domain), [Square guide](https://www.thesquarepdx.org/art-features/). Floor 16.4 m, landing 17.9 m, south rim 19.4 m NAVD88. Ironwork and furniture estimated. See the [generator](../../../site/scripts/art/portland-pioneer-square.mjs) for measurements and photo credits. Rebuild with `node site/scripts/art/portland-pioneer-square.mjs places/us/portland` then `npm run prepare-data -w site`.
