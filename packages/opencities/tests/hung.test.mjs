@@ -124,3 +124,11 @@ test("a nameless block that stands for an anchorage goes, and its neighbors stay
   hang(scene, [spec], center);
   assert.deepEqual(scene.buildings.map((r) => [r[0], r[2]]), [["w5", 960], [0, 1260]]);
 });
+
+test("on a map that counts from the sea, a bridge still counts from the lowest ground", () => {
+  const spec = { type: "suspension", deck: 40, width: 20, color: "#999999", towers: [-250, 250].map((x) => ({ at: [at(x).lat, at(x).lon], top: 100 })), ends: [at(-500), at(500)].map((q) => [q.lat, q.lon]) };
+  const flat = { decks: structuredClone(decks), beams: [], buildings: [] }, high = { decks: [[20, -1200, 0, 480, 1200, 0, 480]], beams: [], buildings: [], hills: { low: 0, steps: [2050, -50, 30] } };
+  hang(flat, [spec], center); hang(high, [spec], center);
+  assert.equal(high.beams.length, flat.beams.length);
+  assert.ok(high.beams.every((r, i) => Math.abs(r[4] - flat.beams[i][4] - 400) < 0.01 && Math.abs(r[7] - flat.beams[i][7] - 400) < 0.01));
+});
