@@ -32,6 +32,10 @@ Plaza Calafia uses four plain native sections of one structure. The exterior fol
 
 The [13 March 2026 gate photograph by ProtoplasmaKid](https://commons.wikimedia.org/wiki/File:Arco_chino_en_La_Chinesca,_Mexicali.jpg) and [15 March 2026 cathedral photograph by the same author](https://commons.wikimedia.org/wiki/File:Catedral_de_Mexicali_01.jpg) are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The schematic colors and massing reflect visual observations. No part of either photograph is embedded.
 
+## Street coverage
+
+The shop search extends beyond the northern edge of the map. Seventeen shop centers fell outside the area used for the streets and buildings and were omitted. The remaining 377 records are unchanged.
+
 ## Supplemental building outlines
 
 Microsoft Global ML Building Footprints. Only open data was used.
