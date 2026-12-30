@@ -154,7 +154,9 @@ test("they also clear a place's own build script and drawing scripts, when the p
   const granada = "places/es/granada/scene.json";
   assert.equal(ok([granada, art("granada-alhambra.mjs")]), false); assert.equal(ok([granada, "places/ni/granada/scene.json", art("granada.mjs")]), false); assert.ok(ok([granada, builder("es-granada")]));
   // A new place counts with its place.json, and also makes a name unclear.
-  assert.ok(ok(["places/us/portland-maine/place.json", builder("us-portland-maine"), art("portland-maine.mjs")]));
+  assert.ok(ok(["places/fr/albi/place.json", builder("fr-albi"), art("albi.mjs"), art("albi-cathedral.mjs")]));
+  assert.equal(ok(["places/us/krakow-wawel/place.json", art("krakow-wawel.mjs")]), false, "a new place never takes a script that fits a place on main");
+  assert.ok(ok(["places/us/portland-maine/place.json", builder("us-portland-maine")])); assert.equal(ok(["places/us/portland-maine/place.json", art("portland-maine.mjs")]), false, "also when it could be its own");
   assert.equal(ok(["places/us/car/x.json", art("car.mjs")]), false, "a lone file makes no place");
   assert.equal(ok(["places/gb/bath/place.json", art("bath-abbey.mjs")]), false);
   assert.ok(ok([krakow, "site/x.mjs"], "bo", "bo"), "those with everything still clear everything");

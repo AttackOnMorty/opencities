@@ -18,7 +18,7 @@ export function mergersOf(page) {
 }
 const PLACE = /^places\/([a-z]{2}\/[a-z0-9-]+)\/./, BUILDER = /^packages\/opencities\/src\/builder\/cities\/([a-z]{2})-([a-z0-9-]+)\.mjs$/, ART = /^site\/scripts\/art\/([a-z0-9-]+)\.(?:mjs|json)$/;
 /** Whether these `files` belong only to places: what is in their folders, and for a place that they change there, its own file for the builder and the drawing scripts that start with its name (William, December 30, 2026).
- *  `places` are all places on main, such as "us/boston". The name of a drawing script has no country and can begin like another place's, so it has to fit exactly one place. Without that list no script counts, and files that aren't all known never do.
+ *  `places` are all places on main, such as "us/boston". The name of a drawing script has no country and can begin like another place's, so it has to fit exactly one place, and a new place never takes one that fits a place on main. Without that list no script counts, and files that aren't all known never do.
  *  @param {string[] | null | undefined} files @param {string[]} [places] */
 export function onlyPlaces(files, places = []) {
   if (!Array.isArray(files) || !files.length || files.some((f) => f.split("/").some((part) => part === ".." || part === "."))) return false;
@@ -27,7 +27,9 @@ export function onlyPlaces(files, places = []) {
   for (const id of changed) if (places.length && files.includes(`places/${id}/place.json`)) known.add(id);
   const builder = (f) => { const m = BUILDER.exec(f), id = m && `${m[1]}/${m[2]}`; return !!id && known.has(id) && changed.has(id); };
   const art = (f) => {
-    const name = ART.exec(f)?.[1], fits = name ? [...known].filter((id) => name === id.slice(3) || name.startsWith(`${id.slice(3)}-`)) : [], longest = Math.max(...fits.map((id) => id.length)), [id, ...more] = fits.filter((i) => i.length === longest);
+    const name = ART.exec(f)?.[1], fit = (ids) => (name ? ids.filter((id) => name === id.slice(3) || name.startsWith(`${id.slice(3)}-`)) : []), all = fit([...known]), old = fit(places);
+    // A new place with the same name as one on main leaves it unclear whose it is.
+    const fits = old.length ? all.filter((id) => old.includes(id) || old.some((o) => o.slice(3) === id.slice(3))) : all, longest = Math.max(...fits.map((id) => id.length)), [id, ...more] = fits.filter((i) => i.length === longest);
     return !!id && !more.length && changed.has(id);
   };
   return files.every((f) => PLACE.test(f) || builder(f) || art(f));
