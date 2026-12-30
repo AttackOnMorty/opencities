@@ -100,7 +100,7 @@ test("a low chip in the opening is kept and logged, because it always wakes from
   // The time that a reading takes counts once, not with the time before it and again with the time after it.
   const slowly = await watched(t, route({ opens: [{ ms: 200 }, { slow: 30, ms: 10, gpu: low }, { slow: 30, ms: 10, gpu: low }, { ms: 200 }] }));
   assert.match(slowly.log, /: kept, low or unseen for about 90 of the 480 ms of opens with up to 70 ms between readings, at 0\.21 s\n/);
-  // 100 ms without a reading still stops the measurement, and the log never says that much of an opening that was kept.
+  // 100 ms without a reading still stops the measurement, and the log of a kept opening never says 100 ms between readings.
   const gap = (skip, gpu) => watched(t, route({ opens: [{ ms: 200, gpu }, { skip, ms: 200, gpu }] }));
   for (const gpu of [fine, low]) {
     await assert.rejects(gap(90, gpu), (e) => e.message === "Incomplete GPU sampling" && /for 100 ms \(opens\)/.test(e.cause.message));

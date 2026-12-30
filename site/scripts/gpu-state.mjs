@@ -11,8 +11,8 @@ const UNSEEN = 25;
 const STILL = 1000;
 /**
  * How much low time spoils a timed part. In a flight it is any at all: one slower frame can move its p50 or p95, wherever it falls, and one visit can
- * turn a verdict that needs every pair to agree. In the opening it is only measured and logged. The chip wakes from its rest there, and on Butter it was
- * low for about half of every opening or more, on both sides. So none would ever pass, and trying again changes nothing.
+ * turn a verdict that needs every pair to agree. In the opening it is only measured and logged. The chip wakes from its rest there, and it was low for
+ * about half or more of all five openings that Butter has tried. Trying again doesn't help, because each try starts with the same rest.
  */
 const spoils = ({ name, low }) => name !== "opens" && low > 0;
 
