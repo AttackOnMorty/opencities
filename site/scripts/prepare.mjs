@@ -14,7 +14,7 @@ import { bring, slimOf } from "./bring.mjs";
 import { isLarge, sendMaps } from "./maps.mjs";
 import { fingerprintOf, keeperOf, keptOrMade } from "./kept.mjs";
 import { joined } from "./joined.mjs";
-import { factsText, withOther } from "./parts.mjs";
+import { factsText, wholeSquare, withOther } from "./parts.mjs";
 import { sendCities } from "./cities.mjs";
 
 const site = join(dirname(fileURLToPath(import.meta.url)), ".."), root = join(site, ".."), from = join(root, "places");
@@ -121,7 +121,7 @@ for (const [id, folder] of here) {
   const read = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
   // What each contributed file is called, so a pull request's certificate can name what it changed.
   for (const kind of ["buildings", "bridges", "businesses", "models"]) if (existsSync(join(folder, kind))) for (const f of readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json"))) { const x = json(join(folder, kind, f)); works[`${city}/${kind}/${f.slice(0, -5)}`] = { name: x.name, id: kind === "models" ? x.building : x.id ?? f, size: x.faces?.reduce((n, q) => n + q.length, 0) ?? x.sections?.length ?? 0, by: x.by }; }
-  const areaInfo = { id, name: place.name, center: place.center, reach: place.reach, ...(isLink(id) && { link: true, preferred: place.preferred, part: place.part }) };
+  const areaInfo = { id, name: place.name, center: place.center, reach: place.reach, ...(isLink(id) && { link: true, preferred: place.preferred ?? (place.part && wholeSquare(place)), part: place.part }) };
   if (preview) { areas.push({ ...areaInfo, spots: facts[id].spots }); continue; }
   // A border is sent only where another map is close enough to matter.
   const border = join(folder, "border.json"), met = shaped.some((s) => s.id !== id && !isLink(s.id) && touch(s, place));
@@ -152,7 +152,7 @@ if (!preview) {
     const beside = areas.filter((a) => a !== own && touch(a, own));
     if (!beside.length) continue;
     const file = join(to, own.id, "place.json"), small = ({ id, name, center, reach, border, link, preferred, part }) => ({ id, name, center, reach, border, link, preferred, part, shapes: facts[id].size });
-    writeFileSync(file, JSON.stringify({ ...json(file), beside: beside.map(small), shapes: facts[own.id].size, border: own.border, link: own.link }));
+    writeFileSync(file, JSON.stringify({ ...json(file), beside: beside.map(small), shapes: facts[own.id].size, border: own.border, link: own.link, preferred: own.preferred }));
   }
   // A city on two maps is one place, so each map knows the buildings of the other, and a building's page finds what it needs under the city.
   for (const { id, part } of areas) if (part && folders.has(part)) {

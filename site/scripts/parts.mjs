@@ -19,3 +19,9 @@ export function withOther(own, other, spots) {
 
 /** `facts.json` as the viewer reads it, one building on each line. */
 export const factsText = (facts) => `{\n${Object.entries(facts).map(([id, f]) => `${JSON.stringify(id)}:${JSON.stringify(f)}`).join(",\n")}\n}\n`;
+
+/** The outline that the rest of a city draws and holds people in: its whole square, up to 60 m from the edge. The city's border would otherwise take over at its first map's edge, while people stay on the second one until 300 m further, and would walk there without streets. */
+export function wholeSquare({ center: [lat, lon], reach }) {
+  const up = (reach - 60) / 111320, over = up / Math.cos((lat * Math.PI) / 180), round = (n) => Math.round(n * 1e6) / 1e6;
+  return [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => [round(lat + a * up), round(lon + b * over)]);
+}
