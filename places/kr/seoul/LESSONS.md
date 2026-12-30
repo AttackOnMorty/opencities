@@ -96,3 +96,16 @@ Run it again after a rebuild or `npm run roads`, because it follows the street's
 - **Paving on a street needs `floors` too.** People stand on the map's ground, so their shoes sank into the blocks 8 cm above it. The script writes three strips along the street into `floors` in `scene.json`, which hold them up. One strip wasn't enough, because the street leans sideways.
 - **Paving needs a point every meter.** With one every 2.5 m, the street came through where the ground bends.
 - The street's map id, way 215843535, came from the sources that Overture Maps lists for its roads.
+
+## The museum with the glass box (MMCA Seoul)
+
+```sh
+BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-mmca.mjs
+```
+
+Run it again after a rebuild, because it stands on the ground in `scene.json` and plants six trees in `trees.bin`.
+
+- The glass box is the east end of way 517933798. Its rows of glass, 34 panes and five clear bays were counted in the author's photo and the architects' photos. The slope's shape, the room behind the windows, the path and the benches are estimated.
+- **Milky glass that glows evenly is a picture that is lit after dark,** with `withPictures` from `masonry.mjs`. The material `lamp` came out too yellow, `neon` is white by day, and `glass` lights single windows at random.
+- **A floor inside a glass hall must follow the map's ground.** A level one let the ground come through at the back.
+- **Look at a landmark's neighbors too.** The map gives no height for the museum's other wings, and the builder's guess for such wide buildings in the center was 47 to 57 m. They are at most 12 m. Okcheopdang, a hall of one floor, was 38 m. Other wide buildings here without a height may be just as wrong.
