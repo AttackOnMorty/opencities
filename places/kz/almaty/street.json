@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-25","timeZone":"Asia/Almaty","raised":{"w368113383":3.4,"w1185297684":3,"w1460213627":3},"buried":["w51268820","w51917712","w60064612","w405355227","w730450884","w1165582217","w1303548600","w1374938006","w1416109071","w1458263103"],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-30","timeZone":"Asia/Almaty","raised":{"w368113383":3.4,"w1185297684":3,"w1460213627":3},"buried":["w51268820","w51917712","w60064612","w405355227","w730450884","w1165582217","w1303548600","w1374938006","w1416109071","w1458263103"],"shops":[
 {"id":"n10001888017","name":"Kulikov","kind":"confectionery","at":[43.2626,76.92819],"website":"https://kulikov.com/","hours":"Mo-Su 07:30-22:00"},
 {"id":"n10001973417","name":"Белый Ветер","kind":"computer","at":[43.26303,76.92782],"checked":"2022-10-19"},
 {"id":"n10003517817","name":"ZENA CYBER CLUB","kind":"video_games","at":[43.22829,76.90705]},
