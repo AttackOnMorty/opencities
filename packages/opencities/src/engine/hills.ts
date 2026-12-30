@@ -15,14 +15,18 @@ export type Beyond = Hills & { ring: number; /** It has no photo of its own. */ 
 /** A raised road, or a bridge cable when it is under 2 meters wide: width, then east, north and up for each point, in half meters. */
 export type Deck = [width: number, ...line: number[]];
 /** The ground's height in meters at a place in the scene. */
-export type Ground = (x: number, z: number) => number;
+export type Ground = ((x: number, z: number) => number) & { folds?: Folds };
+/** Where the flat triangles of the ground meet: along the sides of its squares, `cell` meters wide, and across each from northeast to southwest. In a square that `fine` names, the same `small` meters apart. */
+export type Folds = { /** The ground without its pits, whose walls paving doesn't run down. */ plain: Ground; half: number; cell: number; small: number; fine?: (column: number, row: number) => boolean };
 
 const FLAT: Ground = () => 0;
 
 export function groundOf(hills?: Hills): Ground {
   if (!hills) return FLAT;
   const plain = plainGround(hills);
-  return hills.pits?.length ? sunk(plain, hills.pits) : plain;
+  const { half, across, fine } = hills, cell = (2 * half) / (across - 1), finer = fine && finerFor(hills);
+  const folds: Folds = { plain, half, cell, small: cell / (fine?.across ?? 1), fine: finer && ((column, row) => finer.has(row * across + column)) };
+  return Object.assign(hills.pits?.length ? sunk(plain, hills.pits) : (x: number, z: number) => plain(x, z), { folds });
 }
 
 /** Pit walls meet the uncut surface. Keep the original grid as the cache key for both surfaces. */

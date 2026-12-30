@@ -710,7 +710,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       if (bend) { if (driving) drive.set(drive.along(turn), turn + bend); turn += bend; yaw += bend; }
       const safe = ready(), before = at.y;
       if (safe) refresh(at.x, at.z);
-      streets.follow(at.x, at.z, contact);
+      streets.follow(at.x, at.z, contact, 3);
       raised?.follow(at.x, at.z);
       if (streets.shiny()) {
         // The lights ahead count, because nobody sees what a puddle behind them mirrors.
