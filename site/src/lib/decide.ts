@@ -18,11 +18,11 @@ export type Batch = { dry: boolean; asked?: string; decisions: Said[] };
 export type Undo = { number: number; sha: string; what: "back" | "open" };
 export const BATCH = 10;
 /** Why a decision wasn't sent. The page has words for each. */
-export const REASONS = ["moved", "stale", "closed", "merged", "draft", "hold", "conflicts", "checks", "claude", "waiting", "spoke", "changes", "twin", "github", "look", "role", "assigned", "card", "option", "note", "down", "still", "signin"] as const;
+export const REASONS = ["moved", "stale", "closed", "merged", "draft", "hold", "checks", "claude", "waiting", "spoke", "changes", "twin", "github", "look", "role", "assigned", "card", "option", "note", "down", "still", "signin"] as const;
 export type Reason = (typeof REASONS)[number];
 export type No = { why: Reason; who?: string };
 /** What became of one: it can be sent, it waits for a train, its author has it, it is closed, open again, or off the train. */
-export type Done = { ok: "ready" | "train" | "author" | "closed" | "open" | "back"; url?: string };
+export type Done = { ok: "ready" | "train" | "author" | "closed" | "open" | "back"; url?: string; /** It conflicts with main, which has to be solved before the Go can land it. */ conflicts?: true };
 /** A choice after a Take back. The next Submit doesn't send that Go again. Its note stays, and so does a Not yet or No that was chosen since. */
 export const withoutGo = (c: Choice): Choice => (doesOf(c.choice) === "go" ? { ...c, choice: "" } : c);
 /** Whether somebody closed one that was waiting for a train or its author, so that the answer from before says nothing any more. */
@@ -120,7 +120,8 @@ export function whyNot(d: Said, p: Pull | undefined, l: Pick<Look, "main" | "peo
   // As `npm run decided` has it: a card about an older commit can't carry a Go.
   if (does === "go" && (d.sha !== d.head || (card && card.sha !== d.head))) return { why: "stale" };
   if (!l.people.has(me.toLowerCase())) return { why: "role" };
-  if (does !== "go") return d.note.trim() ? null : { why: "note" };
+  // An author has to hear why. Nobody has to write that to themselves.
+  if (does !== "go") return d.note.trim() || same(p.author?.login, me) ? null : { why: "note" };
   // What isn't shown could be the label hold, or a person who said no. A take-back has rules of its own, and a mark never counts for one.
   if (!l.main.includes(d.main)) return { why: "card" };
   if (!files || !p.author || [p.tags, p.said, p.judged].some((x) => x.nodes.length !== x.totalCount) || (commitOf(p)?.statusCheckRollup?.contexts.totalCount ?? 0) > 100 || p.body?.startsWith("<!-- take-back ") || p.headRefName.startsWith("take-back/")) return { why: "look" };
@@ -129,7 +130,6 @@ export function whyNot(d: Said, p: Pull | undefined, l: Pick<Look, "main" | "peo
   const read = since(d.read, now), stands = standing(p, false, new Date(read));
   if (p.isDraft) return { why: "draft" };
   if (p.tags.nodes.some((t) => t.name === "hold")) return { why: "hold" };
-  if (p.mergeable === "CONFLICTING") return { why: "conflicts" };
   if (REQUIRED.some((name) => stands.checks.find((c) => c.name === name)?.result !== "pass")) return { why: "checks" };
   if (stands.claude === "fail") return { why: "claude" };
   if (stands.claude !== "pass" && !unsure(p)) return { why: "waiting" };
@@ -148,9 +148,9 @@ export function whyNot(d: Said, p: Pull | undefined, l: Pick<Look, "main" | "peo
 
 /** Sends a batch, and calls `tell` once for each decision as soon as it is known what became of it. Sending the same again writes only what is missing. */
 export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void): Promise<void> {
-  const { me, wait = pause, now = Date.now } = tools, began = now(), told = new Set<number>(), lasting = new Set<number>(), known = new Map<string, Promise<string[] | null>>(), as = { me, id: tools.id, now: began };
+  const { me, wait = pause, now = Date.now } = tools, began = now(), told = new Set<number>(), lasting = new Set<number>(), clash = new Set<number>(), known = new Map<string, Promise<string[] | null>>(), as = { me, id: tools.id, now: began };
   /** `lasting` holds the Goes that this person's own mark from before still lets land, so that none of them is told as refused. */
-  const say = (number: number, a: No | Done) => { if (!told.has(number)) { told.add(number); tell({ number, ...("why" in a && UNASKED.includes(a.why) && lasting.has(number) ? { why: "still" } as const : a) }); } };
+  const say = (number: number, a: No | Done) => { if (!told.has(number)) { told.add(number); tell({ number, ...("why" in a && UNASKED.includes(a.why) && lasting.has(number) ? { why: "still" } as const : "ok" in a && ["ready", "train"].includes(a.ok) && clash.has(number) ? { ...a, conflicts: true } as const : a) }); } };
   const left = (some: Said[]) => some.filter((d) => !told.has(d.number)), isGo = (d: Said) => doesOf(d.choice) === "go";
   /** Every path that it changes, also the old name of a renamed file, or null when GitHub doesn't list them all. One version's files never change. */
   const files = (p: Pull) => {
@@ -171,12 +171,11 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
   const lands = async (d: Said, p: Pull, l: Look) => { const c = p.headRefOid === d.sha ? await cleared(p, l) : null; return !!c && same(c.login, me) && !objection({ author: p.author?.login, comments: p.said.nodes, reviews: p.judged.nodes }, c); };
   /** Looks at these, and tells those that can't be sent any more. With `heads` from a moment ago it is only a quick look. */
   const see = async (some: Said[], heads?: Look["heads"]) => {
-    const read = async () => { const l = await look(some.map((d) => d.number), heads === undefined && some.some(isGo), tools); return heads === undefined ? l : { ...l, heads }; }, unknown = (l: Look) => some.some((d) => { const p = l.pulls.get(d.number); return isGo(d) && p?.state === "OPEN" && p.mergeable === "UNKNOWN"; });
-    let l = await read();
-    // Each time main moves, GitHub works out the conflicts again and doesn't know them for a moment. A Go counts when it still doesn't, because the train asks git itself.
-    for (let n = 0; n < 3 && heads === undefined && unknown(l); n++) { await wait(1500); l = await read(); }
+    const all = await look(some.map((d) => d.number), heads === undefined && some.some(isGo), tools), l = heads === undefined ? all : { ...all, heads };
     for (const d of some) {
       const p = l.pulls.get(d.number), no = whyNot(d, p, l, p && isGo(d) ? await files(p) : null, as);
+      // A conflict never stops a Go. The train joins what it can, and the page says so of the others.
+      if (p?.mergeable === "CONFLICTING") clash.add(d.number); else clash.delete(d.number);
       if (isGo(d) && p) { if (await lands(d, p, l)) lasting.add(d.number); else lasting.delete(d.number); }
       if (no) say(d.number, no);
     }
@@ -226,11 +225,11 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
       if (doesOf(d.choice) === "not yet") {
         // GitHub lets nobody ask themselves for changes, so on one's own it is a comment.
         const asks = p.judged.nodes.find((r) => same(r.author?.login, me) && r.state === "CHANGES_REQUESTED" && !r.lastEditedAt && r.commit?.oid === p.headRefOid && alike(r.body, words));
-        const { url } = own ? await comment(d, p, words) : asks ?? await send(d, "POST", `pulls/${p.number}/reviews`, { commit_id: p.headRefOid, event: "REQUEST_CHANGES", body: words }) ?? {}, m = markOf(p);
+        const { url } = own ? words ? await comment(d, p, words) : { url: pullUrl(d.number) } : asks ?? await send(d, "POST", `pulls/${p.number}/reviews`, { commit_id: p.headRefOid, event: "REQUEST_CHANGES", body: words }) ?? {}, m = markOf(p);
         // The mark keeps this very commit off every train, also a small change of one's own, and tells the queue that it waits for its author. The next commit has none.
         if (url && ((m?.state === "PENDING" && same(m.creator?.login, me)) || await send(d, ...marking(d, p.headRefOid, "pending", laterWords(d.number, me))))) say(d.number, { ok: "author", url });
       } else {
-        const { url } = await comment(d, p, words);
+        const { url } = words ? await comment(d, p, words) : { url: pullUrl(d.number) };
         if (url && await again(d) && await send(d, "PATCH", `pulls/${p.number}`, { state: "closed" })) say(d.number, { ok: "closed", url });
       }
     });
