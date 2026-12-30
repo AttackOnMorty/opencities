@@ -2,7 +2,7 @@ import { type House, type Kit, rgb, shade } from "./kit.ts";
 import { pick } from "./parts.ts";
 
 /** Doors, shutters and frames, as they are painted most often: blues first, then greens, browns and a dark red. */
-const PAINT = ["#2a5c9f", "#2a5c9f", "#3d7fbd", "#5f93b8", "#3f6f5c", "#6b3c26", "#6b3c26", "#7c2d27", "#8a97a0", "#f1efe8"], DARK = rgb("#272b30"), WHITE = rgb("#fbfaf6"), STEP = rgb("#e6e2d8"), STONE = rgb("#b09a80"), PARASOL = ["#f6f1e4", "#f6f1e4", "#e9dcc0", "#c9c2b2"], FLOWERS = rgb("#c0286e"), LEAVES = rgb("#4c6b34");
+const PAINT = ["#2a5c9f", "#2a5c9f", "#3d7fbd", "#5f93b8", "#3f6f5c", "#6b3c26", "#6b3c26", "#7c2d27", "#8a97a0", "#f1efe8"], DARK = rgb("#272b30"), WHITE = rgb("#fbfaf6"), STEP = rgb("#e6e2d8"), STONE = rgb("#8a7462"), PARASOL = ["#f6f1e4", "#f6f1e4", "#e9dcc0", "#c9c2b2"], FLOWERS = rgb("#c0286e"), LEAVES = rgb("#4c6b34");
 
 /** A door under a round top, set in the thick wall. */
 function door(k: Kit, u: number, h: number, w: number, high: number, v: number, paint: readonly number[], far: boolean, fine: boolean) {
@@ -29,9 +29,9 @@ export function cycladic(house: House) {
   if (tall < 2 || len < 1.6) return;
   // A white court in front of the door, held up by a wall where the ground falls away.
   if (front && !up && gap > 1.3) {
-    const deep = Math.min(2.6, gap - 0.4), below = own(412) < 0.5 ? wall : STONE;
-    k.box(-0.1, len + 0.1, -2.6, 0.04, 0, deep, below);
-    k.quad([-0.1, 0.05, deep], [len + 0.1, 0.05, deep], [len + 0.1, 0.05, 0], [-0.1, 0.05, 0], STEP, [0, 1, 0]);
+    const deep = Math.min(2.6, gap - 0.4), below = own(412) < 0.35 ? wall : STONE, more = 0.9;
+    k.box(-more, len + more, -3.6, 0.04, 0, deep, below);
+    k.quad([-more, 0.05, deep], [len + more, 0.05, deep], [len + more, 0.05, 0], [-more, 0.05, 0], STEP, [0, 1, 0]);
     if (!far && gap < 6) { const gate = own(413) * Math.max(0, len - 1.4); if (gate > 0.4) k.box(-0.1, gate, 0, 0.55, deep - 0.22, deep, wall); if (gate + 1.3 < len) k.box(gate + 1.2, len + 0.1, 0, 0.55, deep - 0.22, deep, wall); }
   }
   if (gable) {

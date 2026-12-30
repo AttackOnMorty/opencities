@@ -302,13 +302,13 @@ const UNPACKS = () => {
   return typeof createImageBitmap === "function" && safari >= 17 && firefox >= 98;
 };
 
-export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5, scrub }: Extras & { town?: number; open?: number; scrub?: boolean }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry, uGrown: { value: number }) => THREE.Mesh) {
+export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5, scrub, cushions }: Extras & { town?: number; open?: number; scrub?: boolean; cushions?: boolean }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry, uGrown: { value: number }) => THREE.Mesh) {
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   blank.needsUpdate = true;
   const small = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
   const ready = { value: 0 }, shaded = { value: 0 }, trees = { value: 0 };
   const uniforms: Uniforms = { uPhotoNear: { value: blank }, uPhotoMid: { value: blank }, uPhotoFar: { value: blank }, uPhoto: ready, uTown: { value: town }, uOpen: { value: open }, uWidth: { value: new THREE.Vector3(...(photos ?? [1, 2, 3])) }, uNearAt: { value: new THREE.Vector2(...(spots?.near ?? [0, 0])) }, uMidAt: { value: new THREE.Vector2(...(spots?.mid ?? [0, 0])) }, uSunMap: { value: blank }, uSunView: { value: new THREE.Matrix4() }, uShaded: shaded, ...(!small && { uTops: { value: blank }, uTopsAt: { value: new THREE.Vector4(0, 0, 1, 0) } }), ...(hilly && { uWideMap: { value: blank }, uWideView: { value: new THREE.Matrix4() } }) };
-  const defines: Record<string, number> = { PHOTO: 1, ...(!small && { MIRROR: 1 }), ...(hilly && { HILLS: 1 }), ...(christmas && { FESTIVE: 1 }), ...(scrub && { SCRUB: 1 }) };
+  const defines: Record<string, number> = { PHOTO: 1, ...(!small && { MIRROR: 1 }), ...(hilly && { HILLS: 1 }), ...(christmas && { FESTIVE: 1 }), ...(scrub && { SCRUB: 1 }), ...(cushions && { CUSHIONS: 1 }) };
   const cells = new Set<Cell>();
   /** What the shadows are drawn with. It is kept, because making it again waits for everything the graphics chip still has to do. */
   const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), sending = sender(plain), owned: { dispose: () => void }[] = [blank, plain, sending];

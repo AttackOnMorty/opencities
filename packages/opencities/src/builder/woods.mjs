@@ -38,6 +38,7 @@ export function checkWoods(woods) {
     if (w.ridges && !w.mix?.[w.ridges]) say("`ridges` must be a plant in `mix`.");
     if (w.area && !(Array.isArray(w.area) && w.area.length > 2 && w.area.every((p) => p.length === 2 && p.every(Number.isFinite)))) say("`area` is a list of [latitude, longitude] corners.");
     if (w.scrub && !(w.area && w.scrub.apart >= 5 && w.scrub.tall?.length === 2)) say("`scrub` needs an `area`, `apart` of 5 meters or more, and `tall` with the lowest and the highest plant.");
+    for (const [k, most] of [["light", 255], ["green", 2], ["share", 1]]) if (w.scrub?.[k] !== undefined && !(w.scrub[k] > 0 && w.scrub[k] <= most)) say(`\`${k}\` of \`scrub\` is a number from 0 to ${most}.`);
     if (!/^https:\/\//.test(w.source ?? "")) say("`source` is the page that names these plants.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(w.checked ?? "")) say("`checked` is the date you looked.");
   });
@@ -66,10 +67,13 @@ export async function plantWoods(folder, say = () => {}) {
     if (before !== rows.length) say(`Took ${before - rows.length} trees off bare rock.`);
     if (scrub) {
       const photo = await greenAt(join(folder, "far.webp"), place.photos[2]), taken = new Set(rows.map(([x, y]) => `${Math.round(x / 2 / scrub.apart)},${Math.round(y / 2 / scrub.apart)}`)), [xs, ys] = [0, 1].map((k) => ring.map((c) => c[k])), step = scrub.apart * 2;
+      // No bush grows inside a house.
+      const house = new Set(), cell = 8, mark = (o) => { const xs = o.filter((_, i) => i % 2 === 0), ys = o.filter((_, i) => i % 2); for (let i = Math.floor(Math.min(...xs) / cell); i <= Math.max(...xs) / cell; i++) for (let j = Math.floor(Math.min(...ys) / cell); j <= Math.max(...ys) / cell; j++) house.add(`${i},${j}`); };
+      for (const [, , ...o] of scene.buildings ?? []) mark(o);
       // On a square grid with every plant moved a little, wherever the photo shows dark leaves. Lawns are brighter.
       for (let y = Math.min(...ys); y < Math.max(...ys); y += step) for (let x = Math.min(...xs); x < Math.max(...xs); x += step) {
         const a = Math.round(x + (lot(x, y, 1) - 0.5) * step * 0.9), b = Math.round(y + (lot(x, y, 2) - 0.5) * step * 0.9), seen = photo(a, b);
-        if (!here(a, b) || lie(a, b).high < above || !seen || seen.green < 1.01 || seen.light > (scrub.light ?? 105) || taken.has(`${Math.round(a / 2 / scrub.apart)},${Math.round(b / 2 / scrub.apart)}`)) continue;
+        if (!here(a, b) || lie(a, b).high < above || lie(a, b).slope < slope || !seen || seen.green < (scrub.green ?? 1.01) || seen.light > (scrub.light ?? 105) || patchy(a, b, 90, 9) > (scrub.share ?? 1) || house.has(`${Math.floor(a / cell)},${Math.floor(b / cell)}`) || taken.has(`${Math.round(a / 2 / scrub.apart)},${Math.round(b / 2 / scrub.apart)}`)) continue;
         rows.push([a, b, withShape(Math.round((scrub.tall[0] + (scrub.tall[1] - scrub.tall[0]) * lot(a, b, 3) ** 1.6) * 10), USUAL)]);
       }
       say(`Planted ${rows.length - before} plants of scrub where the photo shows leaves.`);

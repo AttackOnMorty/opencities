@@ -28,6 +28,7 @@
   "rock": "#8b7365",
   "photo": 0.75,
   "clear": 24000,
+  "scrub": true,
   "front": {
     "bay": 4.2,
     "inset": 0.36,

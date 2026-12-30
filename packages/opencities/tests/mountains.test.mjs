@@ -48,6 +48,10 @@ test("woods name plants from the catalog, with a source", () => {
   assert.equal(checkWoods([{ mix: { "Nosuchia plantus": 1 }, ...seen }]).length, 1);
   assert.equal(checkWoods([{ mix: { "Pinus densiflora": 1 }, ridges: "Quercus", ...seen }]).length, 1);
   assert.equal(checkWoods([{ mix: { "Pinus densiflora": 1 }, scrub: { apart: 9, tall: [2, 5] }, ...seen }]).length, 1);
+  // Dry scrub is brown, so a place can say how green and how light the photo is where it grows.
+  const area = [[36.45, 25.36], [36.45, 25.38], [36.46, 25.38]], dry = (more) => checkWoods([{ mix: { "Thymbra capitata": 1 }, area, scrub: { apart: 5, tall: [0.7, 2.2], ...more }, ...seen }]).length;
+  assert.equal(dry({ green: 0.5, light: 178, share: 0.8 }), 0);
+  assert.equal(dry({ share: 3 }), 1);
 });
 
 test("a hill's height, slope and ridge are read from its grid", () => {

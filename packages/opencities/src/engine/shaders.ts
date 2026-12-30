@@ -19,7 +19,7 @@ export const STONES: Record<Stone, { kind: number; color: string; shows: [number
   karst: { kind: 5, color: "#b9b3a6", shows: [0.7, 0.88] },
 };
 
-export type Look = { front?: { bay: number; inset: number; sill: number; frame: number; brick: number; balconies?: boolean }; walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: string[]; /** With `tiles`, gives low houses single slopes, gables and peaks at their own pitch, in these colors. */ clay?: string[]; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** On a hilly map, streets and parks within this many meters of the center are painted in a second, sharper picture. It takes 22 MB of graphics memory. */ close?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** What the bare rock is, so it is drawn with the right marks. Without it, cliffs look like old weathered granite. The color still comes from `rock`. */ stone?: Stone; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
+export type Look = { /** Bushes under 3 m are low brown and olive cushions, as on dry Aegean hills. */ scrub?: boolean; front?: { bay: number; inset: number; sill: number; frame: number; brick: number; balconies?: boolean }; walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: string[]; /** With `tiles`, gives low houses single slopes, gables and peaks at their own pitch, in these colors. */ clay?: string[]; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** On a hilly map, streets and parks within this many meters of the center are painted in a second, sharper picture. It takes 22 MB of graphics memory. */ close?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** What the bare rock is, so it is drawn with the right marks. Without it, cliffs look like old weathered granite. The color still comes from `rock`. */ stone?: Stone; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
 
 /** The time of day. See light.ts. */
 const day = /* glsl */ `
@@ -1272,6 +1272,11 @@ const tree = /* glsl */ `
     if (coniferForm() >= 0.0) p.x += (fract(aTree.w * 7.1) - 0.5) * 0.09 * p.y;
     p.xz = turn * p.xz * wide;
     if (shapeOf() == 13.0 && p.y < 0.01) p.y += dot(aGround.yz, p.xz);
+    #ifdef CUSHIONS
+    // A bush under 3 m is a low cushion on the ground, without a trunk that shows.
+    float low = 1.0 - smoothstep(2.6, 3.2, aTree.z - 100.0 * shapeOf());
+    p = mix(p, vec3(p.x * 1.7, (p.y - 0.34) * 1.15, p.z * 1.7), low);
+    #endif
     return p * (aTree.z - 100.0 * shapeOf()) * uGrown + vec3(aTree.x, aGround.x, aTree.y);
   }
 `;
@@ -1283,7 +1288,7 @@ export const treeTop = /* glsl */ `
   flat varying float vForm;
   #ifdef SCRUB
   uniform float uOpen; uniform vec3 uSun;
-  flat varying vec2 vScrub; // how far it is a bush on an open slope, and how much sun that slope gets
+  flat varying vec2 vScrub; // how far it is a bush on an open slope, or 2 for a low cushion, and how much sun that slope gets
   #endif
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist; varying float vLeaf; varying float vUp; varying float vSeed; varying float vShape;
   void plant(vec3 p, vec3 offset, vec3 direction, float leaf) {
@@ -1295,6 +1300,9 @@ export const treeTop = /* glsl */ `
     vLeaf = leaf; vUp = p.y; vShape = shapeOf(); vSeed = fract(aTree.w * 91.7); vForm = coniferForm();
     #ifdef SCRUB
     vScrub = vec2((1.0 - smoothstep(7.0, 9.0, aTree.z - 100.0 * shapeOf())) * smoothstep(uOpen - 15.0, uOpen + 15.0, aGround.x), clamp(dot(normalize(vec3(-aGround.y, 1.0, -aGround.z)), uSun) / uSun.y, 0.2, 1.3));
+    #ifdef CUSHIONS
+    if (aTree.z - 100.0 * shapeOf() < 3.0) vScrub.x = 2.0;
+    #endif
     #endif
     vec4 mv = modelViewMatrix * vec4(vPos, 1.0);
     vDist = -mv.z;
@@ -1417,7 +1425,9 @@ export const treeLight = /* glsl */ `
     }
     #ifdef SCRUB
     // Bushes on a dry slope are as brown as the slope, or they would stand out like dots.
-    green = mix(green, vec3(0.232, 0.226, 0.142) * (0.86 + 0.28 * vSeed), 0.85 * vScrub.x);
+    float open = min(vScrub.x, 1.0);
+    vec3 dry = vScrub.x > 1.5 ? mix(vec3(0.232, 0.226, 0.142), vec3(0.34, 0.27, 0.165), smoothstep(0.35, 0.8, vSeed)) : vec3(0.232, 0.226, 0.142);
+    green = mix(green, dry * (0.86 + 0.28 * vSeed), 0.85 * open);
     #endif
     vec3 c = (vLeaf > 0.5 ? green * leafShade(clump, close) : bark) * tint;
     if (bloom > 0.0 && vLeaf > 0.5) {
@@ -1439,7 +1449,7 @@ export const treeLight = /* glsl */ `
     float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
     #ifdef SCRUB
     // A slope that turns away from the sun darkens what grows on it too.
-    sun *= mix(1.0, vScrub.y * vScrub.y, vScrub.x);
+    sun *= mix(1.0, vScrub.y * vScrub.y, open);
     #endif
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;
     c *= mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp));

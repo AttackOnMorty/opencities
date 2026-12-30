@@ -316,5 +316,85 @@
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/santorini-churches.mjs",
       "used": "Shape of Blue Domes of Oia"
     }
+  ],
+  "woods": [
+    {
+      "mix": {
+        "Thymbra capitata": 0.4,
+        "Sarcopoterium spinosum": 0.35,
+        "Pistacia lentiscus": 0.25
+      },
+      "above": 12,
+      "slope": 0.18,
+      "scrub": {
+        "apart": 5,
+        "tall": [
+          0.7,
+          2.2
+        ],
+        "green": 0.5,
+        "light": 178,
+        "share": 0.8
+      },
+      "source": "https://eunis.eea.europa.eu/habitats/114",
+      "checked": "2026-12-30",
+      "area": [
+        [
+          36.4575,
+          25.3665
+        ],
+        [
+          36.4575,
+          25.389
+        ],
+        [
+          36.4665,
+          25.389
+        ],
+        [
+          36.4665,
+          25.3665
+        ]
+      ]
+    },
+    {
+      "mix": {
+        "Thymbra capitata": 0.4,
+        "Sarcopoterium spinosum": 0.35,
+        "Pistacia lentiscus": 0.25
+      },
+      "above": 12,
+      "slope": 0.18,
+      "scrub": {
+        "apart": 5,
+        "tall": [
+          0.7,
+          2.2
+        ],
+        "green": 0.5,
+        "light": 178,
+        "share": 0.8
+      },
+      "source": "https://eunis.eea.europa.eu/habitats/114",
+      "checked": "2026-12-30",
+      "area": [
+        [
+          36.4125,
+          25.4125
+        ],
+        [
+          36.4125,
+          25.4325
+        ],
+        [
+          36.4385,
+          25.4345
+        ],
+        [
+          36.4385,
+          25.4125
+        ]
+      ]
+    }
   ]
 }
