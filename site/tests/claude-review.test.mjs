@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { answerIn, answerOnce, askClaude, cardIn, filesOf, kindOf, MODELS, orderOf, plain, readGitHub, resultOf, rulesFor, schemaFor, setLabel, shorter, textOf, waiting, WITH_CARD } from "../scripts/claude-review.mjs";
+import { answerIn, answerOnce, askClaude, cardIn, filesOf, kindOf, MODELS, orderOf, plain, readGitHub, resultOf, rulesFor, schemaFor, setLabel, shorter, textOf, TWICE, waiting, WITH_CARD } from "../scripts/claude-review.mjs";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 test("each kind gets its own rules", () => {
@@ -183,6 +183,14 @@ test("a round reads new versions once, the longest waiting first, and never draf
   assert.deepEqual(waiting(pulls, now), [2, 7, 1, 8]);
   assert.deepEqual(waiting([pulls[5]], now + 30 * 60_000), [6]);
 });
+test("a version that two reviews answered at once is read again in the next round, and shows as being read until then", async () => {
+  const pull = (description) => ({ number: 1, isDraft: false, createdAt: "2026-12-20T00:00:00Z", timelineItems: { nodes: [] }, commits: { nodes: [{ commit: { status: { contexts: [{ context: "claude-review", state: "PENDING", description, createdAt: "2026-12-28T10:00:00Z" }] }, checkSuites: { nodes: [] } } }] } });
+  const now = Date.parse("2026-12-28T10:00:01Z"), said = [];
+  await answerOnce({ last: async (_, nth = 0) => said.length === 0 || nth === 1, status: async (...s) => { said.push(s); return { id: 2 }; } }, 1, "success", "");
+  assert.deepEqual(said.at(-1), ["pending", TWICE]);
+  assert.deepEqual([waiting([pull(TWICE)], now), waiting([pull("Claude is reading it")], now)], [[1], []]);
+  assert.doesNotMatch(TWICE, /a person decides$/); // site/src/lib/queue.ts shows only those as a person's
+});
 test("a version that waits for a person isn't read again", () => {
   const as = ({ state, says }) => ({ context: "claude-review", state: state.toUpperCase(), description: says, createdAt: "2026-12-28T10:00:00Z" });
   const pass = resultOf({ verdict: "pass" }, []), stop = resultOf({ verdict: "stop" }, []), unsure = resultOf({ verdict: "unsure" }, []), large = resultOf({ verdict: "pass" }, ["a.mjs"]), broke = { state: "error", says: "Claude couldn't review it, so a person decides" };
@@ -221,7 +229,9 @@ test("Claude reads a pull request's code as it was written, on every page", asyn
 });
 
 test("Claude's card has one short line for a phone, and a card without it still counts", () => {
-  assert.equal(cardFrom({ card: { ...CARD, glance: `A tram on\nMain Street. ${"x".repeat(200)}` } }).glance.length, 90);
+  assert.equal(cardFrom({ card: { ...CARD, glance: `A tram on\nMain Street. ${"x".repeat(200)}` } }).glance, "A tram on Main Street.…");
+  assert.equal(cardFrom({ card: { ...CARD, glance: "Back closes the phone swipe view in the review queue; small conflicting changes go under Needs a person" } }).glance, "Back closes the phone swipe view in the review queue; small conflicting changes go under…", "never half a word");
+  assert.equal(cardFrom({ card: { ...CARD, glance: "x".repeat(200) } }).glance.length, 90);
   assert.ok(cardFrom({ card: { ...CARD, glance: "A tram on\nMain Street." } }).glance === "A tram on Main Street.");
   assert.ok(cardFrom({ card: CARD }) && !("glance" in cardFrom({ card: CARD })));
   assert.ok(WITH_CARD.properties.card.required.includes("glance"));
