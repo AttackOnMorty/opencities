@@ -1520,8 +1520,18 @@ export const streetFragment = /* glsl */ `
     float grain = (soft(vPos.xz * 9.0) - 0.5) * close + (soft(vPos.xz * 0.35) - 0.5) * 0.9;
     vec3 c;
     // Where a place says which of its streets have small setts, every stone lies in rows across its street.
-    bool rows = uWalk > 4.5;
-    if (uWalk > 2.5 && !rows) {
+    bool rows = uWalk > 4.5 && uWalk < 5.5;
+    bool soil = uWalk > 5.5;
+    if (soil) {
+      // A bed around a trunk: earth and bits of bark, a few weeds, and a narrow stone rim. "free" and "half_" are half its length and width.
+      float rim = min(half_ - off, free - abs(along)), bits = soft(vPos.xz * 31.0) * 0.6 + soft(vPos.xz * 73.0) * 0.4;
+      c = mix(vec3(0.21, 0.165, 0.12), vec3(0.40, 0.315, 0.225), mix(0.5, bits, close));
+      c = mix(c, vec3(0.30, 0.37, 0.17), 0.75 * close * smoothstep(0.60, 0.74, soft(vPos.xz * 5.0 + 9.0)) * smoothstep(0.35, 0.6, bits));
+      // It lies a little lower than the paving, so the rim shades it.
+      c *= mix(0.62, 1.0, smoothstep(0.07, 0.19, rim));
+      float aa = max(fwidth(rim), 0.001);
+      c = mix(c, vec3(0.66, 0.64, 0.60) * (1.0 + 0.2 * grain), 1.0 - smoothstep(0.07 - aa, 0.07 + aa, rim));
+    } else if (uWalk > 2.5 && !rows) {
       bool crossing = uWalk > 3.5;
       c = (crossing ? vec3(0.18, 0.45, 0.63) : vec3(0.31, 0.326, 0.335)) * (1.0 + 0.14 * grain);
       float rim = within(half_ - off, 0.06, 0.16);
@@ -1586,6 +1596,8 @@ export const streetFragment = /* glsl */ `
     c = mix(c, vec3(0.90, 0.92, 0.95), uSnow * (uWalk > 0.5 ? 0.85 : 0.55));
     float rain = uStorm * (1.0 - uSnow);
     vec3 water = rain > 0.01 ? rainOn(across, along, half_, rain) : vec3(0.0);
+    // Soil drinks the rain, so no puddle stands on it.
+    if (soil) water.yz = vec2(0.0);
     // What soaks up water turns darker.
     c *= mix(1.0, uWalk > 0.5 ? 0.66 : 0.58, water.x) * mix(1.0, 0.8, water.y);
     #ifdef HILLS
