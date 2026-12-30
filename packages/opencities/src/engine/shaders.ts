@@ -840,6 +840,14 @@ export const terrainFragment = /* glsl */ `
     return 0.66 + 0.56 * broad - 0.30 * smoothstep(0.52, 0.72, streak) * smoothstep(0.35, 0.6, broad) + 0.26 * (slab - 0.5) + 0.34 * fine * near;
   }
   #endif
+  #ifndef COUNTRY
+  // How much of a street there is in a color that mixes it with the ground beside it. A mix with anything else is none.
+  float pavedOn(vec3 ground, vec3 plain) {
+    vec3 across = uRoadColor - ground;
+    float part = clamp(dot(plain - ground, across) / dot(across, across), 0.0, 1.0);
+    return smoothstep(0.08, 0.4, part) * (1.0 - smoothstep(0.04, 0.09, distance(plain, ground + across * part) / max(part, 0.08)));
+  }
+  #endif
   void main() {
     // Before anything is left out, because a point's neighbors must still be there to compare with.
     float px = length(fwidth(vPos.xz));
@@ -952,9 +960,11 @@ export const terrainFragment = /* glsl */ `
     #ifndef COUNTRY
     // Where the photo is too coarse to show a street, the map's own street stays, or the houses would stand on bare ground.
     // A street is only a pixel or two wide in this picture, so one that is mixed with the ground beside it counts too. The edge of a lawn is a mix as well, but of another color.
-    vec3 across = uRoadColor - uGroundColor;
-    float part = clamp(dot(plain.rgb - uGroundColor, across) / dot(across, across), 0.0, 1.0);
-    float paved = smoothstep(0.08, 0.4, part) * (1.0 - smoothstep(0.04, 0.09, distance(plain.rgb, uGroundColor + across * part) / max(part, 0.08)));
+    float paved = pavedOn(uGroundColor, plain.rgb);
+    #ifdef STRAW
+    // Wild grass is painted in a color of its own, and trails run through it.
+    paved = max(paved, pavedOn(uWildColor, plain.rgb));
+    #endif
     town *= 1.0 - 0.75 * max(paved, 1.0 - smoothstep(0.04, 0.11, distance(plain.rgb, uRoadColor))) * smeared(vPos.xz);
     #endif
     c = mix(c, mix(mix(real, uWaterColor, 0.6), real, dry), uPhoto * mix(town, 0.4 + 0.6 * town, max(1.0 - dry, smoothstep(1.02, 1.12, plain.g / max(plain.r, 0.001)))));

@@ -9,9 +9,9 @@ type Spot = [x: number, z: number];
 /** Tall grass in one outline. `high` is its usual height in meters. */
 export type Meadow = { prairie: boolean; /** Grass that nobody planted or cuts, in a color that comes from the rain. */ wild?: boolean; /** Its sides, each from one corner to the next. */ sides: [ax: number, az: number, bx: number, bz: number][]; high: number; box: [x0: number, z0: number, x1: number, z1: number] };
 /** `density` is tufts per meter each way. Up to `close` meters all of them stand, and at `reach` none. */
-export type Size = { density: number; close: number; reach: number; cards: number; /** Each card is bent in the middle, so fewer of them cover the ground as well. */ folded?: boolean };
+export type Size = { density: number; close: number; reach: number; cards: number };
 export const DESKTOP: Size = { density: 3.2, close: 7, reach: 38, cards: 2 };
-export const PHONE: Size = { density: 2.5, close: 4, reach: 26, cards: 2, folded: true };
+export const PHONE: Size = { density: 2.5, close: 4.5, reach: 26, cards: 2 };
 /** Tufts are chosen again after this many meters, from far enough that none is missing before the next time. */
 const AGAIN = 3;
 /** Nothing grows closer than this to a street, a path or a wall, and it is lower up to a meter from one. */
@@ -140,21 +140,10 @@ const vertex = /* glsl */ `
     float gust = sin(dot(aRoot.xz, vec2(0.52, 0.3)) - uTime * 1.5) * 0.6 + sin(dot(aRoot.xz, vec2(-0.23, 0.71)) - uTime * 1.1) * 0.4;
     vec2 wind = vec2(0.86, 0.35) * (0.16 + 0.15 * gust + 0.035 * sin(uTime * 6.0 + angle * 3.0));
     vec2 bend = lean + wind * (1.0 - 0.4 * prairie) + press * 1.1 * off.xz / max(length(off.xz), 0.08);
-    float free = aSlope.z * ${EDGE.toFixed(1)}, wide = pow(grown, 0.6), size = min(uWide * wide, uWide + 1.6 * free) * step(0.001, full), arch = t * t;
+    float free = aSlope.z * ${EDGE.toFixed(1)}, wide = pow(grown, 0.6), across = position.x * min(uWide * wide, uWide + 1.6 * free) * step(0.001, full), arch = t * t;
     // Only tufts right before the eye need a second card. Farther off a look passes through many of them.
-    if (position.z > 0.5) {
-      #ifdef PHONE
-      size *= 1.0 - smoothstep(4.0, 6.5, distance(aRoot.xyz, cameraPosition));
-      #else
-      size *= 1.0 - smoothstep(4.5, 7.0, distance(aRoot.xyz, cameraPosition));
-      #endif
-    }
-    float across = position.x * size, fold = 0.0;
-    #ifdef PHONE
-    // Each card is bent like an open book. It then hides the ground from every side, and no straight line of stems shows.
-    fold = (abs(position.x) - 0.25) * 0.9 * size;
-    #endif
-    vec3 p = aRoot.xyz + vec3(side.x * across - side.y * fold + bend.x * arch * high, high * t * (1.0 - 0.22 * dot(bend, bend) * t) * (1.0 - 0.45 * press) - 0.02, side.y * across + side.x * fold + bend.y * arch * high);
+    if (position.z > 0.5) across *= 1.0 - smoothstep(4.5, 7.0, distance(aRoot.xyz, cameraPosition));
+    vec3 p = aRoot.xyz + vec3(side.x * across + bend.x * arch * high, high * t * (1.0 - 0.22 * dot(bend, bend) * t) * (1.0 - 0.45 * press) - 0.02, side.y * across + bend.y * arch * high);
     bool flat2 = position.z < 0.0;
     vec2 q = position.xy * min(uWide * 1.7 * grown, 0.4 + 1.8 * free) * step(0.001, full);
     if (flat2) p = aRoot.xyz + vec3(q.x, dot(q, aSlope.xy) + 0.03 + 0.02 * aLook.x, q.y);
@@ -196,14 +185,6 @@ const fragment = /* glsl */ `
     c = mix(c, vBeyond, smoothstep(0.35, 0.95, vRatio) * 0.9);
     gl_FragColor = vec4(far(c, vDist), cover);
   }
-  // A phone draws many small pixels, so it looks at fewer stems in each.
-  #ifdef PHONE
-  #define ENOUGH 0.6
-  #define ROWS 1.0
-  #else
-  #define ENOUGH 1.1
-  #define ROWS 2.0
-  #endif
   void main() {
     if (vStem.z < 0.0) {
       vec2 p = vStem.xy * 2.0;
@@ -220,7 +201,7 @@ const fragment = /* glsl */ `
     float x = vStem.x * 46.0, y = vStem.y, fine = max(fwidth(x), 0.001), cover = 0.0, seeds = 0.0, shade = 1.0;
     for (int i = -1; i <= 1; i++) {
       // Far off a stem is thinner than a pixel, and one of them says enough.
-      if (i != 0 && fine > ENOUGH) continue;
+      if (i != 0 && fine > 1.1) continue;
       float one = floor(x) + float(i);
       vec3 d = dice(vec2(one + 200.0, vStem.z));
       float a = d.x, b = d.y, c = d.z;
@@ -239,7 +220,7 @@ const fragment = /* glsl */ `
       if (much > cover) { cover = much; seeds = up > from ? 1.0 : 0.0; shade = 0.82 + 0.36 * b; }
     }
     // Low down, two rows of short leaves close the gaps, so what is behind hardly ever has to be drawn.
-    if (cover < 0.9 && y < 0.6 && vFull > 0.98 && vStem.w < 1.6) for (float row = 0.0; row < ROWS; row++) {
+    if (cover < 0.9 && y < 0.6 && vFull > 0.98 && vStem.w < 1.6) for (float row = 0.0; row < 2.0; row++) {
       float u = x * (1.7 + 0.6 * row) + (1.1 - 2.0 * row) * y + 0.37 * row, one = floor(u), off = abs(u - one - 0.5);
       vec3 d = dice(vec2(one + 200.0, vStem.z + 5.0 + 9.0 * row));
       float up = y / ((0.2 + 0.4 * d.x) * (1.0 - 0.99 * smoothstep(1.0, 1.6, vStem.w)));
@@ -253,16 +234,15 @@ const fragment = /* glsl */ `
 export function meadowOf(scene: THREE.Scene, roads: Roads, world: World, { defines, uniforms }: { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> }, file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number], small: boolean) {
   const meadows = meadowsOf(file, spot), size = small ? PHONE : DESKTOP, most = roomFor(size), still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const uFeet = { value: new THREE.Vector3() }, uTrail = { value: new THREE.Vector3() }, uTime = { value: 0 };
-  const material = new THREE.ShaderMaterial({ defines: { ...(small && { PHONE: 1 }), ...(defines.PHOTO && { PHOTO: 1 }), ...(defines.STREAMED_SCENERY && { STREAMED_SCENERY: 1 }) }, vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide,
+  const material = new THREE.ShaderMaterial({ defines: { ...(defines.PHOTO && { PHOTO: 1 }), ...(defines.STREAMED_SCENERY && { STREAMED_SCENERY: 1 }) }, vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide,
     // Soft edges without sorting, as for the grass on a lawn.
     alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     uniforms: { ...uniforms, uGold: { value: golden(file.rain) }, uFeet, uTrail, uTime, uClose: { value: size.close }, uReach: { value: size.reach }, uWide: { value: 1.55 / size.density }, uWildColor: { value: new THREE.Color().setStyle(wildColor(file.rain), THREE.LinearSRGBColorSpace) }, uMeadow: { value: new THREE.Color().setStyle(MEADOW, THREE.LinearSRGBColorSpace) } } });
   const points: number[] = [], faces: number[] = [];
   for (let i = 0; i < size.cards; i++) for (const t of [0, 1, 2]) {
     const n = points.length / 3;
-    for (const x of size.folded ? [-0.5, 0, 0.5] : [-0.5, 0.5]) points.push(x, t / 2, i);
-    const wide = size.folded ? 3 : 2;
-    if (t < 2) for (let a = n; a < n + wide - 1; a++) faces.push(a, a + 1, a + wide, a + wide, a + 1, a + wide + 1);
+    points.push(-0.5, t / 2, i, 0.5, t / 2, i);
+    if (t < 2) faces.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
   }
   const flat = points.length / 3;
   for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) points.push(x, z, -1);
