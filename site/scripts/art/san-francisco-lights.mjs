@@ -7,7 +7,7 @@ import { project } from "../../../packages/opencities/src/builder/geo.mjs";
 
 const by = process.env.BY, folder = new URL("../../../places/us/san-francisco/", import.meta.url), read = (f) => JSON.parse(readFileSync(new URL(f, folder), "utf8"));
 if (!by) throw new Error("Say whose work this is: BY=your-github-username node site/scripts/art/san-francisco-lights.mjs");
-const { center } = read("place.json"), { decks, tapers } = read("scene.json"), { from } = project(center), n = (v, k) => Math.round(v * k) / k;
+const { center } = read("place.json"), { decks, tapers, beams = [] } = read("scene.json"), { from } = project(center), n = (v, k) => Math.round(v * k) / k;
 /** Half meters to a spot. */
 const spot = ([x, y]) => { const { lat, lon } = from([x, y]); return [n(lat, 1e7), n(lon, 1e7)]; };
 const pointsOf = ([, ...l]) => Array.from({ length: l.length / 3 }, (_, i) => l.slice(i * 3, i * 3 + 3));
@@ -25,9 +25,12 @@ const heightAt = (line, [x, y]) => {
   for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]], d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((x - a[0]) * d[0] + (y - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1))), off = Math.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t); if (off < best[0]) best = [off, a[2] + (b[2] - a[2]) * t]; }
   return best[1];
 };
-const lines = [];
+// Where the map draws the vertical cables, the lights hang on them. They are its thin upright beams, in two rows, and the row to the northwest is lit.
+const ropes = beams.filter(([, thick, x, y, , x2, y2]) => thick === 0.18 && x === x2 && y === y2 && over([x, y])).map(([, , x, y, low, , , high]) => [x, y, low / 2, high / 2]), mean = (k) => ropes.reduce((t, r) => t + r[k], 0) / ropes.length;
+const [mx, my] = [mean(0), mean(1)], slope = ropes.reduce((t, r) => t + (r[0] - mx) * (r[1] - my), 0) / ropes.reduce((t, r) => t + (r[0] - mx) ** 2, 0);
+const lines = ropes.filter(([x, y, low, high]) => y - my > slope * (x - mx) && high - low > 2).sort((a, b) => a[0] - b[0]).map(([x, y, low, high]) => [[...spot([x, y]), n(low, 10)], [...spot([x, y]), n(high, 10)]]);
 let left = APART;
-for (let i = 0; i + 1 < cable.length; i++) {
+for (let i = 0; !ropes.length && i + 1 < cable.length; i++) {
   const [a, b] = [cable[i], cable[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
   for (; left < d; left += APART) {
     const t = left / d, at = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], top = (a[2] + (b[2] - a[2]) * t) / 2 - 1, low = heightAt(road, at) / 2 + 1;
