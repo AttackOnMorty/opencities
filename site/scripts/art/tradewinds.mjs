@@ -71,7 +71,8 @@ async function dig(hills) {
   const all = [...new Map([...open(fine), ...open(own.fine)])].sort(([a], [b]) => a - b), change = (list) => list.map((v, i) => v - (list[i - 1] ?? 0));
   return { ...own, fine: { across: own.fine.across, squares: change(all.map(([k]) => k)), steps: change(all.flatMap(([, h]) => h)) } };
 }
-const scene = json("scene.json"); scene.hills = await dig(scene.hills); save("scene.json", JSON.stringify(scene));
+// Twice, because a corner that the first round corrects can bring one more square over the limit. After that nothing changes.
+const scene = json("scene.json"); scene.hills = await dig(await dig(scene.hills)); save("scene.json", JSON.stringify(scene));
 const drawn = groundOf(scene.hills), ground = (u, v) => { const [x, y] = onMap(u, v); return drawn(x, -y); }, zero = groundFrom(scene.hills)(half(0, 0)) + (scene.hills.low ?? 0);
 
 // ---------------------------------------------------------------- colors
