@@ -61,7 +61,7 @@ const PAGES = 5;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** What stops a new Go and no train asks about, so that a Go from before would still land. */
-const UNASKED: Reason[] = ["spoke", "card", "option", "assigned"];
+const UNASKED: Reason[] = ["spoke", "card", "option", "assigned", "waiting", "look", "down"];
 const failed = (status: number): Reason => (status === 401 ? "signin" : [403, 404, 422].includes(status) ? "look" : "down");
 
 /** The decisions in a request, or null when it isn't one that our page sends. */
@@ -144,8 +144,9 @@ export function whyNot(d: Said, p: Pull | undefined, l: Pick<Look, "main" | "peo
 
 /** Sends a batch, and calls `tell` once for each decision as soon as it is known what became of it. Sending the same again writes only what is missing. */
 export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void): Promise<void> {
-  const { me, wait = pause, now = Date.now } = tools, began = now(), told = new Set<number>(), known = new Map<string, Promise<string[] | null>>(), as = { me, id: tools.id, now: began };
-  const say = (number: number, a: No | Done) => { if (!told.has(number)) { told.add(number); tell({ number, ...a }); } };
+  const { me, wait = pause, now = Date.now } = tools, began = now(), told = new Set<number>(), lasting = new Set<number>(), known = new Map<string, Promise<string[] | null>>(), as = { me, id: tools.id, now: began };
+  /** `lasting` holds the Goes that this person's own mark from before still lets land, so that none of them is told as refused. */
+  const say = (number: number, a: No | Done) => { if (!told.has(number)) { told.add(number); tell({ number, ...("why" in a && UNASKED.includes(a.why) && lasting.has(number) ? { why: "still" } as const : a) }); } };
   const left = (some: Said[]) => some.filter((d) => !told.has(d.number)), isGo = (d: Said) => doesOf(d.choice) === "go";
   /** Every path that it changes, also the old name of a renamed file, or null when GitHub doesn't list them all. One version's files never change. */
   const files = (p: Pull) => {
@@ -172,7 +173,8 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
     for (let n = 0; n < 3 && heads === undefined && unknown(l); n++) { await wait(1500); l = await read(); }
     for (const d of some) {
       const p = l.pulls.get(d.number), no = whyNot(d, p, l, p && isGo(d) ? await files(p) : null, as);
-      if (no) say(d.number, isGo(d) && p && UNASKED.includes(no.why) && await lands(d, p, l) ? { why: "still" } : no);
+      if (isGo(d) && p) { if (await lands(d, p, l)) lasting.add(d.number); else lasting.delete(d.number); }
+      if (no) say(d.number, no);
     }
     return l;
   };
@@ -213,7 +215,7 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
     if (b.dry) { for (const d of left(b.decisions)) say(d.number, { ok: "ready" }); return; }
 
     /** The pull request as it is right before something is written on it, or null when that can't be sent any more. Another tab or device may have just sent the same, and somebody may have pushed. */
-    const again = async (d: Said) => { await turn(); const l = await see([d], first.heads); return told.has(d.number) ? null : l.pulls.get(d.number)!; };
+    const again = async (d: Said, heads = first.heads) => { await turn(); const l = await see([d], heads); return told.has(d.number) ? null : l.pulls.get(d.number)!; };
     await each(b.decisions.filter((d) => !isGo(d)), async (d) => {
       const p = await again(d), words = wordsOf(d), own = same(p?.author?.login, me);
       if (!p) return;
@@ -225,15 +227,18 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
         if (url && ((m?.state === "PENDING" && same(m.creator?.login, me)) || await send(d, ...marking(d, p.headRefOid, "pending", laterWords(d.number, me))))) say(d.number, { ok: "author", url });
       } else {
         const { url } = await comment(d, p, words);
-        if (url && await send(d, "PATCH", `pulls/${p.number}`, { state: "closed" })) say(d.number, { ok: "closed", url });
+        if (url && await again(d) && await send(d, "PATCH", `pulls/${p.number}`, { state: "closed" })) say(d.number, { ok: "closed", url });
       }
     });
 
     const goes = b.decisions.filter(isGo);
+    /** Claude's answer can come between two looks, and an unsure one needs the reason in a comment first. */
+    const turned = (d: Said, p: Pull) => unsure(p) && !unsure(first.pulls.get(d.number)!);
     let wrote = false;
     await each(goes, async (d) => {
       const words = wordsOf(d), why = unsure(first.pulls.get(d.number)!), p = why || words ? await again(d) : null;
-      if (p) wrote = (await comment(d, p, why ? `Clearing ${d.sha}: ${words || `${me} decided it on the review queue, ${SITE}/dev/queue.`}` : words)).fresh || wrote;
+      if (p && turned(d, p)) say(d.number, { why: "waiting" });
+      else if (p) wrote = (await comment(d, p, why ? `Clearing ${d.sha}: ${words || `${me} decided it on the review queue, ${SITE}/dev/queue.`}` : words)).fresh || wrote;
     });
     if (!left(goes).length) return;
     // A mark counts only when nobody spoke after it, so our own comments have to be older than it by GitHub's clock.
@@ -241,11 +246,19 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
     const second = await see(left(goes));
     /** What took a Go off, or null: the person's own Take back since they were asked, or somebody else's mark since the page was read. A page that lost its connection offers Take back while this goes on, and that has to win, however the two cross. A later mark hides an earlier one, so this needs them all. */
     const asked = since(b.asked ?? "1970-01-01", began);
-    /** Every mark that a commit ever had, the newest first, or null when GitHub doesn't give them all. */
-    const marksOn = async (sha: string) => {
-      const all: Awaited<ReturnType<Tools["marks"]>> = [];
+    const late = () => now() - began > LATEST;
+    /** Every mark that a commit ever had, the newest first, or null when GitHub doesn't give them all, or `stop` says that there is no time left. */
+    const marksOn = async (sha: string, stop = () => false) => {
+      const all: Awaited<ReturnType<Tools["marks"]>> = [], page = async (n: number) => { const some = await tools.marks(sha, n); return { some: some.filter((s) => s.context === MARK), full: some.length === 100 }; };
       try {
-        for (let n = 1; n <= PAGES; n++) { const some = await tools.marks(sha, n); all.push(...some.filter((s) => s.context === MARK)); if (some.length < 100) return all; }
+        for (let n = 1, full = true; full; n++) {
+          if (n > PAGES || stop()) return null;
+          const got = await page(n);
+          all.push(...got.some); full = got.full;
+          // The older ones took their time, and a new one is always on the first page.
+          if (!full && n > 1) all.unshift(...(await page(1)).some);
+        }
+        return all;
       } catch (e) { console.warn(`/api/decide: the marks of ${sha}: ${(e as Error).message}`); }
       return null;
     };
@@ -255,16 +268,15 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
       const off = marks.find((s) => { const at = Date.parse(s.created_at); return s.state !== "success" && (at > before || at >= (mine(s) ? asked : since(d.read, began))); });
       return !off ? null : mine(off) ? { ok: "back" } : { why: "spoke", who: off.creator?.login ?? "somebody" };
     };
-    const late = () => now() - began > LATEST;
     await each(goes, async (d) => {
       if (late()) return;
-      const p = second.pulls.get(d.number)!;
-      // Claude's answer can have come between the two looks, and an unsure one needs the reason in a comment first.
-      if (unsure(p) && !unsure(first.pulls.get(d.number)!)) return say(d.number, { why: "waiting" });
+      // A train can take a mark at once, and the ones before this took their time. So each is looked at once more right before its own, and the newest marks last of all.
+      const p = await again(d, second.heads);
+      if (!p) return;
+      if (turned(d, p)) return say(d.number, { why: "waiting" });
       if (await stands(d, p, second)) return say(d.number, { ok: "train" });
-      // A train can take a mark at once, so this asks right before it.
-      await turn();
-      const marks = await marksOn(d.sha), off = taken(d, marks);
+      const marks = await marksOn(d.sha, late), off = taken(d, marks);
+      if (marks && off) lasting.delete(d.number);
       // This person cleared it again after that, somewhere else, so it can land although this Go adds nothing.
       if (off) return say(d.number, marks?.[0]?.state === "success" && same(marks[0].creator?.login, me) ? { why: "still" } : off);
       if (late()) return;
@@ -291,6 +303,7 @@ export async function submit(b: Batch, tools: Tools, tell: (a: Answer) => void):
       // Somebody else's newer mark is theirs to change. Ours has to go, or a train would still take it. After a push it goes too, because a branch can come back to that commit.
       let gone = newest?.headRefOid === d.sha && !!m && !same(m.creator?.login, me);
       for (let n = 0; !gone && n < 3; n++) { if (n) await wait(3000); gone = (await mark(d, "failure", offWords(d.number))).ok; }
+      if (gone) lasting.delete(d.number);
       say(d.number, gone ? no : { why: "still" });
     }
   } catch (e) { console.warn(`/api/decide: ${(e as Error).message}`); } finally {

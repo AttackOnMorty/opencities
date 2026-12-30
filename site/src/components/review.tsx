@@ -301,7 +301,8 @@ export function ReviewQueue({ b }: { b: Review }) {
     const now = new Set(list.map((o) => o.said.number)), work = () => decide(asked, list.map((o) => o.said), (a, heard) => {
       setSent((old) => old.map((s) => (s.said.number === a.number ? { ...s, answer: a, at: Date.now(), heard } : s)));
       told(a);
-      if ("ok" in a) { setChoices((all) => { const next = forgetOne(all, a.number); keep(KEY, next); return next; }); setStay((all) => forgetOne(all, a.number)); }
+      // Another tab may hold a newer answer by now, and only the one that was sent is done.
+      if ("ok" in a) { const o = list.find((x) => x.said.number === a.number)!; setChoices((all) => { const c = all[a.number]; if (!c || c.choice !== o.said.choice || c.note.trim() !== o.said.note) return all; const next = forgetOne(all, a.number); keep(KEY, next); return next; }); setStay((all) => forgetOne(all, a.number)); }
     });
     setSent((old) => [...list.map((o) => ({ ...o, answer: null, at: 0, heard: 0 })), ...old.filter((s) => !now.has(s.said.number))]);
     setSaid(""); setText("");
