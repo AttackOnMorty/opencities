@@ -590,8 +590,9 @@ export function checkPostboxes({ source, read, boxes }, { center, reach, id }) {
 }
 
 /** `piers.json` is made by a command: [map id, kind, line, width] for each pier and [map id, outline] for each marina, both in steps of millionths of a degree. */
-export function checkPiers({ source, read, piers, marinas }, { center, reach }) {
-  if (!/OpenStreetMap/.test(source ?? "") || !DAY.test(read ?? "") || !Array.isArray(piers) || !Array.isArray(marinas)) return ["must be made with npm run piers"];
+export function checkPiers({ source, license, read, piers, marinas, ...other }, { center, reach }) {
+  // Claude's review skips this file, so nothing else may stand in it, not even a note.
+  if (source !== "OpenStreetMap contributors" || license !== "ODbL" || typeof read !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(read) || Object.keys(other).length || !Array.isArray(piers) || !Array.isArray(marinas)) return ["must be made with npm run piers"];
   const bad = [], ids = new Set(), { exact } = project(center);
   const test = (id, line, least, say) => {
     if (!Array.isArray(line) || line.length % 2 || line.length < least * 2 || !line.every(Number.isInteger)) return say(`needs a line of ${least} or more corners`);
@@ -603,7 +604,7 @@ export function checkPiers({ source, read, piers, marinas }, { center, reach }) 
     const say = (m) => bad.push(`${id}: ${m}`);
     if (!/^w\d{1,15}$/.test(id ?? "") || ids.has(id)) say("needs its own map id");
     ids.add(id);
-    if (!PIERS.includes(kind) || rest.length || (wide !== undefined && (isArea(kind) || !(wide >= WIDE[0] && wide <= WIDE[1])))) { say("has a kind or a width we don't use"); continue; }
+    if (!PIERS.includes(kind) || rest.length || (wide !== undefined && (isArea(kind) || typeof wide !== "number" || !(wide >= WIDE[0] && wide <= WIDE[1])))) { say("has a kind or a width we don't use"); continue; }
     test(id, line, isArea(kind) ? 3 : 2, say);
   }
   for (const [id, line, ...rest] of marinas) { const say = (m) => bad.push(`${id}: ${m}`); if (!/^[wr]\d{1,15}$/.test(id ?? "") || rest.length) say("needs its own map id"); test(id, line, 3, say); }
