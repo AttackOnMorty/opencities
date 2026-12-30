@@ -71,7 +71,7 @@ const fromDrive = (x, y) => min(...northDrive.slice(1).map(([bx, by], i) => { co
 const dip = (x, y) => -0.15 * max(0, min(1, WIDE / 2 + 0.1 - fromDrive(x, y)));
 /** The squares of grass on that slope, `size` meters wide. */
 const slope = (size) => { const all = []; for (let x = -52; x < 52; x += size) for (let y = -8; y < 52; y += size) if (land(x + size / 2, y + size / 2) > SOUTH + 0.04 && !(Math.abs(x + size / 2) < W - 1 && y + size / 2 < D - 1)) all.push([[x, y], [x + size, y], [x + size, y + size], [x, y + size]]); return all; };
-/** `far` is the drawing for the light shape. It leaves out the two curved stairs and the grass on the slope, which `flights` puts back, because people walk on the light shape. */
+/** `far` is the drawing for the light shape. It leaves out the two curved stairs, and the grass and the drive on the slope, which `flights` puts back, because people walk on the light shape. */
 function residence(far = false) {
   const h = parts({ ground: land }), { k, block } = h, body = ringOf(-W, W, -D, D), bay = 4.55;
   // The walls: rough stone below on the south side, then two tall floors.
@@ -148,7 +148,7 @@ function residence(far = false) {
 
   // The land up to the north door, with the drive that curves through the portico. On the east it stops at the visitor screening building.
   if (!far) for (const quad of slope(2)) k.quad(GRASS, ...quad.map(([x, y]) => k.on(x, y, dip(x, y))));
-  k.path(DRIVE, northDrive, WIDE, 0.06, { curb: "stone #c4c0b7", curbHigh: 0.05 });
+  if (!far) k.path(DRIVE, northDrive, WIDE, 0.06, { curb: "stone #c4c0b7", curbHigh: 0.05 });
   eastWing(h);
   return h.save(far ? "white-house-far" : "white-house", SOUTH);
 }
@@ -207,7 +207,7 @@ function eastWing({ k, block }) {
 
 const at = [38.897682706, -77.036559331], files = [residence(), westWing(), residence(true)];
 
-/** The slope and the curved stairs of the light shape: slopes over the steps with straight sides, so people walk on the steps and can't get in from the side. */
+/** The slope, its drive and the curved stairs of the light shape: slopes over the steps with straight sides, so people walk on the steps and can't get in from the side. */
 function flights(model) {
   const n = 27, a0 = 30, a1 = 83, r0 = 9.35, r1 = 11.3, rise = STATE - SOUTH, up = (a) => Math.min(rise, (rise / n) * (((a - a0) * n) / 50 + 0.7)), last = [0, 0, 0], corners = [...model.corners], add = [];
   for (let i = 0; i < corners.length; i += 3) for (let j = 0; j < 3; j++) last[j] += corners[i + j];
@@ -222,7 +222,10 @@ function flights(model) {
   // The same slope as up close, so shoes rest on the grass.
   const known = new Map(), at = ([x, y]) => { const key = `${x} ${y}`; if (!known.has(key)) known.set(key, put(x, land(x, y) + dip(x, y) - SOUTH, y)); return known.get(key); };
   const turf = slope(4).flatMap((quad) => { const [a, b, c, d] = quad.map(at); return [a, b, c, a, c, d]; });
-  return { ...model, corners, faces: [...model.faces, ["#d9d5cc", "plain", ...add], [GRASS.split(" ")[1], "plain", ...turf]] };
+  // The drive, as wide and as high as up close.
+  const paving = northDrive.map(([x, y], i) => { const [a, b] = [northDrive[max(0, i - 1)], northDrive[min(northDrive.length - 1, i + 1)]], d = hypot(b[0] - a[0], b[1] - a[1]), [nx, ny] = [(a[1] - b[1]) / d, (b[0] - a[0]) / d]; return [-1, 1].map((q) => { const p = [x + (nx * q * WIDE) / 2, y + (ny * q * WIDE) / 2]; return put(p[0], land(...p) - SOUTH + 0.06, p[1]); }); });
+  const drive = paving.slice(1).flatMap(([a, b], i) => { const [c, d] = paving[i]; return [c, a, b, c, b, d]; });
+  return { ...model, corners, faces: [...model.faces, ["#d9d5cc", "plain", ...add], [GRASS.split(" ")[1], "plain", ...turf], [DRIVE.split(" ")[1], "plain", ...drive]] };
 }
 /** A spot on the map from meters east and north of the middle of the house. */
 const spot = ([east, north]) => [at[0] + north / 111320, at[1] + east / (111320 * cos(rad(at[0])))].map((v) => Math.round(v * 1e7) / 1e7);
