@@ -48,6 +48,10 @@ blank.needsUpdate = true;
 /** Every material of a city shares these. Until the first night they are empty and count for nothing. */
 export const spillUniforms = () => ({ uSpillNear: { value: blank as THREE.Texture }, uSpillFar: { value: blank as THREE.Texture }, uSpillNearAt: { value: new THREE.Vector4(0, 0, 1, 0) }, uSpillFarAt: { value: new THREE.Vector4(0, 0, 1, 0) } });
 
+/** How high street lamps hang, and how far their light reaches on the ground, in meters. */
+export const LAMP = 8;
+const POOL = 9;
+
 /** Folds each wall down onto the ground in front of it, as a strip that is as bright as its lowest windows. Roofs are black and lie above, so a wall between two houses gives no light. */
 const stripVertex = /* glsl */ `
   attribute vec2 aWall; attribute vec4 aTurn; attribute vec2 aLow;
@@ -89,6 +93,23 @@ const stripFragment = /* glsl */ `
     gl_FragColor = vec4(color * color * min(sum, 1.0) * uShare, 1.0);
   }
 `;
+/** The pool of light under each street lamp. A roof above it hides it, like any other light. */
+const poolVertex = /* glsl */ `
+  uniform vec4 uAt; uniform float uSize;
+  void main() {
+    vec2 at = (position.xz - uAt.xy) / uAt.z;
+    // A lamp that is put away hangs far below the ground.
+    gl_Position = position.y < -800.0 || max(abs(at.x), abs(at.y)) > 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(at, clamp(-(position.y - ${LAMP}.0) / 9000.0, -1.0, 1.0), 1.0);
+    gl_PointSize = uSize;
+  }
+`;
+const poolFragment = /* glsl */ `
+  uniform float uShare;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, 1.0 - d * d);
+    gl_FragColor = vec4(vec3(0.62, 0.36, 0.15) * a * a * uShare, 1.0);
+  }
+`;
 const blurVertex = `varying vec2 vAt; void main() { vAt = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 /** A soft edge in one direction. Each look between two points takes both, so half as many are enough. */
 const blurFragment = /* glsl */ `
@@ -124,12 +145,15 @@ export const stale = (drawn: { x: number; z: number; version: number } | null, x
 
 type Picture = { size: number; half: number; slack: number; map: "uSpillNear" | "uSpillFar"; at: "uSpillNearAt" | "uSpillFarAt"; drawn: { x: number; z: number; version: number } | null; since: number; job: { x: number; z: number; version: number; fresh: boolean; left: Block[] } | null; targets: THREE.WebGLRenderTarget[] };
 
-export function buildSpill(uniforms: ReturnType<typeof spillUniforms>, uHours: THREE.IUniform<number>, small: boolean, blocks: () => Iterable<Block>, again: () => void) {
+export function buildSpill(uniforms: ReturnType<typeof spillUniforms>, uHours: THREE.IUniform<number>, small: boolean, blocks: () => Iterable<Block>, again: () => void, /** Where the street lamps hang. */ lamps?: THREE.BufferGeometry) {
   const pictures: Picture[] = [
     { size: 512, half: 160, slack: 30, map: "uSpillNear", at: "uSpillNearAt", drawn: null, since: 0, job: null, targets: [] },
     { size: small ? 512 : 1024, half: small ? 1100 : 1800, slack: small ? 220 : 360, map: "uSpillFar", at: "uSpillFarAt", drawn: null, since: 0, job: null, targets: [] },
   ];
   const strips = new THREE.ShaderMaterial({ vertexShader: stripVertex, fragmentShader: stripFragment, uniforms: { uAt: { value: new THREE.Vector4() }, uWide: { value: STRIP }, uShare: { value: 1 }, uHours }, side: THREE.DoubleSide });
+  const pools = new THREE.ShaderMaterial({ vertexShader: poolVertex, fragmentShader: poolFragment, uniforms: { uAt: strips.uniforms.uAt, uSize: { value: 1 }, uShare: { value: 1 } }, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  const lit = lamps && new THREE.Points(lamps, pools);
+  if (lit) lit.frustumCulled = false;
   const blurOf = (add: boolean) => new THREE.ShaderMaterial({ vertexShader: blurVertex, fragmentShader: blurFragment, uniforms: { uFrom: { value: null as THREE.Texture | null }, uStep: { value: new THREE.Vector2() }, uSoft: { value: 1 }, uMuch: { value: 1 } }, depthTest: false, depthWrite: false, ...(add && { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) });
   const soften = blurOf(false), add = blurOf(true);
   const quad = new THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), soften), eye = new THREE.Camera(), black = new THREE.Color(0), was = new THREE.Color();
@@ -142,6 +166,7 @@ export function buildSpill(uniforms: ReturnType<typeof spillUniforms>, uHours: T
     warm = 1;
     const before = renderer.getRenderTarget(), tiny = targetOf(1, false), only = new THREE.Scene();
     for (const m of [strips, soften, add]) only.add(new THREE.Mesh(quad.geometry, m));
+    if (lit) only.add(new THREE.Points(quad.geometry, pools));
     renderer.setRenderTarget(tiny);
     renderer.compileAsync(only, eye).catch(() => {}).then(() => { warm = 2; tiny.dispose(); if (!closed) again(); });
     renderer.setRenderTarget(before);
@@ -165,6 +190,12 @@ export function buildSpill(uniforms: ReturnType<typeof spillUniforms>, uHours: T
     renderer.setRenderTarget(raw);
     renderer.render(only, eye);
     if (job.left.length) return;
+    if (lit) {
+      // A pool smaller than a few cells would flicker, so it is drawn wider and fainter.
+      const size = Math.max(3, (2 * POOL) / texel);
+      pools.uniforms.uSize.value = size; pools.uniforms.uShare.value = ((2 * POOL) / texel / size) ** 2;
+      renderer.render(lit, eye);
+    }
     const pass = (m: THREE.ShaderMaterial, from: THREE.WebGLRenderTarget, to: THREE.WebGLRenderTarget, x: number, y: number, soft: number, much: number) => {
       m.uniforms.uFrom.value = from.texture; m.uniforms.uStep.value.set(x / p.size, y / p.size); m.uniforms.uSoft.value = soft; m.uniforms.uMuch.value = much;
       quad.material = m;
@@ -223,6 +254,6 @@ export function buildSpill(uniforms: ReturnType<typeof spillUniforms>, uHours: T
       }
       if (busy) again();
     },
-    dispose() { closed = true; for (const p of pictures) { for (const t of p.targets) t.dispose(); uniforms[p.map].value = blank; uniforms[p.at].value.w = 0; } for (const m of [strips, soften, add]) m.dispose(); quad.geometry.dispose(); },
+    dispose() { closed = true; for (const p of pictures) { for (const t of p.targets) t.dispose(); uniforms[p.map].value = blank; uniforms[p.at].value.w = 0; } for (const m of [strips, pools, soften, add]) m.dispose(); quad.geometry.dispose(); },
   };
 }

@@ -688,7 +688,7 @@ export const flatFragment = /* glsl */ `
       vec3 own = c;
       c *= uGround;
       c = rained(c, uLamp, 1.0, vPos, vDist);
-      c += uLamp * uNight * vec3(0.22, 0.125, 0.052) + own * spilled(vPos.xz);
+      c += uLamp * uNight * vec3(0.14, 0.08, 0.033) + own * spilled(vPos.xz);
     } else {
       // Broad, faint variation, so open ground doesn't look like one sheet of paper.
       c *= 1.0 + 0.045 * sin(vPos.x * 0.021 + 1.3 * sin(vPos.z * 0.013)) * sin(vPos.z * 0.027 + sin(vPos.x * 0.017));
@@ -890,7 +890,7 @@ export const terrainFragment = /* glsl */ `
     float street = 1.0 - smoothstep(0.015, 0.05, distance(plain.rgb, uRoadColor));
     c = mix(dry < 1.0 ? rippled(c, vPos, vDist, px, open) : c, rained(c, street, n.y, vPos, vDist), dry);
     #ifndef COUNTRY
-    c += street * uNight * vec3(0.22, 0.125, 0.052) + own * spilled(vPos.xz) * dry;
+    c += street * uNight * vec3(0.14, 0.08, 0.033) + own * spilled(vPos.xz) * dry;
     #endif
     gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
@@ -1563,8 +1563,8 @@ export const streetFragment = /* glsl */ `
     #ifdef HILLS
     c = mix(c, c * vec3(0.62, 0.64, 0.69), (1.0 - uStorm * 0.8) * (1.0 - reached(vPos, vec3(0.0, 1.0, 0.0))) * smoothstep(0.0, 0.3, uDark));
     #endif
-    // Lamplight pools on the street after dark.
-    c = c * uGround + c * (uNight * vec3(0.47, 0.32, 0.165) * (0.6 + 0.4 * cos(along * 0.2417)) + spilled(vPos.xz));
+    // Lamps and lit windows pool on the street after dark, over a faint even glow.
+    c = c * uGround + c * (uNight * vec3(0.24, 0.16, 0.085) + spilled(vPos.xz));
     if (rain > 0.01) c = mirror(c, water, across, along, half_);
     gl_FragColor = vec4(haze(c, vDist, vPos), 1.0 - smoothstep(210.0, 270.0, vDist));
   }

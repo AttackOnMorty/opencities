@@ -4,7 +4,7 @@ import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars,
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
 import { buildLight, type Time } from "./light.ts";
-import { buildSpill } from "./spill.ts";
+import { LAMP, buildSpill } from "./spill.ts";
 import { skyPictures } from "./sky.ts";
 import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
 import { bounds, compact, cornersOf, letGo } from "./corners.ts";
@@ -560,7 +560,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const [ax, ay, bx, by] = [line[i] / 2, line[i + 1] / 2, line[i + 2] / 2, line[i + 3] / 2], long = Math.hypot(bx - ax, by - ay);
       for (; next < long; next += wide >= 11 ? 26 : 38) {
         const t = next / long, x = ax + (bx - ax) * t - ((by - ay) / long) * side * wide * 0.5, y = ay + (by - ay) * t + ((bx - ax) / long) * side * wide * 0.5;
-        spots.push([x, ground(x, -y) + 8, -y, wide]);
+        spots.push([x, ground(x, -y) + LAMP, -y, wide]);
         side = -side;
       }
       next -= long;
@@ -583,7 +583,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let nightLights: import("./neon.ts").Lights | null = null;
   const again = () => { if (!closed) extras.again?.(); };
   /** Lit windows light what is in front of them. */
-  const spill = buildSpill(light.uniforms, hoursHere, detail.small, () => Array.from(standing).filter((s) => !held.has(s)), again), around = { x: 0, z: 0, distance: 0 };
+  const spill = buildSpill(light.uniforms, hoursHere, detail.small, () => Array.from(standing).filter((s) => !held.has(s)), again, lamps.geometry), around = { x: 0, z: 0, distance: 0 };
   spilling = spill.changed;
   const lightStreet = async () => {
     const [{ neon }, r] = await Promise.all([import("./neon.ts"), fetch(`${extras.base}/lights.json`)]);
@@ -906,7 +906,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Makes traffic stop at red lights, behind other cars and for people, or not. */
     obey(next: Rules | null) { rules = next; if (!next) for (const c of cars) c.clear = undefined; lanes = next || gates ? lanesOf(cars) : []; },
     /** Hides the lights of the lamps in this list far below the ground, and shows all others. */
-    dim(which: Set<number>) { const at = lamps.geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; },
+    dim(which: Set<number>) { const at = lamps.geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; spill.changed(); },
     /** Everything built, in pieces that give their triangle corners when asked. */
     pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || s.model < CONTRIBUTED || !hidden.has(s.model)), ({ make, box }) => {
       const { min, max } = box;
@@ -1041,7 +1041,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         if (openNow) { openNow.group.visible = night > 0.05; if (openNow.group.visible) openNow.follow(); hoursHere.value += (1 - hoursHere.value) * step; }
         else if (night > 0.05 && !asked) { asked = 1; lightUp().catch(() => setTimeout(() => { asked = 0; }, 10_000)); }
       }
-      bulb.value = scale.value * (real ? 0.16 : 1);
+      // Close by, the light lies on the ground and the lamp itself is small. From high up only its glow is left.
+      bulb.value = scale.value * (real ? 0.16 : 0.3 + 0.7 * THREE.MathUtils.smoothstep(around.distance, 400, 2000));
     },
     /** Before a picture is drawn: how large it is. */
     before(renderer: THREE.WebGLRenderer) { garlands?.before(renderer); spill.before(renderer, light.uniforms.uNight.value, around.x, around.z, around.distance); },
