@@ -35,7 +35,7 @@ export function UndoIt({ u, done }: { u: Undo; done?: (a: Answer) => void }) {
   const { t } = useText(), [busy, setBusy] = useState(false), [answer, setAnswer] = useState<Answer | null>(null);
   const run = async () => {
     setBusy(true); setAnswer(null);
-    const r = await ask({ undo: u }), a: Answer = await r?.json().catch(() => null) ?? { number: u.number, why: r?.status === 401 ? "signin" : "down" };
+    const r = await ask({ undo: u }), a: Answer = await r?.json().catch(() => null) ?? { number: u.number, why: r?.status === 401 ? "signin" : u.what === "back" ? "still" : "down" };
     if ("why" in a && a.why === "signin") await signOut();
     setBusy(false); setAnswer(a); done?.(a);
   };

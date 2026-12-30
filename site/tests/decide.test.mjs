@@ -346,6 +346,17 @@ test("a Go that no answer came for can be taken back, and nothing else says that
   assert.deepEqual(await told(false, async () => new Response(null, { status: 401 })), ["signin", "signin", "signin", true]);
 });
 
+test("a take-back that GitHub refuses or doesn't answer says that the Go can still land", async () => {
+  for (const status of [403, 404, 422, 502, "lost"]) {
+    const h = hub([{ number: 1 }, { number: 2, state: "CLOSED", shut: "andyszy" }], { refuse: () => status }), say = async (number, what) => (await undo({ number, sha: headOf(number), what }, h.tools)).why;
+    assert.equal(await say(1, "back"), "still", `${status}`);
+    assert.equal(await say(2, "open"), [403, 404, 422].includes(status) ? "look" : "down", "opening again lands nothing");
+  }
+  const h = hub([{ number: 1 }]);
+  assert.equal((await undo({ number: 9, sha: headOf(9), what: "back" }, h.tools)).why, "still");
+  assert.equal((await undo({ number: 1, sha: headOf(1), what: "back" }, { ...h.tools, write: async () => ({ ok: false, status: 401 }) })).why, "signin");
+});
+
 test("Take back always takes a mark off, whatever stands there and wherever the branch is now", async () => {
   for (const state of [null, "failure", "pending", "success"]) {
     const h = hub([{ number: 1 }]); if (state) h.put(headOf(1), { state }, "andyszy");

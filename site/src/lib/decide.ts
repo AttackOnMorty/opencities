@@ -275,16 +275,18 @@ export const offWords = (number: number) => `#${number} isn't cleared for a merg
 
 /** Takes a Go back while it waits for a train, or opens again what this person closed. */
 export async function undo({ number, sha, what }: Undo, tools: Tools): Promise<Answer> {
+  // A Go that couldn't be taken back can still land, and the page has to say so.
+  const no = (why: Reason): Answer => ({ number, why: what === "back" && (why === "look" || why === "down") ? "still" : why });
   try {
     const l = await look([number], false, tools), p = l.pulls.get(number);
     if (l.id !== tools.id) return { number, why: "signin" };
-    if (!p) return { number, why: "look" };
+    if (!p) return no("look");
     if (p.state === "MERGED") return { number, why: "merged" };
     if (!l.people.has(tools.me.toLowerCase())) return { number, why: "role" };
     // Take back always writes: the Go can be on a commit that is no longer the newest, or on its way still.
     if (what === "open" && p.state === "OPEN") return { number, ok: what };
     if (what === "open" && !same(p.shut?.nodes[0]?.actor?.login, tools.me)) return { number, why: "look" };
     const r = what === "open" ? await tools.write("PATCH", `pulls/${number}`, { state: "open" }) : await tools.write("POST", `statuses/${sha}`, { state: "failure", context: MARK, target_url: pullUrl(number), description: offWords(number) });
-    return r.ok ? { number, ok: what } : { number, why: failed(r.status) };
-  } catch (e) { console.warn(`/api/decide: ${(e as Error).message}`); return { number, why: "down" }; }
+    return r.ok ? { number, ok: what } : no(failed(r.status));
+  } catch (e) { console.warn(`/api/decide: ${(e as Error).message}`); return no("down"); }
 }
