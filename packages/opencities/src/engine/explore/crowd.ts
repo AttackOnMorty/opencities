@@ -28,6 +28,22 @@ const motion = `
   }
 `;
 
+/** The head's joint in every figure, and how much larger it is drawn. The visitors' avatars are cartoons, so the people around them are drawn a little simpler than they were scanned. */
+const HEAD = 5, LARGER = 0.28;
+/** Flat, livelier colors without the photo's folds and pores. The face keeps more of its detail, or it loses its eyes. */
+const softened = `
+  vec3 soft = mix(textureLod(map, vMapUv, 3.).rgb, mix(diffuseColor.rgb, textureLod(map, vMapUv, 1.).rgb, .6), face);
+  soft = mix(vec3(dot(soft, vec3(.3, .59, .11))), soft, mix(1.7, 1.25, face));
+  diffuseColor.rgb = clamp(pow(max(soft, 0.), vec3(.8)) * 1.08, 0., 1.);
+`;
+/** Where a figure's neck meets its head, so the head grows from there. */
+function neckOf(geometry: THREE.BufferGeometry) {
+  const { position, joint, weight } = geometry.attributes, head: number[] = [];
+  for (let i = 0; i < position.count; i++) if (joint.getX(i) === HEAD && weight.getX(i) > 0.6) head.push(i);
+  const y = head.reduce((low, i) => Math.min(low, position.getY(i)), Infinity), rim = head.filter((i) => position.getY(i) < y + 0.06);
+  return head.length ? new THREE.Vector3(0, y, rim.reduce((sum, i) => sum + position.getZ(i), 0) / rim.length) : new THREE.Vector3();
+}
+
 export function readCrowd(data: ArrayBuffer) {
   const size = new DataView(data).getUint32(0, true), start = 4 + Math.ceil(size / 4) * 4;
   const head: Header = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
@@ -77,14 +93,19 @@ export async function loadCrowd(url: string, signal: AbortSignal) {
   shadows.frustumCulled = false;
   shadows.count = 0;
   group.add(props.group, shadows);
-  const bodies = figures.map(({ lods, poses }) => {
+  const bodies = figures.map(({ geometry, lods, poses }) => {
     // Hair is loose sheets, seen from both sides and cut to its strands.
     const material = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.5 });
     material.onBeforeCompile = (shader) => {
       shader.uniforms.poses = { value: poses };
-      shader.vertexShader = motion + shader.vertexShader
+      shader.uniforms.neck = { value: neckOf(geometry) };
+      shader.fragmentShader = "varying float face;\n" + shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>\n${softened}`);
+      shader.vertexShader = motion + "uniform vec3 neck;\nvarying float face;\n" + shader.vertexShader
         .replace("#include <beginnormal_vertex>", "mat4 pose = bend(); vec3 objectNormal = mat3(pose) * normal;")
-        .replace("#include <begin_vertex>", "vec3 transformed = (pose * vec4(position, 1.)).xyz;");
+        .replace("#include <begin_vertex>", `
+          face = 0.;
+          for (int i = 0; i < 4; ++i) if (abs(joint[i] - ${HEAD}.) < .5) face += weight[i];
+          vec3 transformed = (pose * vec4(position + (position - neck) * face * ${LARGER}, 1.)).xyz;`);
     };
     return lods.map(({ geometry, frame }) => {
       const mesh = new THREE.InstancedMesh(geometry, material, LIMIT);
