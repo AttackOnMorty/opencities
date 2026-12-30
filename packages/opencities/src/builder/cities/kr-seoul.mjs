@@ -1,6 +1,7 @@
 import { inside } from "../geo.mjs";
 import { GEDTM, townGround } from "../gedtm.mjs";
 import { rowOf } from "../sections.mjs";
+import { grounds } from "../seoul-grounds.mjs";
 
 // Jetpack City, MIT. See places/kr/seoul/SOURCES.md. These are lanes, not administrative boundaries.
 const ikseon = [
@@ -31,4 +32,4 @@ function typicalRoof({ t, n, size, box: [x, y, u, v], ring, how, height }, proje
 
 // At Nakwon the street stays at grade. It is the market above it that rises.
 const passages = new Set([517318140, 670402099, 717851361, 1013396415, 1013396417]);
-export default { box: [37.54, 126.95, 37.61, 127.02], ground: townGround, groundSource: GEDTM, bare: true, typicalRoof, passages };
+export default { box: [37.54, 126.95, 37.61, 127.02], ground: townGround, groundSource: GEDTM, bare: true, typicalRoof, passages, tiledWalls: Object.values(grounds) };
