@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { bareGround, levelWater } from "./bare.mjs";
 import { BAVARIA_PHOTO } from "./bavaria.mjs";
+import { BERLIN_PHOTO } from "./berlin.mjs";
 import { BRUSSELS_PHOTO } from "./brussels.mjs";
 import { MUNICH_PHOTO } from "./munich.mjs";
 import { SAO_PAULO_PHOTO } from "./cbers.mjs";
@@ -12,6 +13,7 @@ import { capePhoto } from "./capetown.mjs";
 import { BELFAST, BELFAST_PHOTO, belfastPhoto } from "./belfast.mjs";
 import { COLOGNE_PHOTO } from "./cologne.mjs";
 import { DUBLIN, DUBLIN_PHOTO, dublinPhoto } from "./dublin.mjs";
+import { MELBOURNE, MELBOURNE_PHOTO, melbournePhoto } from "./melbourne.mjs";
 import { METERS } from "./geo.mjs";
 import { FUJI, FUJI_PHOTO, fujiPhoto } from "./japan.mjs";
 import { KYOTO, KYOTO_PHOTO, kyotoPhoto, photoOn } from "./kyoto.mjs";
@@ -25,9 +27,12 @@ import { NRW_PHOTO, nrwPaths } from "./nrw.mjs";
 import { DUTCH_PHOTO } from "./netherlands.mjs";
 import { PRAGUE_PHOTO } from "./prague.mjs";
 import { VIENNA_PHOTO } from "./austria.mjs";
+import { PHOTO as SWISS_PHOTO, swissPhotos } from "./switzerland.mjs";
 import { HESSEN_PHOTO } from "./hessen.mjs";
+import { FRANKFURT_PHOTO } from "./frankfurt.mjs";
 import { HOLSTEIN_PHOTO } from "./schleswigholstein.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
+import { YOKOHAMA, YOKOHAMA_PHOTO, yokohamaPhoto } from "./yokohama.mjs";
 
 /** The US survey's elevation service. It answers with the best it has, which is a 1 meter laser scan in many parks. */
 const SURVEY = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage";
@@ -219,6 +224,8 @@ export const PHOTOS = {
   kyoto: { country: "jp", area: KYOTO, fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
   // Osaka lies in the same satellite picture, and its aerial photos have the same kind of seams. They run just past the map's south and east edges.
   osaka: { country: "jp", area: [34.58, 135.36, 34.78, 135.6], fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
+  // Only around Yokohama.
+  yokohama: { country: "jp", area: YOKOHAMA, fine: true, read: yokohamaPhoto, source: YOKOHAMA_PHOTO },
   // Kobe is in that picture too.
   kobe: { country: "jp", area: [34.6, 135.1, 34.78, 135.3], fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
   // Hiroshima and Sapporo, made the same way. Neither day had a cloud over its city, and the woods were in full leaf.
@@ -244,6 +251,7 @@ export const PHOTOS = {
   // Only around Cologne, whose own photos were taken in summer.
   cologne: COLOGNE_PHOTO,
   // Only around Herborn and Dillenburg. It comes before North Rhine-Westphalia, because that state's box reaches across the border.
+  frankfurt: FRANKFURT_PHOTO,
   hessen: HESSEN_PHOTO,
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
   nrw: {
@@ -259,6 +267,8 @@ export const PHOTOS = {
   },
   // Dublin's center from a plane, and the rest from a satellite. June 4, 2023 had no clouds over the city.
   ie: { area: DUBLIN, read: dublinPhoto(satellite(["S2B_MSIL2A_20230604T114349_R123_T29UPV_20240926T153613"], { range: "1000,5000", gamma: 1.6 })), source: DUBLIN_PHOTO },
+  // Melbourne's center from a plane, and the suburbs around it from a satellite. October 8, 2026 had no clouds, and the grass was green.
+  melbourne: { country: "au", area: MELBOURNE, fine: true, read: melbournePhoto(satellite(["S2C_MSIL2A_20261008T001111_R073_T55HCU_20261008T034103"], { range: "1000,5000", gamma: 1.6 })), source: MELBOURNE_PHOTO },
   // The whole country, in summer.
   nl: DUTCH_PHOTO,
   // Only Turku's own.
@@ -269,8 +279,16 @@ export const PHOTOS = {
   be: BRUSSELS_PHOTO,
   // Only around Munich, from the same survey, one square of it at a time.
   munich: MUNICH_PHOTO,
+  // Only around Berlin, whose own photos were taken in summer.
+  berlin: BERLIN_PHOTO,
   // Only Vienna's own.
   at: VIENNA_PHOTO,
+  // Only around Zurich so far. The survey shares its photos for the whole country, but each region was flown in another month, and the ones of May 2022 have leaves here. May 30, 2025 had no clouds over the hills around it.
+  ch: {
+    area: [47.3, 8.43, 47.45, 8.65],
+    read: swissPhotos(satellite(["S2B_MSIL2A_20250530T101559_R065_T32TMT_20250530T130924"], { range: "1000,5000", gamma: 1.6 }), { before: 2022 }),
+    source: { ...SWISS_PHOTO, name: `${SWISS_PHOTO.name}. Beyond the map, contains modified Copernicus Sentinel data 2025`, license: `${SWISS_PHOTO.license}; Copernicus Sentinel data terms (free, full and open)` },
+  },
   // Only Prague's own.
   cz: PRAGUE_PHOTO,
   // Only around Wedel, near Hamburg.

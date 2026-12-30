@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Listed } from "./brand";
 import { apartOf, CITY, CORE, dotFragment, dotRange, dotShape, PARK } from "./dots";
-import { standing } from "./pins.ts";
+import { ACROSS, DOWN, squaresNear, standing, zoomed } from "./pins.ts";
 
 const D = Math.PI / 180;
 const at = (lat: number, lon: number, r = 1) => new THREE.Vector3(Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D), Math.cos(lat * D) * Math.cos(lon * D)).multiplyScalar(r);
@@ -16,6 +16,8 @@ const ballFragment = `uniform sampler2D uMap; uniform float uShow; varying vec2 
     float light = 0.26 + 0.7 * smoothstep(-0.35, 1.0, dot(n, normalize(vec3(-0.5, 0.45, 0.75)))), edge = pow(1.0 - max(0.0, n.z), 3.5);
     gl_FragColor = vec4(mix(c * light, vec3(0.42, 0.68, 0.95), edge * 0.55), 1.0);
   }`;
+// A sharp square of the same earth, which appears softly once it has loaded.
+const squareFragment = ballFragment.replace("mix(vec3(0.03, 0.09, 0.17), texture2D(uMap, vUv).rgb, uShow)", "texture2D(uMap, vUv).rgb").replace("edge * 0.55), 1.0)", "edge * 0.55), uShow)");
 const airFragment = "varying vec3 vN; void main() { float a = pow(max(0.0, 0.6 - dot(normalize(vN), vec3(0.0, 0.0, 1.0))), 5.0); gl_FragColor = vec4(0.36, 0.62, 0.95, 1.0) * a * 2.4; }";
 const columnVertex = "attribute vec3 aColor; varying vec3 vC; varying float vH; void main() { vC = aColor; vH = position.y; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }";
 const columnFragment = "varying vec3 vC; varying float vH; void main() { gl_FragColor = vec4(mix(vC * 0.5, min(vec3(1.0), vC * 1.12), smoothstep(0.0, 1.0, vH)), 1.0); }";
@@ -33,8 +35,10 @@ export type Columns = {
   show: (values: Map<string, number>, says?: (id: string) => string, /** Which places are on the map, if not all of them. */ there?: (id: string) => boolean, /** Turns the places without a number gray, so the others stand out. */ dim?: boolean) => void;
   /** Turns to some places, and comes close enough to tell them apart. */
   look: (ids: string[]) => void;
-  /** Goes back to the whole earth, which then turns by itself. */
+  /** Goes back to the whole earth after a look at some places. A view that someone chose by hand stays. */
   rest: () => void;
+  /** Comes closer or goes farther away: 0.5 halves the height over the ground. */
+  zoom: (by: number) => void;
   gone: () => void;
 };
 type Options = { still: boolean; /** The picture beside a place's name. */ face: (id: string) => string | null; onPick: (p: Listed) => void; };
@@ -57,6 +61,35 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
   scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: "#cfe8ff", size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.5 })));
   let over = false;
   new THREE.TextureLoader().load(innerWidth < 700 ? "/earth-small.webp" : "/earth.webp", (t) => { if (over) return t.dispose(); t.anisotropy = 8; ball.uniforms.uMap.value = t; ball.uniforms.uShow.value = 1; stir(); });
+
+  /** The sharp squares that are loaded or on their way, by name. The one used last is at the end. */
+  const squares = new Map<string, THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>>();
+  const drop = (name: string) => { const s = squares.get(name)!; squares.delete(name); scene.remove(s); s.geometry.dispose(); s.material.uniforms.uMap.value?.dispose(); s.material.dispose(); };
+  /** How many squares are on their way, and the ones that failed: how often, and when. */
+  let coming = 0;
+  const failed = new Map<string, [number, number]>();
+  /** Brings the squares in view once the camera is close enough to see the difference, and lets go of the others. */
+  const sharpen = (dt: number) => {
+    const names = cam.far < 1.6 ? squaresNear(cam.lat, cam.lon, ((cam.far - 1) * Math.tan((camera.fov * D) / 2) * Math.max(1, camera.aspect) * 1.2) / D) : [];
+    for (const [x, y] of [...names].reverse()) { const name = `${x}-${y}`, had = squares.get(name); if (had) { squares.delete(name); squares.set(name, had); } }
+    for (const [x, y] of names) {
+      const name = `${x}-${y}`, [tries, when] = failed.get(name) ?? [0, 0];
+      // Three at a time, so a fast move over the earth doesn't download everything on its way. One that failed gets one more try.
+      if (coming >= 3) break;
+      if (squares.has(name) || tries > 1 || (tries && performance.now() - when < 5000)) continue;
+      // It has the same corners as the ball, so the two lie exactly on each other.
+      const square = new THREE.Mesh(new THREE.SphereGeometry(1, 128 / ACROSS, 80 / DOWN, (x * 2 * Math.PI) / ACROSS, (2 * Math.PI) / ACROSS, (y * Math.PI) / DOWN, Math.PI / DOWN).rotateY(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: ballVertex, fragmentShader: squareFragment, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, uniforms: { uMap: { value: null }, uShow: { value: 0 } } }));
+      square.visible = false; square.renderOrder = -1;
+      squares.set(name, square); scene.add(square); coming++;
+      new THREE.TextureLoader().load(`/brand/earth/${name}.webp`, (t) => {
+        coming--; stir();
+        if (over || squares.get(name) !== square) return t.dispose();
+        t.anisotropy = 8; square.material.uniforms.uMap.value = t; square.visible = true;
+      }, undefined, () => { coming--; failed.set(name, [tries + 1, performance.now()]); if (squares.get(name) === square) drop(name); stir(); });
+    }
+    while (squares.size > 8) drop(squares.keys().next().value!);
+    for (const s of squares.values()) { const show = s.material.uniforms.uShow; if (s.visible && show.value < 1) { show.value = still ? 1 : Math.min(1, show.value + dt * 3); stir(); } }
+  };
 
   const n = places.length, index = new Map(places.map((p, i) => [p.id, i])), spots = places.map((p) => at(...p.center)), up = new THREE.Vector3(0, 1, 0), turns = spots.map((s) => new THREE.Quaternion().setFromUnitVectors(up, s));
   const columns = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.72, 1, 1, 6).translate(0, 0.5, 0), new THREE.ShaderMaterial({ vertexShader: columnVertex, fragmentShader: columnFragment }), n), paint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
@@ -118,16 +151,18 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     if (!seen || document.hidden || now - before > 1000) stir();
     before = now;
     if (!seen || document.hidden) return;
-    const turning = !still && !looking && now - touched > 3000;
+    // Up close, turning would carry away what someone is looking at.
+    const turning = !still && !looking && goal.far > home.far - 0.1 && now - touched > 3000;
     if (turning) goal.lon += dt * 3;
     // The camera flies, or the first lights come on.
-    if (turning || Math.abs(goal.lat - cam.lat) + Math.abs(goal.lon - cam.lon) > 0.01 || Math.abs(goal.far - cam.far) > 0.001 || (!still && now - born < 5000)) stir();
+    if (turning || Math.abs(goal.lat - cam.lat) + Math.abs(goal.lon - cam.lon) > 0.01 * Math.min(1, cam.far - 1) || Math.abs(goal.far - cam.far) > 0.001 * (cam.far - 1) || (!still && now - born < 5000)) stir();
     if (now > busy) return;
     const f = still ? 1 : 1 - Math.exp(-dt * 4), g = still ? 1 : 1 - Math.exp(-dt * 7);
-    cam.lat += (goal.lat - cam.lat) * f; cam.lon += (goal.lon - cam.lon) * f; cam.far += (goal.far - cam.far) * f;
+    cam.lat += (goal.lat - cam.lat) * f; cam.lon += (goal.lon - cam.lon) * f; cam.far = 1 + (cam.far - 1) * ((goal.far - 1) / (cam.far - 1)) ** f;
     camera.position.copy(at(cam.lat, cam.lon, cam.far)); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    sharpen(dt);
     // Columns shrink as the camera comes closer, so they stay the same size on screen.
-    grow = Math.max(0.25, Math.min(1, (cam.far - 1) / 3.5));
+    grow = Math.min(1, (cam.far - 1) / 3.5);
     if (Math.abs(grow / stoodAt - 1) > 0.12) stand();
     const thick = 0.0036 * Math.min(1.7, (cam.far - 1) / 1.9), lit = hover ?? picked;
     let c = 0;
@@ -145,10 +180,12 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     columns.instanceMatrix.needsUpdate = paint.needsUpdate = true;
     renderer.render(scene, camera);
     // Names, wherever there is room. The one being pointed out comes first.
-    const used: [number, number, number][] = [], top = 64;
+    const used: [number, number, number][] = [], top = 96;
     let k = 0;
-    for (const i of new Set([...(lit !== null ? [lit] : []), ...order])) {
+    // Up close every place in view may have its name, because the ground says little there.
+    for (const i of new Set([...(lit !== null ? [lit] : []), ...order, ...(grow < 0.3 ? spots.keys() : [])])) {
       if (k >= (width < 700 ? 4 : tags.length)) break;
+      if (lit4.getW(i) === 0) continue;
       const on = i === lit, { id, name } = places[i], number = on && share[i] > 0 ? says?.(id) : undefined, words = number ? `${name} · ${number}` : name;
       const xy = screen(i), w = words.length * 7.6 + 42;
       if (!xy || xy[0] < w / 2 || xy[0] > width - w / 2 || xy[1] < top || xy[1] > height - 64 || used.some(([a, b, c]) => Math.abs(a - xy[0]) < (c + w) / 2 + 4 && Math.abs(b - xy[1]) < 28)) continue;
@@ -171,20 +208,39 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
     for (let i = 0; i < n; i++) { if (lit4.getW(i) === 0) continue; for (const h of [0, tall[i] / 2, tall[i]]) { const s = screen(i, h); if (!s) break; const l = Math.hypot(s[0] - x, s[1] - y); if (l < d) [best, d] = [i, l]; } }
     return best;
   };
-  let down: [number, number] | null = null, moved = 0;
+  const zoom = (by: number) => { touched = performance.now(); goal.far = zoomed(goal.far, by); stir(); };
+  const fingers = new Map<number, [number, number]>();
+  let moved = 0;
+  /** How far apart two fingers are. */
+  const gap = () => { const [a, b] = [...fingers.values()]; return Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])); };
   const on: Record<string, (e: PointerEvent) => void> = {
-    pointerdown: (e) => { down = [e.clientX, e.clientY]; moved = 0; view.setPointerCapture(e.pointerId); },
+    // A second finger is never a tap.
+    pointerdown: (e) => { moved = fingers.size ? 99 : 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); view.setPointerCapture(e.pointerId); },
     pointermove: (e) => {
-      if (!down) { const was = hover; hover = near(e); if (hover !== was) stir(); view.style.cursor = hover === null ? "grab" : "pointer"; return; }
-      const dx = e.clientX - down[0], dy = e.clientY - down[1], per = ((goal.far - 1) * 36) / height;
-      down = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); touched = performance.now();
-      goal.lon -= dx * per; goal.lat = Math.max(-75, Math.min(75, goal.lat + dy * per));
+      const was = fingers.get(e.pointerId);
+      if (!was) { const old = hover; hover = near(e); if (hover !== old) stir(); view.style.cursor = hover === null ? "grab" : "pointer"; return; }
+      const before = fingers.size === 2 ? gap() : 0;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (before) zoom(before / gap());
+      // Two fingers also move the globe, by the point between them, so each of them counts for half.
+      const dx = e.clientX - was[0], dy = e.clientY - was[1], per = ((goal.far - 1) * 36) / height / fingers.size;
+      moved += Math.abs(dx) + Math.abs(dy); touched = performance.now();
+      goal.lon -= (dx * per) / Math.max(0.35, Math.cos(goal.lat * D)); goal.lat = Math.max(-75, Math.min(75, goal.lat + dy * per));
     },
-    pointerup: (e) => { if (down && moved < 8) { const i = near(e); if (i !== null) onPick(places[i]); } down = null; },
-    pointercancel: () => { down = null; },
+    pointerup: (e) => { if (fingers.delete(e.pointerId) && moved < 8) { const i = near(e); if (i !== null) onPick(places[i]); } },
+    pointercancel: (e) => void fingers.delete(e.pointerId),
     pointerleave: () => { if (hover !== null) stir(); hover = null; },
   };
   for (const [k, f] of Object.entries(on)) view.addEventListener(k, f as EventListener);
+  // A trackpad reports a pinch as a wheel with Ctrl, in smaller steps.
+  view.addEventListener("wheel", (e) => {
+    const was = goal.far;
+    zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035)));
+    // At its nearest or farthest, the wheel scrolls the page again. A pinch never does, because it would zoom the whole page.
+    if (e.ctrlKey || goal.far !== was) e.preventDefault();
+  }, { passive: false });
+  // One finger may scroll the page, but two always hold the globe.
+  for (const k of ["touchstart", "touchmove"] as const) view.addEventListener(k, (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 
   return {
     show(values, say, there, dim) {
@@ -210,11 +266,13 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
       goal.lat = Math.max(-70, Math.min(70, Math.asin(mid.y) / D - Math.min(14, 6 + wide * 20))); goal.lon = round(Math.atan2(mid.x, mid.z) / D, goal.lon);
       goal.far = Math.max(some.length === 1 ? 2.3 : 2.1, Math.min(4.6, 1.9 + wide * 3.2));
     },
-    rest() { stir(); looking = false; picked = null; goal.far = home.far; goal.lat = home.lat; },
+    rest() { stir(); if (looking) { goal.far = home.far; goal.lat = home.lat; } looking = false; picked = null; },
+    zoom,
     gone() {
       over = true;
       cancelAnimationFrame(frame); sizes.disconnect(); watch.disconnect();
       ball.uniforms.uMap.value?.dispose();
+      for (const name of [...squares.keys()]) drop(name);
       scene.traverse((o) => { const x = o as THREE.Mesh; x.geometry?.dispose(); (x.material as THREE.Material | undefined)?.dispose(); });
       renderer.dispose(); view.remove(); tags.forEach((t) => t.remove());
     },

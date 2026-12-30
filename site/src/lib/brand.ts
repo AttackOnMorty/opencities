@@ -2,12 +2,18 @@ import type { Blossoms } from "opencities/engine";
 import { countryNames } from "./countries.ts";
 
 export const NAME = "OpenCities";
+export type Person = { name: string; /** A square picture in `site/public/brand/builders`, 464 pixels wide, that they agreed to. Their initials show without it. */ photo?: string; linkedin?: string; /** Their other pages, only ones they list themselves on GitHub or their own site. */ github: string; x?: string; youtube?: string; website?: string };
 /** The people who run it, named equally on the About and Privacy pages. */
-export const BUILDERS: { name: string; photo: string; linkedin: string; /** Their other pages, only ones they list themselves on GitHub or their own site. */ github: string; x?: string; youtube?: string; website?: string }[] = [
+export const BUILDERS: (Person & { photo: string; linkedin: string })[] = [
   { name: "William Zhu", photo: "/brand/builders/william-zhu.webp", linkedin: "https://www.linkedin.com/in/william-wei-zhu/", github: "https://github.com/william-wei-zhu", x: "https://x.com/WilliamZhu3541", youtube: "https://www.youtube.com/channel/UCfMZjG2MKviY-Y70d6SRx9w", website: "https://williamzhu.ai" },
   { name: "Boxuan Zhou", photo: "/brand/builders/boxuan-zhou.webp", linkedin: "https://www.linkedin.com/in/boxuan-zhou", github: "https://github.com/zhou-boxuan" },
   { name: "Ben Young", photo: "/brand/builders/ben-young.webp", linkedin: "https://www.linkedin.com/in/obenyoung/", github: "https://github.com/Grimnoth", website: "https://benyoung.ai" },
   { name: "Rafael Kovashikawa", photo: "/brand/builders/rafael-kovashikawa.webp", linkedin: "https://www.linkedin.com/in/rkovashikawa/", github: "https://github.com/kovashikawa", x: "https://x.com/rafaelkov", website: "https://kovashikawa.com/about/" },
+];
+/** The people who review and merge with them, in a second row on the About page. */
+export const REVIEWERS: Person[] = [
+  { name: "Sze Wong", photo: "/brand/builders/sze-wong.webp", linkedin: "https://www.linkedin.com/in/szeywong/", github: "https://github.com/szewong", website: "https://www.szewong.com" },
+  { name: "Anushk Pokharna", photo: "/brand/builders/anushk-pokharna.webp", linkedin: "https://www.linkedin.com/in/anushk05", github: "https://github.com/AnushkCoder", x: "https://x.com/pokharna_anushk", website: "https://anushk.tech" },
 ];
 const [a, b, c, d] = BUILDERS;
 /** Their names and links, for a sentence with `<a>{a}</a>`, `<b>{b}</b>`, `<c>{c}</c>` and `<d>{d}</d>`. */
@@ -19,6 +25,8 @@ export const REPO = "https://github.com/william-wei-zhu/opencities";
 export const X_NAME = "@Open_Cities";
 export const X_PAGE = "https://x.com/Open_Cities";
 export const LINKEDIN_PAGE = "https://www.linkedin.com/company/open-cities-oss";
+/** Our chat. This invitation never expires. */
+export const DISCORD_PAGE = "https://discord.gg/ct9mxYj3J9";
 /** What every shared link shows on X: a large picture, and whose page it is. */
 export const ON_X = { card: "summary_large_image", site: X_NAME } as const;
 /** For people who build their own things on our cities. See docs/package.md. */
@@ -37,7 +45,8 @@ export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/
 const words = new WeakMap<Listed, string>();
 /** The country behind a place, in every language. Hong Kong and Jerusalem are found by both of their names. */
 const countryOf = (p: Listed) => { const code = p.id.split("/")[0]; return [p.country, ...countryNames(code), ...(code === "gb" ? ["UK"] : []), ...(code === "hk" ? countryNames("cn") : []), ...(p.id === "il/jerusalem" ? [...countryNames("ps"), ...countryNames("ps", "short")] : [])].join(" "); };
-const textOf = (p: Listed) => { let t = words.get(p); if (!t) words.set(p, (t = plain(`${p.name} ${p.english ?? ""} ${p.region ?? ""} ${p.state ?? ""} ${countryOf(p)} ${p.kind === "park" ? "park" : ""} ${Object.values(p.names ?? {}).map((n) => `${n.name} ${n.region ?? ""}`).join(" ")}`))); return t; };
+/** Everything that finds a place: its names in every language, its region and its country. */
+export const textOf = (p: Listed) => { let t = words.get(p); if (!t) words.set(p, (t = plain(`${p.name} ${p.english ?? ""} ${p.region ?? ""} ${p.state ?? ""} ${countryOf(p)} ${p.kind === "park" ? "park" : ""} ${Object.values(p.names ?? {}).map((n) => `${n.name} ${n.region ?? ""}`).join(" ")}`))); return t; };
 /** Prefer a whole name, then a prefix. Population breaks ties, not the order of folders. */
 export const search = (places: Listed[], query: string) => {
   const q = plain(query);
