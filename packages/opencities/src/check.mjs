@@ -626,6 +626,7 @@ export function checkWildGrass(wild, lat, garden, sources = []) {
     if (garden?.rain !== rain.reduce((s, n) => s + n, 0)) say("doesn't match gardens.json. Run \"npm run gardens\"");
   }
   if (!(high >= 0.25 && high <= 2.5)) say("needs \"high\", its usual height from 0.25 to 2.5 meters");
+  if (wild?.parks !== undefined && !(Array.isArray(wild.parks) && wild.parks.every((id) => /^[wr]\d{1,15}$/.test(id)))) say("needs \"parks\" to be a list of map ids, such as r8346137");
   if (garden?.plants?.some(([id]) => /^s/.test(id)) && !sources.some((s) => /WorldCover/.test(s.name ?? ""))) say("uses ESA WorldCover, so credit it in \"sources\"");
   const at = link(source, "its source"), when = day(checked);
   if (at) say(at);

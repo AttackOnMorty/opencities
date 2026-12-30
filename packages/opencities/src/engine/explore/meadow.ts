@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { TALL, unpack } from "../garden-kinds.mjs";
+import { MEADOW, TALL, unpack } from "../garden-kinds.mjs";
 import type { World } from "./collide.ts";
 import { type GardenFile, light, type Room, roomOf } from "./garden.ts";
 import type { Roads } from "./roads.ts";
@@ -10,7 +10,7 @@ type Spot = [x: number, z: number];
 export type Meadow = { prairie: boolean; /** Grass that nobody planted or cuts, in a color that comes from the rain. */ wild?: boolean; /** Its sides, each from one corner to the next. */ sides: [ax: number, az: number, bx: number, bz: number][]; high: number; box: [x0: number, z0: number, x1: number, z1: number] };
 /** `density` is tufts per meter each way. Up to `close` meters all of them stand, and at `reach` none. */
 export type Size = { density: number; close: number; reach: number; cards: number };
-export const DESKTOP: Size = { density: 3.2, close: 8, reach: 44, cards: 2 };
+export const DESKTOP: Size = { density: 3.2, close: 7, reach: 38, cards: 2 };
 export const PHONE: Size = { density: 2.5, close: 4.5, reach: 26, cards: 2 };
 /** Tufts are chosen again after this many meters, from far enough that none is missing before the next time. */
 const AGAIN = 3;
@@ -56,11 +56,6 @@ export function fromEdge({ sides }: Meadow, x: number, z: number) {
   return Math.sqrt(least);
 }
 
-/** How golden wild grass is, from 0 to 1, by the rain of an average year in millimeters. */
-export const golden = (rain = 600) => { const t = Math.min(1, Math.max(0, (rain - 400) / 800)); return 1 - t * t * (3 - 2 * t); };
-/** How the shader knows wild grass. A meadow is 0 there, and a prairie 255. */
-const WILD = 128;
-
 /** How many of the tufts are left at a distance. The vertex shader has the same rule. */
 export function share(distance: number, { close, reach }: Size) {
   const edge = Math.min(1, Math.max(0, (distance / reach - 0.7) / 0.3));
@@ -79,14 +74,23 @@ function waves(x: number, z: number, wide: number, salt: number) {
 /** The most tufts that are ever drawn at once. */
 export const roomFor = (size: Size) => { let n = 0; const pad = Math.ceil((size.reach + AGAIN) * size.density); for (let j = -pad; j < pad; j++) for (let k = -pad; k < pad; k++) if (share(Math.max(0, Math.hypot(k, j) / size.density - AGAIN - 0.5), size) > turn(k, j)) n++; return Math.ceil(n * 1.03); };
 
+/** How golden wild grass is, from 0 to 1, by the rain of an average year in millimeters. */
+export const golden = (rain = 600) => { const t = Math.min(1, Math.max(0, (rain - 400) / 800)); return 1 - t * t * (3 - 2 * t); };
+/** How the shader knows wild grass. A meadow is 0 there, and a prairie 255. */
+const WILD = 128;
+
 /** Chooses the tufts around a spot, a few at a time. `known` remembers what the ground allows, so a step only looks at new ones: a height above the zero of the map, or NaN where nothing grows, then how tall. */
 export function* choosing(meadows: Meadow[], x: number, z: number, size: Size, out: { root: Float32Array; look: Uint8Array; slope: Int8Array; count: number }, known: Map<string, [y: number, tall: number, tone: number, kind: number, east: number, south: number, free: number] | null>, ground: (x: number, z: number) => number, room: Room): Generator<void, void> {
   const { density, reach } = size, far = reach + AGAIN, near = meadows.filter(({ box: [a, b, c, d] }) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)) < far);
   out.count = 0;
   if (!near.length) return;
-  const most = out.root.length / 4, k0 = Math.floor((x - far) * density), k1 = Math.ceil((x + far) * density), j0 = Math.floor((z - far) * density), j1 = Math.ceil((z + far) * density);
-  for (let j = j0; j <= j1; j++) {
-    for (let k = k0; k <= k1; k++) {
+  const most = out.root.length / 4, ck = Math.floor(x * density), cj = Math.floor(z * density), rings = Math.ceil(far * density) + 1;
+  // From the feet outward, one square around the other. The nearest tufts are then drawn first, and what they hide costs nothing.
+  let since = 0;
+  for (let r = 0; r <= rings; r++) {
+    for (let n = 0; n < Math.max(1, 8 * r); n++) {
+      const side = r ? Math.floor(n / (2 * r)) : 0, along = r ? (n % (2 * r)) - r : 0, k = ck + [along, r, -along, -r][side], j = cj + [-r, along, r, -along][side];
+      if (++since > 200) { since = 0; yield; }
       const gone = turn(k, j), px = (k + mix(k, j, 1)) / density, pz = (j + mix(k, j, 2)) / density;
       if (share(Math.max(0, Math.hypot(px - x, pz - z) - AGAIN), size) <= gone) continue;
       const key = `${k},${j}`;
@@ -109,16 +113,18 @@ export function* choosing(meadows: Meadow[], x: number, z: number, size: Size, o
       out.look[i] = mix(k, j, 8) * 255; out.look[i + 1] = is[2] * 255; out.look[i + 2] = gone * 255; out.look[i + 3] = is[3];
       out.slope[i] = is[4]; out.slope[i + 1] = is[5]; out.slope[i + 2] = is[6];
     }
-    yield;
   }
 }
 
 /** A tuft stands on two crossed cards, and the fragment shader cuts each into stems with a head of seeds on top. A flat one below them is the dry grass between the stems. */
 const vertex = /* glsl */ `
   attribute vec4 aRoot; attribute vec4 aLook; attribute vec4 aSlope;
-  uniform vec3 uFeet, uTrail; uniform float uTime, uClose, uReach, uWide, uSnow;
-  varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vOpen, vDist, vFull, vRatio; varying vec4 vSoil; varying float vWild;
+  uniform vec3 uFeet, uTrail; uniform float uTime, uClose, uReach, uWide, uSnow; uniform vec3 uGround, uMeadow;
+  #ifndef PHOTO
+  uniform float uPhoto;
+  #endif
   ${photo}
+  varying vec3 vBeyond; varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vWild, vOpen, vDist, vFull, vRatio;
   void main() {
     float wild = step(0.25, aLook.w) * step(aLook.w, 0.75), prairie = aLook.w * (1.0 - wild);
     vec3 delta = aRoot.xyz - uFeet, path = uTrail - uFeet;
@@ -135,61 +141,69 @@ const vertex = /* glsl */ `
     float gust = sin(dot(aRoot.xz, vec2(0.52, 0.3)) - uTime * 1.5) * 0.6 + sin(dot(aRoot.xz, vec2(-0.23, 0.71)) - uTime * 1.1) * 0.4;
     vec2 wind = vec2(0.86, 0.35) * (0.16 + 0.15 * gust + 0.035 * sin(uTime * 6.0 + angle * 3.0));
     vec2 bend = lean + wind * (1.0 - 0.4 * prairie) + press * 1.1 * off.xz / max(length(off.xz), 0.08);
-    float free = aSlope.z * ${EDGE.toFixed(1)}, across = position.x * min(uWide * grown, uWide + 1.6 * free) * step(0.001, full), arch = t * t;
+    float free = aSlope.z * ${EDGE.toFixed(1)}, wide = pow(grown, 0.6), across = position.x * min(uWide * wide, uWide + 1.6 * free) * step(0.001, full), arch = t * t;
+    // Only tufts right before the eye need a second card. Farther off a look passes through many of them.
+    if (position.z > 0.5) across *= 1.0 - smoothstep(4.5, 7.0, distance(aRoot.xyz, cameraPosition));
     vec3 p = aRoot.xyz + vec3(side.x * across + bend.x * arch * high, high * t * (1.0 - 0.22 * dot(bend, bend) * t) * (1.0 - 0.45 * press) - 0.02, side.y * across + bend.y * arch * high);
     bool flat2 = position.z < 0.0;
-    vec2 q = position.xy * min(uWide * 1.9 * grown, 0.4 + 1.8 * free) * step(0.001, full);
+    vec2 q = position.xy * min(uWide * 1.7 * grown, 0.4 + 1.8 * free) * step(0.001, full);
     if (flat2) p = aRoot.xyz + vec3(q.x, dot(q, aSlope.xy) + 0.03 + 0.02 * aLook.x, q.y);
     vec4 mv = viewMatrix * vec4(p, 1.0);
-    vStem = vec4(across / grown, t, seed * 61.0 + aLook.x * 113.0, grown); vFull = full; vTone = aLook.y; vPrairie = prairie; vDist = -mv.z; vRatio = ratio;
+    vStem = vec4(across / wide, t, seed * 61.0 + aLook.x * 113.0, grown); vFull = full; vTone = aLook.y; vPrairie = prairie; vWild = wild; vDist = -mv.z; vRatio = ratio;
     if (flat2) vStem = vec4(position.xy, -1.0, aLook.x);
     // The light comes from the open sky, so a meadow has no dark sides. Low down, its own stems keep the light out.
     vOut = normalize(vec3(bend.x * 0.5, 1.0, bend.y * 0.5)); vOpen = mix(0.24 + 0.76 * smoothstep(0.0, 0.85, t), 0.62 + 0.3 * t, smoothstep(0.5, 1.0, ratio));
     if (flat2) { vOpen = mix(0.42, 0.78, smoothstep(0.2, 0.9, ratio)); vOut = vec3(0.0, 1.0, 0.0); }
-    // The photo, only for the far end, where the grass has to meet the ground.
-    vSoil = vec4(0.0);
+    // The ground beyond the last tufts, as the map shows it there.
+    vec3 ground = uMeadow;
     #ifdef PHOTO
-    if (wild > 0.5 && uPhoto > 0.5) vSoil = vec4(fromAbove(aRoot.xz), 1.0);
+    ground = mix(ground, fromAbove(aRoot.xz), uPhoto);
     #endif
-    vWild = wild;
+    vBeyond = mix(ground, vec3(0.90, 0.92, 0.95), uSnow * 0.8) * uGround;
     gl_Position = projectionMatrix * mv;
   }`;
 const fragment = /* glsl */ `
-  varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vOpen, vDist, vFull, vRatio; varying vec4 vSoil; varying float vWild;
-  uniform vec3 uGround; uniform float uGold;
+  varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vWild, vOpen, vDist, vFull, vRatio;
+  varying vec3 vBeyond; uniform float uGold;
   ${light}
-  float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+  /** Three dice at once, without a sine, because this runs for every stem in every pixel. */
+  vec3 dice(vec2 p) { vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
   vec3 paint(float y, float seeds, float shade) {
     // Green at the foot, and drier toward the top. A prairie is bluer below and warmer above.
     vec3 green = mix(vec3(0.33, 0.42, 0.17), vec3(0.32, 0.43, 0.25), vPrairie), dry = mix(vec3(0.62, 0.58, 0.32), vec3(0.62, 0.52, 0.31), vPrairie), ripe = mix(vec3(0.70, 0.62, 0.42), vec3(0.72, 0.56, 0.42), vPrairie);
     return mix(mix(green, dry, clamp(y * 0.75 + (vTone - 0.5) * 0.9, 0.0, 1.0)), ripe, seeds * 0.8) * shade * (0.93 + 0.14 * vTone);
   }
-  // Wild grass is golden where little rain falls, and greener where there is more. Some patches stay green longer than others.
-  vec3 hill() { return mix(vec3(0.38, 0.46, 0.20), vec3(0.66, 0.55, 0.32), clamp(uGold + (vTone - 0.5) * 0.5, 0.0, 1.0)); }
+  /** Wild grass is golden where little rain falls, and greener where there is more. Some patches stay green longer than others. */
   vec3 straws(float y, float seeds, float shade) {
-    vec3 c = hill();
+    vec3 c = mix(vec3(0.38, 0.46, 0.20), vec3(0.66, 0.55, 0.32), clamp(uGold + (vTone - 0.5) * 0.5, 0.0, 1.0));
     return mix(c * (0.86 + 0.32 * y), c * vec3(1.32, 1.22, 1.08) + vec3(0.03, 0.025, 0.01), seeds * 0.7) * shade * (0.9 + 0.2 * vTone);
   }
-  void show(vec3 c, float cover) {
+  void show(vec3 c, float cover, float snow) {
+    c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * snow);
     // Where the last tufts stand, they take the color of the ground beyond them.
-    c = mix(lit(c, normalize(vOut), vOpen), mix(vec3(0.37, 0.48, 0.27), vSoil.a > 0.5 ? vSoil.rgb : hill(), vWild) * uGround * (1.0 - 0.3 * uStorm), smoothstep(0.5, 1.0, vRatio) * 0.85 * (1.0 - uSnow));
+    c = mix(lit(c, normalize(vOut), vOpen), vBeyond, smoothstep(0.35, 0.95, vRatio) * 0.9);
     gl_FragColor = vec4(far(c, vDist), cover);
   }
   void main() {
     if (vStem.z < 0.0) {
       vec2 p = vStem.xy * 2.0;
-      // Ragged at its edge, with straws lying every way.
-      float a = atan(p.y, p.x), r = length(p) + 0.12 * sin(a * 7.0 + vStem.w * 40.0) + 0.08 * sin(a * 17.0 + vStem.w * 90.0);
-      if (r > 0.92 || vFull < 0.02) discard;
-      vec2 g = p * mat2(cos(vStem.w * 6.3), sin(vStem.w * 6.3), -sin(vStem.w * 6.3), cos(vStem.w * 6.3));
-      float straw = dice(floor(vec2(g.x * 60.0, g.y * 7.0 + 3.0 * dice(vec2(floor(g.x * 60.0), 1.0)))));
-      float dark = 0.8 + 0.4 * mix(straw, 0.5, smoothstep(4.0, 14.0, vDist));
-      show(vWild > 0.5 ? straws(0.35, 0.0, dark) : paint(0.35, 0.0, dark), 1.0);
+      // Straws that lie every way, each as long as it likes, so the edge is ragged but has no outline of its own.
+      float turned = vStem.w * 6.3, r = length(p);
+      vec2 g = p * mat2(cos(turned), sin(turned), -sin(turned), cos(turned));
+      float row = floor(g.x * 45.0);
+      vec3 straw = dice(vec2(row + 50.0, floor(g.y * 5.0 + 3.0 * dice(vec2(row + 50.0, 1.0)).x) + 50.0 * vStem.w));
+      if (r > 0.45 + 0.5 * straw.y || vFull < 0.02) discard;
+      float dark = 0.8 + 0.4 * mix(straw.x, 0.5, smoothstep(4.0, 14.0, vDist));
+      show(vWild > 0.5 ? straws(0.35, 0.0, dark) : paint(0.35, 0.0, dark), 1.0, 0.8);
       return;
     }
     float x = vStem.x * 46.0, y = vStem.y, fine = max(fwidth(x), 0.001), cover = 0.0, seeds = 0.0, shade = 1.0;
     for (int i = -1; i <= 1; i++) {
-      float one = floor(x) + float(i), a = dice(vec2(one, vStem.z)), b = dice(vec2(one + 0.5, vStem.z + 3.0)), c = dice(vec2(one + 0.25, vStem.z + 9.0));
+      // Far off a stem is thinner than a pixel, and one of them says enough.
+      if (i != 0 && fine > 1.1) continue;
+      float one = floor(x) + float(i);
+      vec3 d = dice(vec2(one + 200.0, vStem.z));
+      float a = d.x, b = d.y, c = d.z;
       // Two in five are leaves that end halfway up. The others are thin stems with seeds.
       bool leaf = c < 0.42;
       float up = y / (leaf ? 0.35 + 0.35 * a : 0.7 + 0.3 * a), from = leaf ? 1.0 : 0.76;
@@ -201,19 +215,23 @@ const fragment = /* glsl */ `
       much = min(much, mix(1.0, min(1.0, 2.4 * thick), smoothstep(0.7, 2.0, fine)));
       if (much > cover) { cover = much; seeds = up > from ? 1.0 : 0.0; shade = 0.82 + 0.36 * b; }
     }
+    // Low down the stems stand so close that nothing shows between them, so what is behind never has to be drawn.
+    if (cover < 0.9 && y < 0.55 && vFull > 0.98 && vStem.w < 1.6) {
+      vec3 d = dice(vec2(floor(x * 0.7 + 0.8 * y) + 200.0, vStem.z + 5.0));
+      if (y < (0.2 + 0.35 * d.x) * (1.0 - smoothstep(1.0, 1.6, vStem.w))) { cover = 1.0; seeds = 0.0; shade = 0.7 + 0.4 * d.y; }
+    }
     if (cover < 0.08) discard;
-    show(vWild > 0.5 ? straws(y, seeds, shade) : paint(y, seeds, shade), cover);
+    show(vWild > 0.5 ? straws(y, seeds, shade) : paint(y, seeds, shade), cover, 0.25 + 0.6 * smoothstep(0.15, 0.8, y));
   }`;
 
 /** The tall grass around a person. It is only drawn, so people walk through it. */
-export function meadowOf(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number], small: boolean) {
+export function meadowOf(scene: THREE.Scene, roads: Roads, world: World, { defines, uniforms }: { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> }, file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number], small: boolean) {
   const meadows = meadowsOf(file, spot), size = small ? PHONE : DESKTOP, most = roomFor(size), still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const uFeet = { value: new THREE.Vector3() }, uTrail = { value: new THREE.Vector3() }, uTime = { value: 0 };
-  const photos = uniforms.uPhotoFar && meadows.some((m) => m.wild);
-  const material = new THREE.ShaderMaterial({ defines: { ...(photos && { PHOTO: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }) }) }, vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide,
+  const material = new THREE.ShaderMaterial({ defines: { ...(defines.PHOTO && { PHOTO: 1 }), ...(defines.STREAMED_SCENERY && { STREAMED_SCENERY: 1 }) }, vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide,
     // Soft edges without sorting, as for the grass on a lawn.
     alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    uniforms: { ...uniforms, uGold: { value: golden(file.rain) }, uFeet, uTrail, uTime, uClose: { value: size.close }, uReach: { value: size.reach }, uWide: { value: 1.55 / size.density } } });
+    uniforms: { ...uniforms, uGold: { value: golden(file.rain) }, uFeet, uTrail, uTime, uClose: { value: size.close }, uReach: { value: size.reach }, uWide: { value: 1.55 / size.density }, uMeadow: { value: new THREE.Color().setStyle(MEADOW, THREE.LinearSRGBColorSpace) } } });
   const points: number[] = [], faces: number[] = [];
   for (let i = 0; i < size.cards; i++) for (const t of [0, 1, 2]) {
     const n = points.length / 3;
