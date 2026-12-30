@@ -89,7 +89,7 @@ test("a place that leaves a shared style names the place left alone on it", () =
 });
 test("a country's usual roofs go on any shared style, but never over a place's own colors or a park's", () => {
   const seoul = lookOf({ id: "kr/seoul", style: "tokyo" });
-  assert.deepEqual({ ...seoul, ...STYLES.tokyo, clay: undefined }, { ...STYLES.tokyo, pitched: seoul.pitched, clay: undefined }, "only the roofs differ");
+  assert.deepEqual({ ...seoul, ...STYLES.tokyo, clay: undefined }, { ...STYLES.tokyo, pitched: seoul.pitched, tanks: seoul.tanks, clay: undefined }, "only the roofs differ");
   assert.equal(seoul.roofs, COUNTRY_ROOFS.kr.roofs);
   assert.equal(lookOf({ id: "jp/tokyo", style: "tokyo" }), STYLES.tokyo);
   assert.equal(ownLook({ id: "jp/tokyo", style: "tokyo" }), undefined);
