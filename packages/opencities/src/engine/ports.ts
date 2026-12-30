@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { sameShape } from "./corners.ts";
 import type { Ground } from "./hills.ts";
 import { BOX, CRANE, DOWN, ROWS, seedOf, SHIPS, stackOf, UP, YARD } from "./port-kinds.mjs";
 import { fog, sunlight } from "./shaders.ts";
@@ -250,7 +251,7 @@ export function buildPorts(file: YardFile, ground: Ground, skin: Skin) {
     const what = key.split(",")[0];
     let made = shapes.get(what);
     if (!made) { made = what === "stack" ? [boxShape, steel] : what.startsWith("ship") ? [shipShape(Number(what.slice(4))), paintOf(SHIPS[Number(what.slice(4))].deck + 0.4)] : what === "mast" ? [mastShape(), steel] : [craneShape(Number(what.slice(5))), steel]; shapes.set(what, made); disposable.push(made[0]); }
-    const g = made[0].clone().setAttribute("aOwn", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.own)), 4)), mesh = new THREE.InstancedMesh(g, made[1], list.length);
+    const g = sameShape(made[0]).setAttribute("aOwn", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => l.own)), 4)), mesh = new THREE.InstancedMesh(g, made[1], list.length);
     list.forEach(({ at: [x, y, z, a] }, i) => {
       seat.position.set(x, y, z); seat.rotation.set(0, a, 0);
       // A stack is placed by its middle, and its box starts at a corner.
