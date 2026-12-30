@@ -85,7 +85,7 @@ const fragment = /* glsl */ `
     #else
     vec3 lamps = vec3(0.0);
     #endif
-    c *= light;
+    c *= light + spilledOn(at, n, vAt.y) * within;
     vec3 ray = vRay / max(away, 0.001), r = reflect(ray, n);
     // The same gray as the sky itself in rain.
     vec3 sky = mix(uHorizon, mix(uMid, uHorizon * 0.88, uStorm), smoothstep(0.0, 0.34, r.y));
