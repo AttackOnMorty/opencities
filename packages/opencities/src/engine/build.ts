@@ -4,6 +4,7 @@ import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars,
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
 import { buildLight, type Time } from "./light.ts";
+import { type Lamp, besideRoads, buildMasts } from "./masts.ts";
 import { LAMP, buildSpill } from "./spill.ts";
 import { skyPictures } from "./sky.ts";
 import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
@@ -551,21 +552,22 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   }
 
   // Street lamps on both sides of every street, nearest the center first. They are only drawn after dark.
-  const spots: [x: number, y: number, z: number, wide: number][] = [], glow = { value: 0 };
+  const placed: Lamp[] = [], glow = { value: 0 };
   const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
   for (const { road: [wide, ...line] } of nearest) {
-    if (spots.length > (detail.small ? 7000 : 20000)) break;
+    if (placed.length > (detail.small ? 7000 : 20000)) break;
     let next = 20, side = 1;
     for (let i = 0; i + 3 < line.length; i += 2) {
       const [ax, ay, bx, by] = [line[i] / 2, line[i + 1] / 2, line[i + 2] / 2, line[i + 3] / 2], long = Math.hypot(bx - ax, by - ay);
       for (; next < long; next += wide >= 11 ? 26 : 38) {
         const t = next / long, x = ax + (bx - ax) * t - ((by - ay) / long) * side * wide * 0.5, y = ay + (by - ay) * t + ((bx - ax) / long) * side * wide * 0.5;
-        spots.push([x, ground(x, -y) + LAMP, -y, wide]);
+        placed.push([x, ground(x, -y) + LAMP, -y, wide, ((by - ay) / long) * side, ((bx - ax) / long) * side]);
         side = -side;
       }
       next -= long;
     }
   }
+  const standingLamps = besideRoads(placed, data.roads), spots = standingLamps.map(([x, y, z, wide]): [x: number, y: number, z: number, wide: number] => [x, y, z, wide]);
   // From the street, a lamp is a lamp, not a glow the size of a house.
   const bulb = { value: 1 };
   const lamps = lights(spots.length, bulb, glow, uFar);
@@ -574,7 +576,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     lamps.geometry.attributes.aColor.setXYZ(i, 1, 0.66, 0.32);
     lamps.geometry.attributes.aSize.setX(i, wide >= 11 ? 17 : 13);
   });
-  scene.add(lamps);
+  const masts = buildMasts(standingLamps, light.uniforms.uNight, scale, detail.small);
+  scene.add(lamps, masts.mesh);
 
   await rest();
 
@@ -1026,6 +1029,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       ballpark.value = 0.04 + 0.5 * night;
       glow.value = night * 0.85;
       lamps.visible = night > 0.05;
+      masts.follow(around.x, around.z, lamps.visible && !real && around.distance > 0 && around.distance < 1500);
       if (famous) famous.night(night > 0.02);
       // Names and round screens show by day too, once the city itself is up. This goes by the clock, because the map's own time stands still for people who prefer less motion.
       else if (extras.lights && !called) {
