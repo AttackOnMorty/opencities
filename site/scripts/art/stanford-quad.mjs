@@ -3,7 +3,7 @@
 // The west half is described, and the east half mirrors it, as the buildings do. Where the two differ, the scan decides.
 // Run with: node --experimental-strip-types site/scripts/art/stanford-quad.mjs
 import { box, sides } from "./masonry.mjs";
-import { CARVED, CUT, DARK, DOOR, FLOOR, GLASS, OLD, STONE, TILE, TURN, WOOD, campus, curve, face, latlon, put } from "./stanford-kit.mjs";
+import { CARVED, CUT, DARK, DOOR, FLOOR, GLASS, OLD, STONE, TILE, TURN, WOOD, campus, curve, face, latlon, put, walkOn } from "./stanford-kit.mjs";
 
 const { PI, abs, cos, hypot, max, min, round, sin } = Math;
 /** The middle of the court's long axis, and its paving: 27.6 m above the sea. */
@@ -19,6 +19,9 @@ function quad(part) {
   };
 }
 
+/** How high the arcades' floor lies over the Quad's zero, and its pieces as [west, east, south, north]. */
+const PAVED = 0.1, walked = [];
+
 function pieces(c, fine) {
   const { k, s, o } = c;
   /** The west half as it is, or mirrored for the east. */
@@ -28,7 +31,7 @@ function pieces(c, fine) {
       c, e, F, B, u: (v) => (e < 0 ? v : -v),
       low: (b, more) => c.hip(B(b), EAVE, RISE, { mat: OLD, ...more }), hip: (b, ...more) => c.hip(B(b), ...more),
       bend: (at, r, from, to) => (e < 0 ? curve(at, r, from, to) : curve(m(at), r, 180 - to, 180 - from)),
-      floor([x0, x1, y0, y1]) { if (!fine) return; const [a, b, p, q] = B([x0, x1, y0, y1]); k.s.skin(FLOOR, [-0.5, 0.1].map((y) => box(a, b, p, q).map(([x, n]) => [x, y, -n]))); },
+      floor([x0, x1, y0, y1]) { if (!fine) return; const [a, b, p, q] = B([x0, x1, y0, y1]); walked.push([a, b, p, q]); k.s.skin(FLOOR, [-0.5, PAVED].map((y) => box(a, b, p, q).map(([x, n]) => [x, y, -n]))); },
       /** Lanterns that hang under the arches' roof. */
       lamps(from, to, n) { if (!fine) return; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, [x, y] = m([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]); s.bar(DARK, [x, 4.25, -y], [x, 5.4, -y], 0.03); k.turned(LAMP, x, y, [[0.1, 3.75], [0.17, 3.95], [0.15, 4.2]], 6); k.turned(DARK, x, y, [[0.2, 4.2], [0.03, 4.36]], 6); } },
       /** A low hall: its walls, with windows two by two and a door. Sides are listed as south, east, north, west. */
@@ -255,3 +258,6 @@ const MODELS = {
   south: { name: "Braun Hall", building: BRAUN, replaces: [PIGOTT], houses: [...rooms(BRAUN, -1, back, round8(-121.6, -75.4, 3.6), [-90.4, -71.8, -116.6, -97.7]), ...rooms(PIGOTT, 1, back, round8(-121.6, -75.4, 3.6), [-90.4, -71.8, -116.6, -97.7])], facts: { [BRAUN]: "Braun Hall", [PIGOTT]: "Pigott Hall" } },
 };
 for (const [name, draw] of Object.entries(parts)) await put(`main-quad-${name}`, QUAD, ZERO, draw, { notes: NOTES, ...MODELS[name] });
+// The arcades' floor lies a little over the map's ground, so people would sink into it. `floors` in scene.json holds them up.
+const strips = walked.map(([a, b, p, q]) => { const long = b - a > q - p, mid = long ? (p + q) / 2 : (a + b) / 2; return { width: long ? q - p : b - a, ends: (long ? [[a, mid], [b, mid]] : [[mid, p], [mid, q]]).map((v) => latlon(QUAD, v)) }; });
+walkOn(strips, ZERO + PAVED);

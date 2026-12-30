@@ -110,3 +110,11 @@ export async function put(id, at, zero, draw, { facts, ...o }) {
     return made;
   } finally { rmSync(tmp, { recursive: true }); }
 }
+
+/** Lets people stand on level floors. Each has a `width` in meters and two `ends`, and `height` is above the sea. `npm run new` and `npm run roads` may leave them out, so run the Quad's script after those. */
+export function walkOn(strips, height) {
+  if (process.env.GLB) return;
+  const scene = json("scene.json"), p = project(json("place.json").center), z = round((height - (scene.hills?.low ?? 0)) * 200) / 100;
+  scene.floors = strips.map(({ width, ends }) => [round(width * 100) / 100, ...ends.flatMap(([lat, lon]) => [...p.to({ lat, lon }).map((v) => round(v * 10) / 10), z])]);
+  writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
+}
