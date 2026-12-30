@@ -92,9 +92,9 @@ export function TourButton({ city, roaming, onAgain, ...props }: Shared & { city
   // On the map itself the button is the way in, until there is nothing left to visit.
   const done = seen === stops.length, next = nextOf(all, place, stops), press = () => { if (!roaming && next) { setOpen(false); props.onAim(next); } else setOpen(!open); };
   return (
-    <div ref={box} className={`z-20 ${roaming ? `absolute top-17 left-34 ${done ? "" : "landscape:max-lg:top-34"} lg:left-3` : "min-w-0 lg:relative"} ${open ? "z-40" : ""}`}>
-      <div className={`flex w-fit glass rounded-lg lg:max-w-96 ${roaming ? "max-w-[calc(100vw-12rem)]" : "max-w-full"}`}>
-      <button onClick={press} onMouseDown={(e) => e.preventDefault()} aria-expanded={roaming || !next ? open : undefined} aria-label={`${says}. ${t("tour.open", { seen, all: stops.length })}`} title={t("tour")} className={`flex min-h-11 min-w-0 items-center text-start font-semibold ${roaming ? "gap-2 px-3 text-[15px]" : "gap-1.5 ps-2 pe-1.5 text-[14px] sm:gap-2 sm:px-3 sm:text-[15px]"}`}>
+    <div ref={box} className={`z-20 ${roaming ? `absolute top-17 left-34 ${done ? "" : "landscape:max-lg:top-34"} lg:left-3` : "min-w-0 max-sm:grow lg:relative"} ${open ? "z-40" : ""}`}>
+      <div className={`flex glass rounded-lg lg:max-w-96 ${roaming ? "w-fit max-w-[calc(100vw-12rem)]" : "w-full sm:w-fit sm:max-w-full"}`}>
+      <button onClick={press} onMouseDown={(e) => e.preventDefault()} aria-expanded={roaming || !next ? open : undefined} aria-label={`${says}. ${t("tour.open", { seen, all: stops.length })}`} title={t("tour")} className={`flex min-h-11 min-w-0 items-center text-start font-semibold ${roaming ? "gap-2 px-3 text-[15px]" : "gap-1.5 px-2 text-[14px] max-sm:grow max-sm:justify-center max-sm:[&>svg]:size-4.5 sm:gap-2 sm:px-3 sm:text-[15px]"}`}>
         {far && said
           ? <svg ref={arrow} className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2 20 21 12 16.500 4 21Z" /></svg>
           : <svg className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2.200 15 8.700 22 9.500 16.800 14.300 18.200 21.300 12 17.800 5.800 21.300 7.200 14.300 2 9.500 9 8.700Z" /></svg>}

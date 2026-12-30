@@ -507,14 +507,14 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           </div>}
           {/* Hidden rather than removed, so the tour keeps its place. */}
           <div hidden={photo}>
-          {/* One row across the top: the city, both ways into it, and the map's tools in the corner, all as tall as each other. On a phone it reaches from edge to edge, and a long name of a city gives way first. While someone roams, each button finds its own place. */}
-          <div className={walk === "walk" ? "contents" : "pointer-events-none absolute top-3 right-16 left-3 flex gap-1.5 *:pointer-events-auto rtl:flex-row-reverse sm:right-16.5 sm:gap-2"}>
-          <button hidden={walk === "walk"} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className={`z-20 flex h-11.5 min-w-16 shrink-[1000] [&[hidden]]:hidden items-center gap-1.5 glass rounded-lg px-2 text-start sm:gap-2.5 sm:px-3.5 ${state === "ready" ? "max-sm:grow" : ""}`}>
+          {/* One row across the top: the city, both ways into it, and the map's tools in the corner, all as tall as each other. On a phone its ends line up with the header's, and the buttons share the room that is left. Where it is tight, the walking figure goes first, and then the end of the city's name. While someone roams, each button finds its own place. */}
+          <div className={walk === "walk" ? "contents" : "pointer-events-none absolute top-3 right-17.5 left-4 flex gap-2 *:pointer-events-auto rtl:flex-row-reverse sm:right-16.5 sm:left-3"}>
+          <button hidden={walk === "walk"} onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(place) })} className={`z-20 flex h-11.5 min-w-16 shrink-[100] [&[hidden]]:hidden items-center gap-1.5 glass rounded-lg px-2 text-start sm:gap-2.5 sm:px-3.5 ${state === "ready" ? "max-sm:grow" : ""}`}>
             <span className="max-lg:hidden"><Ball /></span>
             <span className="flex min-w-0 flex-1 items-baseline gap-2"><b className="truncate text-[14px] font-semibold sm:text-[15px] lg:text-[17px]">{place.name}</b>{where(place) && <span className="label truncate max-xl:hidden">{where(place)}</span>}</span>
             <svg className="size-3 shrink-0 lg:size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
           </button>
-          {walk !== "walk" && !world && <div ref={roam} className="z-20 min-w-0"><WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} /></div>}
+          {walk !== "walk" && !world && <div ref={roam} className={`z-20 max-sm:min-w-min max-sm:shrink-[100000] sm:min-w-0 ${state === "ready" ? "max-sm:grow" : ""}`}><WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} /></div>}
           {state === "ready" && !world && !worn && <TourButton key={tour.id} city={city} roaming={walk === "walk"} place={tour.id} stops={tour.stops} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
           </div>
           <JumpHint show={guide === "jump" && walk === "walk" && !worn} onSkip={() => setGuide(null)} />
@@ -523,7 +523,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           <FreeHint show={guide === "free" && walk === "walk" && !worn && (wide || !reading)} onDone={() => setGuide(null)} />
           {cheer && walk === "walk" && <Cheer {...cheer} next={reading ? undefined : cheer.next} onNext={lead} />}
           </div>
-          <div hidden={photo} onMouseDown={(e) => e.preventDefault()} className={`absolute top-3 right-3 glass grid rounded-lg [&[hidden]]:hidden ${walk === "walk" ? `tips-below z-30 max-lg:flex max-lg:max-w-[calc(100%-6.5rem)] max-lg:flex-wrap ${folded === false ? "max-lg:[&_button.size-11]:w-[min(2.75rem,calc((100vw-6.75rem)/6))]" : ""}` : "z-30"}`}>
+          <div hidden={photo} onMouseDown={(e) => e.preventDefault()} className={`absolute top-3 glass grid rounded-lg [&[hidden]]:hidden ${walk === "walk" ? `tips-below right-3 z-30 max-lg:flex max-lg:max-w-[calc(100%-6.5rem)] max-lg:flex-wrap ${folded === false ? "max-lg:[&_button.size-11]:w-[min(2.75rem,calc((100vw-6.75rem)/6))]" : ""}` : "right-4 z-30 sm:right-3"}`}>
             {/* It stays in the corner, so folding and opening happen in the same spot. On a phone, all six buttons share one row. */}
             <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="map-tools" aria-label={t(folded ? "tool.show" : "tool.hide")} data-tip={t(folded ? "tool.show" : "tool.hide")} className={`grid size-11 place-items-center ${walk === "walk" ? "max-lg:order-last" : ""}`}>
               <svg className={folded === false && walk === "walk" ? "max-lg:rotate-90" : ""} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{folded !== false && <path className={folded === null ? "lg:hidden" : ""} d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />}{!folded && <path className={folded === null ? "max-lg:hidden" : ""} d="M5 15l7-7 7 7" />}</svg>
