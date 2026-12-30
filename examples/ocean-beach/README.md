@@ -1,5 +1,7 @@
 # San Francisco out to Ocean Beach
 
+![Ocean Beach with Golden Gate Park, and Lands End](picture.jpg)
+
 San Francisco's own map ends about 1.5 km before the Pacific, and it has almost no room left for more buildings. This second map holds the rest of the city: Ocean Beach, the west half of Golden Gate Park, the Outer Richmond, the Outer Sunset and Lands End. It joins San Francisco's map and Daly City's.
 
 `"part": "us/san-francisco"` in `map/place.json` makes it belong to the city. The address and the name on the screen stay San Francisco's, its buildings have pages, and a search or a link such as `/san-francisco?building=ID` leads to them. It isn't in the list of places.
