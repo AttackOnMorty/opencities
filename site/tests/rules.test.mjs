@@ -338,10 +338,17 @@ test("one that nothing lands goes to a person after two hours, and at once when 
   assert.equal(stopped(p({ second: true }), now({ words: on(T) }), T), null, "only code needs that read");
   assert.equal(stopped(p({ since: null }), now({ words: on(T) }), T), null, "nobody knows since when it waits");
 });
+test("a conflict with main brings one to a person, also when a rule covers it", () => {
+  const now = { everything: ["sam"], back: [], secondRead: true, rules: { kinds: { words: { on: true, by: "sam", at: 0 } }, first: [], known: [] } };
+  const one = (more) => ({ number: 1, author: "sam", kinds: ["words"], claude: "pass", checks: [], why: [], since: 0, state: "reviewer", tab: "person", ask: { k: "kind" }, ...more });
+  assert.equal(rulesTab(one(), now, 1).tab, "auto");
+  const i = one({ why: [{ k: "conflicts" }] });
+  assert.equal(rulesTab(i, now, 1), i);
+});
 test("a choice says that it lets in only what would land right away", () => {
   const off = { on: false, by: null, at: null }, now = { everything: ["sam"], back: [], secondRead: true, rules: { kinds: { words: off, code: off }, first: [5], known: [] } };
   const one = (number, more) => ({ number, author: "sam", kinds: ["code"], claude: "pass", checks: ["places", "tests", "build"].map((name) => ({ name, result: "pass" })), second: false, ...more });
-  const list = [one(1), one(2, { second: true }), one(3, { kinds: ["code", "words"] }), one(4, { author: "mia" }), one(5), one(6, { claude: "unsure" }), one(7, { checks: [] }), one(8, { state: "hold" }), one(9, { helper: "noor" })];
+  const list = [one(1), one(2, { second: true }), one(3, { kinds: ["code", "words"] }), one(4, { author: "mia" }), one(5), one(6, { claude: "unsure" }), one(7, { checks: [] }), one(8, { state: "hold" }), one(9, { helper: "noor" }), one(10, { why: [{ k: "conflicts" }] })];
   assert.deepEqual([letsIn(list, now, ["code"]), letsIn(list, now, ["code", "words"]), letsIn(list, now, ["words"])], [[1], [1, 3], []]);
   assert.deepEqual(letsIn(list, { ...now, secondRead: false }, ["code"]), []);
   // While nothing is on yet, the page says what code would let in once it has its second read.

@@ -52,8 +52,10 @@ export function stopped(p: Pick<QueuePull, "author" | "since" | "second"> & { ki
   return leftBySecond(p, kinds) ? "second" : at - Math.max(p.since ?? at, ...chosen) > TRAINS ? "slow" : null;
 }
 const leftBySecond = (p: Pick<QueuePull, "second">, kinds: Kind[]) => !!p.second && kinds.includes("code");
+/** Whether it conflicts with main. A train solves that only for one that a person cleared, so a rule never lands it. */
+const conflicts = (i: Partial<Pick<QueuePull, "why">>) => !!i.why?.some((w) => w.k === "conflicts");
 /** Which of these would land by themselves right away if somebody chose these kinds, and don't now. */
-export const letsIn = (list: Item[], now: RulesNow, plus: Choice[]): number[] => list.filter((i) => !["hold", "author", "train"].includes(i.state ?? "") && i.claude === "pass" && REQUIRED.every((name) => i.checks.find((c) => c.name === name)?.result === "pass")
+export const letsIn = (list: Item[], now: RulesNow, plus: Choice[]): number[] => list.filter((i) => !["hold", "author", "train"].includes(i.state ?? "") && !conflicts(i) && i.claude === "pass" && REQUIRED.every((name) => i.checks.find((c) => c.name === name)?.result === "pass")
   && !byItself(i, now) && byItself(i, now, plus) && !leftBySecond(i, kindsBy(i, now))).map((i) => i.number);
 /** The same for a list that somebody reads before anything is on: code counts too, as if it had its second read. */
 export const wouldLetIn = (list: Item[], now: RulesNow, plus: readonly Choice[]): Item[] => { const all = new Set(letsIn(list, now.off ? { ...now, secondRead: true } : now, [...plus])); return list.filter((i) => all.has(i.number)); };
@@ -71,7 +73,7 @@ export type RuleItem = Item & { ruleAsk?: "first" | "kinds" | "second" };
 export function rulesTab(i: Item, now: RulesNow | null, at: number): RuleItem {
   if (!now || i.state === "hold" || i.state === "author" || i.state === "train") return i;
   if (now.rules.first.includes(i.number)) return i.tab === "auto" ? { ...i, tab: "person", ask: { k: "kind" }, ruleAsk: "first" } : i;
-  if (i.claude !== "pass" || i.checks.some((c) => c.name !== "sizes" && c.result !== "pass")) return i;
+  if (conflicts(i) || i.claude !== "pass" || i.checks.some((c) => c.name !== "sizes" && c.result !== "pass")) return i;
   if (byItself(i, now)) {
     const stop = i.small ? null : stopped(i, now, at);
     // What the second read found stands against the first read's yes, so it doesn't belong under "Claude says go".

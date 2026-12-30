@@ -190,7 +190,7 @@ const checks = ["places", "tests", "build"].map((name) => ({ name, conclusion: "
 const claude = (state) => ({ context: "claude-review", state, description: "Claude passed it", createdAt: day(19), creator: { login: "github-actions" } });
 const mark = { context: "train", state: "SUCCESS", createdAt: day(20), creator: { login: "ann", __typename: "User" }, targetUrl: pullUrl(7), description: clearWords(7, "ann", "0123456789ab") };
 /** What `readPull` says about one that changes the building guide. */
-const reads = ({ rules = chose(["words"]), by = async () => ({ why: null, kinds: ["words"] }), says = claude("SUCCESS"), trains = true, cleared, ...more } = {}) => readPull(7, { quick: true, trains, rules, by, changed: null, since: async () => null, table: async () => people, asks: async (q) => q.startsWith("pullRequests(") ? { pullRequests: { ...list({ number: 7, headRefOid: "a" }), pageInfo: {} } } : { pullRequest: {
+const reads = ({ rules = chose(["words"]), by = async () => ({ why: null, kinds: ["words"] }), says = claude("SUCCESS"), trains = true, cleared, changed = null, ...more } = {}) => readPull(7, { quick: true, trains, rules, by, changed, since: async () => null, table: async () => people, asks: async (q) => q.startsWith("pullRequests(") ? { pullRequests: { ...list({ number: 7, headRefOid: "a" }), pageInfo: {} } } : { pullRequest: {
   number: 7, title: "Words", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", baseRefName: "main", headRefName: "x", headRefOid: "a", author: { login: "cat" }, labels: list(), comments: list(), reviews: list(), files: list({ path: "BUILDING.md", changeType: "MODIFIED" }),
   commits: { nodes: [{ commit: { oid: "a", status: cleared && { context: mark }, statusCheckRollup: { contexts: list(...checks, says) } } }] }, ...more,
 } } });
@@ -203,6 +203,9 @@ test("a rule only lifts the limits for small changes, and everything else still 
     [{ says: claude("PENDING") }, /hasn't passed/], [{ says: claude("FAILURE") }, /found something/], [{ isDraft: true }, /draft/], [{ labels: list({ name: "hold" }) }, /hold/], [{ mergeable: "CONFLICTING" }, /cleanly/], [{ state: "CLOSED" }, /open/],
     [{ comments: list({ author: { login: "bo" }, authorAssociation: "COLLABORATOR" }) }, /bo/], [{ reviews: list({ author: { login: "eve" } }) }, /eve/],
   ]) assert.match((await reads(more)).why, no);
+  // Only a person's Go counts in spite of a conflict, also when a train knows what joining it changes.
+  const clash = { mergeable: "CONFLICTING", changed: [{ path: "BUILDING.md", mode: "100644" }] };
+  assert.deepEqual([/cleanly/.test((await reads(clash)).why), (await reads({ ...clash, cleared: true })).why], [true, null]);
 });
 test("a person's Go wins over every rule, and nothing asks the rules then", async () => {
   const no = async () => { throw new Error("nobody should ask"); }, now = await reads({ cleared: true, rules: no, by: no });
