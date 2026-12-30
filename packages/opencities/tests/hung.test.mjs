@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { roadHeights, roadWidths, shapeBridge } from "../src/builder/bridges.mjs";
+import { project } from "../src/builder/geo.mjs";
+import { hang, liftRoads } from "../src/builder/hang.mjs";
+import { hangFromMap, hungBridges, hungTowers, takeHung } from "../src/builder/hung.mjs";
+import { checkRopes } from "../src/changed.mjs";
+
+// A bridge of 1,000 m from west to east, with towers 500 m apart and its road 40 m up.
+const center = [40, -75], p = project(center), at = (x, y = 0) => p.from([x * 2, y * 2]);
+const box = (x, y, w, h) => [at(x - w, y - h), at(x + w, y - h), at(x + w, y + h), at(x - w, y + h), at(x - w, y - h)];
+const outline = { type: "way", id: 1, tags: { man_made: "bridge", "bridge:structure": "suspension", name: "Example Bridge" }, geometry: box(0, 0, 500, 12) };
+const lane = { type: "way", id: 2, tags: { highway: "primary", bridge: "yes", "bridge:structure": "suspension", name: "Main Street" }, geometry: [at(-500, 5), at(500, 5)] };
+const pylons = [-250, 250].map((x, i) => ({ type: "way", id: 10 + i, tags: { "bridge:support": "pylon" }, geometry: box(x, 0, 4, 12) }));
+const decks = [[20, -1200, 0, 80, 1200, 0, 80]], heightAt = roadHeights(decks), widthAt = roadWidths(decks), road = { heightAt, widthAt };
+const ropesOf = (beams) => beams.filter((b) => b[2] === b[5] && b[3] === b[6] && b[1] === 0.18);
+
+test("a mapped suspension bridge gets towers, two main cables and ropes down to its road", () => {
+  const { drawn, bare } = hangFromMap([outline, lane, ...pylons], p, center, road);
+  assert.equal(drawn.length, 1, "the lane is part of the same bridge");
+  assert.deepEqual(bare, []);
+  const [b] = drawn, ropes = ropesOf(b.beams);
+  assert.equal(b.cables.length, 6);
+  assert.ok(ropes.length > 100);
+  assert.ok(ropes.every((r) => r[4] === 80 && r[7] > 80), "every rope runs from the road up to the cable");
+  assert.ok(Math.abs(b.spec.towers[0].top - (40 + 500 / 9)) < 1, "an unknown height follows from the span");
+  assert.deepEqual(checkRopes({ decks: [...decks, ...b.cables], beams: b.beams }), []);
+});
+
+test("a tower's height on the map is used, and one counted from the road is not", () => {
+  const top = (height) => hangFromMap([outline, ...pylons.map((e) => ({ ...e, tags: { ...e.tags, height } }))], p, center, road).drawn[0].spec.towers[0].top;
+  assert.equal(top("117"), 117);
+  assert.ok(top("50") > 90);
+  assert.equal(hangFromMap([outline, ...pylons.map((e) => ({ ...e, tags: { ...e.tags, height: "80" } }))], p, center, { ...road, ground: () => 20 }).drawn[0].spec.towers[0].top, 100, "it stands on the ground");
+});
+
+test("a bridge without mapped towers is named instead of staying a plain road unnoticed", () => {
+  const { drawn, bare } = hangFromMap([outline], p, center, road);
+  assert.equal(drawn.length, 0);
+  assert.deepEqual(bare.map(([id, name]) => [id, name]), [["w1", "Example Bridge"]]);
+  assert.match(checkRopes({ decks, unhung: bare })[0], /Example Bridge hangs from cables/);
+});
+
+test("bridges that somebody described, short ones and ones without a road here are left alone", () => {
+  assert.deepEqual(hangFromMap([outline, ...pylons], p, center, road, [[100, 0]]), { drawn: [], bare: [] });
+  assert.deepEqual(hangFromMap([{ ...outline, geometry: box(0, 0, 60, 3) }], p, center, road), { drawn: [], bare: [] });
+  assert.deepEqual(hangFromMap([outline, ...pylons], p, center, { ...road, heightAt: () => null }), { drawn: [], bare: [] });
+});
+
+test("a cable-stayed bridge needs only one tower", () => {
+  const stayed = { ...outline, tags: { ...outline.tags, "bridge:structure": "cable-stayed" } }, { drawn } = hangFromMap([stayed, pylons[0]], p, center, road);
+  assert.equal(drawn[0].spec.type, "stayed");
+  assert.equal(drawn[0].cables.length, 0);
+  assert.ok(drawn[0].beams.length > 40);
+});
+
+test("the plain blocks of towers stay out only where a bridge is drawn from them", () => {
+  assert.equal(hungTowers([outline, ...pylons], p).length, 2);
+  assert.equal(hungTowers([outline, pylons[0]], p).length, 0);
+  const pier = { type: "way", id: 3, tags: { natural: "water" } }, { hung, ground } = takeHung([outline, pier, ...pylons]);
+  assert.equal(hung.length, 3);
+  assert.deepEqual(ground, [pier]);
+  assert.equal(hungBridges([lane], p)[0].long, 1000);
+});
+
+const spec = { type: "suspension", deck: 40, width: 20, color: "#8f979c", ropes: 10, towers: [-250, 250].map((x) => { const q = at(x); return { at: [q.lat, q.lon], top: 100 }; }), ends: [-450, 450].map((x) => { const q = at(x); return [q.lat, q.lon]; }) };
+
+test("ropes stand as far apart as the bridge says", () => {
+  const xs = [...new Set(ropesOf(shapeBridge(spec, center, heightAt).beams).map((r) => r[2]))].filter((x) => Math.abs(x) < 481).sort((a, b) => a - b);
+  assert.equal(xs.length, 49);
+  assert.ok(xs.slice(1).every((x, i) => Math.abs(x - xs[i] - 20) < 0.3));
+});
+
+test("a side span hangs less than the main one, as the same pull does", () => {
+  const { cables } = shapeBridge(spec, center, heightAt), side = cables[0], n = (side.length - 1) / 3, z = (i) => side[3 + i * 3] / 2, middle = Math.floor(n / 2), straight = z(0) + ((z(n - 1) - z(0)) * middle) / (n - 1);
+  const dip = straight - z(middle), main = 100 - 43;
+  assert.ok(Math.abs(dip - main * (200 / 500) ** 2) < 1.5, `${dip}`);
+});
+
+test("cables that meet at a single tower spread to both sides of the road", () => {
+  const one = { ...spec, gathered: true, towers: [spec.towers[0]], ends: [spec.ends[0], spec.towers[1].at] }, { cables } = shapeBridge(one, center, heightAt);
+  assert.equal(cables[0].at(-2), 0);
+  assert.equal(Math.abs(cables[0][2]), 20);
+});
+
+test("of two roads one above the other, ropes end on the upper one", () => {
+  assert.equal(roadHeights([[20, -1200, 0, 60, 1200, 0, 60], ...decks])([0, 0]), 40);
+});
+
+test("drawing a place's bridges again replaces their cables, ropes and plain towers, and nothing else", () => {
+  const block = (x) => [200, 0, 0, 0, 0, 3, "#8f979c", "", 1, 0, x - 6, -6, x + 6, -6, x + 6, 6, x - 6, 6], far = ["#fff", 1, 0, 900, 0, 0, 900, 10];
+  const scene = { decks: [...decks, [1, -900, 20, 100, 0, 20, 90, 900, 20, 100]], beams: [far], parts: [block(-500), block(500), block(2000)], unhung: [["w1", "Example Bridge", ...center]] };
+  assert.match(checkRopes({ ...scene, unhung: undefined })[0], /1 main cable has no ropes/);
+  hang(scene, [spec], center);
+  assert.equal(scene.parts.length, 1);
+  assert.equal(scene.unhung, undefined);
+  assert.deepEqual(scene.beams[0], far);
+  assert.equal(scene.decks.length, 7);
+  assert.equal(scene.deckColors.length, 7);
+  assert.deepEqual(checkRopes(scene), []);
+  const once = JSON.stringify(scene);
+  hang(scene, [spec], center);
+  assert.equal(JSON.stringify(scene), once, "running it twice changes nothing");
+});
+
+test("a road drawn far below its bridge is lifted, and comes down beyond both ends", () => {
+  const spec = { deck: 70, width: 20, towers: [], ends: [at(-500), at(500)].map((q) => [q.lat, q.lon]) }, low = [20, -4000, 0, 60, -1000, 0, 20, 1000, 0, 20, 1200, 0, 20], below = [10, 0, -400, 10, 0, 400, 10], scene = { decks: [low, below] };
+  assert.equal(liftRoads(scene, spec, center), 1);
+  assert.deepEqual([low[3], low[6], low[9], low[12]], [60, 140, 140, 132]);
+  assert.deepEqual(below, [10, 0, -400, 10, 0, 400, 10], "a road that passes below stays");
+  assert.equal(liftRoads(scene, spec, center), 0, "the second time there is nothing to do");
+});
+
+test("a large bridge that the map keeps as a relation is found by its outline", () => {
+  const whole = { type: "relation", id: 7, tags: { type: "bridge", "bridge:structure": "suspension", name: "Example Bridge" }, members: [{ role: "outline", geometry: outline.geometry }, { role: "across", geometry: lane.geometry }] };
+  const [b] = hungBridges([whole, lane], p);
+  assert.equal(b.id, "r7");
+  assert.equal(hangFromMap([whole, ...pylons], p, center, road).drawn.length, 1);
+});
