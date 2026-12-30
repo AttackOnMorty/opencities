@@ -12,6 +12,7 @@ import { type Part, partSteps, partGeometry, setBack, trimsAttic } from "./parts
 import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
+import type { ShopSpace } from "./explore/shops.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { furnishRoofs, holds, plantOf } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
@@ -822,12 +823,12 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     district,
 
     /** Draws the fronts of the houses near the camera that have a local style, such as the steps of a brownstone. A map without them never loads the code. True while there is more to do. */
-    face(squares: { box: Spot["box"]; rows: Rows }[], x: number, z: number, distance: number, made: number, walking: boolean) {
+    face(squares: { box: Spot["box"]; rows: Rows }[], x: number, z: number, distance: number, made: number, walking: boolean, shops?: ShopSpace[]) {
       if (closed || !squares.length) return false;
       if (distance > 800) { fronts?.clear(); return false; }
       if (distance > 680) return false;
       if (!fronts && !dressmaker) dressmaker = import("./house-fronts.ts").then(({ frontsOf }) => { fronts = frontsOf(scene, ground, () => paintFor({ PAINT: 1 }), detail.small); nudge(); }, () => {});
-      return fronts?.near(squares, x, z, made, walking) ?? false;
+      return fronts?.near(squares, x, z, made, walking, shops) ?? false;
     },
 
     dress(roofTiles:{box:Spot["box"],rows:Rows}[],x:number,z:number,distance:number,revision:number,walking:boolean){

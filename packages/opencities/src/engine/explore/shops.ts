@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
-import { frontsOf, inside, reach, SEEN, TALL } from "./fronts.ts";
+import { type Front, frontsOf, inside, reach, SEEN, TALL } from "./fronts.ts";
 import { cardOf, nowIn, openNow, readHours, type State, type Week } from "./hours.ts";
 import type { Plate } from "./plates.ts";
 import type { Paths } from "./streets.ts";
@@ -12,6 +12,8 @@ import { WINDOW } from "./puddles.ts";
 export type Shop = { id: string; name: string; kind: string; at: [lat: number, lon: number]; address?: string; website?: string; hours?: string; level?: string; checked?: string };
 /** `street.json`, which the builder writes for every place. */
 export type ShopFile = { paths?: Paths; timeZone: string; shops: Shop[] };
+/** What a shop takes of its wall: how far it reaches to each side of `x` and `z`, and how high. `low` is the lower edge of its sign where it has no window of its own. */
+export type ShopSpace = { x: number; z: number; nx: number; nz: number; left: number; right: number; low?: number; high: number };
 /** What someone reads after choosing a sign. */
 export type ShopCard = Shop & { week: Week | null; now: State | null; /** The day there now, Monday first. */ day: number };
 export type Sign = { shop: Shop; wall: Solid; x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number };
@@ -173,7 +175,15 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     }
     glass.attributes.position.needsUpdate = true; glass.attributes.aAt.needsUpdate = true;
   };
-  const fronts = frontsOf(scene, world, roads, uniforms, small, shown, taken, colorOf, plates, (k) => open[k * stride], (k, fits) => plain(k, !fits));
+  /** What each shop takes of its wall. It stays known when the sign goes out of sight. */
+  const spaces = new Map<Sign, ShopSpace>();
+  let known: ShopSpace[] | undefined;
+  const take = (s: Sign, front: Front | null) => {
+    const half = s.wide / 2, next: ShopSpace = { x: s.x, z: s.z, nx: s.nx, nz: s.nz, left: Math.min(-half, front?.left ?? 0), right: Math.max(half, front?.right ?? 0), low: front ? undefined : s.y - TALL / 2, high: s.y + TALL / 2 }, was = spaces.get(s);
+    if (was && Math.abs(was.left - next.left) + Math.abs(was.right - next.right) < 0.05 && was.low === next.low) return;
+    spaces.set(s, next); known = undefined;
+  };
+  const fronts = frontsOf(scene, world, roads, uniforms, small, shown, taken, colorOf, plates, (k) => open[k * stride], (k, front) => { plain(k, !front); if (shown[k]) take(shown[k], front); });
   let lastX = Infinity, lastZ = 0, wanted: Sign[] = [], todo: Shop[] = [], fresh = false;
   let lastWalls: Solid[] | undefined, mounted = new Set<Solid>(), above: ReadonlySet<string> | null = null;
 
@@ -183,6 +193,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       const live = signs.filter((s) => {
         if (stays(s)) return true;
         waitForWall(s.shop);
+        if (spaces.delete(s)) known = undefined;
         const place = wallCell(s.x, s.z), others = taken.get(place)!.filter((o) => o !== s);
         if (others.length) taken.set(place, others); else taken.delete(place);
         fronts.changed(s);
@@ -305,6 +316,8 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     },
     /** How many signs are up, for tests. */
     revision: () => revision,
+    /** The wall that shops take, so that no house front covers them. The same list until something changes. */
+    spaces: () => (known ??= [...spaces.values()]),
     up: () => shown.filter((s): s is Sign => Boolean(s)),
     count: () => shown.filter(Boolean).length,
     dispose() { fronts.dispose(); mesh.removeFromParent(); panes.removeFromParent(); g.dispose(); glass.dispose(); panes.material.dispose(); mesh.material.dispose(); sheet.dispose(); page.dispose(); },

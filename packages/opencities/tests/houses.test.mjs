@@ -138,3 +138,25 @@ test("every place's houses.json follows the rules", () => {
     if (existsSync(file)) assert.deepEqual(checkHouses(JSON.parse(readFileSync(file, "utf8")), JSON.parse(readFileSync(new URL("place.json", file), "utf8")).center, existsSync(new URL("road-facts.json", file)) ? JSON.parse(readFileSync(new URL("road-facts.json", file), "utf8")) : undefined), [], place);
   }
 });
+
+test("a front leaves the shop on its wall and the shop's sign free", () => {
+  // A sign in the middle of the front, 20 m from the corner, and another shop with only a sign.
+  const spots = (geometries, inside) => geometries.flatMap((g) => {
+    const at = g?.attributes.position, corners = Array.from(g?.index?.array ?? Array(at?.count ?? 0).keys()), out = [];
+    for (let i = 0; i < corners.length; i += 3) out.push(["getX", "getY", "getZ"].map((c) => (at[c](corners[i]) + at[c](corners[i + 1]) + at[c](corners[i + 2])) / 3));
+    return out;
+  }).filter(inside);
+  for (const name of DRAWN) {
+    const styled = dress(name, { buildings: [["w1", 24, 0, 0, 24, 0, 24, 30, 0, 30]], parts: [], roads: [[8, -100, -20, 200, -20]] }), h = {};
+    for (const [n, m] of styled.marks.values()) (h[n] ??= []).push(...m);
+    const rows = [{ b: [], p: [...styled.whole, ...styled.split], t: [], h }], draw = (shops) => [...houseFronts(rows, () => 0, 6, 5, true, false, shops)];
+    // The front is on the south side, so out is +z.
+    const window = { x: 6, z: 0, nx: 0, nz: 1, left: -2.5, right: 2.5, high: 4.45 }, sign = { ...window, low: 3.7 };
+    const behind = (low) => ([x, y, z]) => Math.abs(x - 6) < 2.5 && y > low && y < 4.45 && Math.abs(z) < 1.5;
+    assert.ok(spots(draw([]), behind(0.1)).length, `${name} has a front`);
+    assert.equal(spots(draw([window]), behind(-1)).length, 0, `${name} covers a shop`);
+    assert.equal(spots(draw([sign]), behind(3.7)).length, 0, `${name} covers a sign`);
+    // A shop on the other side of the house changes nothing.
+    assert.equal(spots(draw([{ ...window, z: -15, nz: -1 }]), behind(0.1)).length, spots(draw([]), behind(0.1)).length);
+  }
+});

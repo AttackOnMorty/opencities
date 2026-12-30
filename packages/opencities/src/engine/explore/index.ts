@@ -606,6 +606,8 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
     get named() { return named; },
     /** An emoji over someone's head, or over this person's own. */
     say(emoji: string, id?: string) { if (id === undefined) bubble.say(emoji); else others?.say(id, emoji); },
+    /** The wall that the shops nearby take. */
+    shopSpaces: () => shops?.spaces(),
     /** The shop whose sign is at a spot on the screen, from -1 to 1 each way. */
     shop(x: number, y: number) {
       if (!shops || !lens) return null;
