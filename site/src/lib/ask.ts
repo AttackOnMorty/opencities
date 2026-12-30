@@ -28,7 +28,9 @@ export async function decide(asked: number | null, all: Said[], tell: (a: Answer
   const dry = asked === null;
   let ended = false;
   for (let n = 0; n < all.length; n += BATCH) {
-    const decisions = all.slice(n, n + BATCH), left = new Map(decisions.map((d) => [d.number, d])), r = await ask(dry ? { dry, decisions } : { dry, asked: new Date(asked).toISOString(), decisions }, post, locks), at = Date.parse(r?.headers.get("date") ?? "") || Date.now();
+    const decisions = all.slice(n, n + BATCH), left = new Map(decisions.map((d) => [d.number, d])), reply = await ask(dry ? { dry, decisions } : { dry, asked: new Date(asked).toISOString(), decisions }, post, locks), heard = Date.parse(reply?.headers.get("date") ?? "");
+    // The server's time of a dry run decides whether a Take back came later, so this browser's clock never stands in for it.
+    const r = dry && reply?.ok && !heard ? null : reply, at = heard || Date.now();
     const say = (a: Answer) => { if (left.delete(a.number)) { ended ||= "why" in a && a.why === "signin"; tell(a, at); } };
     if (r?.ok && r.body) try {
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();

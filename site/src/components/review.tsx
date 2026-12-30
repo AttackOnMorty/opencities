@@ -250,6 +250,12 @@ export function ReviewQueue({ b }: { b: Review }) {
   const [picked, setPicked] = useState<Shown | "">("person"), [open, setOpen] = useState(0), [stay, setStay] = useState<Record<number, Tab>>({}), [how, setHow] = useState<"" | "itself" | "asked">(""), [clock, setClock] = useState(0);
   // What this browser kept. Read after the first paint, so the server's page and the browser's agree. Where storage is blocked, a new reading of the list keeps what is on the page.
   useEffect(() => { setChoices((all) => restore(b.items, { ...all, ...read(KEY, {}) })); setWho(String(read(WHO, ""))); }, [b.items]);
+  // What another tab keeps or takes back is so in this one too, and never comes back from here.
+  useEffect(() => {
+    const other = (e: StorageEvent) => { if (e.key === KEY || e.key === null) setChoices(restore(b.items, read(KEY, {}))); };
+    addEventListener("storage", other);
+    return () => removeEventListener("storage", other);
+  }, [b.items]);
   useEffect(() => { const tick = () => setClock(Date.now()), timer = setInterval(tick, 5000); tick(); return () => clearInterval(timer); }, [live]);
 
   useEffect(() => {

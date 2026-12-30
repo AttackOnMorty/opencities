@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const tools: Tools = {
     me: session.login, id: session.id, ask: graph,
     files: (number, page) => github(`pulls/${number}/files?per_page=100&page=${page}`, { cache: "no-store" }),
-    marks: (sha) => github(`commits/${sha}/statuses?per_page=100`, { cache: "no-store" }),
+    marks: (sha, page) => github(`commits/${sha}/statuses?per_page=100&page=${page}`, { cache: "no-store" }),
     write: async (method, path, what) => {
       const r = await fetch(`${REPO}/${path}`, { method, cache: "no-store", headers: { Accept: "application/vnd.github+json", "Content-Type": "application/json", Authorization: `Bearer ${own}` }, body: JSON.stringify(what), signal: AbortSignal.timeout(10_000) }), said = await r.json().catch(() => null) as { html_url?: string } | null;
       return { ok: r.ok, status: r.status, url: said?.html_url };

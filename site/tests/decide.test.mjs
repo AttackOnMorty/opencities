@@ -35,7 +35,7 @@ function hub(pulls, { me = "andyszy", main = [MAIN], before = () => {}, refuse =
       before(++looks, state, { say, at, put });
       return { repository: { main: { target: { history: { nodes: main.map((oid) => ({ oid })) } } }, page: { text: GUIDE }, ...Object.fromEntries([...query.matchAll(/p(\d+): pullRequest/g)].map(([, n]) => [`p${n}`, state.has(+n) ? shape(structuredClone(state.get(+n))) : null])) }, user: { databaseId: 7 } };
     },
-    marks: async (sha) => history.filter((m) => m.sha === sha),
+    marks: async (sha, page = 1) => history.filter((m) => m.sha === sha).slice((page - 1) * 100, page * 100),
     write: async (method, path, body) => {
       const no = refuse(method, path, body, { put, at });
       if (no && no !== "lost") return { ok: false, status: no };
@@ -370,13 +370,50 @@ test("no mark comes later than a minute after its request, however long the wait
 test("a Go that no answer came for can be taken back, and nothing else says that it may land", async () => {
   const all = [said(1), said(2), said(3, "Not yet", { note: "Later." })], locks = { request: (_, work) => work() };
   const told = async (dry, post) => { const got = {}, ended = await decide(dry ? null : START, all, ({ number, ...a }) => { got[number] = a.why ?? a.ok; }, { post, locks }); return [got[1], got[2], got[3], ended]; };
-  const broken = () => new Response(new ReadableStream({ pull(to) { if (this.n) return to.error(new Error("connection lost")); this.n = 1; to.enqueue(new TextEncoder().encode('\n{"number":1,"ok":"train"}\n{"numb')); } }));
+  const broken = () => new Response(new ReadableStream({ pull(to) { if (this.n) return to.error(new Error("connection lost")); this.n = 1; to.enqueue(new TextEncoder().encode('\n{"number":1,"ok":"train"}\n{"numb')); } }), { headers: { date: new Date(START).toUTCString() } });
   assert.deepEqual(await told(false, async () => broken()), ["train", "still", "down", false]);
   assert.deepEqual(await told(true, async () => broken()), ["train", "down", "down", false], "a dry run writes nothing");
   assert.deepEqual(await told(false, async () => { throw new Error("offline"); }), ["still", "still", "down", false]);
   assert.deepEqual(await told(false, async () => new Response(null, { status: 504 })), ["still", "still", "down", false]);
   for (const status of [400, 403, 413, 503]) assert.deepEqual(await told(false, async () => new Response(null, { status })), ["down", "down", "down", false], `with ${status} our server did nothing`);
   assert.deepEqual(await told(false, async () => new Response(null, { status: 401 })), ["signin", "signin", "signin", true]);
+});
+
+test("what goes wrong with one is told, leaves the others alone, and never skips the last look", async () => {
+  // Looking again right before a note fails for the first of them.
+  const h = hub([{ number: 1 }, { number: 2 }, { number: 3 }], { before: (look) => { if (look === 2) throw new Error("GitHub answered 502"); } });
+  assert.deepEqual(await send(h, [said(1, "No", { note: "We have one." }), said(2, "Go", { note: "Lovely." }), said(3)]).then((got) => [got[1].why, got[2].ok, got[3].ok]), ["down", "train", "train"]);
+  assert.equal(h.state.get(1).state, "OPEN");
+  // Somebody speaks right after the first mark, and from then on GitHub needs ten seconds to say that it can't list the marks.
+  const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], slow = hub(numbers.map((number) => ({ number }))), { marks } = slow.tools, start = slow.at.now; let asked = 0;
+  slow.tools.marks = async (sha) => { if (!asked++) return marks(sha); if (asked === 2) slow.state.get(1).comments.push({ ...card(1), body: "Wait.", createdAt: iso(slow.at.now), updatedAt: iso(slow.at.now) }); slow.at.now += 10_000; throw new Error("timeout"); };
+  const got = await send(slow, numbers.map((n) => said(n)));
+  assert.ok(numbers.every((n) => got[n].why === "down")); assert.equal(slow.train(1), "no mark"); assert.ok(slow.at.now - start < 90_000, `${slow.at.now - start}`);
+});
+
+test("every mark counts, also behind a hundred newer ones", async () => {
+  const h = (checks) => { const x = hub([{ number: 1 }]); x.put(headOf(1), { state: "failure" }, "andyszy", START + 30_000); for (let n = 0; n < checks; n++) x.put(headOf(1), { state: "success", context: "lint" }, "ana", START + 31_000); x.state.get(1).mark = null; return x; }, asked = { asked: iso(START + 20_000) };
+  const many = h(150); assert.deepEqual((await send(many, [said(1)], asked))[1], { ok: "back" }); assert.deepEqual(many.wrote, []);
+  const more = h(700); assert.deepEqual((await send(more, [said(1)], asked))[1], { why: "down" }, "nobody knows what the rest says"); assert.deepEqual(more.wrote, []);
+});
+
+test("a Go that still lands is never passed off as refused because of what came before it", async () => {
+  const E = "e".repeat(40), h = hub([{ number: 1 }], { main: [MAIN, E] }); h.put(headOf(1), { state: "failure" }, "mia", START + 10_000);
+  h.put(headOf(1), { state: "success", description: `#1 cleared by andyszy for the next merge train, on main ${E.slice(0, 12)}` }, "andyszy", START + 20_000); h.state.get(1).mark.targetUrl = `${PR}/1`;
+  assert.equal(h.train(1), "takes it"); assert.deepEqual((await send(h, [said(1)]))[1], { why: "still" }); assert.deepEqual(h.wrote, []);
+});
+
+test("nothing is written on what changed a moment before", async () => {
+  const push = (look, state) => { if (look === 2) state.get(1).head = "b".repeat(40); }, shut = (look, state) => { if (look === 2) state.get(1).state = "CLOSED"; };
+  for (const [choice, note] of [["No", "We have one."], ["Not yet", "Measure it."], ["Go", "Lovely."]]) for (const [before, why] of [[push, "moved"], [shut, "closed"]]) {
+    const h = hub([{ number: 1 }], { before }); assert.deepEqual((await send(h, [said(1, choice, { note })]))[1], { why }); assert.deepEqual(h.wrote, []);
+  }
+});
+
+test("without the server's time nothing can be submitted", async () => {
+  const say = async (headers) => { const got = []; await decide(null, [said(1)], (a, at) => got.push(a.why ?? a.ok, at), { post: async () => new Response('{"number":1,"ok":"ready"}\n', { headers }), locks: { request: (_, work) => work() } }); return got; };
+  assert.deepEqual(await say({ date: new Date(START).toUTCString() }), ["ready", START]);
+  assert.equal((await say({}))[0], "down"); assert.equal((await say({ date: "soon" }))[0], "down");
 });
 
 test("a take-back that GitHub refuses or doesn't answer says that the Go can still land", async () => {
