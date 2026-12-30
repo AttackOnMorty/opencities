@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { alone, ask, decide } from "../src/lib/ask.ts";
-import { aged, BATCH, batchOf, closedSince, doesOf, isSent, LATEST, saidOf, submit, undo, undoOf, withoutGo } from "../src/lib/decide.ts";
+import { aged, BATCH, batchOf, closedSince, doesOf, isSent, LATEST, saidOf, SPARE, submit, undo, undoOf, withoutGo } from "../src/lib/decide.ts";
 import { leave } from "../src/lib/one.ts";
 import { clearedBy, mergersOf, objection } from "../scripts/auto-merge.mjs";
 import { answers, keptOf, MARKER, restore } from "../src/lib/decisions.ts";
@@ -372,13 +372,29 @@ test("a slow GitHub leaves time to check every mark again", async () => {
   assert.ok(Object.values(await send(h, numbers.map((n) => said(n)))).every((a) => a.ok === "train" || a.why === "down")); assert.equal(h.wrote.length, 10, "the second time does the rest, and nothing twice");
 });
 
-test("no mark comes later than two and a half minutes after its request, however long the wait right before it was", async () => {
+test("no mark comes too late to be taken off again, however long the wait right before it was", async () => {
   for (const slow of ["marks", "wait"]) {
     const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], at = [], h = hub(numbers.map((number) => ({ number })), { refuse: (_, __, body, { at: { now } }) => { if (body.state === "success") at.push(now - start); return 0; } }), start = h.at.now, was = h.tools[slow];
     h.tools[slow] = async (x) => { if (x) h.at.now += 17_500; return was(x); };
     await send(h, numbers.map((n) => said(n)));
-    assert.ok(at.length > 3 && at.length < 10 && Math.max(...at) <= LATEST, `${slow}: ${at}`);
+    assert.ok(at.length > 3 && at.length < 10 && at.every((t, n) => t <= LATEST - n * SPARE), `${slow}: ${at}`);
   }
+});
+
+test("when the last look fails on a slow GitHub, every mark still comes off in time", async () => {
+  // Each write needs 9.5 seconds, the first two looks 24, and the last one fails after 40. The mark on #1 can't be taken off at all.
+  const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], tried = [], h = hub(numbers.map((number) => ({ number })), { refuse: (_, path, body, { at }) => { at.now += 9500; if (body.state !== "failure") return 0; tried.push(numbers.find((n) => path.endsWith(headOf(n)))); return tried.at(-1) === 1 ? 502 : 0; } }), start = h.at.now, { ask } = h.tools;
+  h.tools.ask = async (query) => {
+    if ((query.match(/p\d+: pullRequest/g) ?? []).length < 2) return ask(query);
+    h.at.now += h.wrote.length ? 40_000 : 24_000;
+    if (h.wrote.length) throw new Error("GitHub answered 502");
+    return ask(query);
+  };
+  const got = await send(h, numbers.map((n) => said(n))), marked = h.wrote.filter((w) => w.endsWith("success")).length;
+  assert.ok(marked > 4 && marked < 10, `${marked}`); assert.ok(h.at.now - start < 285_000, `${h.at.now - start}`);
+  assert.deepEqual(tried, [...numbers.slice(0, marked), 1, 1], "each is tried once before any is tried again");
+  assert.deepEqual(numbers.map((n) => got[n].why), ["still", ...Array(9).fill("down")]);
+  assert.ok(numbers.slice(1).every((n) => h.train(n) === "no mark"));
 });
 
 test("ten Goes get their marks in one Submit, at the pace that GitHub had on December 31", async () => {
