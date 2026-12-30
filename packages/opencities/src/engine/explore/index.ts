@@ -381,14 +381,19 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   let mail: ReturnType<typeof postboxesOf> | null = null;
   void postboxes?.then((f) => { if (f && !closed()) mail = postboxesOf(stage, net, walls, surface, id, f, spot, things.box); });
   let garden: ReturnType<typeof gardenOf> | null = null;
-  void gardens?.then((f) => { if (f && !closed()) garden = gardenOf(stage, net, walls, surface, f, spot, city.closeUp.small, things.hedge); });
+  // The slopes beside tiled stairs are planted, so the stairs come first.
+  void Promise.all([gardens, stairs]).then(([g, f]) => {
+    if (closed()) return;
+    if (f) climbs = stairsOf(stage, net, walls, surface, f, spot, city.closeUp.small, mosaics, floors?.length ? (x, z) => laid(x, z) > -Infinity : undefined);
+    const planted = climbs?.planted ?? [];
+    if (g || planted.length) garden = gardenOf(stage, net, walls, surface, g ?? { plants: [] }, spot, city.closeUp.small, things.hedge, planted);
+  });
   let meadow: ReturnType<typeof import("./meadow.ts").meadowOf> | null = null;
   void gardens?.then(async (f) => {
     if (!f?.plants.some(([, kind]) => TALL_GRASS.includes(kind))) return;
     const { meadowOf } = await import("./meadow.ts");
     if (!closed()) meadow = meadowOf(stage, net, walls, { defines: city.skin.defines, uniforms: surface }, f, spot, city.closeUp.small);
   }).catch((e) => console.warn("The tall grass is missing:", e));
-  void stairs?.then((f) => { if (f && !closed()) climbs = stairsOf(stage, net, walls, surface, f, spot, city.closeUp.small, mosaics, floors?.length ? (x, z) => laid(x, z) > -Infinity : undefined); });
   let fenced: ReturnType<typeof fenceline> | null = null;
   // Building sites have fences also where the map has no others.
   void (fences ?? Promise.resolve(null)).then((f) => (f ? readFences(f, spot, id, region, closed) : yardOf())).then((yard) => { if (!closed()) fenced = fenceline(stage, net, walls, surface, yard, city.closeUp.small, things.fence, !city.country); });

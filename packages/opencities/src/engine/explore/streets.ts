@@ -38,13 +38,15 @@ export function mappedSidewalk(quays: ReadonlySet<string> | undefined, road?: Pi
 }
 
 const key = (x: number, y: number) => `${x},${y}`;
-type Arms = { n: number; half: number; /** Two main streets cross here, so there are traffic lights. */ signals?: boolean; main?: [road: Road, x: number, y: number][] };
+type Arms = { n: number; half: number; /** Two main streets cross here, so there are traffic lights. */ signals?: boolean; main?: [road: Road, x: number, y: number][]; /** The spots that come after the first or the last one of a street. */ next?: [x: number, y: number][] };
 /** Where three or more arms meet is a crossing. A street that only changes its name isn't. */
 export function armsOf(roads: Road[]) {
   const arms = new Map<string, Arms>();
   for (const l of roads) for (let i = 1; i < l.length; i += 2) { const w=l[0]
     const k = key(l[i], l[i + 1]), a: Arms = arms.get(k) ?? { n: 0, half: 0 };
-    a.n += i === 1 || i === l.length - 2 ? 1 : 2; a.half = Math.max(a.half, w / 2);
+    const first = i === 1, last = i === l.length - 2;
+    if (first !== last) { const j = first ? 3 : i - 2; (a.next ??= []).push([l[j], l[j + 1]]); }
+    a.n += first || last ? 1 : 2; a.half = Math.max(a.half, w / 2);
     // The same rule as the traffic lights in posts.ts: main streets, but no freeways, that really cross.
     if (w >= 9 && w !== FREEWAY && !a.signals) {
       const from = i > 1 ? i - 2 : i, to = i + 3 < l.length ? i + 2 : i, x = l[to] - l[from], y = l[to + 1] - l[from + 1], long = Math.hypot(x, y) || 1, way: [Road, number, number] = [l, x / long, y / long];
@@ -54,6 +56,15 @@ export function armsOf(roads: Road[]) {
     arms.set(k, a);
   }
   return arms;
+}
+/** Where a street goes on under another name, both parts end along the same line, so no wedge of bare ground is left on the outside of a bend. This is the direction there, for the end at a spot whose own neighbor is `own`. */
+export function throughAt(at: readonly [x: number, y: number], own: readonly [x: number, y: number], arm?: { n: number; next?: [x: number, y: number][] }) {
+  if (arm?.n !== 2 || arm.next?.length !== 2) return;
+  const i = arm.next.findIndex(([x, y]) => x === own[0] && y === own[1]), other = arm.next[1 - i];
+  if (i < 0) return;
+  const a = new THREE.Vector2(own[0] - at[0], own[1] - at[1]).normalize(), b = new THREE.Vector2(at[0] - other[0], at[1] - other[1]).normalize();
+  // A hairpin has no such line.
+  return a.dot(b) > 0.2 ? a.add(b).normalize() : undefined;
 }
 
 /** Real streets around a person: asphalt or concrete, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are the usual ones of the place, from `road-marks.ts`. `single` holds the one-way roads. */
@@ -277,7 +288,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         line.forEach((p, i) => {
           const a = layer === 1 && arms.get(key(flat[i * 2], flat[i * 2 + 1]));
           if (a && a.n > 2 && a.half >= 3 && !country) meets.push([s, a.half, a.signals ? 2 : w / 2 < a.half ? 1 : 0]);
-          const next = line[i + 1], prev = line[i - 1], d = (next ?? p).clone().sub(prev ?? p), one = next ? next.clone().sub(p) : p.clone().sub(prev);
+          const next = line[i + 1], prev = line[i - 1], j = next ? i + 1 : i - 1, on = layer === 1 && !(next && prev) && line.length > 1 ? throughAt([flat[i * 2], flat[i * 2 + 1]], [flat[j * 2], flat[j * 2 + 1]], a || undefined) : undefined, d = on ? (next ? on : on.negate()) : (next ?? p).clone().sub(prev ?? p), one = next ? next.clone().sub(p) : p.clone().sub(prev);
           // Corners are widened, so a bend keeps its width.
           const turn = Math.max(0.5, Math.abs(d.clone().normalize().dot(one.clone().normalize()))), side = new THREE.Vector2(-d.y, d.x).normalize().divideScalar(turn);
           points.push({ p, side, s });
