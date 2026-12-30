@@ -320,7 +320,7 @@ Ordinary houses can have the look of their neighborhood: `brownstone`, `half-tim
 }
 ```
 
-- **The first rule that fits a house decides.** `area` is a list of [latitude, longitude] corners, `height` is in meters and `size` in square meters. `share` dresses only a part of the houses, such as 0.85. `"skip": true` in place of a style leaves houses as they are.
+- **The first rule that fits a house decides.** `area` is a list of [latitude, longitude] corners, `height` is in meters and `size` in square meters. `share` dresses only a part of the houses, such as 0.85. `"skip": true` in place of a style leaves houses as they are. `streets` lists the names of the streets that the houses stand on, as `road-facts.json` writes them, and is more exact than an area. Pedestrian lanes aren't in that file, so draw an `area` for them. `walls` and `roofs` are lists of local colors, such as slate roofs in Rennes.
 - **`source` is a page that says such houses stand there.** It is needed for each style. Say in `about` what is estimated. Never add anything about owners or residents.
 - **Landmarks, contributed buildings, churches, schools and offices keep their own look.** So does a house whose street we can't find. A measured house keeps its shape and roof.
 - **To add a style,** give it colors and a roof in `HOUSES` in `engine/houses.ts`, and draw its front in `engine/house-fronts.ts`. Use open photos, and look at it from the air, on foot and at night.
