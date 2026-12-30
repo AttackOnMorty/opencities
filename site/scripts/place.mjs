@@ -9,14 +9,17 @@ import { smoothPlace } from "../../packages/opencities/src/builder/smooth.mjs";
 import { addSites } from "../../packages/opencities/src/builder/sites.mjs";
 import { placeLandmarks } from "../../packages/opencities/src/builder/tour.mjs";
 import { applyEdits, flatten, howKnown, withoutBuildings } from "../../packages/opencities/src/engine/data.ts";
+import { walksOf } from "../../packages/opencities/src/engine/freeways.ts";
 import { smallOnes } from "../../packages/opencities/src/engine/heavy.ts";
 import { groundOf } from "../../packages/opencities/src/engine/hills.ts";
 import { tilesOf } from "../../packages/opencities/src/engine/house-roofs.ts";
 import { planLights } from "../../packages/opencities/src/engine/open-plan.ts";
 import { pack, packRows } from "../../packages/opencities/src/engine/pack.ts";
+import { roadFactsOf } from "../../packages/opencities/src/engine/road-facts.ts";
 import { zeroOf } from "../../packages/opencities/src/engine/sea.mjs";
 import { cut } from "../../packages/opencities/src/engine/squares.ts";
 import { lookOf } from "../../packages/opencities/src/engine/styles.ts";
+import { housesOf } from "../../packages/opencities/src/houses.mjs";
 import { withLook } from "../../packages/opencities/src/look.mjs";
 import { STREAMED } from "../../packages/opencities/src/streamed.mjs";
 import { sizeOf } from "../../packages/opencities/src/weight.mjs";
@@ -44,12 +47,15 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
     raw = Buffer.from(JSON.stringify(data));
     files.set("scene.json", raw);
   }
+  // The few freeways with a sidewalk, from what the map says about its streets.
+  const said = existsSync(join(folder, "road-facts.json")) ? roadFactsOf(json(join(folder, "road-facts.json")), data) : null, walks = said ? walksOf(data.roads, said.road) : [];
+  if (walks.length) data.walks = walks;
   // Draw and drive on the same road in both the squares and the whole-map fallback.
   const shared = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place));
   // The files keep the heights that were measured or worked out. What people see and drive on has no lumps.
   const smoothed = smoothPlace(data, place, { groundOf, rails: existsSync(join(folder, "rails.json")) && json(join(folder, "rails.json")), models: read("models"), bridges: read("bridges"), spans });
   const sites = addSites(folder, place, data, groundOf);
-  const scene = shared || smoothed || sites || buried.length ? JSON.stringify(data) : raw;
+  const scene = shared || smoothed || sites || walks.length || buried.length ? JSON.stringify(data) : raw;
   if (scene !== raw) files.set("scene.json", scene);
   if (near.length) {
     const here = new Set([...data.buildings.map((b) => b[0]), ...(data.parts ?? []).map((p) => p[9])]);
@@ -69,7 +75,7 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   // The map in squares, so the first view opens before the rest arrives.
   const stream = preview || STREAMED.has(place.id);
   const drawn = applyEdits(data, edits, place.center);
-  const { base, spots, rows, details } = cut(drawn, place.center, tilesOf(lookOf(place)), (id) => howKnown(id, facts, edits), stream);
+  const { base, spots, rows, details } = cut(drawn, place.center, tilesOf(lookOf(place)), (id) => howKnown(id, facts, edits), stream, housesOf(folder, place));
   // The smallest pieces of detailed houses wait until the first view is up.
   const later = [];
   if (!stream) for (const [key, own] of rows) {
@@ -109,5 +115,5 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   // The building panel downloads one small piece of what is known, and never the whole file.
   piecesOf(folder).forEach((p, i) => files.set(`about/${i}.json`, JSON.stringify(p)));
   // The viewer draws as many neighbors as fit into its memory limit, so it has to know their sizes before it loads them.
-  return { files, facts: { landmarks, spots: spots.length, ...(touches && { size: await sizeOf(drawn, place.center, lookOf(place), stream) }) } };
+  return { files, facts: { landmarks, spots: spots.length, ...(touches && { size: await sizeOf(drawn, place.center, lookOf(place), stream, housesOf(folder, place)) }) } };
 }
