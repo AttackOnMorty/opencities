@@ -461,6 +461,7 @@
   "privacy.count.ways": "Se laskee myös, minkä kulkutavan valitset, esimerkiksi auton tai pilven.",
   "privacy.count.versions": "Joskus näytämme jostakin kaksi versiota, jotta tiedämme, kumpi toimii paremmin. PostHog valitsee sinun versiosi ja laskee, kumman näit.",
   "privacy.count.connector": "Kun tekoälysovellus on yhdistetty OpenCitiesiin, laskemme, mitä työkalujamme se käyttää. Yhdistettäessä laskemme myös sovelluksen nimen, jos tunnemme sen, esimerkiksi Claude tai Codex. Sitä, mitä sovellus pyytää, ei lähetetä PostHogille. Jotta tiedämme, kuinka moni kehittäjä käyttää tätä ja palaa, lähetämme PostHogille myös koodin, joka on tehty IP-osoitteestasi salaisella avaimella, mutta emme koskaan itse osoitetta. Koodi on sama joka kerta, kun yhdistät samasta osoitteesta.",
+  "privacy.count.kept": "PostHog säilyttää nämä laskennat 2 vuotta ja poistaa ne sitten.",
   "privacy.count.ip": "Se käyttää IP-osoitettasi laskeakseen jokaisen kävijän kerran päivässä eikä säilytä osoitetta käynnin yhteydessä.",
   "privacy.count.never": "Se ei tallenna mitään selaimeesi, ei nauhoita näyttöäsi eikä koskaan saa hakujasi.",
   "privacy.count.once": "Jotta tiedämme, kuinka moni on tutkinut Avoimia kaupunkeja, laskemme jokaisen selaimen kerran, ensimmäisellä käynnillä. Selaimesi säilyttää merkinnän siitä, että se on laskettu. Merkintä on kaikilla sama, joten se ei voi kertoa meille, kuka olet.",
