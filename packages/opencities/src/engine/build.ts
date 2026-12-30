@@ -351,7 +351,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     await rest();
     // The sharper picture of the middle also has sidewalks, as wide as those that someone sees on foot.
     const WALK = "#b9b1a2", close = look.close ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
-    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small);
+    // Bare rock is drawn without a photo too, in the map's own colors.
+    const bare = Boolean(look.stone) && !extras.photos;
+    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond || look.stone), Boolean(look.country), extras.stream, look.rock, close, detail.small, look.stone, bare);
     scene.add(hills.mesh);
     // From low down, a rim of the flat land shows between the hills and the water. On a beach it is sand too.
     if (shore && hills.beaches) { shore.defines.SHORE = 1; Object.assign(shore.uniforms, hills.beaches); }
@@ -371,8 +373,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   }
   await rest();
 
-  const past = data.beyond && data.hills ? buildBeyond(data.beyond, data.hills, ground, look.wild ?? look.green, sun, coastal, faded) : null;
+  const past = data.beyond && data.hills ? buildBeyond(data.beyond, data.hills, ground, look.wild ?? look.green, sun, coastal, faded, { rock: look.rock, stone: look.stone, small: detail.small }) : null;
   if (past) scene.add(past.mesh);
+  if (past && hills && look.stone && !extras.photos) past.lend(hills.material);
   if (data.falls?.length) scene.add(buildFalls(data.falls, ground, sun, time, scale));
 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });

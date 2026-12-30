@@ -8,7 +8,18 @@ export const LIGHT = { sky: "#4a80b4", mid: "#9dbfd6", horizon: "#ecdcc6", storm
 /** Where the sun is: east, up, south. Shadows on the ground use the same direction. */
 export const SUN = [-0.62, 0.6, 0.5] as const;
 
-export type Look = { front?: { bay: number; inset: number; sill: number; frame: number; brick: number; balconies?: boolean }; walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: string[]; /** With `tiles`, gives low houses single slopes, gables and peaks at their own pitch, in these colors. */ clay?: string[]; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** On a hilly map, streets and parks within this many meters of the center are painted in a second, sharper picture. It takes 22 MB of graphics memory. */ close?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
+/** The kinds of rock that can be drawn: sheer `granite` walls, rounded granite `domes`, volcanic `tuff`, level `beds` of sandstone, and `karst`, which is pitted limestone. */
+export type Stone = "granite" | "domes" | "tuff" | "beds" | "karst";
+/** The number each kind has in the shader, its color where the style gives none, and how level ground may be and still show it, as the upward part of its slope: all of it below the first, none above the second. */
+export const STONES: Record<Stone, { kind: number; color: string; shows: [number, number] }> = {
+  granite: { kind: 1, color: "#c6c1b6", shows: [0.72, 0.9] },
+  domes: { kind: 2, color: "#c9c4ba", shows: [0.78, 0.95] },
+  tuff: { kind: 3, color: "#a08a6c", shows: [0.8, 0.95] },
+  beds: { kind: 4, color: "#a39b8d", shows: [0.74, 0.92] },
+  karst: { kind: 5, color: "#b9b3a6", shows: [0.7, 0.88] },
+};
+
+export type Look = { front?: { bay: number; inset: number; sill: number; frame: number; brick: number; balconies?: boolean }; walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: string[]; /** With `tiles`, gives low houses single slopes, gables and peaks at their own pitch, in these colors. */ clay?: string[]; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** On a hilly map, streets and parks within this many meters of the center are painted in a second, sharper picture. It takes 22 MB of graphics memory. */ close?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** What the bare rock is, so it is drawn with the right marks. Without it, cliffs look like old weathered granite. The color still comes from `rock`. */ stone?: Stone; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
 
 /** The time of day. See light.ts. */
 const day = /* glsl */ `
@@ -736,6 +747,84 @@ export const grass = /* glsl */ `
   }
 `;
 
+/** Bare rock up close and from afar. All of it is made up from noise. Only its color, its kind and where it stands are real. It needs the noise in the grass part. */
+const stones = /* glsl */ `
+  #ifdef STONE
+  /** Upright cracks a set distance from each other. Each wanders a little, stops and starts again, and none runs in a loop. */
+  float joints(vec2 p, float apart, float tall, float wide) {
+    float x = p.x / apart + 0.55 * (soft(vec2(p.x / (apart * 2.5), p.y / tall)) - 0.5) + 0.12 * (soft(vec2(p.x / apart, p.y / (tall * 0.16)) + 5.0) - 0.5), one = floor(x);
+    float at = 0.2 + 0.6 * dots(vec2(one, 3.0)), there = smoothstep(0.42, 0.55, soft(vec2(one * 7.3, p.y / tall + 20.0 * dots(vec2(one, 9.0)))));
+    return there * (1.0 - smoothstep(0.0, wide, abs(fract(x) - at)));
+  }
+  /** Rock seen from the side, at a spot along the slope and up it, as a color to multiply the rock's own by. \`px\` is how many meters a pixel covers, so finer marks than that are left out before they flicker. */
+  vec3 stone(vec2 p, float px) {
+    vec2 q = p + 22.0 * (vec2(soft(p / 90.0), soft(p / 90.0 + 40.0)) - 0.5);
+    float fine = 1.0 - smoothstep(0.8, 5.0, px), mid = 1.0 - smoothstep(4.0, 22.0, px), grit = (rough(q / vec2(3.0, 4.0)) - 0.5) * fine;
+    #if STONE == 1
+    // A sheer wall: pale, with gold patches, long cracks, and dark streaks below the rim.
+    vec3 c = mix(vec3(0.95, 0.97, 0.99), vec3(1.08, 1.02, 0.92), smoothstep(0.42, 0.72, rough(q / vec2(130.0, 210.0))));
+    c *= 0.84 + 0.36 * rough(q / vec2(48.0, 75.0) + 7.0);
+    c *= mix(1.0, 0.62, smoothstep(0.60, 0.80, soft(q / vec2(9.0, 260.0) + 31.0)) * smoothstep(0.35, 0.65, soft(q / vec2(95.0, 180.0) + 3.0)));
+    c *= 1.0 - 0.34 * mid * joints(p, 74.0, 230.0, 0.03) - 0.26 * fine * joints(p + 400.0, 23.0, 90.0, 0.05);
+    return c * (1.0 + 0.5 * grit);
+    #elif STONE == 2
+    // A dome: smooth sheets like the skin of an onion, with narrow gray streaks that rain left all the way down.
+    vec3 c = mix(vec3(0.95, 0.97, 1.0), vec3(1.09, 1.03, 0.94), rough(q / vec2(85.0, 110.0)));
+    c *= 0.90 + 0.22 * rough(q / vec2(30.0, 44.0) + 7.0);
+    c *= 1.0 - 0.38 * mid * smoothstep(0.52, 0.78, soft(vec2(q.x / 6.0, q.y / 190.0) + 31.0)) * smoothstep(0.3, 0.7, soft(q / vec2(60.0, 140.0)));
+    c *= 1.0 - 0.30 * mid * joints(p, 60.0, 110.0, 0.028);
+    return c * (1.0 + 0.36 * grit);
+    #elif STONE == 3
+    // Hardened ash: thin tilted layers, cut by rills that run straight down.
+    float up = q.y + 0.16 * q.x;
+    vec3 c = mix(vec3(0.90, 0.92, 0.94), vec3(1.08, 1.02, 0.94), rough(q / vec2(70.0, 46.0)));
+    c *= 1.0 + 0.34 * mid * (soft(vec2(q.x / 120.0, up / 5.5)) - 0.5) + 0.34 * fine * (soft(vec2(q.x / 40.0, up / 1.4) + 5.0) - 0.5);
+    float rill = abs(soft(vec2(q.x / 13.0, q.y / 170.0) + 17.0) - 0.5) * 2.0;
+    c *= 1.0 - 0.36 * mid * (1.0 - smoothstep(0.0, 0.34, rill));
+    return c * (1.0 + 0.7 * grit);
+    #elif STONE == 4
+    // Sandstone laid down flat: ledges with a line of shade under each, and upright joints that break them into blocks.
+    float bend = p.y + 5.0 * (soft(p / 160.0) - 0.5), bed = soft(vec2(p.x / 700.0, bend / 15.0)), thin = soft(vec2(p.x / 260.0, bend / 4.2) + 9.0);
+    vec3 c = mix(vec3(0.93, 0.96, 0.99), vec3(1.10, 1.02, 0.90), soft(vec2(p.x / 420.0, bend / 34.0) + 3.0));
+    c *= 0.84 + 0.34 * bed;
+    c *= 1.0 - 0.42 * mid * (1.0 - smoothstep(0.0, 0.10, abs(bed - 0.5)));
+    c *= 1.0 - 0.30 * fine * (1.0 - smoothstep(0.0, 0.13, abs(thin - 0.5)));
+    c *= 1.0 - 0.36 * mid * smoothstep(0.62, 0.80, soft(vec2(q.x / 10.0, q.y / 55.0) + 23.0));
+    return c * (1.0 + 0.5 * grit);
+    #else
+    // Limestone: white where it broke, gray where it weathered, with ochre and black drips and dark hollows.
+    vec3 c = mix(vec3(0.72, 0.74, 0.76), vec3(1.22, 1.18, 1.08), smoothstep(0.34, 0.66, rough(q / vec2(42.0, 70.0))));
+    c = mix(c, vec3(1.18, 0.88, 0.60), 0.6 * smoothstep(0.56, 0.74, soft(q / vec2(15.0, 95.0) + 11.0)) * smoothstep(0.4, 0.7, soft(q / 80.0)));
+    c *= 1.0 - 0.5 * mid * smoothstep(0.56, 0.78, soft(q / vec2(7.0, 90.0) + 31.0));
+    c *= 1.0 - 0.4 * mid * smoothstep(0.68, 0.86, soft(q / vec2(16.0, 11.0) + 51.0));
+    return c * (1.0 + 0.7 * grit);
+    #endif
+  }
+  /** The same on a slope that faces any way. */
+  vec3 stoneOn(vec3 at, vec3 n, float px) {
+    vec2 side = abs(n.xz) / max(0.001, abs(n.x) + abs(n.z));
+    side = smoothstep(0.25, 0.75, side); side /= side.x + side.y;
+    vec3 c = vec3(0.0);
+    if (side.x > 0.01) c += side.x * stone(at.zy, px);
+    if (side.y > 0.01) c += side.y * stone(at.xy, px);
+    return c;
+  }
+  #endif
+  #ifdef CANOPY
+  /** Treetops on a wooded slope, seen from too far away for trees of their own: round crowns, bright on the side of the sun, with dark gaps. */
+  float crowns(vec2 p, vec2 sun) {
+    vec2 i = floor(p), f = fract(p), h = step(0.5, f) * 2.0 - 1.0;
+    float best = 9.0; vec2 from = vec2(0.0);
+    for (int k = 0; k < 4; k++) {
+      vec2 cell = vec2(float(k == 1 || k == 3) * h.x, float(k > 1) * h.y), to = cell + 0.25 + 0.5 * vec2(dots(i + cell), dots(i + cell + 7.0)) - f;
+      float away = dot(to, to);
+      if (away < best) { best = away; from = to; }
+    }
+    return clamp(1.22 - 1.5 * best - 0.75 * dot(from, sun), 0.35, 1.6);
+  }
+  #endif
+`;
+
 export const terrainFragment = /* glsl */ `
   ${fog}
   uniform float uStorm; uniform float uTime; uniform vec3 uSky;
@@ -759,8 +848,13 @@ export const terrainFragment = /* glsl */ `
   uniform vec3 uSandColor;
   ${sand}
   #endif
+  #ifdef BARE
+  uniform sampler2D uBeyond; uniform float uSeen; uniform float uBeyondHalf;
+  #endif
   #ifdef CLIFFS
   ${grass}
+  ${stones}
+  #ifndef STONE
   /** Granite seen from the side, at a spot along the wall and up it: broad stains, streaks that water left, and ledges. */
   float granite(vec2 p, float d) {
     // Bent a little everywhere, so no line is ever straight.
@@ -769,6 +863,7 @@ export const terrainFragment = /* glsl */ `
     float near = 1.0 - smoothstep(500.0, 2600.0, d), fine = rough(q / vec2(5.0, 11.0)) - 0.5;
     return 0.66 + 0.56 * broad - 0.30 * smoothstep(0.52, 0.72, streak) * smoothstep(0.35, 0.6, broad) + 0.26 * (slab - 0.5) + 0.34 * fine * near;
   }
+  #endif
   #endif
   void main() {
     // Before anything is left out, because a point's neighbors must still be there to compare with.
@@ -805,7 +900,18 @@ export const terrainFragment = /* glsl */ `
     plain.rgb /= plain.a;
     #endif
     vec3 n = normalize(vNormal2), c = plain.rgb;
+    #ifdef BARE
+    // No photo from a plane. The map's own colors stand in for it, and on green slopes the satellite's picture of the country around, where there is one.
+    vec3 real = plain.rgb, sky = texture2D(uBeyond, vec2(vPos.x, -vPos.z) / (2.0 * uBeyondHalf) + 0.5).rgb;
+    float verdant = smoothstep(1.03, 1.12, plain.g / max(max(plain.r, plain.b), 0.001)) * (1.0 - smoothstep(0.978, 0.996, n.y));
+    #ifdef COUNTRY
+    // In a park the open ground wears the satellite's colors too, level or not.
+    verdant = max(verdant, uSeen);
+    #endif
+    real = mix(real, sky, 0.75 * verdant * uSeen);
+    #else
     vec3 real = fromAbove(vPos.xz);
+    #endif
     float grain = fract(sin(dot(floor(vPos.xz * 2.5), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     #ifdef SAND
     // Beaches are painted in one color too. Wet sand in a photo can look as green as a lawn, so it keeps only the light and dark.
@@ -820,7 +926,7 @@ export const terrainFragment = /* glsl */ `
     // In a city, only what is green in the photo.
     wild = smoothstep(0.98, 1.12, real.g / max(max(real.r, real.b), 0.001));
     #endif
-    #ifdef ROCK
+    #ifdef SNOWY
     // Snow is smooth, and stays on walls where the photo shows it.
     float white = smoothstep(0.34, 0.62, min(real.r, real.g));
     // Sunlit snow keeps some room below pure white, so its shape shows.
@@ -847,6 +953,40 @@ export const terrainFragment = /* glsl */ `
     #endif
     // Brush, stones and grass, where the photo runs out of detail.
     real *= 1.0 + wild * (0.42 * (rough(vPos.xz / 3.5) - 0.5) + 0.34 * (rough(vPos.xz / 16.0 + 9.0) - 0.5)) * (1.0 - smoothstep(700.0, 3200.0, vDist));
+    #ifdef STONE
+    // Where the slope is gentler and the photo shows nothing growing, its own colors stay, and only the marks are drawn on them.
+    float leafy = smoothstep(1.02, 1.13, real.g / max(max(real.r, real.b), 0.001)), stony = (1.0 - smoothstep(SHOWS.x, SHOWS.y, steep));
+    #ifdef SAND
+    stony *= 1.0 - beach;
+    #endif
+    // A photo's own shade on a steep slope is dark and blue. The light here already shades it, so give back the color.
+    float light = dot(real, vec3(0.3, 0.6, 0.1)), cold = (1.0 - smoothstep(0.90, 0.985, steep)) * smoothstep(-0.25, 0.10, (real.b - real.r) / max(light, 0.01)) * (1.0 - smoothstep(0.45, 0.75, light));
+    real = mix(real, (light * mix(1.1, 0.62, smoothstep(0.08, 0.35, light)) + 0.014) * vec3(1.04, 1.08, 0.50), cold * 0.9);
+    #ifdef BARE
+    // Without a photo to say where rock is bare, it is the steepest ground.
+    wall = 1.0 - smoothstep(SHOWS.x - 0.10, SHOWS.y - 0.12, steep);
+    // Where a satellite looked, it knows better: a steep slope under trees stays green, and one without leaves is rock, even if it is gentler.
+    float naked = 1.0 - smoothstep(0.99, 1.09, sky.g / max(max(sky.r, sky.b), 0.001));
+    wall = max(wall * mix(1.0, naked, verdant * uSeen), 0.9 * naked * verdant * uSeen * (1.0 - smoothstep(0.93, 0.975, n.y)));
+    #endif
+    // The edge of a wall is ragged.
+    wall = smoothstep(0.0, 1.0, wall + (rough(vPos.xz / 21.0 + vPos.y / 33.0) - 0.5) * 1.3 * smoothstep(0.0, 0.3, wall) * (1.0 - smoothstep(0.8, 1.0, wall)));
+    if (max(stony, wall) > 0.0) {
+      vec3 marks = stoneOn(vPos, n, px);
+      real *= mix(vec3(1.0), marks, stony * (1.0 - leafy) * (1.0 - wall));
+      #ifdef BARE
+      vec3 bare = uRock * marks;
+      #else
+      vec3 bare = mix(uRock, texture2D(uPhotoFar, vec2(vPos.x, -vPos.z) / (2.0 * uWidth.z) + 0.5, 4.0).rgb, 0.22) * marks;
+      #endif
+      real = mix(real, bare, wall * 0.94);
+    }
+    #ifdef CANOPY
+    // Woods on a slope. Meadows are brighter.
+    float woods = leafy * (1.0 - wall) * (1.0 - smoothstep(0.10, 0.22, real.g)) * smoothstep(90.0, 320.0, vDist) * (1.0 - smoothstep(1.6, 4.5, px));
+    if (woods > 0.0) real *= mix(1.0, crowns(vPos.xz / 7.5, uSun.xz), woods);
+    #endif
+    #else
     if (wall > 0.0) {
       vec3 around = texture2D(uPhotoFar, vec2(vPos.x, -vPos.z) / (2.0 * uWidth.z) + 0.5, 4.0).rgb;
       vec2 side = abs(n.xz) / max(0.001, abs(n.x) + abs(n.z));
@@ -858,18 +998,30 @@ export const terrainFragment = /* glsl */ `
       #endif
     }
     #endif
+    #endif
     // Rivers and lakes are painted in one color, which tells them apart. A photo of one is often murky, so it keeps only some of it.
     float dry = smoothstep(0.02, 0.07, distance(plain.rgb, uWaterColor));
     #ifdef CLIFFS
     // Water on a wall is a waterfall, which is drawn on its own.
     dry = max(dry, wall);
     #endif
+    #ifdef BARE
+    #ifdef STONE
+    // Only hillsides change. Streets, water and level ground stay as they are painted.
+    c = mix(c, real, max(verdant, stony) * dry * smoothstep(0.02, 0.07, distance(plain.rgb, uRoadColor)));
+    #endif
+    #else
     float town = mix(uTown, 1.0, dry * smoothstep(uOpen, uOpen + 60.0, vPos.y));
+    #ifdef STONE
+    // No streets lie on a green slope, so it shows the photo too.
+    town = mix(town, 1.0, dry * leafy * (1.0 - smoothstep(0.975, 0.993, n.y)));
+    #endif
     #ifdef CLOSE
     // Asphalt and sidewalks keep their own color, or shade and parked cars in the photo hide where one ends.
     town *= 1.0 - 0.6 * (1.0 - smoothstep(0.02, 0.07, min(distance(plain.rgb, uRoadColor), distance(plain.rgb, uWalkColor))));
     #endif
     c = mix(c, mix(mix(real, uWaterColor, 0.6), real, dry), uPhoto * mix(town, 0.4 + 0.6 * town, max(1.0 - dry, smoothstep(1.02, 1.12, plain.g / max(plain.r, 0.001)))));
+    #endif
     // Snow settles on land.
     #ifdef FESTIVE
     // Plowed streets show through, yards and lawns keep a trace of what lies under the snow, and drifts give it some shape.
@@ -884,7 +1036,12 @@ export const terrainFragment = /* glsl */ `
     float facing = dot(n, uSun) / uSun.y;
     c *= mix(1.0, clamp(facing, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6));
     float open = reached(vPos, n);
-    c = mix(c, vec3(0.13, 0.16, 0.24), uDark * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround;
+    vec3 shade = vec3(0.13, 0.16, 0.24);
+    #ifdef STONE
+    // A mountain's own shade covers a whole side of it, so it keeps the color of its rock and woods.
+    shade = mix(c * vec3(0.50, 0.55, 0.64) + vec3(0.010, 0.012, 0.016), shade, smoothstep(0.93, 0.99, n.y));
+    #endif
+    c = mix(c, shade, uDark * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround;
     float street = 1.0 - smoothstep(0.015, 0.05, distance(plain.rgb, uRoadColor));
     c = mix(dry < 1.0 ? rippled(c, vPos, vDist, px, open) : c, rained(c, street, n.y, vPos, vDist), dry);
     #ifndef COUNTRY
@@ -899,11 +1056,26 @@ export const beyondFragment = /* glsl */ `
   ${fog}
   uniform sampler2D uBeyond; uniform float uSeen; uniform vec3 uWild; uniform float uHalf; uniform float uStorm;
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist;
+  #ifdef STONE
+  uniform vec3 uRock;
+  ${grass}
+  ${stones}
+  #endif
   void main() {
     #ifdef SHORE
     if (vPos.y < SHORE) discard;
     #endif
     vec3 c = mix(uWild, texture2D(uBeyond, vec2(vPos.x, -vPos.z) / (2.0 * uHalf) + 0.5).rgb, uSeen);
+    #ifdef STONE
+    // These heights are too coarse for a wall, so bare rock shows on gentler slopes than on the map itself.
+    vec3 lie = normalize(vNormal2);
+    float px = length(fwidth(vPos.xz)), leafy = smoothstep(1.02, 1.13, c.g / max(max(c.r, c.b), 0.001)), stony = (1.0 - smoothstep(SHOWS.x + 0.04, SHOWS.y + 0.03, lie.y)) * (1.0 - leafy) * uSeen;
+    if (stony > 0.0) c = mix(c, mix(c, uRock, 0.35) * stoneOn(vPos, lie, px), stony);
+    #ifdef CANOPY
+    float woods = leafy * uSeen * (1.0 - smoothstep(0.10, 0.22, c.g)) * (1.0 - smoothstep(2.5, 9.0, px));
+    if (woods > 0.0) c *= mix(1.0, crowns(vPos.xz / 9.0, uSun.xz), woods);
+    #endif
+    #endif
     c = mix(c, vec3(0.90, 0.92, 0.95), uSnow * 0.8);
     c *= mix(1.0, clamp(dot(normalize(vNormal2), uSun) / uSun.y, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6)) * uGround;
     #ifdef EDGE

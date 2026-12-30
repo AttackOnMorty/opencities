@@ -1,4 +1,4 @@
-import type { Look } from "./shaders.ts";
+import type { Look, Stone } from "./shaders.ts";
 
 const terrace = { bay: 2.8, inset: 0.29, sill: 0.23, frame: 0.32, brick: 1.35 };
 const balcony = { bay: 3.2, inset: 0.26, sill: 0.18, frame: 0.16, brick: 1.9, balconies: true };
@@ -56,4 +56,7 @@ export const STYLES: Record<string, Look> = {
 };
 
 /** How a place looks: its own colors, or the shared style it names. */
-export const lookOf = ({ look, style }: { look?: Look; style: string }): Look => look ?? STYLES[style] ?? STYLES.city;
+export const lookOf = ({ look, style, rock }: { look?: Look; style: string; /** What the place's bare rock is. It belongs to the mountain and not to the style, which places far apart can share. */ rock?: { kind: Stone; color?: string; open?: number } }): Look => {
+  const usual = look ?? STYLES[style] ?? STYLES.city;
+  return rock ? { ...usual, stone: rock.kind, rock: rock.color ?? usual.rock, ...(rock.open !== undefined && { open: rock.open }) } : usual;
+};

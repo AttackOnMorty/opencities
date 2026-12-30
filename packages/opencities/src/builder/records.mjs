@@ -27,6 +27,9 @@ export const treeSurveyIn = (center) => cityAt(center)?.survey;
 /** Whether mountains stand inside this city, so it needs finer ground and the country around it. */
 export const hasMountains = (center) => Boolean(cityAt(center)?.mountains);
 
+/** The mountains behind a city whose own map has none, as `backdropFor` in `backdrop.mjs` takes them. */
+export const backdropIn = (center) => cityAt(center)?.backdrop;
+
 /** Whether this city's summits are raised to the heights on the map, as a park's are. */
 export const raisesPeaks = (center) => Boolean(cityAt(center)?.peaks);
 

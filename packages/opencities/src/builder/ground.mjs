@@ -133,9 +133,9 @@ export function noSpikes(up, across) {
 }
 
 /** The country around a mountain map, seen but never visited: coarse heights that line up with the map's edge, above the same `low`. */
-export async function beyondFor(center, hills, { reach = Math.max(20_000, hills.half + 12_000), step = 210 } = {}) {
+export async function beyondFor(center, hills, { reach = Math.max(20_000, hills.half + 12_000), step = 210, zoom = 11 } = {}) {
   const inner = Math.round((2 * hills.half) / step), cell = (2 * hills.half) / inner, ring = Math.ceil((reach - hills.half) / cell), across = inner + 2 * ring + 1, half = hills.half + ring * cell;
-  return { half, across, ring, steps: stepsOf(noSpikes(await tiled(center, half, across, 11), across), hills.low) };
+  return { half, across, ring, steps: stepsOf(noSpikes(await tiled(center, half, across, zoom), across), hills.low) };
 }
 
 /** Paints the large lakes of the country beyond the edge in the map's own water color. From space a deep lake is nearly black, so the water would change color along a straight line where the map ends. A lake is where the coarse ground is level over `least` square meters or more, and its shore follows the dark blue pixels nearby. `rgb` is a square photo, `size` pixels wide, of the same ground as `beyond`. */
