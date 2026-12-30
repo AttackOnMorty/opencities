@@ -879,7 +879,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     city.breathe(city.pictures.uniforms);
     if(streaming && !shadeAfter && roofVersion!==heldVersion){
       roofTiles.length=0
-      for(const [key,{rows}] of held)if(rows.p.length)roofTiles.push({box:squareByKey.get(key)!.box,rows})
+      for(const [key,{rows}] of held)if(rows.p.length||rows.b.length)roofTiles.push({box:squareByKey.get(key)!.box,rows})
       roofVersion=heldVersion
     }
     if((streaming || (coming && !coming.busy())) && city.dress(roofTiles,look.x,look.z,person?60:cam.distance,roofVersion,!!person) && still)wake();
@@ -1285,7 +1285,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       })().finally(() => { handing = undefined; });
       const steps = (spot: Spot, rows: Rows) => [...city.square(spot, rows, shown && revealed && !still, shown), () => {
         here.push(rows);
-        if(rows.p.length)roofTiles.push({box:spot.box,rows});
+        if(rows.p.length||rows.b.length)roofTiles.push({box:spot.box,rows});
         closeUp(rows);
         if (!shown) return;
         void handOver();
