@@ -102,7 +102,7 @@ function TurnDialog({ pending, close, turn }: { pending: Pending; close: () => v
 function Lets({ list }: { list: Item[] }) {
   const { t } = useText();
   if (!list.length) return <p className="text-sm text-muted">{t("dev.rules.lets.none")}</p>;
-  return <div className="text-sm"><p className="text-muted">{t("dev.rules.lets")}</p><ul className="mt-1 grid gap-1">{list.map((i) => <li key={i.number}><a className="flex min-h-6 gap-2 text-link no-underline hover:underline" href={`${REPO}/pull/${i.number}`} target="_blank" rel="noopener noreferrer"><span dir="ltr">#{i.number}</span><span className="min-w-0" dir="auto">{i.title}</span></a></li>)}</ul></div>;
+  return <div className="text-sm"><p className="text-muted">{t("dev.rules.lets")}</p><ul className="mt-1 grid sm:gap-1">{list.map((i) => <li key={i.number}><a className="flex min-h-11 items-center gap-2 text-link sm:min-h-6 no-underline hover:underline" href={`${REPO}/pull/${i.number}`} target="_blank" rel="noopener noreferrer"><span className="shrink-0" dir="ltr">#{i.number}</span><span className="min-w-0" dir="auto">{i.title}</span></a></li>)}</ul></div>;
 }
 
 /** The page that shows and changes every rule. While all of it is off, it only shows them, to people who are signed in. */
