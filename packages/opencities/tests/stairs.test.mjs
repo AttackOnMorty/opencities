@@ -3,6 +3,7 @@ import * as THREE from "three";
 import test from "node:test";
 import { stairsFrom } from "../src/builder/stairs.mjs";
 import { checkMosaics, checkStairs } from "../src/check.mjs";
+import { DESKTOP, planting, sheetOf } from "../src/engine/explore/garden.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { bankAt, banksOf, beside, flightsOf, plantedOn, stairsOf, stretchesOf, treadAt, treadsOf } from "../src/engine/explore/stairs.ts";
 import { unpack } from "../src/engine/garden-kinds.mjs";
@@ -140,6 +141,10 @@ test("the planted slope beside tiled stairs meets the steps, the next stretch an
   const plants = plantedOn(list[0], banks[0], ground);
   assert.ok(plants.length > 10);
   assert.deepEqual(plants, plantedOn(list[0], banks[0], ground));
+  // They let people through, while a shrub of the same size elsewhere doesn't.
+  const solids = (all) => { const sheet = sheetOf(DESKTOP); for (const _ of planting(all, ...plants[0].line[0], sheet, DESKTOP, ground, () => 9)); return sheet.solid.length; };
+  assert.equal(solids(plants), 0);
+  assert.ok(solids(plants.map(({ y, ...p }) => p)) > 5);
   // Nothing grows over the steps.
   for (const p of plants) assert.ok(Math.abs(p.line[0][1]) - p.wide / 2 > 1);
 });
