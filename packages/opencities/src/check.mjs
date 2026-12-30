@@ -134,7 +134,7 @@ export function checkBridge(b, file) {
   if (b.type !== "arch" && a !== undefined) say("\"arch\" is only for bridges of that type");
   if (!size(b.deck, 200)) say("needs \"deck\", the road's height over the water in meters");
   if (!size(b.width, 100)) say("needs \"width\" in meters");
-  if (b.legs !== undefined && !(Number.isInteger(b.legs) && b.legs >= 2 && b.legs <= 6)) say("\"legs\" must be from 2 to 6");
+  if (b.legs !== undefined && !(Number.isInteger(b.legs) && (b.legs === 0 || b.legs >= 2) && b.legs <= 6)) say("\"legs\" must be from 2 to 6, or 0 when buildings/ draws the towers");
   if (b.stays !== undefined && !(Number.isInteger(b.stays) && b.stays >= 2 && b.stays <= 40)) say("\"stays\" must be from 2 to 40");
   if (b.ropes !== undefined && !(b.type === "suspension" && size(b.ropes, 60) && b.ropes >= 3)) say("\"ropes\" is how far apart a suspension bridge's vertical ropes are, from 3 to 60 meters");
   if (b.clear !== undefined && !(Array.isArray(b.clear) && b.clear.length && b.clear.length <= 4 && b.clear.every(spot))) say("\"clear\" lists up to four spots, each [lat, lon], of nameless blocks to take away");
