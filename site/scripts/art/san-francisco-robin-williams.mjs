@@ -19,12 +19,12 @@ for (const t of TUBES) {
   t.from = low + t.grade * CLEAR; t.to = high - t.grade * CLEAR;
 }
 // The road is 16 m wide on the map. The ground is finer up to about 130 m from each opening.
-await putGround(TUBES.flatMap(({ bore: { south, north } }) => [[...south, 60], [south[0] - 0.0006, south[1] + 0.00012, 60], [...north, 60], [north[0] + 0.0006, north[1] - 0.00012, 60]]), evened(ground, TUBES.map((t) => t.bore), 12.3, CLEAR, TUBES.map((t) => t.grade)));
+await putGround(TUBES.flatMap(({ bore: { south, north } }) => [[...south, 60], [south[0] - 0.0006, south[1] + 0.00012, 60], [...north, 60], [north[0] + 0.0006, north[1] - 0.00012, 60]]), evened(ground, TUBES.map((t) => t.bore), 12.3, CLEAR, TUBES.map((t) => t.grade), 0.5));
 
 /** A half circle, because a tunnel's opening can be 7 m high at most. Its middle lies a little under the road. The rainbow stands `SET` back in the wall, and the tube begins at `INNER`. */
 const R = 7.1, SINK = 0.15, DEEP = 10.5, PARTS = 24, SET = 0.3, INNER = 0.7;
-/** How far the wall reaches to each side in the south, where one wall holds both tubes, and in the north. */
-const HALF = [16.2, 12.6];
+/** How far the wall reaches to each side in the south and in the north. Between the tubes, the walls meet. */
+const HALF = [16.4, 16.4];
 /** From the outside in, each band with its width in meters. */
 const RAINBOW = [["#e28a58", 0.6], ["#fff3c8", 0.35], ["#b3e2c8", 0.35], ["#9ad4f6", 0.35], ["#dde3f5", 0.35]];
 /** The south and the north walls, and the panels that stand out beside the rainbows. */

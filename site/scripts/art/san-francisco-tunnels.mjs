@@ -62,19 +62,28 @@ export function tube(south, north) {
  * The survey's ground, with the road up to the openings as even as the road itself. `half` is how far that reaches from the middle of each of the map's roads.
  * The heights are 4 m apart, so it has to be 4 m more than half the road, or a bank climbs over its edge. For the same reason the hill behind a front begins one square later.
  * `clear` is how far from an opening the survey still has the road itself. Nearer than that, it climbs to the ground above, so the road goes on from there at the tunnel's own grade.
+ * `bank` keeps the ground in front of a wall low: it may rise by that many meters for each meter from the even part, and more from 12 m before the wall. The survey runs in a slope from the foot of a wall to its top, which would bury it.
  */
-export const evened = (ground, tubes, half, clear = 0, grades = []) => (x, y) => {
-  let best = { far: Infinity };
+export const evened = (ground, tubes, half, clear = 0, grades = [], bank = Infinity) => (x, y) => {
+  let best = { far: Infinity }, most = Infinity;
+  const road = ({ t, p, grade }) => {
+    const s = t.along(p), more = s < t.long / 2 ? max(0, s + clear) : min(0, s - t.long - clear);
+    return roadHeight(ground, [p[0] - t.way[0] * more, p[1] - t.way[1] * more]) + grade * more;
+  };
   for (const [n, t] of tubes.entries()) {
     const s = t.along([x, y]);
     if (s > 6.5 && s < t.long - 6.5) continue;
     // Beside a front, the road counts as going straight on into the hill.
     const past = s < t.long / 2 ? max(0, s) : min(0, s - t.long), q = [x - t.way[0] * past, y - t.way[1] * past];
-    for (const { line } of t.ends.flat()) { const c = nearest(q, line); if (c.far < best.far) best = { ...c, t, grade: grades[n] ?? 0 }; }
+    for (const { line } of t.ends.flat()) { const c = { ...nearest(q, line), t, grade: grades[n] ?? 0 };
+      if (c.far < best.far) best = c;
+      const before = s < t.long / 2 ? -s : s - t.long;
+      if (bank < Infinity && before < 40 && c.far < 40) most = min(most, road(c) + max(0, c.far - half) * bank + max(0, before - 12));
+    }
   }
-  if (best.far >= half) return ground(x, y);
-  const { t, p, grade } = best, s = t.along(p), more = s < t.long / 2 ? max(0, s + clear) : min(0, s - t.long - clear);
-  return roadHeight(ground, [p[0] - t.way[0] * more, p[1] - t.way[1] * more]) + grade * more;
+  if (best.far < half) return road(best);
+  const up = ground(x, y);
+  return up === undefined ? up : min(up, most);
 };
 
 /** Cuts the ground around `spots`, each [latitude, longitude, meters], into finer squares, beside the ones that are there. Only once: they also move the corners that they share with the ordinary squares, so a second reading would choose others. */
