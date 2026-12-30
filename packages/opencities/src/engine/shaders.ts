@@ -921,12 +921,14 @@ export const terrainFragment = /* glsl */ `
     // Asphalt and sidewalks keep their own color, or shade and parked cars in the photo hide where one ends.
     town *= 1.0 - 0.6 * (1.0 - smoothstep(0.02, 0.07, min(distance(plain.rgb, uRoadColor), distance(plain.rgb, uWalkColor))));
     #endif
+    #ifndef COUNTRY
     // Where the photo is too coarse to show a street, the map's own street stays, or the houses would stand on bare ground.
-    // A street is only a pixel or two wide in this picture, so one that is mixed with the ground beside it counts too.
+    // A street is only a pixel or two wide in this picture, so one that is mixed with the ground beside it counts too. The edge of a lawn is a mix as well, but of another color.
     vec3 across = uRoadColor - uGroundColor;
     float part = clamp(dot(plain.rgb - uGroundColor, across) / dot(across, across), 0.0, 1.0);
-    float paved = smoothstep(0.08, 0.4, part) * (1.0 - smoothstep(0.03, 0.08, distance(plain.rgb, uGroundColor + across * part)));
+    float paved = smoothstep(0.08, 0.4, part) * (1.0 - smoothstep(0.04, 0.09, distance(plain.rgb, uGroundColor + across * part) / max(part, 0.08)));
     town *= 1.0 - 0.75 * max(paved, 1.0 - smoothstep(0.04, 0.11, distance(plain.rgb, uRoadColor))) * smeared(vPos.xz);
+    #endif
     c = mix(c, mix(mix(real, uWaterColor, 0.6), real, dry), uPhoto * mix(town, 0.4 + 0.6 * town, max(1.0 - dry, smoothstep(1.02, 1.12, plain.g / max(plain.r, 0.001)))));
     // Snow settles on land.
     #ifdef FESTIVE
