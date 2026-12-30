@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HEAD } from "@/components/bar";
 import { T, useText } from "@/components/text";
+import { leave } from "@/lib/one";
 
 // "Sign in" in the header, and the small menu of somebody who is signed in. See lib/sign-in.ts.
 // The page asks /api/auth itself, once, because the server's page is the same for everyone. Where the site has no sign-in, nothing shows.
@@ -21,7 +22,7 @@ async function ask() {
 const APPS = "https://github.com/settings/apps/authorizations";
 /** Forgets who is signed in, here and at GitHub. It says `here` when GitHub didn't confirm its part, and `no` when nothing happened. */
 export async function signOut(): Promise<"both" | "here" | "no"> {
-  const r = await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => null);
+  const r = await leave();
   if (!r?.ok) return "no";
   put({ on: true, who: null });
   const said = await r.json().catch(() => null) as { ended?: boolean } | null;

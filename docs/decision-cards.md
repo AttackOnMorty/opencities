@@ -78,7 +78,7 @@ Each one is under exactly one of these, and the address remembers which, as in `
 
 | Under | What is there |
 | --- | --- |
-| **Needs a person** | Everything that nothing else below covers. Its card says why: a maintainer's card, a "not sure" from Claude's review or files that it couldn't read, a change that may not merge by itself, a small change that a maintainer has already written on, or checks or a review by Claude that haven't come for an hour |
+| **Needs a person** | Everything that nothing else below covers. Its card says why: a maintainer's card, a "not sure" from Claude's review or files that it couldn't read, a change that may not merge by itself, a small change that a maintainer has already written on or that somebody took off the train, or checks or a review by Claude that haven't come for an hour |
 | **Automatic** | It goes on by itself: its checks or Claude's review are still running, it is a small change that may merge by itself, or somebody cleared it for a merge train |
 | **With the author** | One with the label `hold`, a draft, or one with a conflict, a failed check, changes that somebody asked for, or something that Claude found |
 | **Landed** | What merged in the last day, whether it went in by itself or whose decision it was, and whether the site has it yet |
@@ -111,11 +111,11 @@ Someone in "Who can merge" can sign in with GitHub at the top of the page, answe
 
 - **A Go doesn't ask whether somebody read the change** (Andy, December 30, 2026). It needs GitHub's checks and Claude's review, and a person's word for that exact commit. The only thing it doesn't have is the record of what `main` was when somebody read it on a computer, so it counts from the `main` that the page showed when they chose. When `main` changes one of its files after that, no train takes it, and after an hour the page asks a person again.
 - **Where Claude isn't sure,** the Go posts `Clearing COMMIT: ` with the note, because the reason has to be on the pull request.
-- **It refuses, and says why,** when the pull request has a newer commit, is closed, a draft, on `hold`, in conflict or has a failed check, when Claude hasn't passed it, when anybody else who isn't a bot wrote on it since the page was read, or somebody asked for changes, when another pull request has the same commit, when it changes `.github/`, or when the person may not clear it. "See it" counts as having seen what was written, and then the same Go can be sent again.
+- **It refuses, and says why,** when the pull request has a newer commit, is closed, a draft, on `hold`, in conflict or has a failed check, when Claude hasn't passed it, when anybody else who isn't a bot wrote on it since the page was read, or took it off the train since, or somebody asked for changes, when another pull request has the same commit, when it changes `.github/`, or when the person may not clear it. "See it" counts as having seen what was written, and then the same Go can be sent again.
 - **When GitHub doesn't know yet whether it conflicts,** the page asks again for a few seconds and then lets the Go through. GitHub works that out anew each time `main` moves, and the train asks git itself before it lands anything.
 - **Each one stands alone.** One that is refused doesn't stop the others. Sending again writes only what is missing, so nothing is posted twice.
 - **After the mark it looks once more,** as `npm run decided` does, and takes its own mark back if something changed meanwhile. If GitHub doesn't let it, or the connection breaks before the answer comes, the page says that it may still go live, with a button to take it back.
-- **Take back** works until a train lands it, also while the Go is still being sent. After that, only undoing the merge does.
+- **Take back** shows once a Go waits for the train, or when no answer came for it, and works until a train lands it. It also wins over a Submit that began before it, as when the connection broke and GitHub is still being written to. The Go is then no longer chosen on the page, and its note stays. After it has landed, only undoing the merge does.
 - **A choice in a card's own words** is for an agent. Copy it as JSON.
 - It never merges, pushes, or changes a label or `hold`.
 

@@ -53,12 +53,12 @@ export const First = ({ says }: { says: string }) => <p className="text-base"><b
 
 const PARTS = [["go", "text-good", "dev.submit.live"], ["not yet", "text-unsure", "dev.submit.notyet"], ["no", "text-bad", "dev.submit.no"]] as const;
 /** The question before anything is sent. It asks GitHub first which of them can be. */
-export function Confirm({ list, me, close, saw, told, send }: { list: One[]; me: string; close: () => void; saw: (d: Said, at: number) => void; told: (a: Answer) => void; send: (list: One[]) => void }) {
+export function Confirm({ list, me, close, saw, told, undone, send }: { list: One[]; me: string; close: () => void; saw: (d: Said, at: number) => void; told: (a: Answer) => void; undone: (a: Answer) => void; send: (list: One[], asked: number) => void }) {
   const { t, count } = useText(), box = useRef<HTMLDialogElement>(null), [answers, setAnswers] = useState<Record<number, Answer & { at: number }>>({}), [asked, setAsked] = useState(false);
   useEffect(() => {
     let gone = false;
     if (!box.current?.open) box.current?.showModal();
-    void decide(true, list.map((o) => o.said), (a, at) => { if (!gone) { setAnswers((all) => ({ ...all, [a.number]: { ...a, at } })); told(a); } }).then(() => { if (!gone) setAsked(true); });
+    void decide(null, list.map((o) => o.said), (a, at) => { if (!gone) { setAnswers((all) => ({ ...all, [a.number]: { ...a, at } })); told(a); } }).then(() => { if (!gone) setAsked(true); });
     return () => { gone = true; };
   }, [list]);
   const no = (o: One) => { const a = answers[o.said.number]; return a && "why" in a ? a : null; }, good = list.filter((o) => !no(o)), bad = list.filter(no), leave = () => box.current?.close();
@@ -78,10 +78,10 @@ export function Confirm({ list, me, close, saw, told, send }: { list: One[]; me:
           const some = good.filter((o) => doesOf(o.said.choice) === does);
           return part(does, tone, t(k), some, (o) => <>{does === "go" && o.i.card?.first && <First says={o.i.card.first} />}{note(o)}</>, does === "go" && <p className="text-muted">{t("dev.submit.soon")}{some.some((o) => wordsOf(o.said)) && <> {t("dev.submit.gonote")}</>}</p>);
         })}
-        {part("cannot", "text-muted", t("dev.submit.cannot"), bad, (o) => <><p className="text-muted"><Because no={no(o)!} />{no(o)!.why !== "down" && no(o)!.why !== "signin" && <> · <a className={`whitespace-nowrap ${LINK}`} href={whereTo(o.said, no(o)!)} target="_blank" rel="noopener noreferrer" onClick={() => saw(o.said, answers[o.said.number].at)}>{t("dev.submit.see")}</a></>}</p>{no(o)!.why === "still" && <div className="mt-1.5"><UndoIt u={{ number: o.said.number, sha: o.said.sha, what: "back" }} /></div>}</>)}
+        {part("cannot", "text-muted", t("dev.submit.cannot"), bad, (o) => <><p className="text-muted"><Because no={no(o)!} />{no(o)!.why !== "down" && no(o)!.why !== "signin" && <> · <a className={`whitespace-nowrap ${LINK}`} href={whereTo(o.said, no(o)!)} target="_blank" rel="noopener noreferrer" onClick={() => saw(o.said, answers[o.said.number].at)}>{t("dev.submit.see")}</a></>}</p>{no(o)!.why === "still" && <div className="mt-1.5"><UndoIt u={{ number: o.said.number, sha: o.said.sha, what: "back" }} done={undone} /></div>}</>)}
         <p className="border-t border-line pt-3 text-muted"><T k="dev.submit.public" values={{ who: `\u2068@${me}\u2069` }} /></p>
         <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-3 border-t border-line bg-page px-5 py-3">
-          <button type="button" className={MAIN} disabled={!asked || !good.length} onClick={() => { leave(); send(good); }}>{t("dev.submit.yes")}</button>
+          <button type="button" className={MAIN} disabled={!asked || !good.length} onClick={() => { leave(); send(good, Math.min(...Object.values(answers).map((a) => a.at))); }}>{t("dev.submit.yes")}</button>
           <button type="button" className={SECOND} onClick={leave}>{t("dev.submit.cancel")}</button>
           {!asked && <span role="status" className="text-muted">{t("dev.submit.checking")}</span>}
         </div>

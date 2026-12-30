@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { alone, ask, decide } from "../src/lib/ask.ts";
-import { BATCH, batchOf, closedSince, doesOf, saidOf, submit, undo, undoOf } from "../src/lib/decide.ts";
+import { BATCH, batchOf, closedSince, doesOf, saidOf, submit, undo, undoOf, withoutGo } from "../src/lib/decide.ts";
+import { leave } from "../src/lib/one.ts";
 import { clearedBy, mergersOf, objection } from "../scripts/auto-merge.mjs";
 import { answers, keptOf, MARKER, restore } from "../src/lib/decisions.ts";
 
@@ -56,7 +57,7 @@ function hub(pulls, { me = "andyszy", main = [MAIN], before = () => {}, refuse =
 const said = (number, choice = "Go", more = {}) => ({ number, sha: headOf(number), head: headOf(number), read: iso(START), main: MAIN, card: "", choice, note: "", ...more });
 async function send(h, decisions, more = {}) {
   const got = [];
-  await submit({ dry: false, decisions, ...more }, h.tools, (a) => got.push(a));
+  await submit({ dry: false, asked: iso(h.at.now), decisions, ...more }, h.tools, (a) => got.push(a));
   assert.equal(new Set(got.map((a) => a.number)).size, decisions.length, "one answer for each"); assert.equal(got.length, decisions.length);
   return Object.fromEntries(got.map(({ number, ...a }) => [number, a]));
 }
@@ -293,10 +294,10 @@ test("two tabs never renew a sign-in at the same time", async () => {
 });
 
 test("the server takes only what our page sends", () => {
-  const good = { dry: false, decisions: [said(1)] };
+  const good = { dry: false, asked: iso(START), decisions: [said(1)] };
   assert.ok(batchOf(good)); assert.equal(undoOf(good), null);
   assert.ok(batchOf({ ...good, decisions: [said(1, "Go", { settled: ["May it use 4 MB more?"] })] }), "a page from before the ticks went still works");
-  for (const bad of [null, [], {}, { ...good, dry: "no" }, { ...good, decisions: [said(1, "Go", { main: "main" })] }, { ...good, decisions: [said(1, "Go", { read: "yesterday" })] }, { ...good, decisions: [] }, { ...good, decisions: Array.from({ length: BATCH + 1 }, (_, i) => said(i + 1)) }, { ...good, decisions: [said(1), said(1)] }, { ...good, decisions: [null] }, { ...good, decisions: [said(1, "Go", { sha: "../../x" })] }, { ...good, decisions: [said(1.5)] }, { ...good, decisions: [said(1, "Go", { note: "x".repeat(4001) })] }]) assert.equal(batchOf(bad), null, JSON.stringify(bad)?.slice(0, 80));
+  for (const bad of [null, [], {}, { ...good, dry: "no" }, { ...good, asked: undefined }, { ...good, asked: "just now" }, { ...good, decisions: [said(1, "Go", { main: "main" })] }, { ...good, decisions: [said(1, "Go", { read: "yesterday" })] }, { ...good, decisions: [] }, { ...good, decisions: Array.from({ length: BATCH + 1 }, (_, i) => said(i + 1)) }, { ...good, decisions: [said(1), said(1)] }, { ...good, decisions: [null] }, { ...good, decisions: [said(1, "Go", { sha: "../../x" })] }, { ...good, decisions: [said(1.5)] }, { ...good, decisions: [said(1, "Go", { note: "x".repeat(4001) })] }]) assert.equal(batchOf(bad), null, JSON.stringify(bad)?.slice(0, 80));
   assert.deepEqual(undoOf({ undo: { number: 1, sha: MAIN, what: "back" } }), { number: 1, sha: MAIN, what: "back" });
   for (const bad of [{ undo: { number: 1, sha: MAIN, what: "merge" } }, { undo: { number: "1/merge", sha: MAIN, what: "open" } }, { undo: { number: 1, sha: "x", what: "back" } }]) assert.equal(undoOf(bad), null);
 });
@@ -317,12 +318,35 @@ test("a Go that is taken back while it is being sent never lands", async () => {
   again.put(headOf(1), { state: "failure" }, "andyszy", START + 1000); again.put(headOf(2), { state: "failure" }, "mia", START + 1000);
   assert.deepEqual(await send(again, [said(1), said(2)]), { 1: { ok: "train" }, 2: { why: "spoke", who: "mia" } });
   assert.equal((await send(again, [said(2, "Go", { read: iso(again.at.now) })]))[2].ok, "train", "they have seen it now");
-  // GitHub doesn't list the marks, so nobody can tell.
-  const blind = hub([{ number: 1 }]); blind.tools.marks = async () => { throw new Error("GitHub answered 502"); };
-  assert.equal((await send(blind, [said(1)]))[1].why, "down"); assert.equal(blind.train(1), "no mark");
-  // An answer that makes no sense stops the check halfway, and then none of them counts as checked.
-  const odd = hub([{ number: 1 }, { number: 2 }]); odd.tools.marks = async () => [null];
-  assert.deepEqual(await send(odd, [said(1), said(2)]), { 1: { why: "down" }, 2: { why: "down" } }); assert.equal(odd.train(1), "no mark"); assert.equal(odd.train(2), "no mark");
+  // A train can take a mark at once, so one that comes after the last look is seen before the mark is there.
+  const late = hub([{ number: 1 }]), { marks } = late.tools; late.tools.marks = async (sha) => { if (!late.wrote.length) late.put(...off(1)); return marks(sha); };
+  assert.deepEqual((await send(late, [said(1)]))[1], back); assert.deepEqual(late.wrote, []);
+  // GitHub doesn't list the marks, so nobody can tell, or its answer makes no sense. That stops it before the mark, or takes the mark off again.
+  for (const broken of [async () => { throw new Error("GitHub answered 502"); }, async () => [null]]) for (const good of [0, 2]) {
+    const h = hub([{ number: 1 }, { number: 2 }]), { marks } = h.tools; let asked = 0;
+    h.tools.marks = (sha) => (asked++ < good ? marks(sha) : broken());
+    assert.deepEqual(await send(h, [said(1), said(2)]), { 1: { why: "down" }, 2: { why: "down" } }); assert.equal(h.wrote.length, good * 2); assert.equal(h.train(1), "no mark"); assert.equal(h.train(2), "no mark");
+  }
+});
+
+test("a Submit that had to wait never undoes a Take back that came after its question", async () => {
+  const h = hub([{ number: 1 }]); h.put(headOf(1), { state: "failure" }, "andyszy", START + 30_000);
+  assert.deepEqual((await send(h, [said(1)], { asked: iso(START + 20_000) }))[1], { ok: "back" }); assert.deepEqual(h.wrote, []);
+  assert.equal((await send(h, [said(1)], { asked: iso(START + 40_000) }))[1].ok, "train", "they were asked again since");
+  const ahead = hub([{ number: 1 }], { before: (look, _, { put }) => { if (look === 2) put(headOf(1), { state: "failure" }, "andyszy"); } });
+  assert.deepEqual((await send(ahead, [said(1)], { asked: iso(START + 9e7) }))[1], { ok: "back" }, "a clock that runs ahead");
+  // The page sends the time that the server gave with its answers.
+  const bodies = [], post = async (_, { body }) => { bodies.push(JSON.parse(body)); return new Response(null, { status: 503 }); }, locks = { request: (_, work) => work() };
+  await decide(null, [said(1)], () => {}, { post, locks }); await decide(START, [said(1)], () => {}, { post, locks });
+  assert.deepEqual(bodies.map((b) => [b.dry, b.asked]), [[true, undefined], [false, iso(START)]]); assert.ok(bodies.every(batchOf));
+  assert.deepEqual([withoutGo({ choice: "Go: ship it", note: "Lovely." }), withoutGo({ choice: "No", note: "We have one." })], [{ choice: "", note: "Lovely." }, { choice: "No", note: "We have one." }], "the next Submit doesn't send it again either");
+});
+
+test("a newer Go doesn't hide that somebody else took it off since the page was read", async () => {
+  const h = hub([{ number: 1 }], { main: [MAIN, "e".repeat(40)] }); h.put(headOf(1), { state: "failure" }, "mia", START + 10_000);
+  h.put(headOf(1), { state: "success", target_url: `${PR}/1`, description: `#1 cleared by william-wei-zhu for the next merge train, on main ${"e".repeat(12)}` }, "william-wei-zhu", START + 20_000);
+  assert.deepEqual((await send(h, [said(1)]))[1], { why: "spoke", who: "mia" }); assert.deepEqual(h.wrote, []);
+  assert.equal((await send(h, [said(1, "Go", { read: iso(START + 11_000) })]))[1].ok, "train", "they have seen it");
 });
 
 test("a slow GitHub leaves time to check every mark again", async () => {
@@ -334,9 +358,18 @@ test("a slow GitHub leaves time to check every mark again", async () => {
   assert.ok(Object.values(await send(h, numbers.map((n) => said(n)))).every((a) => a.ok === "train" || a.why === "down")); assert.equal(h.wrote.length, 10, "the second time does the rest, and nothing twice");
 });
 
+test("no mark comes later than a minute after its request, however long the wait right before it was", async () => {
+  for (const slow of ["marks", "wait"]) {
+    const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], at = [], h = hub(numbers.map((number) => ({ number })), { refuse: (_, __, body, { at: { now } }) => { if (body.state === "success") at.push(now - start); return 0; } }), start = h.at.now, was = h.tools[slow];
+    h.tools[slow] = async (x) => { if (x) h.at.now += 7000; return was(x); };
+    await send(h, numbers.map((n) => said(n)));
+    assert.ok(at.length > 3 && at.length < 10 && Math.max(...at) <= 60_000, `${slow}: ${at}`);
+  }
+});
+
 test("a Go that no answer came for can be taken back, and nothing else says that it may land", async () => {
   const all = [said(1), said(2), said(3, "Not yet", { note: "Later." })], locks = { request: (_, work) => work() };
-  const told = async (dry, post) => { const got = {}, ended = await decide(dry, all, ({ number, ...a }) => { got[number] = a.why ?? a.ok; }, { post, locks }); return [got[1], got[2], got[3], ended]; };
+  const told = async (dry, post) => { const got = {}, ended = await decide(dry ? null : START, all, ({ number, ...a }) => { got[number] = a.why ?? a.ok; }, { post, locks }); return [got[1], got[2], got[3], ended]; };
   const broken = () => new Response(new ReadableStream({ pull(to) { if (this.n) return to.error(new Error("connection lost")); this.n = 1; to.enqueue(new TextEncoder().encode('\n{"number":1,"ok":"train"}\n{"numb')); } }));
   assert.deepEqual(await told(false, async () => broken()), ["train", "still", "down", false]);
   assert.deepEqual(await told(true, async () => broken()), ["train", "down", "down", false], "a dry run writes nothing");
@@ -388,7 +421,11 @@ test("what anybody wrote since the page was read stops a Go, but no bot does", a
   assert.equal(await why({ comments: [by("stranger")] }), "spoke stranger"); assert.equal(await why({ comments: [by(null)] }), "spoke somebody", "an account that is gone");
   assert.equal(await why({ reviews: [review()] }), "spoke stranger"); assert.equal(await why({ reviews: [review({ submittedAt: old, lastEditedAt: at })] }), "spoke stranger");
   assert.equal(await why({ comments: [by("stranger", { createdAt: old, lastEditedAt: at })] }), "spoke stranger");
-  assert.equal(await why({ comments: [by("stranger")] }, iso(START + 31_000)), "train", "read before they chose"); assert.equal(await why({ comments: [by("vercel")] }), "train"); assert.equal(await why({ comments: [by("andyszy")] }), "train");
+  assert.equal(await why({ comments: [by("stranger")] }, iso(START + 31_000)), "train", "read before they chose"); assert.equal(await why({ comments: [by("andyszy")] }), "train");
+  assert.equal(await why({ comments: [by("vercel")] }), "train"); assert.equal(await why({ reviews: [{ ...review(), author: by("vercel").author }] }), "train");
+  // Its own author counts like anybody else.
+  for (const more of [{}, { submittedAt: old, lastEditedAt: at }]) assert.equal(await why({ reviews: [{ ...review(more), author: { __typename: "User", login: "ana" } }] }), "spoke ana");
+  assert.equal(await why({ reviews: [review({ state: "CHANGES_REQUESTED", authorAssociation: "MEMBER", submittedAt: old })] }), "changes stranger", "from before, and it still stands");
 });
 
 test("GitHub gets a moment to work out the conflicts, and a Go counts when it still doesn't know", async () => {
@@ -403,7 +440,17 @@ test("a note goes out once, also on a commit that says it is from tomorrow", asy
   const h = hub([{ number: 1 }]), { ask: look } = h.tools;
   h.tools.ask = async (q) => { const a = await look(q); for (const p of Object.values(a.repository)) if (p?.commits) p.commits.nodes[0].commit.committedDate = iso(START + 9e7); return a; };
   for (let n = 0; n < 2; n++) assert.equal((await send(h, [said(1, "Go", { note: "Lovely." })]))[1].ok, "train");
+  assert.equal((await send(h, [said(1, "Go", { note: "Lovely.", read: iso(h.at.now) })]))[1].ok, "train", "after See it");
   assert.equal(h.wrote.filter((w) => w.includes("Lovely.")).length, 1);
+});
+
+test("what another device posts while this one waits to write isn't posted twice", async () => {
+  const h = hub([{ number: 1 }, { number: 2 }], { before: (look, state, { say, at }) => {
+    if (look !== 2) return;
+    say(1, "andyszy", "Lovely."); state.get(2).reviews.push({ author: { __typename: "User", login: "andyszy" }, authorAssociation: "MEMBER", state: "CHANGES_REQUESTED", body: "Measure it.", url: `${PR}/2#pullrequestreview-1`, submittedAt: iso(at.now), lastEditedAt: null, commit: { oid: headOf(2) } });
+  } });
+  const got = await send(h, [said(1, "Go", { note: "Lovely." }), said(2, "Not yet", { note: "Measure it." })]);
+  assert.deepEqual([got[1].ok, got[2].ok], ["train", "author"]); assert.deepEqual(h.wrote, [`POST statuses/${headOf(2)} pending`, `POST statuses/${headOf(1)} success`]);
 });
 
 test("one Submit at a time in all tabs, and Take back never waits for it", async () => {
@@ -413,4 +460,12 @@ test("one Submit at a time in all tabs, and Take back never waits for it", async
   await ask({ undo: 1 }, async () => { did.push("back"); return new Response(""); }, locks);
   assert.deepEqual(did, ["first", "back"]);
   end(); await Promise.all([first, second]); assert.deepEqual(did, ["first", "back", "first ends", "second"]);
+});
+
+test("nobody is signed in again by a renewal that answers after they left", async () => {
+  const last = {}, locks = { request: (name, work) => (last[name] = (last[name] ?? Promise.resolve()).then(work, work)) }, did = [];
+  let answer;
+  const renewal = ask({}, async () => { await new Promise((r) => { answer = r; }); did.push("renewed"); return new Response(""); }, locks), left = leave(async (path) => { did.push(path); return new Response(""); }, locks);
+  await new Promise(setImmediate); answer(); await Promise.all([renewal, left]);
+  assert.deepEqual(did, ["renewed", "/api/auth/sign-out"]); assert.equal(await leave(async () => { throw new Error("offline"); }, locks), null);
 });

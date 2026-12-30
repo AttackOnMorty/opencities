@@ -14,7 +14,7 @@ export type Claude = "pass" | "unsure" | "reading" | "fail" | "none";
 /** Why it is in its state, for the words beside it. */
 export type Why = { k: "draft" | "conflicts" | "claude" | "small" } | { k: "check"; name: string } | { k: "approved" | "train"; who: string } | { k: "changes"; who: string; /** When they said Not yet on the review queue. */ at?: string };
 /** `review` is the link of Claude's check, which no other review of any version has. */
-export type QueuePull = { number: number; head: string; review: string | null; title: string; author: string | null; created: string; kind: Kind; state: State; why: Why[]; checks: { name: string; result: Result }[]; claude: Claude; labels: string[]; assigned: string[]; draft: boolean; /** The job for small changes may land it by itself. */ small: boolean; /** Its checks, Claude's review or a merge train haven't come for over an hour, so somebody has to look. */ slow: boolean; /** Somebody else wrote on it or reviewed it, so the job for small changes leaves it to them. */ helper: string | null };
+export type QueuePull = { number: number; head: string; review: string | null; title: string; author: string | null; created: string; kind: Kind; state: State; why: Why[]; checks: { name: string; result: Result }[]; claude: Claude; labels: string[]; assigned: string[]; draft: boolean; /** The job for small changes may land it by itself. */ small: boolean; /** Its checks, Claude's review or a merge train haven't come for over an hour, so somebody has to look. */ slow: boolean; /** Somebody else wrote on it or reviewed it, or took it off a train, so the job for small changes leaves it to them. */ helper: string | null };
 /** How a pull request got into main: by itself, on somebody's Go with a merge train, or merged by hand. `commit` is when its merge commit was made, to tell whether the live site has it. */
 export type Landing = { at: string; how: "itself" | "go" | "hand"; by: string | null; commit: string | null };
 export type Merged = { number: number; title: string; author: string | null } & Landing;
@@ -126,9 +126,9 @@ export function standing(pr: Moving, small: boolean, now: Date): Live {
     ...(claude === "fail" ? [{ k: "claude" } as const] : []),
     ...[...asked, ...(later ? [later] : [])].map((x) => ({ k: "changes", ...x } as const)),
   ];
-  // As in auto-merge.mjs: once a maintainer has written on it, or anybody else has reviewed it, the job for small changes leaves it to them.
+  // As in auto-merge.mjs: once a maintainer has written on it, or anybody else has reviewed it, or somebody took it off a train, the job for small changes leaves it to them.
   const other = (who: { login: string } | null) => who?.login !== pr.author?.login, helped = list(pr.comments).find((c) => MAINTAINER.test(c.authorAssociation) && other(c.author) && c.author?.login !== "github-actions") ?? reviews.find((r) => other(r.author));
-  const alone = small && !helped;
+  const off = mark?.state === "FAILURE" ? { author: mark.creator } : null, person = off ?? helped, alone = small && !person;
   let state: State, why: Why[] = [];
   // A Not yet answers a card on hold too.
   if (labels.includes("hold")) { state = "hold"; why = author.filter((w) => w.k === "changes" && w.at); }
@@ -142,7 +142,7 @@ export function standing(pr: Moving, small: boolean, now: Date): Live {
   const ends = contexts.flatMap((c) => (c.checkSuite && c.completedAt ? [Date.parse(c.completedAt)] : [])), since = ends.length ? Math.max(...ends) : Date.parse(commit?.committedDate ?? "");
   // A train that leaves a cleared one behind, as when main has changed one of its files, says so only in its own report. So a mark that nothing came of asks a person again.
   const slow = state === "train" ? now.getTime() - Date.parse(mark?.createdAt ?? "") > LONG : !checks.some((c) => c.result === "wait") && (!passed(checks) || claude === "none" || claude === "reading") && now.getTime() - since > LONG;
-  return { head: pr.headRefOid, review: claudesCheck(contexts)?.targetUrl ?? null, state, why, checks, claude, labels, assigned, draft: pr.isDraft, small: alone, slow, helper: helped ? helped.author?.login ?? "?" : null };
+  return { head: pr.headRefOid, review: claudesCheck(contexts)?.targetUrl ?? null, state, why, checks, claude, labels, assigned, draft: pr.isDraft, small: alone, slow, helper: person ? person.author?.login ?? "?" : null };
 }
 /** One open pull request as the page shows it. `places` are the ones on the map, for their names. */
 export function pullOf(pr: PullNode, live: (id: string) => boolean, places: Listed[] = [], now = new Date()): QueuePull {

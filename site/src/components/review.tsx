@@ -7,7 +7,7 @@ import { Because, Confirm, decide, First, MAIN, Name, SECOND, UndoIt, whereTo, t
 import { T, useText } from "@/components/text";
 import { alone } from "@/lib/ask";
 import { REPO } from "@/lib/brand";
-import { closedSince, doesOf, saidOf } from "@/lib/decide";
+import { closedSince, doesOf, saidOf, withoutGo } from "@/lib/decide";
 import { answers, cardKeyOf, copied, keptOf, optionsOf, PLAIN, refreshed, restore, shaOf, type Choice, type Item, type Review } from "@/lib/decisions";
 import type { Key } from "@/lib/language";
 import { GITHUB } from "@/lib/logos";
@@ -177,7 +177,7 @@ function Card({ i, at, c, set }: One) {
   );
 }
 /** One pull request in a few lines, which folds open to its card. The card is only made then, because there can be hundreds. */
-function Row({ i, at, c, set, open, stay }: One & { open: boolean; stay: () => void }) {
+function Row({ i, at, c, set, open, stay, undone }: One & { open: boolean; stay: () => void; undone: (a: NonNullable<Sent["answer"]>) => void }) {
   const { t } = useText(), may = !!useAccount()?.who?.may, [shown, setShown] = useState(open);
   useEffect(() => { if (open) setShown(true); }, [open]);
   return (
@@ -186,7 +186,7 @@ function Row({ i, at, c, set, open, stay }: One & { open: boolean; stay: () => v
         <summary className="cursor-pointer text-base font-medium"><Pull n={i.number} /> <span dir="auto">{i.title}</span> <span className="text-sm font-normal text-muted">{t(`dev.kind.${i.kind}`)}</span></summary>
         {shown && <div className="grid grid-cols-1 gap-3 py-3 text-lg"><Why i={i} /><Body i={i} c={c} set={set} /></div>}
       </details>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><Status i={i} />{may && i.state === "train" && <UndoIt u={{ number: i.number, sha: i.head, what: "back" }} />}</div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><Status i={i} />{may && i.state === "train" && <UndoIt u={{ number: i.number, sha: i.head, what: "back" }} done={undone} />}</div>
       <Facts i={i} at={at} />
     </li>
   );
@@ -286,12 +286,13 @@ export function ReviewQueue({ b }: { b: Review }) {
   const change = (i: Item, c: Choice) => { hold(i); setChoices((all) => { const next = { ...all, [i.number]: keptOf(c, b) }; keep(KEY, next); return next; }); };
   // One that is about an older card, or a main of long ago, has to be chosen again beside what is on the page now. Its note stays.
   const told = (a: NonNullable<Sent["answer"]>) => { if ("why" in a && a.why === "card") setChoices((all) => { if (!all[a.number]) return all; const next = { ...all, [a.number]: { ...all[a.number], card: "?" } }; keep(KEY, next); return next; }); };
+  const undone = (a: NonNullable<Sent["answer"]>) => { if ("ok" in a && a.ok === "back") setChoices((all) => { if (!all[a.number]) return all; const next = { ...all, [a.number]: withoutGo(all[a.number]) }; keep(KEY, next); return next; }); };
   // Somebody who opened what was said since they chose has seen it, so it no longer stands in the way.
   const saw = (n: number, at: number) => setChoices((all) => { if (!all[n] || !at) return all; const next = { ...all, [n]: { ...all[n], read: new Date(at).toISOString() } }; keep(KEY, next); return next; });
   const forgetOne = <V,>(all: Record<number, V>, n: number) => Object.fromEntries(Object.entries(all).filter(([k]) => +k !== n)) as Record<number, V>;
   const sentOf = (i: Item): Decided => ({ i, said: saidOf(i, choices[i.number], b.at) });
-  const send = async (list: Decided[]) => {
-    const now = new Set(list.map((o) => o.said.number)), work = () => decide(false, list.map((o) => o.said), (a, heard) => {
+  const send = async (list: Decided[], asked: number) => {
+    const now = new Set(list.map((o) => o.said.number)), work = () => decide(asked, list.map((o) => o.said), (a, heard) => {
       setSent((old) => old.map((s) => (s.said.number === a.number ? { ...s, answer: a, at: Date.now(), heard } : s)));
       told(a);
       if ("ok" in a) { setChoices((all) => { const next = forgetOne(all, a.number); keep(KEY, next); return next; }); setStay((all) => forgetOne(all, a.number)); }
@@ -319,14 +320,14 @@ export function ReviewQueue({ b }: { b: Review }) {
   const people = [...new Set([...b.trusted, ...b.items.flatMap((i) => i.assigned.map((a) => a.toLowerCase()))])].sort();
   const at = live?.at ?? b.queue.at, since = clock ? new Date(Math.max(clock, Date.parse(at))).toISOString() : at;
   const extra = landed.length - b.queue.merged.length, counts: Record<Shown, number> = { person: inTab("person").length, auto: inTab("auto").length, author: inTab("author").length, landed: b.queue.mergedCount + extra, all: shown.length + b.queue.mergedCount + extra };
-  const rows = (some: Item[]) => <ul>{some.map((i) => <Row key={i.number} i={i} at={at} c={choices[i.number]} set={(c) => change(i, c)} open={open === i.number} stay={() => hold(i)} />)}</ul>;
+  const rows = (some: Item[]) => <ul>{some.map((i) => <Row key={i.number} i={i} at={at} c={choices[i.number]} set={(c) => change(i, c)} open={open === i.number} stay={() => hold(i)} undone={undone} />)}</ul>;
   const landedRows = (some: Merged[]) => <ul>{some.map((m) => <Done key={m.number} m={m} at={at} live={landedLive(m, live)} />)}</ul>;
   const nothing = <p className="rounded-xl border border-line bg-surface p-5 text-base">{t(tab === "person" ? "dev.decisions.none" : "dev.empty")}</p>;
   const box = "rounded-xl border border-line bg-surface px-5 py-2", itself = landed.filter((m) => m.how === "itself"), asked = landed.filter((m) => m.how !== "itself"), listed = how === "itself" ? itself : how === "asked" ? asked : landed;
   return (
     <div className="ph-no-capture grid grid-cols-1 gap-5">
-      {sent.length > 0 && <Happened sent={sent} all={all} landed={landed} live={live} clock={clock} saw={(s) => saw(s.said.number, s.heard)} undone={(s, a) => { setSent((old) => old.map((x) => (x === s ? { ...x, answer: a, at: Date.now() } : x))); again(); }} close={() => setSent([])} />}
-      {asking && account?.who && <Confirm list={asking} me={account.who.login} close={() => setAsking(null)} saw={(d, at) => saw(d.number, at)} told={told} send={(list) => void send(list)} />}
+      {sent.length > 0 && <Happened sent={sent} all={all} landed={landed} live={live} clock={clock} saw={(s) => saw(s.said.number, s.heard)} undone={(s, a) => { setSent((old) => old.map((x) => (x === s ? { ...x, answer: a, at: Date.now() } : x))); if (a) undone(a); again(); }} close={() => setSent([])} />}
+      {asking && account?.who && <Confirm list={asking} me={account.who.login} close={() => setAsking(null)} saw={(d, at) => saw(d.number, at)} told={told} undone={undone} send={(list, asked) => void send(list, asked)} />}
       <nav aria-label={t("dev.queue")} className="flex flex-wrap gap-2">
         {([...TABS, "all"] as const).map((x) => <a key={x} href={`#${x}`} aria-current={x === tab} className={PILL} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); history.pushState(null, "", `#${x}`); show(x); }}>{t(`dev.tab.${x}`)} <b className="font-normal opacity-70">{number(language, counts[x])}</b></a>)}
       </nav>
