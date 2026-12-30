@@ -4,7 +4,8 @@ import { unpack } from "../garden-kinds.mjs";
 import type { World } from "./collide.ts";
 import { awayFrom, between, fill, lit, LOW, parts, type Room, roomOf, shadeOf, sidesOf, SOLID, type Spot } from "./garden.ts";
 import { nearby } from "./nearby.ts";
-import type { Roads } from "./roads.ts";
+import type { Piece, Roads } from "./roads.ts";
+import { sidewalkWidth } from "./sidewalk-width.ts";
 import type { Post } from "./things.ts";
 
 /** `fences.json`, which the builder writes: [map id, kind, height, width, color, ...lines]. A height, width or color of 0 isn't on the map. A width of -1 means that the line is the outline of the wall itself. A fence with gates is several lines. */
@@ -55,8 +56,33 @@ type Side = ReturnType<typeof sideOf>;
 export function sheetOf(limits: Limits) { return { solid: sideOf(limits.solid), sheer: sideOf(limits.sheer), casts: 0, cast: new Float32Array(limits.solid * 4), stops: [] as Post[] }; }
 export type Sheet = ReturnType<typeof sheetOf>;
 
-/** Builds every fence and wall around a person into a sheet, the nearest first. It stops after each small piece, so it can be spread over many frames. `room` keeps them out of streets and buildings. `free` are fences that have their place already, and stop people already, such as those of building sites. */
-export function* fencing(fences: Fence[], free: Fence[], x: number, z: number, sheet: Sheet, limits: Limits, ground: (x: number, z: number) => number, room: Room): Generator<void, void> {
+/** People walk along the middle of the drawn sidewalk, which can be wider than the real one. Says whether a piece of fence runs across that. One along the street leaves room beside it, so it may stay. */
+export function crossesWalk(roads: Pick<Roads, "near" | "away">) {
+  const cells = new Map<string, Piece[]>(), need = (p: Piece) => p.width / 2 + sidewalkWidth(p.width) * 0.7;
+  const about = (x: number, z: number) => {
+    const i = Math.floor(x / 8), j = Math.floor(z / 8), key = `${i},${j}`, known = cells.get(key);
+    if (known) return known;
+    // A motorway has no sidewalk.
+    const list = [...roads.near(i * 8 + 4, j * 8 + 4, 45)].filter((p) => p.width < 16 && roads.away(p, i * 8 + 4, j * 8 + 4) < need(p) + 6);
+    cells.set(key, list);
+    return list;
+  };
+  return (a: Spot, b: Spot) => {
+    const dx = b[0] - a[0], dz = b[1] - a[1], long = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(long / 0.5));
+    for (let k = 0; k <= n; k++) {
+      const x = a[0] + (dx * k) / n, z = a[1] + (dz * k) / n;
+      for (const p of about(x, z)) {
+        const u = x - p.ax, v = z - p.az, along = u * p.dx + v * p.dz;
+        if (along >= -1 && along <= p.long + 1 && Math.abs(u * p.dz - v * p.dx) < need(p) - 1e-6 && Math.abs(dx * p.dz - dz * p.dx) > 0.5 * long) return true;
+      }
+    }
+    return false;
+  };
+}
+export type Crosses = ReturnType<typeof crossesWalk>;
+
+/** Builds every fence and wall around a person into a sheet, the nearest first. It stops after each small piece, so it can be spread over many frames. `room` keeps them out of streets and buildings, and `crosses` off the sidewalks. `free` are fences that have their place already, and stop people already, such as those of building sites. */
+export function* fencing(fences: Fence[], free: Fence[], x: number, z: number, sheet: Sheet, limits: Limits, ground: (x: number, z: number) => number, room: Room, crosses: Crosses = () => false): Generator<void, void> {
   const { solid, sheer, cast } = sheet;
   solid.n = sheer.n = sheet.casts = 0; sheet.stops = [];
   /** `along` and `up` are meters on the wall, from its start and its foot. */
@@ -101,8 +127,7 @@ export function* fencing(fences: Fence[], free: Fence[], x: number, z: number, s
   const order = [...free.map((f) => ({ f, d: awayFrom(f, x, z), own: true })), ...fences.map((f) => ({ f, d: awayFrom(f, x, z), own: false }))].filter((n) => n.d < limits.reach).sort((a, b) => a.d - b.d);
   for (const { f, own } of order) {
     const { kind, high, wide, paint } = f, { every } = KINDS[kind], number = NAMES.indexOf(kind), look = lookOf(kind), thin = look >= CUT, into = look >= SHEER ? sheer : solid, need = wide * 0.3;
-    if (f.area) {
-      const [ring] = f.lines;
+    if (f.area) for (const ring of f.lines) {
       let from = 0;
       for (let i = 0; i < ring.length; i++) {
         const a = ring[i], b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -116,16 +141,14 @@ export function* fencing(fences: Fence[], free: Fence[], x: number, z: number, s
         from += long;
       }
       for (const next of fill(ring, x, z, limits.reach, room)) { if (next) { if (solid.n + PIECE > solid.most) return; top(next.t, high, paint, number); } yield; }
-      continue;
-    }
-    for (const line of f.lines) {
+    } else for (const line of f.lines) {
       const { left, right, closed } = sidesOf(line, wide);
       let from = 0, open = true;
       /** One piece, or the parts of it that have room. Answers whether there was room for more corners. */
       function* piece(i: number, s: number, e: number): Generator<void, boolean> {
         yield;
         const long = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]), a = between(line[i - 1], line[i], s), b = between(line[i - 1], line[i], e);
-        if (!own && !clear(a, b, need)) {
+        if (!own && (!clear(a, b, need) || crosses(a, b))) {
           open = true;
           if (long * (e - s) < 0.8) return true;
           const m = (s + e) / 2;
@@ -281,7 +304,7 @@ const sheerFragment = /* glsl */ `
   }`;
 
 /** The fences and walls near a person. `solid` hears what people can bump into. */
-export function fenceline(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, fences: Pick<Yard, "near">, small: boolean, solid: (list: Post[]) => void) {
+export function fenceline(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, fences: Pick<Yard, "near">, small: boolean, solid: (list: Post[]) => void, walks = true) {
   const limits = small ? PHONE : DESKTOP, four = (c: string | undefined, on: number) => (c ? new THREE.Vector4(...rgb(c), on) : new THREE.Vector4(0, 0, 0, 0));
   const about = { uMade: { value: NAMES.map((k) => new THREE.Vector4(lookOf(k), KINDS[k].size ?? 0.5, 0, 0)) }, uCap: { value: NAMES.map((k) => four(KINDS[k].cap, 1)) }, uJoint: { value: NAMES.map((k) => new THREE.Vector3(...rgb(KINDS[k].joint ?? KINDS[k].colors[0]))) } };
   const walls = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: solidFragment, side: THREE.DoubleSide, uniforms: { ...uniforms, ...about } });
@@ -299,7 +322,8 @@ export function fenceline(scene: THREE.Scene, roads: Roads, world: World, unifor
       sides.forEach(({ s, g, all }, i) => { for (const a of all) send(a, s.n); g.setDrawRange(0, s.n); meshes[i + 1].visible = s.n > 0; });
     }, hide() { for (const m of meshes) m.visible = false; } };
   };
+  const crosses = walks ? crossesWalk(roads) : undefined;
   const near = (x: number, z: number) => siteFences(world, x, z, SOLID);
-  const drawing = nearby({ make, any: (x, z) => fences.near(x, z, limits.reach).length > 0 || near(x, z).length > 0, draw: ({ sheet }, x, z) => fencing(fences.near(x, z, limits.reach), near(x, z), x, z, sheet, limits, world.ground, roomOf(roads, world)), done: ({ sheet }) => solid(sheet.stops) });
+  const drawing = nearby({ make, any: (x, z) => fences.near(x, z, limits.reach).length > 0 || near(x, z).length > 0, draw: ({ sheet }, x, z) => fencing(fences.near(x, z, limits.reach), near(x, z), x, z, sheet, limits, world.ground, roomOf(roads, world), crosses), done: ({ sheet }) => solid(sheet.stops) });
   return { follow: drawing.follow, dispose() { solid([]); for (const { meshes } of drawing.stop()) for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } walls.dispose(); thin.dispose(); shade.dispose(); } };
 }

@@ -361,7 +361,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   void gardens?.then((f) => { if (f && !closed()) garden = gardenOf(city.scene, net, walls, surface, f, spot, city.closeUp.small, things.hedge); });
   let fenced: ReturnType<typeof fenceline> | null = null;
   // Building sites have fences also where the map has no others.
-  void (fences ?? Promise.resolve(null)).then((f) => (f ? readFences(f, spot, id, region, closed) : yardOf())).then((yard) => { if (!closed()) fenced = fenceline(city.scene, net, walls, surface, yard, city.closeUp.small, things.fence); });
+  void (fences ?? Promise.resolve(null)).then((f) => (f ? readFences(f, spot, id, region, closed) : yardOf())).then((yard) => { if (!closed()) fenced = fenceline(city.scene, net, walls, surface, yard, city.closeUp.small, things.fence, !city.country); });
   let items: ReturnType<typeof streetFurniture> | undefined;
   if (furniture) void Promise.all([import("./street-furniture.ts"), furniture.read(), file]).then(([{ streetFurniture }, f, street]) => {
     // Walking streets come first, because `walks` counts them.

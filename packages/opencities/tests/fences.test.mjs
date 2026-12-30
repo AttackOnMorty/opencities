@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkFences, cut, fencesFrom } from "../src/builder/fences.mjs";
-import { DESKTOP, fencesOf, fencing, readFences, sheetOf, siteFences } from "../src/engine/explore/fences.ts";
+import { checkFences, cut, fencesFrom, passages } from "../src/builder/fences.mjs";
+import { crossesWalk, DESKTOP, fencesOf, fencing, readFences, sheetOf, siteFences } from "../src/engine/explore/fences.ts";
 import { thingsOf } from "../src/engine/explore/things.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { FENCE_HEIGHT } from "../src/engine/fence.mjs";
@@ -14,9 +14,9 @@ const way = (id, tags, points) => ({ type: "way", id, tags, geometry: points.map
 const spot = ([lat, lon]) => [(lon - 2.33) * KX, -(lat - 48.86) * 111320];
 const long = (l) => { const p = unpack(l).map(spot); return p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0); };
 const near = (a, b, by, say) => assert.ok(Math.abs(a - b) <= by, `${say ?? ""} ${a} is not ${b}`);
-const built = (elements, { room = () => 9, x = 0, z = 0, limits = DESKTOP, id = "fr/paris", region, sites = [] } = {}) => {
-  const sheet = sheetOf(limits), file = { fences: fencesFrom(elements, place) };
-  for (const _ of fencing(fencesOf(file, spot, id, region), sites, x, z, sheet, limits, () => 0, room));
+const built = (elements, { room = () => 9, x = 0, z = 0, limits = DESKTOP, id = "fr/paris", region, sites = [], roads } = {}) => {
+  const sheet = sheetOf(limits), crosses = roads && crossesWalk(roads), file = { fences: fencesFrom(elements, place) };
+  for (const _ of fencing(fencesOf(file, spot, id, region), sites, x, z, sheet, limits, () => 0, room, crosses));
   return sheet;
 };
 
@@ -82,7 +82,7 @@ test("a fence has a gap at its gates, and where a street or a path goes through"
 });
 test("a gate where a closed line begins opens both ends", () => {
   const [f] = fencesFrom([way(1, { barrier: "wall" }, [[0, 0], [30, 0], [30, 30], [0, 30], [0, 0]]), { type: "node", id: 100, tags: { barrier: "gate", width: "4" } }], place);
-  assert.equal(f.length, 6); near(long(f[5]), 116, 0.5);
+  assert.equal(f.length, 6); near(long(f[5]), 115.5, 0.5);
 });
 test("what isn't on the ground is left out", () => {
   const l = [[0, 0], [20, 0]];
@@ -153,4 +153,30 @@ test("a fence with no house near it is a field's, which people see through", () 
   assert.equal(fencesFrom([line], place)[0][1], "fence");
   assert.equal(kindHere("field", "gb/bath", "England"), "wire");
   assert.equal(kindHere("field", "us/boston", "Massachusetts"), kindHere("fence", "us/boston", "Massachusetts"));
+});
+test("a garden fence stops before the sidewalk, and one along the street stays", () => {
+  // A street 6 m wide runs from west to east, so people walk 5 m from its middle.
+  const roads = roadsOf([[6, -200, 0, 200, 0]]), s = built([way(1, { barrier: "fence" }, [[0, -12], [0, 12]]), way(2, { barrier: "fence" }, [[-20, 4.5], [-4, 4.5]])], { roads });
+  const across = s.stops.filter((p) => Math.abs(p.x) < 0.1), beside = s.stops.filter((p) => p.x < -3);
+  for (const p of across) assert.ok(Math.min(Math.abs(p.z), Math.abs(p.to.z)) >= 5.7, `${p.z} ${p.to.z}`);
+  assert.ok(across.some((p) => p.z > 0) && across.some((p) => p.z < 0));
+  near(beside.reduce((sum, p) => sum + Math.hypot(p.to.x - p.x, p.to.z - p.z), 0), 16, 0.1);
+  const things = thingsOf(() => 0, roads); things.fence(s.stops);
+  for (let x = -3; x <= 3; x += 0.2) for (const z of [-5, 5]) assert.ok(!things.push({ x, y: 0, z }, 0.35, 1.8), `walks past ${x}, ${z}`);
+});
+test("people fit through a gate in a thick wall", () => {
+  const s = built([way(1, { barrier: "wall", width: "1.5" }, [[-20, 0], [0, 0], [20, 0]]), { type: "node", id: 101, tags: { barrier: "gate", width: "0.7" } }]), things = thingsOf(() => 0, roadsOf([]));
+  things.fence(s.stops);
+  for (let z = -2; z <= 2; z += 0.1) assert.ok(!things.push({ x: 0, y: 0, z }, 0.35, 1.8), `stops at ${z}`);
+});
+test("a path and a gate go through a wall that is mapped by its outline", () => {
+  const ring = [[-20, -1], [0, -1], [10, -1], [20, -1], [20, 1], [0, 1], [-20, 1], [-20, -1]], wall = { ...way(1, { barrier: "wall", area: "yes" }, ring) };
+  wall.nodes[7] = wall.nodes[0];
+  const [f] = fencesFrom([wall, { type: "way", id: 5, tags: { highway: "footway" }, nodes: [9, 101, 105, 8] }, { type: "node", id: 102, tags: { barrier: "gate" } }], place), rings = f.slice(5).map((l) => unpack(l).map(spot));
+  assert.equal(rings.length, 3);
+  for (const x of [0, 10]) for (const r of rings) assert.ok(r.every((p) => p[0] < x - 0.9) || r.every((p) => p[0] > x + 0.9), `${x}`);
+  assert.deepEqual(checkFences({ source: "OpenStreetMap contributors", license: "ODbL", read: "2026-12-30", fences: [f] }, place, unpack), []);
+  // A wall that turns back on itself is cut only where the path is.
+  const bent = [[0, 0], [20, 0], [20, 20], [0, 20], [0, 18], [18, 18], [18, 2], [0, 2]], parts = passages(bent, [[[10, 0], [10, 2], 2]]);
+  assert.equal(parts.length, 2); assert.ok(parts.some((r) => r.some(([x, y]) => x === 0 && y === 20) && r.some(([x]) => x === 20)));
 });
