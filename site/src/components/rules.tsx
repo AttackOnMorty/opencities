@@ -33,12 +33,12 @@ export function useRules(): { now: RulesNow | null; down: boolean; set: (change:
       const asked = Date.now(), reply = await fetch("/api/rules").catch(() => null), answer = reply?.ok ? await reply.json().catch(() => null) as RulesNow | null : null;
       // What a change left stays for a while, because another server can keep an older answer for as long as EVERY.
       if (alive.current && asked >= rest.current) {
-        // 404 means that the rules are off.
         if (answer || reply?.status === 404) setNow(answer);
         setDown(!answer);
       }
       asking = false;
-      if (alive.current) timer = setTimeout(ask, EVERY);
+      // 404 means that the rules are off, so it asks again only when somebody comes back to the page.
+      if (alive.current && reply?.status !== 404) timer = setTimeout(ask, EVERY);
     };
     const visible = () => { if (!document.hidden) void ask(); };
     void ask();
