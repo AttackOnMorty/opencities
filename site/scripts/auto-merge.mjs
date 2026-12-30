@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { closed } from "./buildings-lane.mjs";
 import { READING } from "./claude-review.mjs";
-import { clearedBy, MAINTAINER, MARK, mergersOf, objection, openHeads, twinsOf, UNLISTED, UNSURE } from "./clearing.mjs";
+import { clearedBy, MAINTAINER, MARK, mergersOf, objection, openHeads as headsOf, twinsOf, UNLISTED, UNSURE } from "./clearing.mjs";
 import { privateIn } from "./findings.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { after, apartOf, buildsOn, changed, noteOf } from "./take-back.mjs";
@@ -21,7 +21,9 @@ export const SMALL = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(?:(?:buildings|bridges|b
 export const OWNER = REPO.split("/")[0], MOST = 40, EVERY = 60, BYTES = 2_000_000, CHECKS = ["places", "tests", "build"];
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 
-export { clearedBy, clearWords, MARK, mayClear, mergersOf, objection, openHeads, pullUrl, twinsOf } from "./clearing.mjs";
+export { clearedBy, clearWords, MARK, mayClear, mergersOf, objection, pullUrl, twinsOf } from "./clearing.mjs";
+/** `openHeads` of clearing.mjs, which asks with `gh` unless told otherwise. */
+export const openHeads = (asks = ask) => headsOf(asks);
 /** Those people as main says at the commit `main`, which has to be the exact one that a train goes onto. Without one it names nobody. */
 export async function mergers(main, cwd) { const page = main && await run("git", ["show", `${main}:docs/reviewing.md`], { cwd }); return mergersOf(page?.ok ? page.said : ""); }
 /** `twinsOf` with the list read again once when it was incomplete, because pull requests open and close while it is read. */

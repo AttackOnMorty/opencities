@@ -146,6 +146,11 @@ test("a mark counts only for the pull request that it names, and never on a comm
   const [after, paged] = two({ totalCount: 2, nodes: [{ number: 9, headRefOid: "a" }], pageInfo: {} });
   assert.deepEqual(await openHeads(paged), { totalCount: 2, nodes: [{ number: 7, headRefOid: "a" }, { number: 9, headRefOid: "a" }] }); assert.deepEqual(after, ["null", '"x"']);
   assert.match(twinsOf(await openHeads(two({ totalCount: 3, nodes: [{ number: 9, headRefOid: "b" }], pageInfo: {} })[1]), 7, "a"), /didn't list/);
+  // Without a way to ask, it asks with gh, as it always did.
+  const at = mkdtempSync(join(tmpdir(), "heads-")), path = process.env.PATH;
+  writeFileSync(join(at, "gh"), `#!/bin/sh\necho '${JSON.stringify({ data: { repository: { pullRequests: { totalCount: 1, nodes: [{ number: 7, headRefOid: "a" }], pageInfo: {} } } } })}'\n`, { mode: 0o755 });
+  process.env.PATH = `${at}:${path}`;
+  try { assert.deepEqual(await openHeads(), { totalCount: 1, nodes: [{ number: 7, headRefOid: "a" }] }); } finally { process.env.PATH = path; rmSync(at, { recursive: true }); }
   // The list must name each pull request once, and this one at exactly the commit that lands.
   const heads = (...nodes) => ({ totalCount: nodes.length, nodes: nodes.map(([number, headRefOid]) => ({ number, headRefOid })) });
   assert.equal(twinsOf(heads([7, "a"], [9, "b"]), 7, "a"), null);

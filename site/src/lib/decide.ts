@@ -21,6 +21,8 @@ export type Reason = (typeof REASONS)[number];
 export type No = { why: Reason; who?: string };
 /** What became of one: it can be sent, it waits for a train, its author has it, it is closed, open again, or off the train. */
 export type Done = { ok: "ready" | "train" | "author" | "closed" | "open" | "back"; url?: string };
+/** Whether somebody closed one that was waiting for a train or its author, so that the answer from before says nothing any more. */
+export const closedSince = (a: Answer, now?: { closed?: boolean }) => "ok" in a && (a.ok === "train" || a.ok === "author") && !!now?.closed;
 export type Answer = { number: number } & (No | Done);
 
 type Who = { login: string; __typename?: string } | null;

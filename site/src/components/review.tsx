@@ -6,7 +6,7 @@ import { ago, LINK, MARK, number, TONE, user } from "@/components/dev";
 import { Because, Confirm, decide, MAIN, Name, SECOND, UndoIt, whereTo, type One as Decided, type Sent } from "@/components/submit";
 import { T, useText } from "@/components/text";
 import { REPO } from "@/lib/brand";
-import { doesOf, saidOf } from "@/lib/decide";
+import { closedSince, doesOf, saidOf } from "@/lib/decide";
 import { answers, cardKeyOf, copied, keptOf, optionsOf, PLAIN, refreshed, restore, shaOf, type Choice, type Item, type Review } from "@/lib/decisions";
 import type { Key } from "@/lib/language";
 import { GITHUB } from "@/lib/logos";
@@ -229,9 +229,10 @@ function Happened({ sent, all, landed, live, clock, saw, undone, close }: { sent
             : m && (!("why" in a) || a.why === "still") ? [<Dot key="s" tone={landedLive(m, live) ? "good" : "go"}>{t(landedLive(m, live) ? "dev.landed.live" : "dev.tab.landed")}</Dot>]
             : "why" in a ? [a.why === "down" || a.why === "still" ? <Dot key="s" tone="unsure"><Because no={a} /></Dot> : <Dot key="s" tone="bad">{t("dev.submit.failed")} <Because no={a} /></Dot>, null, a.why === "still" ? undo("back") : a.why === "down" || a.why === "signin" ? null : see(whereTo(s.said, a, i?.head), a.why === "moved" ? "dev.submit.changed" : undefined)]
             : a.ok === "back" || a.ok === "open" ? [<Dot key="s" tone="off">{t(a.ok === "back" ? "dev.submit.taken" : "dev.submit.reopened")}</Dot>]
+            : closedSince(a, live?.pulls[n]) ? [<Dot key="s" tone="off">{t("dev.submit.closed")}</Dot>, null, see(whereTo(s.said, { why: "closed" }))]
             // Later GitHub's own word counts, as when somebody pushed, or took it off the train.
             : !recent && i && i.state !== (a.ok === "closed" ? "" : a.ok) ? [<Status key="s" i={i} />]
-            : a.ok === "train" && !live?.pulls[n]?.closed ? [<Dot key="s" tone="go">{t("dev.submit.waiting")}</Dot>, t("dev.submit.usually"), undo("back")]
+            : a.ok === "train" ? [<Dot key="s" tone="go">{t("dev.submit.waiting")}</Dot>, t("dev.submit.usually"), undo("back")]
             : a.ok === "author" ? [<Dot key="s" tone="unsure">{t("dev.tab.author")}</Dot>, null, a.url && see(a.url)]
             : [<Dot key="s" tone="off">{t("dev.submit.closed")}</Dot>, null, <>{a.url && see(a.url)}{undo("open")}</>];
           return (

@@ -122,7 +122,7 @@ Someone in "Who can merge" can sign in with GitHub at the top of the page, answe
 
 ## What the copied JSON says
 
-Nothing leaves the page until you submit or copy it: no storage on a server, no analytics. Until then, choices and notes are kept only in that browser. A choice counts only for the same commit and card: a new commit or a changed card asks again, and the note stays. It copies the cards on screen, so choosing someone under "Show" copies only theirs. "Copy decisions as JSON" gives, for example:
+Nothing leaves the page until you press Submit or copy it: no storage on a server, no analytics. Submit sends the choices and notes to the site first, which checks them with GitHub and shows what it would do. Only confirming that posts them. Until you press it, choices and notes are kept only in that browser. A choice counts only for the same commit and card: a new commit or a changed card asks again, and the note stays. It copies the cards on screen, so choosing someone under "Show" copies only theirs. "Copy decisions as JSON" gives, for example:
 
 ```json
 {

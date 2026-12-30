@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ask } from "../src/lib/ask.ts";
-import { BATCH, batchOf, doesOf, saidOf, submit, undo, undoOf } from "../src/lib/decide.ts";
+import { BATCH, batchOf, closedSince, doesOf, saidOf, submit, undo, undoOf } from "../src/lib/decide.ts";
 import { clearedBy, mergersOf, objection } from "../scripts/auto-merge.mjs";
 import { answers, keptOf, MARKER, restore } from "../src/lib/decisions.ts";
 
@@ -256,6 +256,13 @@ test("a choice keeps the main that was on the page when it was made, whatever th
   const next = saidOf({ ...item, number: 2, head: headOf(2) }, keptOf({ sha: headOf(2), card: "", head: headOf(2), choice: "Go", note: "" }, later), later.at), h = hub([{ number: 1 }, { number: 2 }], { main: [MAIN, OLD] });
   await send(h, [saidOf(item, again, later.at), { ...next, read: iso(START) }]);
   assert.deepEqual([1, 2].map((n) => clearedBy(h.state.get(n).mark, { number: n, author: "ana", files: h.state.get(n).files }, PEOPLE).read), [OLD.slice(0, 12), MAIN.slice(0, 12)]);
+});
+
+test("one that somebody closed later doesn't go on waiting", () => {
+  for (const ok of ["train", "author"]) { assert.equal(closedSince({ number: 7, ok }, { closed: true }), true); assert.equal(closedSince({ number: 7, ok }, { closed: false }), false); assert.equal(closedSince({ number: 7, ok }), false); }
+  // What this person closed can be opened again, and a refusal keeps its reason.
+  assert.equal(closedSince({ number: 7, ok: "closed" }, { closed: true }), false);
+  assert.equal(closedSince({ number: 7, why: "still" }, { closed: true }), false);
 });
 
 test("two tabs never renew a sign-in at the same time", async () => {
