@@ -800,7 +800,7 @@ export const terrainFragment = /* glsl */ `
   ${sand}
   #endif
   #ifdef STRAW
-  uniform vec3 uWildColor;
+  uniform vec3 uWildColor; uniform sampler2D uStraw;
   ${strawy}
   #endif
   #ifdef CLIFFS
@@ -858,7 +858,9 @@ export const terrainFragment = /* glsl */ `
     #endif
     #ifdef STRAW
     // A photo is put together from several seasons, so wild grass doesn't take its color from it.
-    float straw = 1.0 - smoothstep(0.02, 0.06, distance(plain.rgb, uWildColor));
+    // Where it grows is a coarse picture of its own, so it ends softly. Along the edge, bright ground turns to grass first and dark bushes last.
+    float straw = texture2D(uStraw, vec2(vPos.x, -vPos.z) / (2.0 * uHalf) + 0.5).r;
+    straw = smoothstep(0.12, 0.7, straw + 0.5 * (dot(real, vec3(0.3, 0.5, 0.2)) - 0.35) * (1.0 - straw));
     real = mix(real, strawy(uWildColor, real), straw);
     #endif
     #ifndef CLIFFS
