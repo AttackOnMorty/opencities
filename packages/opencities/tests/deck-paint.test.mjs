@@ -35,3 +35,11 @@ test("the paint lies 3 cm over the road, and its lines stop where a ramp joins",
   } finally { paint.dispose(); }
   assert.equal(scene.children.length, 0);
 });
+
+test("ramps get asphalt but no lines, and roads that meet overlap a little", () => {
+  const [a, b, ramp] = stripsOf([[12, 0, 0, 40, 200, 0, 40], [12, 200, 0, 40, 400, 60, 40], [7, 0, 300, 40, 200, 300, 40]]);
+  assert.deepEqual([a.lined, b.lined, ramp.lined], [true, true, false]);
+  assert.deepEqual([a.line[0].x, a.line[1].x, a.at[1]], [0, 100.5, 100.5]);
+  assert.equal(b.at[0], -0.5);
+  assert.equal(ramp.line[1].x, 100);
+});
