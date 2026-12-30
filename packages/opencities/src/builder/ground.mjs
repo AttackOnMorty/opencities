@@ -27,6 +27,7 @@ import { DUTCH_PHOTO } from "./netherlands.mjs";
 import { PRAGUE_PHOTO } from "./prague.mjs";
 import { VIENNA_PHOTO } from "./austria.mjs";
 import { HESSEN_PHOTO } from "./hessen.mjs";
+import { FRANKFURT_PHOTO } from "./frankfurt.mjs";
 import { HOLSTEIN_PHOTO } from "./schleswigholstein.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
 import { YOKOHAMA, YOKOHAMA_PHOTO, yokohamaPhoto } from "./yokohama.mjs";
@@ -248,6 +249,7 @@ export const PHOTOS = {
   // Only around Cologne, whose own photos were taken in summer.
   cologne: COLOGNE_PHOTO,
   // Only around Herborn and Dillenburg. It comes before North Rhine-Westphalia, because that state's box reaches across the border.
+  frankfurt: FRANKFURT_PHOTO,
   hessen: HESSEN_PHOTO,
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
   nrw: {
