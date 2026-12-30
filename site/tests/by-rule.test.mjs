@@ -134,6 +134,20 @@ test("a new name asks a person in every file of a place that can hold one, unles
     ["scene", { models: [{ name: "town-hall" }, { name: "w-123-456-7890" }], deckPaths: [1], wall: "#cdc3b1" }, {}], ["signs", { names: ["Main St"] }, { names: ["Main St", "Elm St"] }],
   ]) assert.equal(says(name, now, old), null, name);
 });
+test("a building, bridge or business that comes with more than a small change asks about its new names", async () => {
+  const at = "places/us/boston/", NAME = "The Zebulon Quimby House", old = { [`${at}facts.json`]: JSON.stringify({ w1: { name: "Town Hall" } }), [`${at}scene.json`]: "{}" };
+  const said = { by: "cat", shapeSources: ["https://example.org/plans"], notes: "Drawn from the plans", facts: { height: { value: 9, source: "https://example.org/a", checked: "2026-12-01" } }, sections: [{ top: 9, wall: "#cdc3b1", windows: "auto" }] };
+  for (const kind of ["buildings/w1", "bridges/old-bridge", "businesses/cafe"]) {
+    const path = `${at}${kind}.json`, one = (name) => ({ [path]: JSON.stringify({ ...said, name }) });
+    // Alone it is a small change, and those rules decide as they do today.
+    assert.equal(await ask([path], CHOICES, { texts: one(NAME), old }), null, kind);
+    const no = await why([path, `${at}scene.json`], ["small", "map"], { texts: one(NAME), old });
+    assert.match(no, /has a new name or other text/, kind); assert.doesNotMatch(no, /Quimby/);
+    assert.deepEqual(await ask([path, `${at}scene.json`], ["small", "map"], { texts: one("Town Hall"), old }), { why: null, kinds: ["small", "map"] }, kind);
+  }
+  // A whole place, with buildings of its own, always asks.
+  assert.match(await why(["places/us/oslo/place.json", "places/us/oslo/buildings/w1.json"], CHOICES), /adds a place/);
+});
 test("words and code can ask a person too, but not for what main had before", () => {
   assert.match(inside("BUILDING.md", "a\nSee https://www.google.com/maps/x", "a"), /closed map/);
   assert.equal(inside("BUILDING.md", "b\nSee https://www.google.com/maps/x", "a\nSee https://www.google.com/maps/x"), null);

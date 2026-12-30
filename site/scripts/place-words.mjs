@@ -60,10 +60,10 @@ function namesIn(data, all = new Map(), id = "", field = "") {
   else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) namesIn(x, all, MAP_ID.test(k) ? k : typeof data.id === "string" ? data.id : id, k);
   return all;
 }
-/** Files of a place that don't have to be looked through for new names: buildings, bridges and businesses, which the review reads like every small change, and two that hold only places on the map. Every other one is, so a new kind of file is safe on its first day. */
-const NAMELESS = /^places\/[^/]+\/[^/]+\/(?:(?:buildings|bridges|businesses)\/[^/]+|border|sites)\.json$/;
+/** Files of a place that don't have to be looked through for new names, because they hold only places on the map. Every other one is, so a new kind of file is safe on its first day. Buildings, bridges and businesses are too: a change of nothing else lands as a small change and never comes here, so these came with something that only a rule lets through. */
+const NAMELESS = /^places\/[^/]+\/[^/]+\/(?:border|sites)\.json$/;
 /** Fields for whoever looks after the files, which the site never shows as a name: credits, and remarks on how something was made. */
-const REMARKS = new Set(["sources", "source", "license", "by", "maintainers", "checked", "read", "notes", "about"]);
+const REMARKS = new Set(["sources", "source", "shapeSources", "license", "by", "maintainers", "checked", "read", "notes", "about"]);
 /** Text that somebody could read as a name, or a phone number. Colors, map ids and the words that only our own code reads, such as `opera-garnier` or `deckPaths`, aren't. */
 const wordy = (s) => /^\+\d[\d ()-]{7,}$/.test(s) || /\p{L}/u.test(s) && !/^#[0-9a-f]{3,8}$/i.test(s) && !MAP_ID.test(s) && !/^[a-z0-9][A-Za-z0-9-]*$/.test(s);
 /** Every text in a file but the remarks, also the names of its fields, because a name can be one. */
