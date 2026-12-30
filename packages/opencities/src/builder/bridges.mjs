@@ -3,11 +3,15 @@ import { finerOf } from "../engine/fine.ts";
 import { project } from "./geo.mjs";
 
 /** The ground's height in meters at a point in half meters. Matches how the viewer reads the same grid. */
-export function groundFrom(hills) {
+export function groundFrom(hills, drawn = false) {
   if (!hills) return () => 0;
   const { half, across, steps } = hills, up = new Float32Array(steps.length), cell = (2 * half) / (across - 1);
   steps.reduce((s, v, i) => { up[i] = (s + v) / 10; return s + v; }, 0);
-  const finer = finerOf(hills, up), n = hills.fine?.across ?? 1, mix = (list, k, row, u, v) => (list[k] * (1 - u) + list[k + 1] * u) * (1 - v) + (list[k + row] * (1 - u) + list[k + row + 1] * u) * v;
+  const finer = finerOf(hills, up), n = hills.fine?.across ?? 1, mix = (list, k, row, u, v) => {
+    const [a, b, d, e] = [list[k], list[k + 1], list[k + row], list[k + row + 1]];
+    if (drawn) return u + v <= 1 ? a + (b - a) * u + (d - a) * v : e + (d - e) * (1 - u) + (b - e) * (1 - v);
+    return (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v;
+  };
   return ([x, y]) => {
     const c = Math.min(across - 1.001, Math.max(0, (x / 2 + half) / cell)), r = Math.min(across - 1.001, Math.max(0, (half - y / 2) / cell)), i = Math.floor(c), j = Math.floor(r), u = c - i, v = r - j, k = j * across + i;
     const own = finer.get(k);
@@ -23,18 +27,18 @@ export const knownBridges = (bridges, p) => bridges.map((b) => {
     const line = b.along.map(([lat, lon]) => p.to({ lat, lon }));
     return { height: b.deck, whole: b.whole, near: ([u, v]) => line.slice(1).some(([c, d], i) => { const [a, e] = line[i], dx = c - a, dy = d - e, t = Math.max(0, Math.min(1, ((u * 2 - a) * dx + (v * 2 - e) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a + dx * t - u * 2, e + dy * t - v * 2) < b.width + 20; }) };
   }
-  const spots = b.towers.map((t) => p.to({ lat: t.at[0], lon: t.at[1] })), [q, r] = [spots[0], spots.at(-1)], long = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1;
+  const spots = (b.towers.length > 1 ? b.towers.map((t) => t.at) : b.ends).map(([lat, lon]) => p.to({ lat, lon })), [q, r] = [spots[0], spots.at(-1)], long = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1;
   return { height: b.deck, whole: b.whole, near: ([u, v]) => { const x = u * 2, y = v * 2, t = ((x - q[0]) * (r[0] - q[0]) + (y - q[1]) * (r[1] - q[1])) / long ** 2; return t >= 0 && t <= 1 && Math.abs((x - q[0]) * (r[1] - q[1]) - (y - q[1]) * (r[0] - q[0])) / long < b.width + 20; } };
 });
 
-/** A bridge hung from its towers by straight cables. Each tower's legs lean together and join below its tip. */
-function shapeStayed(b, center) {
+/** A bridge hung from its towers, or from its only one, by straight cables. Each tower's legs lean together and join below its tip, or stand upright with bars between them where `crossbars` says how high those are. */
+function shapeStayed(b, center, heightAt) {
   const { to } = project(center), beams = [], n1 = (v) => Math.round(v * 10) / 10, half = b.width / 2, count = b.stays ?? 12;
   const beam = (color, thick, [x, y], z, [u, v], w) => beams.push([color, thick, n1(x), n1(y), n1(z * 2), n1(u), n1(v), n1(w * 2)]);
-  const stops = [b.ends[0], ...b.towers.map((t) => t.at), b.ends[1]].map(([lat, lon]) => to({ lat, lon })), first = stops[1], last = stops.at(-2), long = Math.hypot(last[0] - first[0], last[1] - first[1]) || 1;
+  const stops = [b.ends[0], ...b.towers.map((t) => t.at), b.ends[1]].map(([lat, lon]) => to({ lat, lon })), first = stops[1], last = b.towers.length > 1 ? stops.at(-2) : stops[2], long = Math.hypot(last[0] - first[0], last[1] - first[1]) || 1;
   const go = [(last[0] - first[0]) / long, (last[1] - first[1]) / long], along = (p) => (p[0] - first[0]) * go[0] + (p[1] - first[1]) * go[1];
-  // The road may slope, so its height runs straight through the towers' own.
-  const z0 = b.towers[0].deck ?? b.deck, z1 = b.towers.at(-1).deck ?? b.deck, road = (s) => z0 + ((z1 - z0) * s) / long, spot = (s, m) => [first[0] + go[0] * s - go[1] * m * 2, first[1] + go[1] * s + go[0] * m * 2];
+  // The road may slope, so its height runs straight through the towers' own. With one tower, it is the drawn road's.
+  const z0 = b.towers[0].deck ?? b.deck, z1 = b.towers.at(-1).deck ?? b.deck, spot = (s, m) => [first[0] + go[0] * s - go[1] * m * 2, first[1] + go[1] * s + go[0] * m * 2], road = (s) => (b.towers.length > 1 ? z0 + ((z1 - z0) * s) / long : (heightAt(spot(s, 0), 120) ?? z0));
   b.towers.forEach((t, i) => {
     const s = along(stops[i + 1]), deck = road(s), meet = deck + (t.top - deck) * 0.72, foot = half + 5, tint = b.towerColor ?? b.color;
     // How far a leg is from the middle at some height.
@@ -43,6 +47,10 @@ function shapeStayed(b, center) {
       // One tapering pole between two roads, in short pieces because each piece has one thickness.
       const { base, tip, metalFrom = t.top, metal = tint } = b.mast, n = 14;
       for (let k = 0; k < n; k++) { const [low, high] = [k, k + 1].map((v) => (t.top * v) / n), thick = base + (tip - base) * Math.min(1, ((k + 0.5) / n) * 1.15); beam((low + high) / 2 >= metalFrom ? metal : tint, thick, spot(s, 0), k ? low : -2, spot(s, 0), high); }
+    } else if (b.crossbars) {
+      const thick = b.legThickness ?? 1.9;
+      for (const m of [-1, 1]) beam(tint, thick, spot(s, m * foot), -2, spot(s, m * foot), t.top);
+      for (const z of b.crossbars) beam(tint, thick * 0.8, spot(s, -foot), z, spot(s, foot), z);
     } else {
     for (const m of [-1, 1]) { beam(tint, 1.7, spot(s, m * (foot - 3)), -2, spot(s, m * foot), deck); beam(tint, 1.7, spot(s, m * foot), deck, spot(s, 0), meet); }
     beam(tint, 1.9, spot(s, 0), meet - 2, spot(s, 0), t.top);
@@ -52,7 +60,7 @@ function shapeStayed(b, center) {
       const end = along(stops[side]), outer = side === 0 || side === stops.length - 1, reach = outer ? end - s : (end - s) * 0.47;
       for (let k = 1; k <= count; k++) {
         const at = s + reach * (0.12 + (0.88 * k) / count), high = deck + (t.top - deck) * (b.mast ? 0.46 + (0.48 * k) / count : 0.3 + (0.55 * k) / count);
-        for (const m of outer && b.backStays === "middle" ? [0] : [-1, 1]) beam(b.color, 0.16, spot(at, m * half), road(at), spot(s, b.mast ? 0 : m * leg(high)), high);
+        for (const m of outer && b.backStays === "middle" ? [0] : [-1, 1]) beam(b.color, 0.16, spot(at, m * half), road(at), spot(s, b.mast ? 0 : m * (b.crossbars ? foot : leg(high))), high);
       }
     }
   });
@@ -93,7 +101,7 @@ function shapeArch(b, center) {
 
 /** The towers and cables, or trusses, of a contributed bridge, as beams the viewer draws. */
 export function shapeBridge(b, center, heightAt) {
-  if (b.type === "stayed") return shapeStayed(b, center);
+  if (b.type === "stayed") return shapeStayed(b, center, heightAt);
   if (b.type === "arch") return shapeArch(b, center);
   const { to } = project(center), spot = ([lat, lon]) => to({ lat, lon }), beams = [], cables = [];
   const stops = [b.ends[0], ...b.towers.map((t) => t.at), b.ends[1]].map(spot), tops = [null, ...b.towers.map((t) => t.top), null];

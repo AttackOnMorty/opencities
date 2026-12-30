@@ -14,6 +14,7 @@ import { church } from "./gdansk-mary.mjs";
 import { MIDDLE, museum } from "./gdansk-museum.mjs";
 import { solidarity } from "./gdansk-solidarity.mjs";
 import { monument } from "./gdansk-westerplatte.mjs";
+import { lighten } from "./gdansk-light.mjs";
 import { goldenHouse } from "./gdansk-golden-house.mjs";
 import { GATE, WAYS, greenGate } from "./gdansk-green-gate.mjs";
 import { HALL, townHall } from "./gdansk-town-hall.mjs";
@@ -188,6 +189,7 @@ function heights() {
   save({ id: "r6808053", name: "Museum of the Second World War", by: BY, facts: { height: { value: 40.51, source: `${WIKI}Muzeum_II_Wojny_Światowej_w_Gdańsku`, checked: DAY } } });
   save({ id: "w60064065", name: "Main Town Hall", by: BY, facts: { height: { value: 83.45, source: `${WIKI}Ratusz_Głównego_Miasta_w_Gdańsku`, checked: DAY } } });
   save({ id: "w60064091", name: "Green Gate", by: BY, facts: { height: { value: 27.5, source: LASER, checked: DAY2 } } });
+  save({ id: "w96209716", name: "St. Catherine's Church", by: BY, facts: { height: { value: 74.7, source: LASER, checked: "2026-12-27" } }, notes: "Up to the ball on the tower, the highest point in the open surface model. The cross above it is not counted." });
   save({ id: "w168908193", name: "Oliwa Cathedral", by: BY, facts: { height: { value: 40.3, source: LASER, checked: "2026-12-27" } }, notes: "Up to the golden balls on the west towers, the highest points in the open surface model. The flags and crosses above them are not counted." });
   save({ id: "n463564935", name: "Westerplatte Monument", by: BY, facts: { height: { value: 25, source: `${WIKI}Pomnik_Obrońców_Wybrzeża`, checked: DAY } } });
 }
@@ -199,5 +201,6 @@ for (const [k, make] of Object.entries(MODELS)) {
   writeFileSync(file, glb(s));
   console.log(`${k}: ${Math.round([...s.sets.values()].reduce((n, l) => n + l.length / 9, 0))} triangles at ${at}`);
   console.log(execFileSync("npm", ["run", "-s", "landmark", "--", PLACE, file, "--building", building, "--name", name, "--by", BY, "--at", at, "--license", "ODbL-1.0", "--source", LASER, "--notes", notes, ...gates.flatMap((g) => ["--gate", g])], { encoding: "utf8" }).trim());
+  await lighten([building]);
 }
 for (const [k, make] of Object.entries({ heights, measured, terraces })) if (!asked.length || asked.includes(k)) make();

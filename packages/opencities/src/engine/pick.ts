@@ -8,7 +8,7 @@ import type { Rows } from "./squares.ts";
 import { footing, type Ground } from "./hills.ts";
 
 /** An upright solid standing in for a building, for finding what someone tapped. */
-export type Solid = { id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** Original rows for street trim on ordinary buildings only. */ flat?: Rows["b"][number]; mansard?: { part: Part; group: RoofGroup }; /** A construction site, or its fence at street level. */ site?: boolean; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** It only dresses the buildings right behind it, such as a row of drawn fronts, so those get the tap. */ front?: boolean; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
+export type Solid = { contributed?: boolean; id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** Original rows for street trim on ordinary buildings only. */ flat?: Rows["b"][number]; mansard?: { part: Part; group: RoofGroup }; /** A construction site, or its fence at street level. */ site?: boolean; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** It only dresses the buildings right behind it, such as a row of drawn fronts, so those get the tap. */ front?: boolean; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
 type RoofGroup = { foot: number; sum: number; count: number; height: number };
 /** A straight way through a building, in meters: from a to b, half its width, and the height of its ceiling. */
 export type Gate = { ax: number; az: number; bx: number; bz: number; half: number; top: number };
@@ -33,15 +33,21 @@ const hull = (points: THREE.Vector2[]) => {
   return [...half(p).slice(0, -1), ...half([...p].reverse()).slice(0, -1)];
 };
 
+/** The buildings of a square with one of these map ids. */
+export const only = (rows: Rows, ids: Set<string>): Rows => {
+  const has = (id: string | 0 | undefined) => Boolean(id) && ids.has(id as string);
+  return { b: rows.b.filter((r) => has(r[1])), p: rows.p.filter((p) => has(p[9])), t: rows.t.filter((p) => has(p[9])), m: rows.m?.filter(([, m]) => has(m.id) || m.houses?.some(([id]) => has(id))) };
+};
+
 /** Only buildings with a map id can be tapped. `all` adds the others, which still stop people who walk. */
 export function solidsOf(data: SceneData, ground: Ground, all = false, street?: { flat: Rows["b"]; ordinary: (id: string | 0) => boolean }): Solid[] {
   const out: Solid[] = [];
-  const add = (id: string | 0, ring: THREE.Vector2[], low: number, high: number, rough?: boolean, gates?: Gate[], shape?: Float32Array, front?: boolean, site?: boolean) => {
+  const add = (id: string | 0, ring: THREE.Vector2[], low: number, high: number, rough?: boolean, gates?: Gate[], shape?: Float32Array, front?: boolean, site?: boolean, contributed = false) => {
     if ((!id && !all) || ring.length < 3) return;
     const box = new THREE.Box3();
     for (const p of ring) box.expandByPoint(new THREE.Vector3(p.x, low, -p.y));
     box.max.y = high;
-    const solid: Solid = { id: id || "", ring, low, high, box, rough, ...(site && { site }), ...(gates && { gates }), ...(shape && { shape }), ...(front && { front }) };
+    const solid: Solid = { id: id || "", ring, low, high, box, rough, ...(site && { site }), ...(contributed && { contributed: true }), ...(gates && { gates }), ...(shape && { shape }), ...(front && { front }) };
     out.push(solid);
     return solid;
   };
@@ -59,7 +65,7 @@ export function solidsOf(data: SceneData, ground: Ground, all = false, street?: 
   }
   for (const p of data.parts ?? []) {
     const ring = pairs(p.slice(10) as number[]), { foot, rise } = footing(ground, ring);
-    const solid = add(p[9], ring, foot + (p[1] ? p[1] / 2 + rise : 0), foot + rise + p[0] / 2);
+    const solid = add(p[9], ring, foot + (p[1] ? p[1] / 2 + rise : 0), foot + rise + p[0] / 2, undefined, undefined, undefined, undefined, undefined, p[8] >= CONTRIBUTED);
     const group = groups.get(p[8]);
     if (!group) continue;
     group.foot = Math.min(group.foot, foot);
@@ -107,6 +113,21 @@ export const holds = (ring: THREE.Vector2[], x: number, y: number) => ring.reduc
 /** How far a spot on the ground is from an outline, in meters, and 0 inside it. */
 export const apart = (ring: { x: number; y: number }[], x: number, y: number) => holds(ring as THREE.Vector2[], x, y) ? 0 : Math.min(...ring.map((a, i) => { const b = ring[(i + 1) % ring.length], dx = b.x - a.x, dy = b.y - a.y, k = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a.x + dx * k - x, a.y + dy * k - y); }));
 
+/** How near its walls someone can go into a building, in meters. */
+export const BESIDE = 25;
+/** The closest building that someone on the street can go into, from any side. Near its door counts too, also while its walls are still loading. */
+export function beside<T extends { id: string; reach: number }>(buildings: T[], doorOf: (b: T) => [x: number, y: number], solids: () => Solid[], x: number, y: number): T | null {
+  let best: T | null = null, near = Infinity;
+  for (const b of buildings) {
+    const [dx, dy] = doorOf(b), door = Math.hypot(dx - x, dy - y);
+    // Far from the door is far from the building, so nothing else has to be looked at.
+    if (door > 500) continue;
+    const wall = solids().reduce((m, s) => (s.id === b.id ? Math.min(m, apart(s.ring, x, y)) : m), Infinity), far = Math.min(wall, door);
+    if ((wall < BESIDE || door < b.reach) && far < near) [near, best] = [far, b];
+  }
+  return best;
+}
+
 /** The first building a ray meets. With the ground, a building behind a hill doesn't count. */
 export function pick(ray: THREE.Ray, solids: Solid[], ground?: Ground): Solid | null {
   let best: Solid | null = null, near = Infinity;
@@ -149,3 +170,21 @@ export function shell(solids: Solid[]) {
 
 /** How much of a landmark shows from a spot, from 0 to 1: the share of `spots` on it that nothing else hides. `ids` are all of its buildings, so one in front of another hides nothing. */
 export const seenOf = (eye: THREE.Vector3, spots: THREE.Vector3[], solids: Solid[], ids: Set<string>, ground?: Ground) => spots.filter((to) => ids.has(pick(new THREE.Ray(eye, to.clone().sub(eye).normalize()), solids, ground)?.id ?? "")).length / spots.length;
+
+/** Reads walls a little at a time, so the page keeps moving. It starts again when they change meanwhile, and gives null once nobody needs them. */
+export async function wallsInSteps<R>(from: readonly R[], read: (rows: R) => Solid[], version: () => number, stopped: () => boolean, pause: () => Promise<void>, budget = 8) {
+  for (;;) {
+    const start = version(), all: Solid[] = [];
+    let since = performance.now();
+    for (const rows of from) {
+      if (stopped()) return null;
+      for (const s of read(rows)) all.push(s);
+      if (performance.now() - since < budget) continue;
+      await pause();
+      if (version() !== start) break;
+      since = performance.now();
+    }
+    if (stopped()) return null;
+    if (version() === start) return all;
+  }
+}
