@@ -4,6 +4,7 @@ import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars,
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
 import { buildLight, type Time } from "./light.ts";
+import { buildSpill } from "./spill.ts";
 import { skyPictures } from "./sky.ts";
 import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
 import { bounds, compact, cornersOf, letGo } from "./corners.ts";
@@ -312,6 +313,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let roofRevision=-2;
   let pendingRoof:ReturnType<typeof dressRoofs>|undefined;
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
+  /** Tells the light from windows that a building came or went. */
+  let spilling = () => {};
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
@@ -436,6 +439,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       if (shadow) scene.add(shadow);
     }
     for (const own of pieces) if (own.arrival) arriving.add(own);
+    spilling();
   };
   const putUp = (pieces: Standing[], hold = false) => {
     if (hold) for (const own of pieces) held.add(own);
@@ -449,6 +453,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     }
   };
   const takeDown = (own: Standing) => {
+    spilling();
     standing.delete(own);
     held.delete(own);
     arriving.delete(own);
@@ -577,6 +582,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let famous: ReturnType<typeof import("./neon.ts").neon> | null = null, called = 0, since = 0, upstairs: ReadonlySet<string> | null = null;
   let nightLights: import("./neon.ts").Lights | null = null;
   const again = () => { if (!closed) extras.again?.(); };
+  /** Lit windows light what is in front of them. */
+  const spill = buildSpill(light.uniforms, hoursHere, detail.small, () => Array.from(standing).filter((s) => !held.has(s)), again), around = { x: 0, z: 0, distance: 0 };
+  spilling = spill.changed;
   const lightStreet = async () => {
     const [{ neon }, r] = await Promise.all([import("./neon.ts"), fetch(`${extras.base}/lights.json`)]);
     if (!r.ok) throw new Error(`Lights: ${r.status}`);
@@ -762,6 +770,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Keeps the sky and weather around the view. */
     follow(eye: THREE.Vector3, target: THREE.Vector3, distance: number, /** With a headset on, how far the haze sits. */ worn = 0) {
       sky.position.copy(eye);
+      around.x = target.x; around.z = target.z; around.distance = distance;
       detail.follow(eye, target, distance, worn);
       hills?.follow?.(eye, target, distance);
       garlands?.follow(eye, target);
@@ -970,6 +979,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         if (s.shadow) s.shadow.geometry = geometry;
       }
       hills?.draw(renderer, detail.small);
+      spill.changed();
       detail.shade();
       detail.again(renderer, done);
     },
@@ -1034,7 +1044,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       bulb.value = scale.value * (real ? 0.16 : 1);
     },
     /** Before a picture is drawn: how large it is. */
-    before(renderer: THREE.WebGLRenderer) { garlands?.before(renderer); },
+    before(renderer: THREE.WebGLRenderer) { garlands?.before(renderer); spill.before(renderer, light.uniforms.uNight.value, around.x, around.z, around.distance); },
     /** After a picture is drawn: the glow that a camera would add around the lights. */
     finish(renderer: THREE.WebGLRenderer) { const festive = Boolean(garlands) && merry.value > 0.02; if (festive) garlands!.finish(renderer); famous?.finish(renderer, !festive); },
     update(dt: number) {
@@ -1055,6 +1065,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       nothing.dispose(); leaf.dispose();
       for (const o of early.children) ((o as THREE.Mesh).material as THREE.Material).dispose();
       detail.dispose();
+      spill.dispose();
       hills?.dispose();
       past?.dispose();
       famous?.dispose();

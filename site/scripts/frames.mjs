@@ -3,6 +3,7 @@
 //   B=../other-checkout node site/scripts/frames.mjs fr/paris         this checkout against another one, taking turns
 //   RUNS=7 PHONE=1 OUT=frames.json node site/scripts/frames.mjs fr/paris
 //   WALK=1 also walks. Each checkout needs avatars/a.glb and avatars/clips/{idle,run,jump}.glb from the site in its own site/public.
+//   NIGHT=1 takes the same route after dark.
 //   ANGLE=swiftshader COUNTS=1 RUNS=1 STEPS=12 to count without painting. RAF=1 for the browser's own frame intervals.
 //   ANGLE=vulkan CHROMIUM=/usr/bin/chromium on Asahi Linux. It stops unless Chrome's sandbox and the M2's graphics chip are in use.
 //   VISIT_SECONDS=300 is how long one visit may take.
@@ -95,7 +96,7 @@ async function visit(browser, site, place) {
   }, countsOnly);
   await page.goto(`${site}/blank.html`);
   if (phone) await wire.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-  const result = await page.evaluate(async ({ place, STEPS, WARM, raf, walk }) => {
+  const result = await page.evaluate(async ({ place, STEPS, WARM, raf, walk, night }) => {
     document.body.innerHTML = '<div id="city" style="position:fixed;inset:0"></div>';
     const { mountCity } = await import("/opencities.js"), m = window.measured;
     const request = requestAnimationFrame.bind(window), frame = () => new Promise(request);
@@ -108,6 +109,7 @@ async function visit(browser, site, place) {
     const city = await new Promise((done, fail) => mountCity("#city", { place, base: "/places", trafficUrl: "/drive/traffic", onReady: done, onError: fail }));
     const opens = performance.now() - from;
     await city.complete?.();
+    if (night) city.time("night");
     await new Promise((r) => setTimeout(r, 4000));
     const gl = document.querySelector("#city canvas").getContext("webgl2"), names = gl.getExtension("WEBGL_debug_renderer_info");
     const chip = names ? gl.getParameter(names.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
@@ -160,7 +162,7 @@ async function visit(browser, site, place) {
     }
     const assets = performance.getEntriesByType("resource").filter((r) => /\/(street|signs|road-facts)\.json$/.test(r.name) && r.decodedBodySize && r.responseStatus === 200).map((r) => r.name.split("/").pop());
     return { opens, chip, parts, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], assets, plate: m.plate };
-  }, { place, STEPS, WARM, raf, walk });
+  }, { place, STEPS, WARM, raf, walk, night: Boolean(process.env.NIGHT) });
   await context.close();
   if (problems.length) throw Error(problems.join("; "));
   if (angle !== "swiftshader" && /swiftshader|llvmpipe/i.test(result.chip)) throw Error(`Software renderer: ${result.chip}`);
