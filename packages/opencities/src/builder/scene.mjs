@@ -58,9 +58,9 @@ export const MOST = 26000;
 const MAPPED = 40000;
 /** The most trees added from the photo. */
 const CANOPY = 60000;
-/** Past this many times more buildings than can be drawn, leaving some out would empty whole districts, so small houses are joined into blocks instead. */
+/** Past this many times more buildings than can be drawn, there is no room to keep every house around the center itself. */
 const DENSE = 10;
-/** When outlines from elsewhere bring a map only this far over its limit, the smallest sheds and garages are left out, and every other house keeps its own shape. Much further over, those would be real homes, so they are joined into blocks. */
+/** When a map has only this much more than it can draw, the smallest sheds and garages are left out, and every other house keeps its own shape. Much further over, those would be real homes and whole districts would stand empty, so they are joined into blocks. */
 const SPARE = 0.2;
 /** A mountain park has far more, on slopes that would look bare without them. */
 const FOREST = 90000;
@@ -292,8 +292,11 @@ export function includeCompleted(map, ids) {
 /** Meters from the ground to the top of a mapped tree. Few have a height on the map, so the rest get a usual one for a street. */
 export const treeHeight = (e) => Math.min(30, Math.max(3, number(e.tags.height) ?? 6 + 5 * roll(e.id, 2)));
 
+/** Says whether a spot on the map, in half meters, is where a place asks for every house to keep its own outline. `own` is `ownHouses` in place.json. */
+export const ownSpots = (own, p) => { const spots = own.map(({ at: [lat, lon], reach }) => [...p.to({ lat, lon }), reach * 2]); return ([x, y]) => spots.some(([a, b, r]) => Math.hypot(x - a, y - b) <= r); };
+
 /** `canopy` says whether a spot is under a treetop in the aerial photo. Without one, trees fill the mapped woods evenly. */
-export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], dryTrees = false, neatTrees = false, treeless = [], measured = false, canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity, raised = null }) {
+export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], dryTrees = false, neatTrees = false, treeless = [], measured = false, canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity, raised = null, own = [] }) {
   const p = project(center), half = halfOf(reach), h = half * 2, far = reach * 2, known = knownBridges([...bridges, ...roadsOver(models)], p);
   const line = (g) => (g ?? []).filter(Boolean).map(p.to);
   // On a wide map people look from a few spots, given as [lat, lon], and not from the middle.
@@ -340,13 +343,16 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     return true;
   });
   const mapped = found.length;
-  const dense = more.length > 0 || found.length > most * DENSE || (joinsHouses(center) && found.length > most);
+  const dense = more.length > 0 || found.length > most * (1 + SPARE) || (joinsHouses(center) && found.length > most);
   let houses = [];
   if (dense) {
     // The largest and tallest stay themselves, and so does everything with a name of its own, or close to a well-known sight.
     const sights = [[0, 0], ...found.filter((b) => b.t.wikidata && (b.t.tourism === "attraction" || b.t.historic)).map((b) => middle(b.ring))];
-    const worth = (b) => { const [x, y] = middle(b.ring), d = sights.reduce((n, q) => Math.min(n, Math.hypot(q[0] - x, q[1] - y)), Infinity); return apart(b) ? Infinity : b.size * Math.max(1, (number(b.t.height) ?? 8) / 8) ** 1.5 * (1 + 3 * Math.exp(-((d / 500) ** 2))); };
-    const rank = found.map((b) => [worth(b), b]).sort((a, b) => b[0] - a[0]).map(([, b]) => b), named = rank.findIndex((b) => !apart(b));
+    const chosen = ownSpots(own, p), packed = more.length > 0 || joinsHouses(center) || mapped > most * DENSE;
+    // People look at the middle of the map, or at a wide map's few spots, so the houses there stay themselves too.
+    const keepsShape = (q) => chosen(q) || (!packed && (eyes.length ? fromEyes(q) <= 1400 : Math.hypot(...q) <= far * 0.4));
+    const worth = (b) => { const [x, y] = middle(b.ring), d = sights.reduce((n, q) => Math.min(n, Math.hypot(q[0] - x, q[1] - y)), Infinity); return apart(b) || keepsShape([x, y]) ? Infinity : b.size * Math.max(1, (number(b.t.height) ?? 8) / 8) ** 1.5 * (1 + 3 * Math.exp(-((d / 500) ** 2))); };
+    const rank = found.map((b) => [worth(b), b]).sort((a, b) => b[0] - a[0]).map(([, b]) => b), named = rank.findIndex((b) => worth(b) < Infinity);
     // Named buildings can use up the room, but large plain ones make the skyline too.
     houses = rank.slice(Math.max(most, named + Math.round(most / 4)));
     const joined = new Set(houses);

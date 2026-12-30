@@ -363,6 +363,12 @@ export const checkNamed = (named) => (Array.isArray(named) ? named : [{}]).filte
 const LANDMARK = ["id", "name", "names", "also", "wikidata", "shape", "facing"], BLOCK = ["ends", "width", "low", "high"];
 /** The blocks that make a landmark clickable when the map has no building for it, such as a bridge. */
 const checkBlocks = (shape) => (Array.isArray(shape) && shape.length > 0 && shape.length <= 20 && shape.every((b) => b && Object.keys(b).every((k) => BLOCK.includes(k)) && Array.isArray(b.ends) && b.ends.length === 2 && b.ends.every(spot) && String(b.ends[0]) !== String(b.ends[1]) && b.width > 0 && b.width <= 300 && b.low >= -20 && b.high > b.low && b.high <= 900) ? null : "needs a \"shape\" of 1 to 20 blocks, each with two \"ends\", a \"width\", and \"low\" and \"high\" in meters above the map's zero");
+/** Neighborhoods where every house keeps its own outline, though the rest of a crowded map is joined into blocks. */
+export function checkOwnHouses(spots) {
+  const right = Array.isArray(spots) && spots.length && spots.every((s) => Array.isArray(s?.at) && s.at.length === 2 && s.at.every(Number.isFinite) && Math.abs(s.at[0]) <= 90 && Math.abs(s.at[1]) <= 180 && s.reach > 0 && s.reach <= 3000);
+  return right ? [] : ['"ownHouses" must list neighborhoods, such as { "at": [37.69, -122.48], "reach": 1500 }, at most 3000 m from their middle'];
+}
+
 /** Private homes keep their building and nothing that says who lives there. */
 export function checkPrivate(ids, { facts, about, shops, landmarks } = {}) {
   if (!Array.isArray(ids) || !ids.length || !ids.every((id) => /^[nwr]\d+$/.test(id))) return ['"private" must list the map ids of private homes, such as ["w123456"]'];
@@ -885,6 +891,7 @@ export function checkPlace(folder) {
   const known = new Set([...(scene.buildings ?? []).map((b) => b[0]), ...(scene.parts ?? []).map((p) => p[9]), ...(scene.models ?? []).flatMap((m) => [m.id, ...(m.houses ?? []).map((h) => h[0])]), ...shaped, ...sights, ...shapes.map((l) => l.id)].filter(Boolean));
   for (const m of checkLandmarks(place.landmarks, known)) say("place.json", m);
   const names = existsSync(join(folder, "facts.json")) ? read("facts.json") : {};
+  if (place.ownHouses !== undefined) for (const m of checkOwnHouses(place.ownHouses)) say("place.json", m);
   if (place.private !== undefined) {
     const from = (f, k) => { try { return read(f)[k]; } catch { return undefined; } };
     for (const m of checkPrivate(place.private, { facts: names, about: from("about.json", "buildings"), shops: from("street.json", "shops"), landmarks: place.landmarks })) say("place.json", m);
