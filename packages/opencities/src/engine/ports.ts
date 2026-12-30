@@ -134,16 +134,18 @@ const fragment = /* glsl */ `
   uniform float uStorm; uniform float uShip;
   varying vec3 vPos; varying vec3 vN; varying vec3 vAt; varying vec3 vSide; flat varying float vPart; flat varying vec2 vOwn; varying float vDist;
   float dice(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-  /** The usual colors of containers: mostly rust red, blue, gray and white, with some green, orange and yellow. */
+  /** The usual colors of containers, faded by sun and salt: mostly rust, slate blue, gray and white, and a few that are green, orange or yellow. */
   vec3 painted(float d) {
-    return d < 0.24 ? vec3(0.47, 0.19, 0.14) : d < 0.44 ? vec3(0.15, 0.28, 0.47) : d < 0.58 ? vec3(0.62, 0.63, 0.62) : d < 0.68 ? vec3(0.82, 0.82, 0.79) : d < 0.77 ? vec3(0.17, 0.39, 0.31) : d < 0.86 ? vec3(0.76, 0.40, 0.16) : d < 0.92 ? vec3(0.18, 0.21, 0.27) : d < 0.97 ? vec3(0.30, 0.55, 0.66) : vec3(0.80, 0.63, 0.20);
+    return d < 0.28 ? vec3(0.41, 0.24, 0.20) : d < 0.44 ? vec3(0.23, 0.30, 0.40) : d < 0.62 ? vec3(0.54, 0.55, 0.54) : d < 0.76 ? vec3(0.73, 0.73, 0.70) : d < 0.85 ? vec3(0.23, 0.26, 0.30) : d < 0.92 ? vec3(0.27, 0.37, 0.32) : d < 0.975 ? vec3(0.55, 0.38, 0.26) : vec3(0.61, 0.54, 0.36);
   }
   vec3 boxes(vec3 n) {
     vec3 size = vec3(${(BOX.long / 2).toFixed(3)}, ${BOX.high.toFixed(3)}, ${BOX.wide.toFixed(3)});
     vec3 q = vAt - vSide * 0.3; q.y -= uShip; vec3 cell = floor(q / size);
     // Most are 40 feet long, which is two of 20.
     float pair = floor(cell.x / 2.0), two = step(0.24, dice(vec3(pair + 7.0, cell.yz) + vOwn.x * 91.0)); vec3 own = vec3(mix(cell.x, pair * 2.0, two), cell.yz);
-    float d = dice(own + vOwn.x * 57.0); vec3 c = painted(d) * (0.86 + 0.28 * dice(own + 11.0));
+    float d = dice(own + vOwn.x * 57.0); vec3 c = painted(d) * (0.98 + 0.24 * dice(own + 11.0));
+    // From far away the colors run together.
+    c = mix(c, vec3(0.49, 0.47, 0.45), 0.35 * smoothstep(250.0, 1400.0, vDist));
     vec3 f = q / size - cell; float along = mix(f.x, (f.x + mod(cell.x, 2.0)) * 0.5, two), wide = size.x * (1.0 + two), close = 1.0 - smoothstep(70.0, 240.0, vDist);
     // The gaps between them, and the folds of the steel up close.
     vec3 e = vec3(min(along, 1.0 - along) * wide, min(f.y, 1.0 - f.y) * size.y, min(f.z, 1.0 - f.z) * size.z) + abs(vSide) * 9.0;
@@ -154,8 +156,8 @@ const fragment = /* glsl */ `
   }
   void main() {
     vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), c;
-    vec3 paint = vOwn.y < 0.26 ? vec3(0.16, 0.33, 0.58) : vOwn.y < 0.5 ? vec3(0.68, 0.18, 0.13) : vOwn.y < 0.78 ? vec3(0.80, 0.81, 0.79) : vOwn.y < 0.9 ? vec3(0.86, 0.55, 0.14) : vec3(0.28, 0.47, 0.42);
-    vec3 hull = vOwn.x < 0.3 ? vec3(0.10, 0.14, 0.22) : vOwn.x < 0.5 ? vec3(0.13, 0.33, 0.52) : vOwn.x < 0.66 ? vec3(0.16, 0.36, 0.30) : vOwn.x < 0.82 ? vec3(0.46, 0.14, 0.12) : vec3(0.72, 0.36, 0.14);
+    vec3 paint = vOwn.y < 0.26 ? vec3(0.20, 0.34, 0.53) : vOwn.y < 0.5 ? vec3(0.60, 0.22, 0.17) : vOwn.y < 0.78 ? vec3(0.80, 0.81, 0.79) : vOwn.y < 0.9 ? vec3(0.78, 0.53, 0.22) : vec3(0.28, 0.47, 0.42);
+    vec3 hull = vOwn.x < 0.3 ? vec3(0.10, 0.14, 0.22) : vOwn.x < 0.5 ? vec3(0.13, 0.33, 0.52) : vOwn.x < 0.66 ? vec3(0.16, 0.36, 0.30) : vOwn.x < 0.82 ? vec3(0.46, 0.14, 0.12) : vec3(0.58, 0.34, 0.20);
     if (vPart < 0.5) c = paint;
     else if (vPart < 1.5) c = boxes(n);
     else if (vPart < 2.5) c = vAt.y < 1.6 ? vec3(0.42, 0.15, 0.12) : hull;
