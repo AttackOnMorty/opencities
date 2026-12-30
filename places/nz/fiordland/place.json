@@ -71,6 +71,14 @@
     "vi": {
       "name": "Fiordland",
       "region": "Milford Sound, Southland"
+    },
+    "ne": {
+      "name": "Fiordland",
+      "region": null
+    },
+    "th": {
+      "name": "Fiordland National Park",
+      "region": null
     }
   },
   "kind": "park",

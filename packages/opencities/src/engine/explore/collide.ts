@@ -1,6 +1,10 @@
+import { nearPit, type Pit, pushIn, sunk } from "../pit.ts";
+import { FENCE_HEIGHT } from "../fence.mjs";
 import { tunnelAt, WALL_HALF, type Tunnel } from "../tunnel.ts";
-import type { Deck, Ground } from "../hills.ts";
-import type { Solid } from "../pick.ts";
+import type { Footing } from "../footing.ts";
+import type { Deck, DeckPaths, Ground } from "../hills.ts";
+import { inGate, type Solid } from "../pick.ts";
+import type { Yard } from "../yard.ts";
 
 const CELL = 32;
 /** How high a person can step up without jumping, in meters. */
@@ -17,30 +21,59 @@ const inside = (s: Solid, x: number, z: number) => {
   return is;
 };
 
-/** What a person can stand on and bump into: the ground, buildings and raised roads. Sorted into squares, so only the nearest are ever looked at. */
-export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s: Solid, x: number, z: number) => number = (s) => s.high, tunnels: Tunnel[] = []) {
-  const walls = new Map<string, Solid[]>(), roads = new Map<string, Piece[]>();
+/** The nearest spot within 4 m where a model has no wall, or null. */
+function clear(s: Solid, p: { x: number; y: number; z: number }, roof: (s: Solid, x: number, z: number) => number): [number, number] | null {
+  for (let r = 0.2; r <= 4; r += 0.2) for (let i = 0; i < 16; i++) {
+    const x = p.x + r * Math.cos((i * Math.PI) / 8), z = p.z + r * Math.sin((i * Math.PI) / 8);
+    if (roof(s, x, z) <= p.y + STEP) return [x, z];
+  }
+  return null;
+}
+
+/** The ground for people on foot, with the floors that a landmark's own model draws over it, such as a paved bank above a river. Each is written like a raised road: its width, then its middle line with heights. */
+export function pavedOn(ground: Ground, floors: Deck[] = []): Ground {
+  if (!floors.length) return ground;
+  const { bridge } = worldOf([], ground, floors);
+  return (x, z) => Math.max(ground(x, z), bridge(x, 1e5, z));
+}
+
+/** What a person can stand on and bump into: the ground, buildings, raised roads and railways. Sorted into squares, so only the nearest are ever looked at. The railways come after the city, so `railway` answers null until they are there. */
+export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s: Solid, x: number, z: number) => number = (s) => s.high, tunnels: Tunnel[] = [], pits: Pit[] = [], paths?: DeckPaths, railway: () => Footing | null = () => null) {
+  let sunken = nearPit(pits), walking = earth;
+  const yards = new Map<string, Yard[]>(), walls = new Map<string, Solid[]>(), roads = new Map<string, Piece[]>();
   const put = <T>(into: Map<string, T[]>, thing: T, x0: number, z0: number, x1: number, z1: number) => {
     for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const k = `${i},${j}`, l = into.get(k); if (l) l.push(thing); else into.set(k, [thing]); }
   };
+  const at = <T>(from: Map<string, T[]>, x: number, z: number): T[] => from.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [];
+  /** What lies on the ground: the banks and platforms of the railways, and the dirt of building sites. */
+  const laid = (x: number, z: number) => {
+    let up = railway()?.ground(x, z) ?? -Infinity;
+    if (yards.size) for (const yard of at(yards, x, z)) up = Math.max(up, yard.up(x, z));
+    return up;
+  };
+  const ground: Ground = (x, z) => Math.max(earth(x, z), laid(x, z));
   const setSolids = (current: Solid[], roofAt: typeof roof) => {
-    roof = roofAt;
+    // A fence is drawn from the map's ground, not from the dirt behind it.
+    roof = (s, x, z) => s.site ? earth(x, z) + FENCE_HEIGHT : roofAt(s, x, z);
     walls.clear();
-    for (const s of current) put(walls, s, s.box.min.x - 2, s.box.min.z - 2, s.box.max.x + 2, s.box.max.z + 2);
+    yards.clear();
+    for (const s of current) {
+      put(walls, s, s.box.min.x - 2, s.box.min.z - 2, s.box.max.x + 2, s.box.max.z + 2);
+      if (s.yard) put(yards, s.yard, ...s.yard.box);
+    }
   };
   setSolids(solids, roof);
   // Anything thinner than 2 meters is a cable.
-  for (const [width, ...l] of decks) if (width >= 2) for (let i = 0; i + 5 < l.length; i += 3) {
-    const p = { ax: l[i] / 2, az: -l[i + 1] / 2, ay: l[i + 2] / 2, bx: l[i + 3] / 2, bz: -l[i + 4] / 2, by: l[i + 5] / 2, half: width / 2 + 0.8,
+  for (const [index, [width, ...l]] of decks.entries()) if (width >= 2) for (let i = 0; i + 5 < l.length; i += 3) {
+    const p = { ax: l[i] / 2, az: -l[i + 1] / 2, ay: l[i + 2] / 2, bx: l[i + 3] / 2, bz: -l[i + 4] / 2, by: l[i + 5] / 2, half: width / 2 + (paths?.[index] ? 0 : 0.8),
       prevX: i ? l[i - 3] - l[i] : 0, prevZ: i ? l[i + 1] - l[i - 2] : 0,
       nextX: i + 8 < l.length ? l[i + 6] - l[i + 3] : 0, nextZ: i + 8 < l.length ? l[i + 4] - l[i + 7] : 0 };
     put(roads, p, Math.min(p.ax, p.bx) - p.half, Math.min(p.az, p.bz) - p.half, Math.max(p.ax, p.bx) + p.half, Math.max(p.az, p.bz) + p.half);
   }
-  const at = <T>(from: Map<string, T[]>, x: number, z: number): T[] => from.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? [];
 
-  /** The height of the raised road under someone's feet, if they are on one. */
+  /** The height of the raised road or railway bridge under someone's feet, if they are on one. */
   const bridge = (x: number, y: number, z: number) => {
-    let up = -Infinity;
+    let up = railway()?.deck(x, y, z) ?? -Infinity;
     for (const r of at(roads, x, z)) {
       const dx = r.bx - r.ax, dz = r.bz - r.az, t = Math.max(0, Math.min(1, ((x - r.ax) * dx + (z - r.az) * dz) / (dx * dx + dz * dz || 1)));
       // The round ends fill gaps on the outside of a bend. Over the next piece
@@ -53,8 +86,21 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
     return up;
   };
 
+  /** Someone who stands on a cliff or an uneven roof and walks into its next step stays there. Out past the outline could be a hundred meters away, at the foot of the cliff. */
+  const besideOf = (s: Solid, p: { x: number; y: number; z: number }, climb: number): [number, number] | null => {
+    for (const far of [0.15, 0.3, 0.6]) for (let k = 0; k < 12; k++) {
+      const x = p.x + Math.cos((k * Math.PI) / 6) * far, z = p.z + Math.sin((k * Math.PI) / 6) * far;
+      if (inside(s, x, z) && Math.abs(roof(s, x, z) - p.y) <= climb) return [x, z];
+    }
+    return null;
+  };
+
   return {
     ground, setSolids,
+    setStairs(stairs: Pit[]) {
+      walking = stairs.length ? sunk(earth, stairs) : earth;
+      sunken = nearPit([...pits, ...stairs]);
+    },
     /** The highest thing under someone's feet: the ground, a roof or a bridge. */
     floor(x: number, y: number, z: number) {
       const bore = tunnels.length ? tunnelAt(tunnels, x, y, z) : null;
@@ -64,12 +110,12 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
         // Some road decks leave a gap between the paving and the tunnel wall.
         if (bore.along >= 0 && bore.along <= bore.length) return bore.floor;
       }
-      let up = ground(x, z);
+      let up = Math.max(walking(x, z), laid(x, z));
       for (const s of at(walls, x, z)) {
         // Far below or above this roof.
         if (s.low > y + CLIMB || !inside(s, x, z)) continue;
         const high = roof(s, x, z);
-        if (high > up && high <= y + (y > ground(x, z) + 2 ? CLIMB : STEP)) up = high;
+        if (high > up && high <= y + (s.site ? 0 : y > ground(x, z) + 2 ? CLIMB : STEP)) up = high;
       }
       return Math.max(up, bridge(x, y, z));
     },
@@ -81,9 +127,9 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
     },
     /** Moves a round body out of any wall it is in, so it slides along instead of stopping. */
     push(p: { x: number; y: number; z: number }, radius: number, tall: number) {
-      let touched = false;
+      let touched = railway()?.push(p) ?? false;
       for (let round = 0; round < 3; round++) {
-        let moved = false;
+        let moved = false, lastX = 0, lastZ = 0;
         for (const s of at(walls, p.x, p.z)) {
           if (s.low > p.y + tall || s.high + 6 <= p.y) continue;
           let near = Infinity, nx = 0, nz = 0;
@@ -91,19 +137,45 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
           for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
             const ax = r[j].x, az = -r[j].y, dx = r[i].x - ax, dz = -r[i].y - az, t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1)));
             const ox = p.x - ax - dx * t, oz = p.z - az - dz * t, d = Math.hypot(ox, oz);
+            if (s.site && d < 1e-6) { near = 0; nx = -dz; nz = dx; break; }
             if (d < near) { near = d; nx = ox; nz = oz; }
           }
           const isIn = inside(s, p.x, p.z);
           if (!isIn && near >= radius) continue;
+          if (s.site) {
+            if (p.y >= roof(s, p.x, p.z)) continue;
+            const k = (isIn && near ? -1 : 1) / (near || Math.hypot(nx, nz));
+            nx *= k; nz *= k;
+            // In a sharp corner, slide along the first fence instead of back through it.
+            const by = isIn ? radius + near : radius - near, dot = nx * lastX + nz * lastZ, turn = nx * lastZ - nz * lastX;
+            const along = dot < 0 && Math.abs(turn) > 1e-6 ? Math.max(-1, Math.min(1, -by * dot / turn)) : 0;
+            p.x += nx * by - nz * along; p.z += nz * by + nx * along;
+            lastX = nx; lastZ = nz;
+            moved = touched = true;
+            continue;
+          }
+          // In a gate, people walk under the wall, and slide along its sides.
+          const gate = s.gates?.flatMap((g) => { const at = inGate(g, p.x, p.y, p.z), room = g.half - radius; return at && room > 0 && Math.abs(at.side) < g.half ? [{ ...at, room }] : []; })[0];
+          if (gate && Math.abs(gate.side) <= gate.room + 1e-6) continue;
+          if (gate && roof(s, p.x, p.z) > p.y + STEP) { const by = Math.sign(gate.side) * gate.room - gate.side; p.x += gate.sin * by; p.z += gate.cos * by; moved = touched = true; continue; }
           // Above this part of the roof there is no wall. From outside, look just past the edge.
-          const past = isIn || near < 1e-6 ? 0 : -(near + 0.4) / near, high = roof(s, p.x + nx * past, p.z + nz * past);
-          if (high <= p.y + (p.y > ground(p.x, p.z) + 2 ? CLIMB : STEP)) continue;
+          const past = isIn || near < 1e-6 ? 0 : -(near + 0.4) / near, high = roof(s, p.x + nx * past, p.z + nz * past), climb = p.y > ground(p.x, p.z) + 2 ? CLIMB : STEP;
+          if (high <= p.y + climb) continue;
+          // First somewhere right here at about the same height, so nobody on a roof or a cliff is moved down.
+          const back = isIn ? besideOf(s, p, climb) : null;
+          if (back) { [p.x, p.z] = back; moved = touched = true; continue; }
+          // A 3D model's outline also covers its courtyards and gardens. Step back to the nearest open spot, not out of the whole outline.
+          const free = isIn && s.rough ? clear(s, p, roof) : null;
+          if (free) { p.x = free[0]; p.z = free[1]; moved = touched = true; continue; }
           const k = near > 1e-6 ? (isIn ? -(near + radius) : radius - near) / near : 0;
           p.x += nx * k; p.z += nz * k;
           moved = touched = true;
         }
         if (!moved) break;
       }
+      // A tunnel that begins in a pit is a way through its wall.
+      const y = p.y, free: Ground = tunnels.length ? (x, z) => (tunnelAt(tunnels, x, y, z) ? -Infinity : walking(x, z)) : walking;
+      if (sunken(p.x, p.z) && pushIn(free, p, radius, STEP)) touched = true;
       const padding = radius + WALL_HALF;
       const bore = tunnels.length ? tunnelAt(tunnels, p.x, p.y, p.z, 0, padding) : null;
       if (!bore) return touched;
@@ -117,6 +189,12 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
     near(x: number, z: number, r: number) {
       const found = new Set<Solid>();
       for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const s of walls.get(`${i},${j}`) ?? []) found.add(s);
+      return [...found];
+    },
+    /** The pieces of raised road within some meters of a spot, and a little more. */
+    decksBy(x: number, z: number, r: number) {
+      const found = new Set<Piece>();
+      for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const p of roads.get(`${i},${j}`) ?? []) found.add(p);
       return [...found];
     },
     /** Everything standing near a line between two spots. */

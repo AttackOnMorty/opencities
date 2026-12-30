@@ -6,40 +6,68 @@ City data is made available under the [Open Database License 1.0 (ODbL)](https:/
 
 In short, you can use it for anything, including commercial work, if you:
 
-- **Credit it.** Show "© OpenStreetMap contributors" linked to openstreetmap.org/copyright, "OpenCities", and the other sources listed in that place's `place.json`. The viewer does this for you.
-- **Share improvements.** If you publish an improved version of the data, share it under the ODbL too. Your own app and images made from the map stay yours.
+- **Credit it.** Show "© OpenStreetMap contributors" linked to openstreetmap.org/copyright, "OpenCities", and the other sources listed in that place's `place.json`. The viewer does this for you. [ATTRIBUTION.md](ATTRIBUTION.md) has a credit to copy.
+- **Share improvements.** If you publish an improved version of the data, or something made from it, share the improved data under the ODbL too. Your own app and images made from the map stay yours.
 
 This summary is not the license. Please read the full text.
 
-## Not included: the music
+## Street name signs
 
-The background music on opencities.dev is not in this repository and is not covered by the MIT License or the ODbL. It was made with ElevenLabs Music through Higgsfield for the site only. Please don't copy or reuse it.
+The names, crossings and station entrances in `signs.json` come from OpenStreetMap under the ODbL, as does the City of Sydney boundary in `sydney-sign-border.json`. The [local and bilingual plates](packages/opencities/src/engine/explore/signs/DISTRICTS.md) list the sources for their designs, inscriptions and street limits. The viewer draws them with [SheetMetalSigns](https://github.com/andyszy/sheetmetalsigns/tree/7acc16e4e9492c4a385880b4fa08e48a42f102d2) ([MIT](packages/opencities/src/engine/explore/signs/LICENSE), © 2026 andyszy).
+
+Archivo Narrow, Barlow, Barlow Condensed, Cabin, Cinzel, Daikonic Transit Sans, DINish, Encode Sans Condensed, Gothic A1, Libre Baskerville, MetroSong TC, Overpass, Stardos Stencil and Tinos are under the SIL Open Font License 1.1. Roboto Slab is under the [Apache License 2.0](packages/opencities/src/engine/explore/signs/fonts/roboto-slab-Apache.txt). The [font list](packages/opencities/src/engine/explore/signs/FONTS.md) links to their sources and license texts and describes the subsets.
+
+The plain sign, the low signs on two legs and the 110 m viewing distance are adapted from [Jetpack City](https://github.com/dannomayernotabot/jetpack-city) (MIT, © 2026 dannomayernotabot). See [JETPACK-CITY-LICENSE](packages/opencities/src/engine/explore/signs/JETPACK-CITY-LICENSE). No colors were taken from its table by country, which gives no sources.
 
 ## Sources under other terms
 
+A place with sources of its own lists them in `SOURCES.md` in its folder, such as [Vancouver's](places/ca/vancouver/SOURCES.md). They are part of this license. Sources that many places share are here.
+
 - **Some websites and links to official records** in `about.json`, and names in other languages in `place.json`: from [Wikidata](https://www.wikidata.org/), in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
-- **Vancouver, BC:** street trees, parks, shoreline and building surveys from the City of Vancouver. Contains information licensed under the [Open Government Licence – Vancouver](https://opendata.vancouver.ca/pages/licence/).
-- **Vancouver, BC:** terrain, roof estimates and bridge profiles derived from [LidarBC](https://lidar.gov.bc.ca/) surface and ground grids. Contains information licensed under the [Open Government License – British Columbia](https://pub.data.gov.bc.ca/license/OGL-vbc2.0.pdf).
-- **Washington, DC:** aerial photos, laser scan and 3D buildings from the District of Columbia (DC GIS, Office of Planning, CyberCity 3D), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, recolored and simplified.
-- **Boston:** roof outlines and heights from the City of Boston Planning Department ([Buildings with Roof Breaks](https://data.boston.gov/dataset/boston-buildings-with-roof-breaks)), in the public domain under the [PDDL](https://opendatacommons.org/licenses/pddl/1-0/).
-- **New York:** building heights from the NYC Office of Technology and Innovation and trees from NYC Parks. City law (Administrative Code 23-502) publishes them without license requirements or restrictions on use.
-- **Tokyo:** ground heights, building heights and the shapes of ten landmarks from [Project PLATEAU](https://www.mlit.go.jp/plateau/) by Japan's Ministry of Land, Infrastructure, Transport and Tourism, under its [site policy](https://www.mlit.go.jp/plateau/site-policy/), which is compatible with [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and allows use under the ODbL. OpenCities averaged, simplified and recolored the data, and the ministry did not make or check the result. 出典：国土交通省 PLATEAUウェブサイト（https://www.mlit.go.jp/plateau/）を加工して作成
-- **Rio de Janeiro:** building outlines and heights ([Edificações, 2013](https://www.arcgis.com/home/item.html?id=124f1607b57d4292af5c0dfc2ff8572c)), ground heights ([Modelo Digital de Terreno, 2019](https://www.arcgis.com/home/item.html?id=4dd8af31ff8f4486802613a8d1a22f33)) and aerial photos ([Mosaico 2024](https://www.arcgis.com/home/item.html?id=64ca106e893945ce9657af09cc7c34f5)) from Instituto Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). OpenCities simplified the shapes, joined small houses into blocks, and cropped and recolored the photos. The city did not make or check the result.
-- **Hong Kong:** ground heights from [GEDTM30 v1.2](https://zenodo.org/records/18887460) by OpenGeoHub and the Open-Earth-Monitor project (Ho et al., 2025), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). OpenCities resampled them and lowered streets that were too steep.
-- **Sydney:** ground heights from the [5 m Digital Elevation Model](https://services.ga.gov.au/gis/rest/services/DEM_LiDAR_5m_2025/MapServer), © Commonwealth of Australia (Geoscience Australia), and trees from the [City of Sydney](https://services1.arcgis.com/cNVyNtjGVZybOQWZ/arcgis/rest/services/Trees/FeatureServer), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- **Fiordland:** ground heights from the [New Zealand 8 m Digital Elevation Model](https://github.com/linz/elevation) by Toitū Te Whenua LINZ; ground and building heights from the [Southland LiDAR 1 m scan (2020-2024)](https://github.com/linz/elevation) by Environment Southland and LINZ; photos from the [Southland 0.75 m Rural Aerial Photos (2005-2011)](https://github.com/linz/imagery) by The Southland Consortium and LINZ, and the [10 m Satellite Imagery (2024-2025)](https://github.com/linz/imagery) by LINZ. All are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). OpenCities resampled, blended, recolored and simplified them.
-- **Sagarmatha (Everest):** contains modified Copernicus Sentinel data 2022 (Sentinel-2, March 18, 2022), under the [Copernicus Sentinel data terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice), read through Microsoft's Planetary Computer, recolored and cropped. Summits are raised to the heights recorded in OpenStreetMap.
 - **Aerial photos elsewhere in the US:** USDA NAIP, public domain. Treetops in parks are found in the same photos, read through Microsoft's Planetary Computer.
 - **France:** building heights and materials from IGN's [BD TOPO](https://geoservices.ign.fr/bdtopo) and aerial photos from [BD ORTHO](https://geoservices.ign.fr/bdortho), under the [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/), cropped, recolored and simplified.
-- **Mount Fuji:** contains modified Copernicus Sentinel data 2023, read through Microsoft's Planetary Computer. Fine detail comes from the seamless photo in [GSI Tiles](https://maps.gsi.go.jp/development/ichiran.html), by the Geospatial Information Authority of Japan, edited by OpenCities.
-- **Bariloche:** contains modified Copernicus Sentinel data 2026 (Sentinel-2, January 9, 2026), under the [Copernicus Sentinel data terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice), read through Microsoft's Planetary Computer, recolored and cropped by OpenCities.
-  Houses that OpenStreetMap lacks come from the [Overture Maps Foundation](https://docs.overturemaps.org/attribution/) buildings theme: [Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), licensed by Microsoft under the [ODbL](https://opendatacommons.org/licenses/odbl/), and [Google Open Buildings](https://sites.research.google/open-buildings/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) or the ODbL. OpenCities simplified the shapes and joined them into blocks with estimated heights.
-- **Paris:** trees from the [City of Paris](https://opendata.paris.fr/explore/dataset/les-arbres/), under the ODbL.
-- **Turku:** ground, tree, bridge and building heights from the [laser scan of April 18, 2021](https://avoindata.suomi.fi/data/en_GB/dataset/turun-kaupungin-kaupunkitietomalli), and aerial photos of [June 26, 2022](https://avoindata.suomi.fi/data/en_GB/dataset/turun-ilmakuva-2022) and August 7, 2023, by the City of Turku, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, recolored and simplified.
-- **Warsaw:** building heights from the [3D building models](https://www.geoportal.gov.pl/pl/dane/inne-dane/modele-3d-budynkow/) (LoD1, 2024), and the shapes of eight landmarks measured from the [surface model (NMPT)](https://www.geoportal.gov.pl/pl/dane/numeryczny-model-pokrycia-terenu-nmpt/), both by Główny Urząd Geodezji i Kartografii (GUGiK), whose pages say they are free for any use, with the source named. OpenCities matched them to the map's buildings, and drew the shapes from them, OpenStreetMap and openly licensed photos.
+- **The Netherlands:** heights and shapes of roofs from [3DBAG](https://docs.3dbag.nl/en/copyright/) by tudelft3d and 3DGI, and aerial photos from Beeldmateriaal Nederland's [Luchtfoto 2025](https://data.overheid.nl/dataset/80585-luchtfoto-beeldmateriaal-2025-25cm-rgb-open-data), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trees come from the laser scan [AHN4](https://www.ahn.nl/), in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Mainland Portugal:** aerial photos from the [Ortofotos 25 cm, 2025](https://dados.gov.pt/pt/datasets/ortofotos-25-cm-portugal-continental-2025/) by Direção-Geral do Território, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, recolored and simplified. Treetops in parks are found in the same photos. Ground heights in Nazaré come from the same agency's [laser scan of 2024 and 2025](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/), CC BY 4.0, read through [Mapterhorn](https://mapterhorn.com/attribution) and simplified. Houses there that OpenStreetMap lacks come from the Overture Maps Foundation (Global ML Building Footprints, licensed by Microsoft under the ODbL).
 - **Laser scans and US ground heights:** US Geological Survey, public domain.
 - **Ground heights in places made with `npm run new`:** [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), which combines several open sources.
-- **Landmark shapes** in San Francisco, Chicago and London come from the three MIT projects below, changed to fit this map.
+- **Landmark shapes** in San Francisco, Chicago, London, Itahari and Singapore come from the five MIT projects below, changed to fit this map.
+- **Cities of a million people or more** that `/dev/metrics` counts, in `site/src/data/million.json`: the populated places of [Natural Earth](https://www.naturalearthdata.com/), public domain, without their countries.
+
+## Street furniture
+
+The spots in `furniture.json` come from OpenStreetMap under the ODbL. The viewer estimates extra spots near crossings. The shapes, colors and spacing are adapted from [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/tree/6c0b6cc), revision `6c0b6cc`, Copyright (c) 2026 dannomayernotabot, under the MIT license below.
+
+## Jetpack City (github.com/dannomayernotabot/jetpack-city)
+
+The trees seen while roaming adapt Jetpack City's `src/scene/flora` geometry, growth, light and wind, including the lighter trees in `grow.ts` and the changes between levels in `index.ts`. The pictures in `site/public/drive` are repacked from its flora cards and bark, including the tropical additions in the `claude/project-thread-koliwq` branch of [andyszy/jetpack-city](https://github.com/andyszy/jetpack-city/tree/claude/project-thread-koliwq).
+
+- [Poly Haven](https://polyhaven.com/) (CC0): `fir_tree_01` twigs for the fir and hemlock boughs; `bark_brown_02`, `japanese_cedar_bark`, `bark_platanus` and `sakura_bark` for the four barks, including slopes and heights.
+- [ambientCG](https://ambientcg.com/) (CC0): `LeafSet010` for both sizes of lobed leaf, `LeafSet024` for the oval leaves and `LeafSet022` for the glossy leaves.
+- The cedar spray in `tools/plants/cards.mjs` and the feather palm, monkeypod and ficus in `tools/plants/palms.mjs` are drawn, not scans. The palm is not a scanned fern.
+
+The rooms seen through shop windows, how we choose them by trade and the awnings above them are adapted from Jetpack City.
+
+MIT License
+
+Copyright (c) 2026 dannomayernotabot
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ## Slop San Francisco (github.com/unable12/slop-sanfrancisco)
 
@@ -114,6 +142,113 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Streetahari (github.com/Aayush0966/Streetahari)
+
+MIT License
+
+Copyright (c) 2026 Aayush Budhathoki
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Singaride (github.com/rajivjc/singaride)
+
+MIT License
+
+Copyright (c) 2026 Rajiv Cheriyan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Jetpack City (github.com/dannomayernotabot/jetpack-city)
+
+**Mix of vehicles:** how often each kind drives in a country follows its table. The vehicles themselves are OpenCities' own.
+
+**Rain on the streets:** the way to tell ground that holds water from ground that sheds it, and the rings of the drops, are adapted from its `src/scene/ground.ts`.
+
+MIT License
+
+Copyright (c) 2026 dannomayernotabot
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## The globe
 
-The globe on the site uses NASA's Blue Marble picture and Natural Earth's country borders. Both are public domain.
+The globe on the site uses NASA's Blue Marble picture, which is public domain.
+
+The sharp squares in `site/public/brand/earth/`, which the contributors globe shows up close, are cut from [Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) with topography and bathymetry, July 2004. Credit: NASA Earth Observatory. NASA lets everyone use its pictures [with credit](https://www.nasa.gov/nasa-brand-center/images-and-media/) (checked 2026-12-28).
+
+The large cities that are still open, in `site/src/lib/cities.json`, are the populated places of a million people or more from [Natural Earth](https://www.naturalearthdata.com/), also public domain. The page leaves out the countries.
+
+## The sky
+
+The following adaptations are under the MIT License:
+
+- [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/tree/b0eb1f9/src/scene): air, clouds, dome, haze, reflections in glass, light settings and drawing across frames. Copyright (c) 2026 dannomayernotabot
+- [Cloud Lab](https://github.com/lovisdotio/cloud-lab/blob/ca81df1/engine/library.mjs): lighting values from alpine, dawn, gold, ember and moon. Copyright (c) 2026 Lovis Odin
+- [Holo](https://github.com/andyszy/holo/tree/e1632d7/src/world): only the sky-light blend, sky rotation and Milky Way code, released under MIT for this contribution. Copyright (c) 2026 andyszy
+- [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/blob/a9c50f4/src/scene/film/lens.ts): the sun's flare in the lens. Copyright (c) 2026 dannomayernotabot
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

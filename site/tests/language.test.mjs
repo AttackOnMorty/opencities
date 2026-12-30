@@ -24,6 +24,9 @@ for (const l of Object.keys(LANGUAGES)) test(`${l} says everything English does,
     assert.deepEqual(marks(words[k]), marks(en[k] ?? en[k.replace(/_\w+$/, "_other")]), k);
   }
 });
+test("every language has 100 different names for avatars", () => {
+  for (const l of Object.keys(LANGUAGES)) assert.equal(new Set(read(l)["walk.names"].split("|").map((x) => x.trim()).filter((x) => x && x.length <= 24)).size, 100, l);
+});
 test("the first visit follows the browser, and falls back to English", () => {
   assert.equal(choose([null, "fr-CA", "en"]), "fr");
   assert.equal(choose([null, "nl-NL", "ja"]), "ja");
@@ -51,20 +54,28 @@ test("counting and filling gaps", () => {
   assert.deepEqual(says("he", 1, 2, 5), ["גשר אחד", "שני גשרים", "5 גשרים"]);
   assert.deepEqual(says("ar", 1, 2, 5, 11).map((s) => s.replace(/^\S*\d\S* |^[٠-٩]+ /, "")), ["جسر واحد", "جسران", "جسور", "جسرًا"]);
   assert.deepEqual(says("fi", 1, 5), ["1 silta", "5 siltaa"]);
+  assert.deepEqual(says("ne", 1, 1300), ["१ पुल", "१,३०० पुल"]);
+  assert.equal(textIn(read("ne"), "ne").t("tour.short", { seen: 3, all: 5 }), "भ्रमण ३/५");
+  const ne = textIn(read("ne"), "ne");
+  assert.equal(ne.t("walk.in", { place: "इटहरी" }), "इटहरीमा घुम्नुहोस्");
+  assert.equal(ne.t("walk.in", { place: "Boston" }), "Boston मा घुम्नुहोस्");
+  assert.equal(ne.t("tour.toured", { place: "पेरिस" }), "मैले पेरिस माथि उडान भरेँ");
+  assert.equal(english.t("tour.short", { seen: 3, all: 5 }), "Tour 3/5");
   assert.equal(english.t("back", { place: "Boston" }), "Back to Boston");
 });
 test("the address decides the language first", () => {
   const says = (...a) => { const d = { lang: "en", setAttribute() {}, removeAttribute() {} }; early(d, ...a); return d.lang; }, k = "opencities-language";
   assert.equal(says("/zh", ["en-US"], { [k]: "fr" }), "zh");
-  assert.equal(says("/zh/us/boston", ["en-US"]), "zh");
+  assert.equal(says("/boston/zh", ["en-US"]), "zh");
   assert.equal(says("/", ["en-US"], {}, { [k]: "zh" }), "en");
   assert.equal(says("/about", ["en-US"], {}, { [k]: "zh" }), "zh");
-  assert.equal(says("/es/madrid", ["en-US"]), "en");
+  assert.equal(says("/madrid", ["en-US"], {}, { [k]: "zh" }), "en");
 });
 test("addresses keep their page in every language", () => {
-  for (const [path, language, rest] of [["/", null, "/"], ["/zh", "zh", "/"], ["/zh/", "zh", "/"], ["/fr/use", "fr", "/use"], ["/ja/us/new-york", "ja", "/us/new-york"], ["/es/madrid", null, "/es/madrid"], ["/es/es/madrid", "es", "/es/madrid"]]) assert.deepEqual(readAddress(path), { language, rest }, path);
-  for (const path of ["/about", "/contributors", "/contributors/someone/us/boston"]) assert.equal(readAddress(path), null, path);
+  for (const [path, language, rest] of [["/", null, "/"], ["/zh", "zh", "/"], ["/zh/", "zh", "/"], ["/fr/use", "fr", "/use"], ["/new-york/ja", "ja", "/new-york"], ["/madrid", null, "/madrid"], ["/madrid/es", "es", "/madrid"], ["/ar", "ar", "/"]]) assert.deepEqual(readAddress(path), { language, rest }, path);
+  for (const path of ["/about", "/contributors", "/contributors/someone/boston", "/tours/tokyo", "/fr/paris"]) assert.equal(readAddress(path), null, path);
   assert.equal(addressIn("zh", "/"), "/zh");
-  assert.equal(addressIn("zh", "/use?place=us/boston"), "/zh/use?place=us/boston");
-  assert.equal(addressIn("en", "/us/boston"), "/us/boston");
+  assert.equal(addressIn("zh", "/use?place=boston"), "/zh/use?place=boston");
+  assert.equal(addressIn("en", "/boston"), "/boston");
+  assert.equal(addressIn("fr", "/paris?building=w1"), "/paris/fr?building=w1");
 });

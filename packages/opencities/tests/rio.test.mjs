@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import sharp from "sharp";
 import { mergeHouses } from "../src/builder/blocks.mjs";
-import { evenLight, fillGaps, photosAt, sinkSea, stepsOf } from "../src/builder/ground.mjs";
+import { evenLight, fillGaps, PHOTOS, photosAt, sinkSea, stepsOf } from "../src/builder/ground.mjs";
 import { cityGround, hasMountains } from "../src/builder/records.mjs";
 import { groundIn, pieceOf, setbacks, unmapped } from "../src/builder/rio.mjs";
 
@@ -38,8 +38,9 @@ test("ground is read between heights, and unknown over the sea", () => {
 });
 
 test("Rio's photos and mountains stay in Rio", async () => {
-  assert.ok(photosAt("br", [-22.944, -43.193]));
-  assert.equal(photosAt("br", [-23.55, -46.63]), null);
+  assert.equal(photosAt("br", [-22.944, -43.193]), PHOTOS.br);
+  assert.notEqual(photosAt("br", [-23.55, -46.63]), PHOTOS.br);
+  assert.equal(photosAt("br", [-23.95, -46.33]), null);
   assert.ok(photosAt("fr", [48.85, 2.35]));
   assert.equal(photosAt("jp", [35.67, 139.75]), null);
   assert.equal(hasMountains([-22.944, -43.193]), true);
@@ -70,4 +71,10 @@ test("far hills sink where the coastline says there is sea", () => {
 test("blocks on a steep hill stay small", () => {
   const houses = Array.from({ length: 12 }, (_, i) => ({ ring: box(i * 9, 0, 8), height: 6 })), flat = mergeHouses(houses, [], 400, 1), steep = mergeHouses(houses, [], 400, 1, ([x]) => x / 4);
   assert.ok(steep.length > flat.length);
+});
+
+test("a city's sections get the map's buildings too, and Rio keeps its own height limit", async () => {
+  const { CITIES } = await import("../src/builder/records.mjs"), rio = CITIES.find((c) => c.source?.url.includes("124f1607b57d4292af5c0dfc2ff8572c")), ring = [[0, 0], [1, 0], [1, 1]];
+  assert.deepEqual(rio.sections([{ home: 1, m: 9, ring }, { home: 1, m: 20, ring }], [{}], [{}]), []);
+  assert.equal(rio.sections([{ home: 1, m: 9, ring }, { home: 1, m: 60, ring }], [{}], [{}]).length, 2);
 });

@@ -1,24 +1,36 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type Shown, type Time } from "opencities/engine";
-import { Music } from "./music";
+import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type ShopCard, type Shown, type Time } from "opencities/engine";
 import { NearButton, type OnNear, remember } from "./near";
-import { track } from "@/lib/analytics";
-import { type Listed } from "@/lib/brand";
+import { Weekly } from "./weekly";
+import { track, versionOf } from "@/lib/analytics";
+import { fullName, type Listed, where } from "@/lib/brand";
+import { HERE } from "@/lib/early";
 import { Divider, WIDTH } from "./divider";
 import { Footer, Header } from "./header";
-import { ContributePanel, PickedPanel, UsePanel } from "./panels";
+import { ContributePanel, type ContributeTab, PickedPanel, UsePanel } from "./panels";
+import type { OpenCity, Part } from "@/lib/cities";
 import { Explorers } from "./explorers";
+import { BuiltBy, MakersPanel } from "./makers";
+import type { Here, Target } from "./finds";
 import { Search } from "./search";
-import { addressIn, readAddress } from "@/lib/language";
-import { Back, usePlaces, useText, useWhere } from "./text";
+import { addressIn, localeOf, pathOf, readAddress } from "@/lib/language";
+import { Back, usePlaces, useText } from "./text";
+import { CAMERA, PhotoTools } from "./photo";
+import { REPORTS } from "@/lib/report";
+import { Tool } from "./tool";
 import { Handle, type Height, HEIGHTS } from "./sheet";
 import { badgeOf, landmarkIn, nextOf, seenOf } from "@/lib/tour";
 import { type Burst, Confetti } from "./confetti";
+import { BAR, Down, HEAD } from "./bar";
 import { Cheer, progress, TourButton, TourNext, useProgress } from "./tour";
-import { Walk, WalkButton } from "./walk";
+import { type Ridden, Shop, type Voyage, MapButton, Walk, WalkButton, VR } from "./walk";
+import { ClickHint, FreeHint, JumpHint, Spot, useGuide } from "./guide";
 import { type Sky, TimeOfDay, Weather } from "./weather";
+import { useHeadset } from "@/lib/headset";
+import { type Invited, invitedTo, joinRoom } from "@/lib/live";
+import { wayTo } from "@/lib/roaming";
 
 const Explore = dynamic(() => import("./explore").then((m) => m.Explore), { ssr: false });
 const World = dynamic(() => import("./world").then((m) => m.World), { ssr: false });
@@ -31,11 +43,21 @@ export type To = { page?: Page; building?: string; /** Goes on from the last pag
 const beside = () => matchMedia("(min-width: 64rem)").matches;
 
 export function Home({ places: all, id, page, building, touring, onGo }: { places: Listed[]; id: string; page?: Page; building?: string; /** A link asked for the tour, so it starts right away. */ touring?: boolean; onGo: (id: string, to?: To) => void }) {
-  const { t, language } = useText(), { where } = useWhere(), said = useRef("");
+  const { t, count, language } = useText(), said = useRef("");
   const places = usePlaces(all);
-  const [picked, setPicked] = useState<Picked | null>(null), exploring = page === "explore", world = page === "contribute", away = exploring || world, panel = page === "contribute" ? "add" : page === "use" ? "use" : picked ? "picked" : "home";
+  const [picked, setPicked] = useState<Picked | null>(null), [crew, setCrew] = useState<string | null>(null), exploring = page === "explore", world = page === "contribute", away = exploring || world, panel = page === "contribute" ? "add" : page === "use" ? "use" : picked ? "picked" : crew === id ? "makers" : "home";
   // What someone searched for stays out of the address. A crafted link could otherwise put words into the prompt people copy.
   const [subject, setSubject] = useState("");
+  // The large cities still open are a tab of Contribute, with rings on its globe. Their list loads when somebody opens it.
+  const [tab, setTab] = useState<ContributeTab>("prompt"), [still, setStill] = useState<{ open: OpenCity[]; parts: Part[] } | null>(null), [part, setPart] = useState<number | null>(null), [wish, setWish] = useState<number | null>(null);
+  useEffect(() => { const to = new URLSearchParams(location.search).get("tab"); if (page === "contribute" && (to === "open" || (to === "reported" && REPORTS))) setTab(to); }, [page]);
+  useEffect(() => {
+    if (tab !== "open" || still) return;
+    let here = true;
+    void Promise.all([import("@/lib/cities"), import("@/lib/cities.json")]).then(([{ stillOpen }, { default: cities }]) => { if (here) setStill(stillOpen(cities as Parameters<typeof stillOpen>[0], all)); }).catch(() => {});
+    return () => { here = false; };
+  }, [tab, still, all]);
+  const turnTab = (to: ContributeTab) => { const q = new URLSearchParams(location.search); if (to !== "prompt") q.set("tab", to); else q.delete("tab"); history.replaceState(null, "", location.pathname + (q.size ? `?${q}` : "")); setTab(to); setWish(null); setPart(null); };
   const [load, setLoad] = useState<{ id: string; state: "loading" | "ready" | "failed" | "no3d"; tileError: boolean }>({ id, state: "loading", tileError: false });
   const [attempt, setAttempt] = useState(0);
   const retry = () => { setLoad({ id, state: "loading", tileError: false }); setAttempt((n) => n + 1); };
@@ -44,35 +66,108 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // The weather and time of day stay the same from one city to the next.
   const [sky, setSky] = useState<Sky>(null), skyNow = useRef<Sky>(null);
   const change = (to: Sky) => { skyNow.current = to; setSky(to); city.current?.weather(to); };
+  // Null until someone presses the flower, so the trees bloom by themselves in spring.
+  const [bloom, setBloom] = useState<boolean | null>(null), bloomNow = useRef<boolean | null>(null);
+  const flower = (to: boolean) => { bloomNow.current = to; setBloom(to); city.current?.bloom(to); };
   // Shown once, the first time someone touches the map.
   const [hint, setHint] = useState<"new" | "shown" | "done">("new");
   useEffect(() => { if (hint !== "shown") return; const t = setTimeout(() => setHint("done"), 5000); return () => clearTimeout(t); }, [hint]);
   const [time, setTime] = useState<Time>("afternoon"), timeNow = useRef<Time>("afternoon");
-  const pass = (to: Time) => { timeNow.current = to; setTime(to); city.current?.time(to); };
+  const pass = (to: Time) => {
+    timeNow.current = to; setTime(to); city.current?.time(to);
+    const zone = city.current?.place.clock;
+    setNote(to === "night" && zone ? { clock: new Intl.DateTimeFormat(localeOf(language), { hour: "numeric", minute: "2-digit", timeZone: zone }).format() } : null);
+  };
   const settle = useCallback((h: Height) => setHeight((was) => { setRising(was === "closed" && h !== "closed"); return h; }), []);
-  // Walking fills the page, and leaving goes back to the map as it was.
-  const [stop, setStop] = useState<Landmark | null>(null), [walk, setWalk] = useState<"pick" | "walk" | null>(null), wasFull = useRef(false);
-  // While someone walks, the panel shows only when they choose a building.
-  const reading = walk === "walk" && panel === "picked";
-  // A flight to a landmark keeps the panel beside the map, so the map doesn't change size at every stop. This holds it until the landmark's page is there.
-  const [boarding, setBoarding] = useState(false), sided = !full || reading || (walk === "walk" && boarding);
+  // Walking keeps the panel beside the city. Full screen is only for whoever asks for it.
+  /** Someone wears a headset, where the tour can't take them anywhere yet. */
+  const [worn, setWorn] = useState(false);
+  /** Photo mode, on the map or while the camera circles someone who roams: only the city and its few buttons show. */
+  const [photo, setPhoto] = useState(false);
+  const [stop, setStop] = useState<Landmark | null>(null), [walk, setWalk] = useState<"pick" | "walk" | null>(null);
+  // Full screen stays full: a chosen building's page waits in the panel until someone leaves full screen themselves.
+  const chosen = walk === "walk" && panel === "picked", reading = chosen && !full;
+  // A flight to a landmark holds the panel still until the landmark's page is there.
+  const [boarding, setBoarding] = useState(false);
+  /** Whether the panel is beside the map, as on a computer. Until this runs, the classes below decide by the width. */
+  const [wide, setWide] = useState(true);
+  useEffect(() => { const m = matchMedia("(min-width: 64rem)"), set = () => setWide(m.matches); set(); m.addEventListener("change", set); return () => m.removeEventListener("change", set); }, []);
+  // On a phone the header and the panel would take the room that the stick and the buttons need, most of all with the phone on its side. So they wait out of sight while someone roams, and the panel comes over the city when a building is chosen.
+  const tucked = walk === "walk" && !wide && !full, sided = !full && !photo && (!tucked || chosen || Boolean(page));
   const place = places.find((p) => p.id === id)!;
   said.current = t("map.label", { place: place.name });
-  const stroll = (to: "walk" | null) => { if (!to) { setStop(null); setAim(null); setCheer(null); setBoarding(false); } if (to) { track("roam started", { place: id }); wasFull.current = full; setFull(true); } else if (walk === "walk") setFull(wasFull.current); setWalk(to); };
+  /** They pressed the headset button on the map, so roaming starts right in VR. */
+  const [intoVr, setIntoVr] = useState(false);
+  const stroll = (to: "walk" | null) => { setIntoVr(false); if (!to) { setFound(null); setAgain(false); setStop(null); setArrive(null); setAim(null); setCheer(null); setBoarding(false); } if (to) track("roam started", { place: id });
+    setWalk(to);
+  };
+  // The first hints: the roam button, then jumping, then a building, then the city is theirs.
+  const [guide, setGuide] = useGuide(), guideNow = useRef(guide), roam = useRef<HTMLDivElement>(null);
+  guideNow.current = guide;
+  useEffect(() => { if (walk === "walk" && (guide === "roam" || guide === "wait")) setGuide("jump"); }, [walk, guide, setGuide]);
   const strollNow = useRef(stroll);
   strollNow.current = stroll;
   /** The map on the screen. Roaming into the next city changes it without opening anything again. */
   const layer = useRef<{ node: HTMLElement; remove: () => void } | null>(null), passed = useRef<string | null>(null), idNow = useRef(id);
   idNow.current = id;
+  const strolling = useRef(false);
   /** The area someone roamed into, when it isn't the city in the address. */
   const [area, setArea] = useState<Region | null>(null), areaNow = useRef(area);
+  /** The city on the screen, which can be the next one someone roamed into. */
+  const under = (walk === "walk" && places.find((p) => p.id === area?.id)) || place;
   areaNow.current = area;
   // The address follows a moment after someone roams into the next city, whose map is already here.
-  const state = load.id === id || load.id === area?.id ? load.state : "loading", tileError = state === "ready" && load.tileError;
+  const state = load.id === id || load.id === area?.id || walk === "walk" ? load.state : "loading", tileError = state === "ready" && load.tileError;
   const [roamed, setRoamed] = useState(0);
-  useEffect(() => { if (passed.current === null) { setRoamed((n) => n + 1); strollNow.current(null); } }, [id]);
-  // Choosing a building closes Contribute or Use, which is no reason to stop walking.
-  useEffect(() => { if (page) strollNow.current(null); }, [page]);
+  /** Whoever roams keeps roaming in the next city, as the same person. `mingles` is whether they were in Public, and `ridden` what they rode. */
+  const [again, setAgain] = useState(false), mingles = useRef<boolean | null>(null), ridden = useRef<Ridden | null>(null), last = useRef(id), roams = useRef(false);
+  roams.current = walk === "walk" || (walk === "pick" && again);
+  /** Takes someone in avatar mode to another city, with their ride and everybody on it. */
+  const voyage = useRef<Voyage | null>(null), landed = useRef(id);
+  landed.current = load.id;
+  const course = (to: string) => wayTo(to, { roaming: strolling.current && city.current !== null, here: landed.current, connected: Boolean(voyage.current?.ready()) });
+  const courseNow = useRef(course);
+  courseNow.current = course;
+  useEffect(() => {
+    const moved = last.current !== id, on = roams.current;
+    last.current = id;
+    // Choosing an avatar for the first time is no roaming yet, and the choice would cover the page.
+    if (!moved) { if (page && walk === "pick" && !again && !arrive && !stop && !intoVr) strollNow.current(null); return; }
+    // They walked, drove or flew across, or they travel there from here.
+    if (passed.current !== null || courseNow.current(id) !== "open") return;
+    // The city opens anew, and they start in it as they were.
+    setRoamed((n) => n + 1);
+    strollNow.current(null);
+    if (on) { setAgain(true); setWalk("pick"); }
+  }, [id, page]);
+  /** Another avatar in the same spot, on the same ride. */
+  const redress = () => {
+    const p = landed.current === id && !areaNow.current?.link ? city.current?.pass() : null;
+    stroll(null);
+    if (p) setArrive({ at: p.at, y: p.y, facing: p.yaw });
+    setAgain(true); setWalk("pick"); setRoamed((n) => n + 1);
+  };
+  // An invitation from someone who roams here: its ending leaves the address, and the visitor starts right where it leads.
+  const [arrive, setArrive] = useState<Invited | null>(null), sent = useRef<Invited | null>(null);
+  useEffect(() => {
+    // Kept, because React runs this twice while developing, and the address holds it only the first time.
+    const to = (sent.current ??= invitedTo(location.search));
+    if (!to) return;
+    history.replaceState(history.state, "", location.pathname);
+    if (to.room && to.pass) joinRoom(to.room, to.pass);
+    setArrive(to); setWalk("pick");
+  }, []);
+
+  // Photo mode on the map: names step aside, Escape ends it, and so does leaving the map.
+  const posing = photo && !walk;
+  useEffect(() => {
+    if (!posing) return;
+    if (away || world) return setPhoto(false);
+    const c = city.current, key = (e: KeyboardEvent) => { if (e.key === "Escape") setPhoto(false); };
+    c?.bare(true);
+    addEventListener("keydown", key);
+    return () => { c?.bare(false); removeEventListener("keydown", key); };
+  }, [posing, away, world, load, area]);
 
   // The map fills the page, and the whole screen where the browser allows it. iPhones only allow the first.
   const fill = (on: boolean) => {
@@ -82,11 +177,13 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   };
   useEffect(() => {
     if (!full) return;
-    const left = () => { if (!document.fullscreenElement && !walk) setFull(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape" && !walk) setFull(false); };
+    const left = () => { if (!document.fullscreenElement) setFull(false); }, key = (e: KeyboardEvent) => { if (e.key === "Escape" && !walk) setFull(false); };
     document.addEventListener("fullscreenchange", left);
     addEventListener("keydown", key);
     return () => { document.removeEventListener("fullscreenchange", left); removeEventListener("keydown", key); };
   }, [full, walk]);
+  // A city that can't open has nowhere to roam.
+  useEffect(() => { if (again && walk === "pick" && (state === "failed" || state === "no3d")) strollNow.current(null); }, [again, walk, state]);
   changed.current = onGo;
   const reveal = useCallback((same = false) => { if (!same) side.current?.scrollTo(0, 0); setHeight((h) => (h === "closed" ? "open" : h)); setOpen(true); }, []);
   useEffect(() => { if (page === "contribute" || page === "use") reveal(); }, [page, reveal]);
@@ -96,7 +193,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   const [seen, setSeen] = useState(!away);
   if (!away && !seen) setSeen(true);
 
-  const listenNow = useRef<(node: HTMLElement) => Partial<Options>>(() => ({})), dressNow = useRef<(c: CityView) => void>(() => {}), strolling = useRef(false);
+  /** Where a search leads: what is still to be reached, the latest one, whether someone is on their way to its city, and the page of a shop. */
+  const sought = useRef<Target | null>(null), seek = useRef(0), sailing = useRef<object | null>(null), [moored, setMoored] = useState(0), [found, setFound] = useState<ShopCard | null>(null);
+  const listenNow = useRef<(node: HTMLElement) => Partial<Options>>(() => ({})), dressNow = useRef<(c: CityView) => void>(() => {});
   /** The map of the city next door, while it opens behind the one on the screen. */
   const ahead = useRef<{ id: string; stop: () => void } | null>(null), crossNow = useRef<(to: Region, shown: Shown) => void>(() => {});
   /** Someone moved the view into the next city. Both maps already draw both cities, so the change can't be seen. */
@@ -136,7 +235,16 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   }, []);
   // The tour of the city on the screen, which can be the next one someone roamed into.
   const [tour, setTour] = useState<{ id: string; stops?: Landmark[] }>({ id }), [aim, setAim] = useState<string | null>(null), aimNow = useRef(aim), flying = useRef(false), told = useProgress();
+  /** Whether a headset is there, for the VR button beside the weather and the one while roaming. */
+  const headset = useHeadset(flying);
+  /** Whether the column of map buttons is folded away, and where the VR button goes in it while roaming. */
+  const [folded, setFolded] = useState<boolean | null>(null), [vrSlot, setVrSlot] = useState<HTMLElement | null>(null), [barSlot, setBarSlot] = useState<HTMLElement | null>(null);
+  // It starts folded on a phone. Until this runs, the classes below decide by the width, so nothing jumps.
+  useEffect(() => setFolded((f) => f ?? !beside()), []);
   const [burst, setBurst] = useState<Burst | null>(null), [cheer, setCheer] = useState<{ text: string; half: boolean; next?: Landmark } | null>(null), [party, setParty] = useState<{ id: string; fresh: boolean } | null>(null);
+  const pointing = guide === "roam" && panel === "home" && !walk && !away && state === "ready" && !party;
+  // The first A/B test has two identical versions, to check that visitors are split and counted right. So the answer changes nothing.
+  useEffect(() => { if (pointing) void versionOf("two-identical-versions"); }, [pointing]);
   aimNow.current = aim;
   const pin = useCallback((c: CityView, to: string | null) => { const stops = c.place.landmarks ?? []; c.tour(stops.map((s) => ({ ...s, name: landmarkIn(s, language) })), seenOf(progress.read(), c.place.id, stops), to); }, [language]);
   const pinNow = useRef(pin);
@@ -175,14 +283,17 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   const lead = useCallback((stop: Landmark) => { const at = city.current?.place.id; if (at && progress.begin(at)) track("tour started", { place: at }); setCheer(null); setAim(stop.id); if (strolling.current && beside()) city.current?.open(stop); else city.current?.select(null); if (strolling.current) void fly(stop); else { setBoarding(beside()); setStop(stop); setWalk("pick"); } }, [fly]);
   /** Someone went back to the map, so clicks there leave them on it. */
   const settled = useRef(false);
+  /** Ends avatar mode. Only "Map view" does this, and closing the first choice of an avatar. */
+  const toMap = () => { if (walk === "walk") settled.current = true; stroll(null); };
   const leadNow = useRef(lead), begins = useRef(stop);
   leadNow.current = lead; begins.current = stop;
   useEffect(() => { if (walk !== "walk" || !begins.current) return; const s = begins.current; if (beside()) city.current?.open(s); const go = setTimeout(() => void fly(s), 900); return () => clearTimeout(go); }, [walk, fly]);
-  /** A friend's badge led here, so the tour starts once the city is ready. */
-  const asked = useRef(touring);
-  useEffect(() => { if (!asked.current || load.state !== "ready" || !tour.stops) return; asked.current = false; const next = nextOf(progress.read(), tour.id, tour.stops); if (next) lead(next); }, [load.state, tour, lead]);
+  /** A friend's badge led here, or someone pressed the tour while the city was loading, so it starts once the city is ready. */
+  const asked = useRef(touring ? id : null);
+  useEffect(() => { if (!asked.current || load.state !== "ready" || !tour.stops) return; const next = asked.current === tour.id && nextOf(progress.read(), tour.id, tour.stops); asked.current = null; if (next) lead(next); }, [load.state, tour, lead]);
   /** What a map tells the page, for as long as it is the one on the screen. */
   const listen = useCallback((node: HTMLElement): Partial<Options> => ({
+    trafficUrl: "/drive/traffic",
     onTileError: (failed) => { if (layer.current?.node === node) setLoad((l) => ({ ...l, tileError: failed })); },
     onEdge: (to) => enter(node, to),
     // A gold pin flies people there, and a checked one opens its page.
@@ -194,19 +305,30 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       const same = Boolean(p) && p!.type !== "business" && p!.id === had.current;
       setPicked(p);
       if (p) setBoarding(false);
+      seek.current++; setFound(null);
+      if (p && guideNow.current === "click") setGuide("free");
       // Clicking empty ground changes the page only if it closes a building.
       if (p || had.current !== null) changed.current(idNow.current, { building: p && p.type !== "business" ? p.id : undefined });
       had.current = p ? (p.type === "business" ? "" : p.id) : null;
       if (p) reveal(same);
     },
   }), [reveal, enter]);
-  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.time(timeNow.current); pinNow.current(c, null); }, []);
+  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.bloom(bloomNow.current); c.time(timeNow.current); pinNow.current(c, null); }, []);
 
   useEffect(() => {
     if (!seen) return;
-    const close = () => { if (passed.current !== null) return; ahead.current?.stop(); city.current = null; layer.current?.remove(); layer.current?.node.remove(); layer.current = null; };
+    const close = () => { if (passed.current !== null || (idNow.current !== id && courseNow.current(idNow.current) !== "open")) return; ahead.current?.stop(); city.current = null; layer.current?.remove(); layer.current?.node.remove(); layer.current = null; };
     // The map of this city is already here, because someone roamed into it.
     if (passed.current === id) { passed.current = null; return close; }
+    // Someone in avatar mode goes there from the map on the screen, which stays until they arrive.
+    const way = courseNow.current(id);
+    if (way === "stay") { sailing.current = null; voyage.current?.stay(); return close; }
+    if (way === "travel") {
+      const trip = (sailing.current = {});
+      void voyage.current!.go(id).then((there) => { if (sailing.current === trip) { sailing.current = null; if (there) setMoored((n) => n + 1); else if (landed.current !== id) sought.current = null; } if (!there && strolling.current && idNow.current === id && landed.current !== id) changed.current(landed.current, { replace: true }); });
+      return close;
+    }
+    sailing.current = null;
     setLoad({ id, state: "loading", tileError: false });
     setArea(null);
     const node = document.createElement("div");
@@ -214,8 +336,10 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     box.current!.append(node);
     const mine = () => layer.current?.node === node;
     layer.current = { node, remove: () => {} };
+    // From here the viewer asks for the map itself. See lib/early.ts.
+    document.documentElement.setAttribute(HERE, "");
     layer.current.remove = mountCity(node, {
-      ...listen(node), place: id, base: "/places", label: said.current,
+      ...listen(node), place: id, base: "/places", preloaded: true, label: said.current,
       onReady: (c) => { if (!mine()) return; city.current = c; setLoad((l) => ({ ...l, state: "ready" })); setTour({ id: c.place.id, stops: c.place.landmarks }); setAim(null); dress(c); if (wanted.current) { c.select(wanted.current); wanted.current = undefined; } },
       onError: (e) => { if (mine()) setLoad({ id, state: /3D/.test(e.message) ? "no3d" : "failed", tileError: false }); },
     });
@@ -229,19 +353,27 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     setTour({ id: shown.view.place.id, stops: shown.view.place.landmarks }); setAim(null);
     setPicked(null); had.current = null;
     setArea(to);
-    if (to.link || to.id === idNow.current) return;
-    passed.current = to.id;
+    if (to.link) return;
     setLoad({ id: to.id, state: "ready", tileError: false });
+    if (to.id === idNow.current) return;
+    passed.current = to.id;
     changed.current(to.id, { replace: true });
   }, []);
   crossNow.current = cross; listenNow.current = listen; dressNow.current = dress; strolling.current = walk === "walk";
   useEffect(() => { if (walk === "walk") ahead.current?.stop(); }, [walk]);
-  // Between two cities there is no map to come back to, so leaving opens the last city again.
+  // Between two cities there is no map to come back to, so leaving opens the last city again. On the way to a city, it opens that one.
   useEffect(() => {
-    if (walk === "walk" || !areaNow.current) return;
-    if (areaNow.current.link) setAttempt((n) => n + 1);
+    if (walk === "walk") return;
+    if (areaNow.current?.link || (city.current && passed.current === null && landed.current !== idNow.current)) setAttempt((n) => n + 1);
     setArea(null);
   }, [walk]);
+  // The city waits behind the list of cities and the globe, and whoever rides along stays aboard.
+  useEffect(() => {
+    const c = city.current;
+    if (!away || walk !== "walk" || !c) return;
+    c.rest(true);
+    return () => { if (city.current === c) c.rest(false); };
+  }, [away, walk]);
   // The name of the next city shows for a moment, like a new region in a game.
   const [arrived, setArrived] = useState<string | null>(null);
   useEffect(() => {
@@ -252,14 +384,18 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   }, [area, walk, places]);
 
   /** Opens a page, or the city itself. */
-  const show = useCallback((to?: Page) => { city.current?.select(null); side.current?.scrollTo(0, 0); onGo(id, { page: to }); }, [id, onGo]);
+  // A closed panel shows its top, where the headline is.
+  useEffect(() => { if (height === "closed") side.current?.scrollTo(0, 0); }, [height]);
+  const show = useCallback((to?: Page) => { setCrew(null); city.current?.select(null); side.current?.scrollTo(0, 0); onGo(id, { page: to }); }, [id, onGo]);
+  /** Shows who built this place. */
+  const thank = useCallback(() => { show(); setCrew(id); }, [show, id]);
   const go = useCallback((p: Listed) => {
     if (p.id === id) return show();
     setPicked(null); had.current = null;
     onGo(p.id);
   }, [id, onGo, show]);
   // The visitor asked for the closest city. It becomes their default once it is on screen.
-  const [note, setNote] = useState<{ place?: string } | null>(null), waiting = useRef<{ id: string; spot: Parameters<typeof remember>[0] } | null>(null);
+  const [note, setNote] = useState<{ place?: string; /** The time there, for what the lit shops mean. */ clock?: string } | null>(null), waiting = useRef<{ id: string; spot: Parameters<typeof remember>[0] } | null>(null);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note, id]);
   useEffect(() => { if (waiting.current?.id === id) remember(waiting.current.spot); waiting.current = null; }, [id]);
   const near = useCallback<OnNear>((p, spot) => {
@@ -269,62 +405,104 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     waiting.current = { id: p.id, spot };
     // "/" is about to mean the new city, so the page being left gets its own address and Back returns to it.
     const at = readAddress(location.pathname);
-    if (at?.rest === "/") history.replaceState(null, "", addressIn(at.language ?? "en", `/${id}`));
+    if (at?.rest === "/") history.replaceState(null, "", addressIn(at.language ?? "en", pathOf(id)));
   }, [id]);
-  const add = useCallback((name: string) => { setSubject(name); show("contribute"); }, [show]);
+  const add = useCallback((name: string) => { setSubject(name); setTab("prompt"); show("contribute"); }, [show]);
   const close = useCallback(() => onGo(id), [id, onGo]);
-  const buildings = useCallback(() => city.current?.facts ?? {}, []);
-  const sights = useCallback(() => city.current?.sights ?? {}, []);
-  const select = useCallback((b: string) => city.current?.select(b), []);
-  const find = (className: string) => <Search className={className} places={places} place={place} buildings={buildings} sights={sights} onPlace={go} onBuilding={select} onAdd={add} />;
+  const here = useMemo<Here>(() => ({ buildings: () => city.current?.facts ?? {}, sights: () => city.current?.sights ?? {}, streets: () => city.current?.namedStreets() ?? null, spot: () => city.current?.pass()?.at ?? city.current?.gaze().goal.at ?? null }), []);
+  /** Goes to what someone searched for: on the map the view moves there, and whoever roams goes there themselves. */
+  const reach = (to: Target) => {
+    const c = city.current;
+    if (!c) return;
+    if (to.kind === "page") {
+      const stop = landmarkOf(c, to);
+      // Their avatar is still on its way into a city that just opened, so it starts beside the landmark.
+      if (walk === "pick" && again && stop.at) return setStop(stop);
+      if (!strolling.current) return c.select(to.id);
+      setAim(null); setCheer(null);
+      if (beside() || !stop.at) c.open(stop); else c.select(null);
+      if (stop.at) void fly(stop);
+      return;
+    }
+    if (strolling.current) void c.visit(to.at, to.kind === "shop"); else c.point(to.name, to.at, to.kind === "shop" ? 260 : 420);
+    // Moving the map closes what was open, so this counts from here.
+    const turn = ++seek.current;
+    if (to.kind === "shop") void c.shop(to.name, to.at).then((card) => { if (seek.current === turn) setFound(card); }, () => {});
+  };
+  const reachNow = useRef(reach);
+  reachNow.current = reach;
+  const visit = useCallback((to: Target) => {
+    setFound(null);
+    sought.current = to;
+    if (to.place === id && !away) { sought.current = null; return reachNow.current(to); }
+    setPicked(null); had.current = null;
+    onGo(to.place, { building: to.kind === "page" ? to.id : undefined });
+  }, [id, away, onGo]);
+  // A shop's page belongs to its city.
+  useEffect(() => { seek.current++; setFound(null); setCrew(null); }, [id]);
+  // What someone searched for waits until its city is on the screen, and until they have landed there.
+  useEffect(() => {
+    const to = sought.current;
+    if (!to || away || to.place !== id || sailing.current || load.state !== "ready" || city.current?.place.id !== to.place) return;
+    sought.current = null;
+    reachNow.current(to);
+  }, [id, away, load, moored]);
+  const find = (className: string) => <Search className={className} places={places} place={place} here={here} onPlace={go} onFind={visit} onAdd={add} />;
 
   return (
     <div className="flex h-dvh flex-col">
-      {!full && (
+      {!full && !tucked && !photo && (
         <Header middle={<>
           <div className="mx-auto hidden w-full max-w-2xl gap-2.5 md:flex">{find("min-w-0 flex-1")}<NearButton short places={places} onFound={(p, spot) => { near(p, spot); if (p) go(p); }} /></div>
-          <button onClick={() => show("explore")} aria-label={t("search")} className="-me-2 ms-auto grid size-11 shrink-0 place-items-center md:hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg></button>
-          <NearButton short places={places} onFound={(p, spot) => { near(p, spot); if (p) go(p); }} className="-me-2 border-transparent max-[379px]:hidden md:hidden" />
+          <button onClick={() => show("explore")} aria-label={t("search")} className={`${HEAD} ms-auto md:hidden`}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg></button>
+          <NearButton short places={places} onFound={(p, spot) => { near(p, spot); if (p) go(p); }} className="max-[379px]:hidden md:hidden" />
         </>} />
       )}
-      <div className="relative flex min-h-0 flex-1 flex-row rtl:flex-row-reverse" style={{ "--side": `${width}px`, "--panel": HEIGHTS[height], "--map": full ? "0px" : HEIGHTS[height === "tall" ? "open" : height] } as React.CSSProperties}>
-        <div hidden={!sided} inert={boarding && walk === "walk" && !reading} className={`z-10 flex-col bg-page max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-(--panel) max-lg:border-t max-lg:border-line max-lg:transition-[height] max-lg:duration-250 motion-reduce:transition-none lg:w-(--side) lg:flex-none lg:border-r lg:border-line ${!sided ? "" : open || reading ? "flex" : "flex lg:hidden"}`}>
-        <Handle title={panel === "home" ? t("tagline") : panel === "picked" ? (picked?.type === "business" ? picked.business.name : picked?.type === "sight" ? picked.sight.name : picked?.edit?.name ?? picked?.facts.name ?? t("unnamed")) : panel === "add" ? t("contribute") : t("use")} height={height} onHeight={settle} />
+      <div className="relative flex min-h-0 flex-1 flex-row rtl:flex-row-reverse" style={{ "--side": `${width}px`, "--panel": HEIGHTS[height], "--map": full || tucked || photo ? "0px" : HEIGHTS[height === "tall" ? "open" : height] } as React.CSSProperties}>
+        <div hidden={!sided} inert={boarding && walk === "walk" && !reading} className={`z-10 flex-col bg-page max-lg:absolute max-lg:z-35 max-lg:overflow-hidden max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-(--panel) max-lg:border-t max-lg:border-line max-lg:transition-[height] max-lg:duration-250 motion-reduce:transition-none lg:w-(--side) lg:flex-none lg:border-r lg:border-line ${!sided ? "" : open || reading ? "flex" : "flex lg:hidden"}`}>
+        <Handle title={panel === "home" ? t("tagline") : panel === "picked" ? (picked?.type === "business" ? picked.business.name : picked?.type === "sight" ? picked.sight.name : picked?.edit?.name ?? picked?.facts.name ?? t(picked?.site ? "site" : "unnamed")) : panel === "add" ? t("contribute") : panel === "makers" ? t("makers.title", { place: place.name }) : t("use")} headline={panel === "home"} height={height} onHeight={settle} />
         <main ref={side} className={`min-h-0 flex-1 overflow-y-auto ${height === "closed" ? "max-lg:invisible" : ""} px-4 pt-1 pb-4 [scrollbar-width:thin] sm:px-5 sm:pb-5 lg:pt-5`}>
-          <div className="@container mx-auto grid max-w-xl gap-4 max-sm:gap-3">
+          <div className={`@container mx-auto grid max-w-xl gap-4 max-sm:gap-3 ${panel === "home" ? "lg:min-h-full lg:grid-rows-[auto_1fr_auto] lg:gap-6" : ""}`}>
             {panel !== "home" && <button onClick={() => show()} className="-my-1 -ms-2 min-h-11 justify-self-start rounded-lg px-2 font-medium text-link">{reading ? `✕ ${t("walk.close")}` : <><Back /> {t("back", { place: place.name })}</>}</button>}
             {panel === "home" && (
               <>
-                <h1 className="text-[2.3rem] leading-[1.04] lg:text-[clamp(1.8rem,9.4cqi,3rem)] max-sm:text-[clamp(1.15rem,5.9vw,1.6rem)]">{t("tagline")}</h1>
-                <div className="grid gap-1.5">
-                  <p className="label">{t("home.open")}</p>
-                  <p className="text-[1.3rem] leading-snug font-bold lg:text-[clamp(1rem,5.3cqi,1.6rem)] max-sm:text-[1.12rem] tracking-tight">{t("home.anyone")}<br />{t("home.use")}</p>
+                {/* On a phone the headline is also what a closed panel shows, in the same spot. */}
+                <div className="max-lg:contents lg:grid lg:gap-3">
+                  <h1 className={`max-lg:visible max-lg:-mt-1 max-lg:py-1 ${height === "closed" ? "max-lg:truncate max-lg:text-nowrap!" : ""} text-[clamp(1.15rem,5.2vw,1.4rem)] leading-[1.08] lg:text-[clamp(1rem,6.6cqi,2.2rem)]`}>{t("tagline")}</h1>
+                  <p className="label max-lg:-mt-3">{t("home.open")}</p>
                 </div>
-                <div className="grid gap-2.5 pt-1 max-sm:pt-0">
-                  <WalkButton place={place.name} onClick={() => setWalk("pick")} />
-                  <Action icon="M4 20V9l6-3.5V20M10 20v-9h6v9M2.5 20h15M19 3v6M16 6h6" color="bg-[#0b5cad] text-white" onClick={() => add("")}>{t("contribute")}</Action>
-                  <Action icon="M8 6.5 2.5 12 8 17.5M16 6.5l5.5 5.5-5.5 5.5M13.5 4.5l-3 15" color="bg-[#1d6b4c] text-white" onClick={() => show("use")}>{t("use")}</Action>
-                  <Action icon="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM2.5 12h19M12 2.5c2.8 2.6 4.2 5.8 4.2 9.5s-1.4 6.9-4.2 9.5c-2.8-2.6-4.2-5.8-4.2-9.5s1.4-6.9 4.2-9.5Z" color="bg-[#f3c56b] text-black" onClick={() => show("explore")}>{t("explore")}</Action>
+                <div className="grid content-start gap-2 pt-1 max-sm:gap-2.5 max-sm:pt-0 lg:gap-3 lg:pt-0">
+                  <Action icon="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM2.5 12h19M12 2.5c2.8 2.6 4.2 5.8 4.2 9.5s-1.4 6.9-4.2 9.5c-2.8-2.6-4.2-5.8-4.2-9.5s1.4-6.9 4.2-9.5Z" color="bg-[#f3c56b] text-black" onClick={() => show("explore")}>{count("explore.title", places.length)}</Action>
+                  <div className="grid grid-cols-2 gap-2 max-sm:gap-2.5 lg:gap-3">
+                    <Half icon="M4 20V9l6-3.5V20M10 20v-9h6v9M2.5 20h15M19 3v6M16 6h6" color="bg-[#0b5cad] text-white" onClick={() => add("")}>{t("home.contribute")}</Half>
+                    <Half icon="M8 6.5 2.5 12 8 17.5M16 6.5l5.5 5.5-5.5 5.5M13.5 4.5l-3 15" color="bg-[#1d6b4c] text-white" onClick={() => show("use")}>{t("home.use")}</Half>
+                  </div>
                   <Explorers />
+                  <BuiltBy place={place} onOpen={thank} />
+                  <Weekly />
                 </div>
               </>
             )}
-            {panel === "add" && <ContributePanel subject={subject} places={places} />}
+            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} tab={tab} onTab={turnTab} onOpen={visit} still={still && { ...still, part, onPart: setPart, chosen: wish, onChoose: setWish }} />}
             {panel === "use" && <UsePanel place={place} />}
-            {panel === "picked" && picked && <PickedPanel picked={picked} place={place}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
+            {panel === "makers" && <MakersPanel key={id} place={place} onAdd={() => add("")} />}
+            {panel === "picked" && picked && <PickedPanel picked={picked} place={place} onMakers={walk === "walk" ? undefined : thank}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
             {panel === "home" && <Footer />}
           </div>
         </main>
         </div>
-        {!full && <Divider width={width} open={open} onWidth={setWidth} onOpen={setOpen} />}
-        <div className={`relative bg-[#0a0a0a] max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-(--map) lg:flex-1 ${rising ? "max-lg:[transition:bottom_0s_.25s]" : ""} ${away ? "invisible" : ""}`}>
-          {world && <World places={places} current={place} onPick={go} />}
+        {!full && !photo && <Divider width={width} open={open} onWidth={setWidth} onOpen={setOpen} />}
+        {/* A finger resting on the stick or a button while roaming must not select the page's words. What someone types in stays selectable. */}
+        <div className={`${walk === "walk" ? "select-none [-webkit-touch-callout:none]" : ""} relative bg-[#0a0a0a] max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-(--map) lg:flex-1 ${rising ? "max-lg:[transition:bottom_0s_.25s]" : ""} ${away ? "invisible" : ""}`}>
+          {world && <World places={places} current={place} onPick={go} open={tab === "open" && still ? still.open : null} wish={wish} onWish={(i) => { setWish(i); reveal(); }} facing={part === null || !still ? null : still.parts[part]} />}
           {/* Hidden while a globe shows, so only one 3D view runs at a time. */}
           <div ref={box} onPointerDown={(e) => { if (e.pointerType === "touch") setHint(!e.isPrimary ? "done" : hint === "new" ? "shown" : hint); }} className={away ? "hidden" : "absolute inset-0 isolate"} />
-          {arrived && <p role="status" className="pointer-events-none absolute inset-x-3 top-[22%] z-20 mx-auto w-fit glass rounded-lg px-6 py-3 text-center text-3xl font-semibold tracking-tight max-lg:top-[30%] max-lg:px-4 max-lg:py-2 max-lg:text-lg">{arrived}</p>}
-          {walk && <Walk key={roamed} places={places} area={area?.id ?? id} box={box} layer={layer} listen={listen} dress={dress} onCross={cross} city={city} ready={state === "ready"} step={walk} reading={reading} stop={stop} onSwap={() => { stroll(null); setTimeout(() => setWalk("pick")); }} onAir={(up) => { flying.current = up; }} onClose={() => city.current?.select(null)} onStep={(to) => { if (!to && walk === "walk") settled.current = true; stroll(to); }} />}
-          {note && !walk && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
-          {hint === "shown" && !note && !cheer && !tileError && <p role="note" className="pointer-events-none absolute inset-x-3 bottom-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{t("map.tilt2")}<br />{t("map.twist")}</p>}
+          {arrived && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 top-[22%] z-20 mx-auto w-fit glass rounded-lg px-6 py-3 text-center text-3xl font-semibold tracking-tight max-lg:top-[30%] max-lg:px-4 max-lg:py-2 max-lg:text-lg">{arrived}</p>}
+          {found && !walk && state === "ready" && <Shop key={found.id} shop={found} over onClose={() => { setFound(null); city.current?.select(null); }} />}
+          {walk && <Walk key={roamed} snowy={sky === "snow"} onPhoto={setPhoto} places={places} found={found} area={area?.id ?? (walk === "walk" ? load.id : id)} box={box} layer={layer} listen={listen} dress={dress} onCross={cross} city={city} ready={state === "ready"} step={walk} reading={chosen} guided={guide} onJump={() => { if (guideNow.current === "jump") setGuide("click"); }} stop={stop} arrive={arrive} again={again} intoVr={intoVr} mingles={mingles} ridden={ridden} voyage={voyage} paused={away} full={full} onFull={() => fill(false)} onSwap={redress} headset={headset} vrSlot={vrSlot} barSlot={barSlot} onAir={(up) => { flying.current = up; }} onWorn={setWorn} onClose={() => city.current?.select(null)} onStep={(to) => { if (to) stroll(to); else toMap(); }} />}
+          {photo && !walk && <PhotoTools take={async () => (await city.current?.snapshot()) ?? null} place={place.name} file={`opencities-${id.split("/").pop()}`} onClose={() => setPhoto(false)} />}
+          {note && !walk && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.clock ? t("time.open", { time: note.clock }) : note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
+          {hint === "shown" && !note && !cheer && !tileError && !photo && <p role="note" className="pointer-events-none absolute inset-x-3 bottom-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{t("map.tilt2")}<br />{t("map.twist")}</p>}
           {state !== "ready" && <div className="pointer-events-none absolute inset-x-6 top-1/2 grid justify-items-center gap-2 text-center text-white">
             <p role="status" className="label">{state === "no3d" ? t("map.no3d") : t(state === "loading" ? "map.loading" : "map.failed", { place: place.name })}</p>
             {state === "failed" && <button type="button" onClick={retry} className="pointer-events-auto min-h-11 glass rounded-lg px-4 text-[15px] font-medium">{t("map.retry")}</button>}
@@ -333,42 +511,71 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             <p role="status" className="label">{t("map.tilesFailed")}</p>
             <button type="button" onClick={() => city.current?.retryTiles()} className="min-h-11 rounded-e-lg px-3 text-[15px] font-medium underline">{t("map.retry")}</button>
           </div>}
-          <button hidden={walk === "walk"} onClick={() => show("explore")} aria-label={t("map.choose", { place: place.name, where: where(place) })} className="absolute top-3 left-3 flex [&[hidden]]:hidden max-w-[calc(100%-5.5rem)] short:max-w-[calc(100%-8.25rem)] items-center gap-2.5 glass rounded-lg px-4 py-2 text-start max-lg:min-h-9 max-lg:gap-1.5 max-lg:px-2.5 max-lg:py-1">
+          {/* Hidden rather than removed, so the tour keeps its place. */}
+          <div hidden={photo}>
+          {/* One row across the top: the way into the city or back to the map, the city, its tour, and the map's tools in the corner, all as tall as each other. Its ends line up with the header's, and nothing in it moves while the city loads. On a phone the buttons share the room that is left. Where it is tight, the walking figure goes first, and then the end of the city's name. It is the same row while someone roams, so nothing changes places, and what only they need comes at its end. Beside the open panel on a small computer that end goes on a second row. */}
+          <div hidden={worn} className="pointer-events-none absolute top-3 right-17.5 left-4 flex gap-2 max-[379px]:gap-1.5 lg:max-2xl:flex-wrap *:pointer-events-auto rtl:flex-row-reverse sm:right-18.5 sm:left-5 [&[hidden]]:hidden">
+          {(walk === "walk" || !world) && <div ref={roam} className={`z-20 max-sm:grow ${walk === "walk" ? "max-sm:min-w-min max-sm:shrink-[100000] sm:shrink-0" : "max-xl:min-w-min max-xl:shrink-[100000] xl:min-w-0"}`}>{walk === "walk" ? <MapButton onClick={toMap} /> : <WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} />}</div>}
+          <button onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(under) })} className={`z-20 ${BAR} min-w-16! shrink-[100] glass rounded-lg max-sm:grow`}>
             <span className="max-lg:hidden"><Ball /></span>
-            <span className="min-w-0"><b className="block truncate text-xl leading-tight font-semibold max-lg:text-[15px]">{place.name}</b><span className="label block truncate max-lg:hidden">{where(place)}</span></span>
-            <svg className="shrink-0 max-lg:size-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
+            <span className="flex min-w-0 flex-1 items-baseline gap-2"><b className="shrink truncate font-semibold">{under.name}</b>{where(under) && <span className="label shrink-[1000] truncate max-2xl:hidden">{where(under)}</span>}</span>
+            <Down />
           </button>
-          {state === "ready" && !world && <TourButton key={tour.id} city={city} roaming={walk === "walk"} place={tour.id} stops={tour.stops} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
+          {(state === "ready" || (state === "loading" && walk !== "walk")) && !world && !worn && <TourButton key={state === "ready" ? tour.id : id} city={city} roaming={walk === "walk"} place={state === "ready" ? tour.id : id} stops={state === "ready" ? tour.stops : undefined} onEarly={state === "ready" ? undefined : () => { asked.current = id; }} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
+          <span ref={setBarSlot} className="contents" />
+          </div>
+          <JumpHint show={guide === "jump" && walk === "walk" && !worn} onSkip={() => setGuide(null)} />
+          <ClickHint show={guide === "click" && walk === "walk" && !worn && !reading} city={city} onSkip={() => setGuide(null)} />
+          {/* On a phone the building's page covers the city, so it waits until that is closed. */}
+          <FreeHint show={guide === "free" && walk === "walk" && !worn && (wide || !reading)} onDone={() => setGuide(null)} />
           {cheer && walk === "walk" && <Cheer {...cheer} next={reading ? undefined : cheer.next} onNext={lead} />}
-          <div className={`absolute top-3 right-3 glass grid rounded-lg ${walk === "walk" ? "z-30 max-lg:grid-cols-4" : "z-30 short:grid-cols-2"}`}>
+          </div>
+          <div hidden={photo} onMouseDown={(e) => e.preventDefault()} className="absolute top-3 right-4 z-30 glass grid rounded-lg sm:right-5 [&[hidden]]:hidden">
+            {/* It stays in the corner, so folding and opening happen in the same spot. */}
+            <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="map-tools" aria-label={t(folded ? "tool.show" : "tool.hide")} data-tip={t(folded ? "tool.show" : "tool.hide")} className="grid size-11 place-items-center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{folded !== false && <path className={folded === null ? "lg:hidden" : ""} d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />}{!folded && <path className={folded === null ? "max-lg:hidden" : ""} d="M5 15l7-7 7 7" />}</svg>
+            </button>
+            {/* Hidden rather than removed, so the place for the VR button stays. On a phone they open under the button, so the row beside it keeps its room. */}
+            <div id="map-tools" className={folded === null ? "contents max-lg:hidden" : folded ? "hidden" : "lg:contents max-lg:absolute max-lg:top-[calc(100%+.375rem)] max-lg:-right-px max-lg:grid max-lg:w-max max-lg:rounded-lg max-lg:glass short:grid-cols-2 landscape:max-lg:grid-flow-col landscape:max-lg:grid-cols-none"}>
             <Tool name={t(full ? "tool.leave" : "tool.full")} d={full ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} onClick={() => fill(!full)} />
             {walk !== "walk" && <>
             <Tool name={t("tool.in")} d="M12 5v14M5 12h14" onClick={() => city.current?.zoom(0.7)} />
             <Tool name={t("tool.out")} d="M5 12h14" onClick={() => city.current?.zoom(1.4)} />
             </>}
-            <Music place={id} />
+            {!walk && !world && state === "ready" && <Tool name={t("walk.view.photo")} d={CAMERA} onClick={() => { setFound(null); city.current?.select(null); setPhoto(true); }} />}
             <TimeOfDay time={time} onChange={pass} below={walk === "walk"} />
-            <Weather sky={sky} onChange={change} below={walk === "walk"} />
+            <Weather sky={sky} onChange={change} below={walk === "walk"} blossoms={place.blossoms && { days: place.blossoms, on: bloom, onChange: flower }} />
+            {headset.ready && !walk && !world && state === "ready" && <Tool name={t("walk.vr")} d={VR} onClick={() => { setIntoVr(true); setWalk("pick"); }} />}
+            <span ref={setVrSlot} className="contents" />
+            </div>
           </div>
         </div>
       </div>
+      <Spot show={pointing} target={roam} onSkip={() => setGuide(null)} onAway={() => setGuide("wait")} />
       {burst && <Confetti burst={burst} />}
       {party && <Celebrate place={places.find((p) => p.id === party.id) ?? place} party={party.fresh} onClose={() => setParty(null)} onExplore={() => { setParty(null); show("explore"); }} />}
-      {exploring && <Explore places={places} current={place} onPick={go} onNear={near} onAdd={add} onClose={close} />}
+      {exploring && <Explore places={places} current={place} here={here} onFind={visit} onPick={go} onNear={near} onAdd={add} onClose={close} />}
     </div>
   );
 }
+/** What someone searched for as a stop to fly to. A tour's landmark brings everything that is known about it. */
+const landmarkOf = (c: CityView, { id, name }: { id: string; name: string }): Landmark => c.place.landmarks?.find((s) => s.id === id) ?? { id, name, at: c.spotOf(id) ?? undefined };
 /** The three main choices. Colors come from the globe: ocean, land and city lights. */
 const Action = ({ icon, color, onClick, children }: { icon: string; color: string; onClick: () => void; children: React.ReactNode }) => (
-  <button onClick={onClick} className={`group flex min-h-18 items-center gap-4 rounded-lg px-5 text-start text-xl font-semibold tracking-tight hover:brightness-110 lg:text-[clamp(1rem,5.1cqi,1.25rem)] max-sm:min-h-14 max-sm:text-lg ${color}`}>
-    <svg className="shrink-0" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={icon} /></svg>
+  <button onClick={onClick} className={`group flex min-h-14 items-center gap-3.5 rounded-lg px-4 text-start text-lg font-semibold tracking-tight hover:brightness-110 lg:text-[clamp(1rem,4.7cqi,1.125rem)] max-sm:gap-4 max-sm:px-5 ${color}`}>
+    <svg className="size-5.5 shrink-0 max-sm:size-6.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={icon} /></svg>
     <span className="min-w-0 flex-1">{children}</span>
-    <svg className="shrink-0 transition-transform group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 motion-reduce:transition-none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5" /></svg>
+    <svg className="size-5 shrink-0 transition-transform group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1 motion-reduce:transition-none max-sm:size-5.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5" /></svg>
   </button>
 );
+/** Two choices that share a row. Each says that anyone can do it. */
+const Half = ({ icon, color, onClick, children }: { icon: string; color: string; onClick: () => void; children: React.ReactNode }) => {
+  const { t } = useText();
+  return (
+    <button onClick={onClick} className={`flex min-h-24 items-center gap-3.5 rounded-lg px-4 py-2 text-start text-xl leading-tight font-semibold tracking-tight hover:brightness-110 lg:gap-[clamp(.5rem,2.8cqi,1rem)] lg:px-[clamp(.75rem,3.6cqi,1.25rem)] lg:text-[clamp(1rem,5cqi,1.5rem)] max-sm:min-h-18 max-sm:gap-2 max-sm:px-2.5 max-sm:text-[clamp(.95rem,4.5vw,1.125rem)] ${color}`}>
+      <svg className="size-8 shrink-0 max-sm:size-5.5 lg:size-[clamp(1.5rem,8cqi,2.5rem)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={icon} /></svg>
+      <span className="min-w-0 flex-1"><span className="block wrap-anywhere">{children}</span><span className="mt-0.5 block text-sm leading-tight font-normal tracking-normal sm:text-base lg:text-[clamp(.8rem,3.4cqi,1.0625rem)]">{t("home.anyone")}</span></span>
+    </button>
+  );
+};
 const Ball = () => <svg className="shrink-0" width="22" height="22" viewBox="0 0 24 24" aria-hidden><g fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c3 2.8 4.2 6 4.2 9.5S15 18.700 12 21.5C9 18.700 7.800 15.500 7.800 12S9 5.300 12 2.500Z" /></g></svg>;
-const Tool = ({ name, d, onClick }: { name: string; d: string; onClick: () => void }) => (
-  <button onClick={onClick} aria-label={name} title={name} className="grid size-11 place-items-center">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
-  </button>
-);

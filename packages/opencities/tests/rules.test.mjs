@@ -1,15 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FURTHEST, qualifies, reachOf, slug } from "../src/builder/places.mjs";
-import { stepFor } from "../src/builder/ground.mjs";
-import { halfOf } from "../src/builder/scene.mjs";
+import sharp from "sharp";
+import { FURTHEST, kindOf, qualifies, reachOf, slug } from "../src/builder/places.mjs";
+import { clearHaze, stepFor } from "../src/builder/ground.mjs";
+import { buildScene, halfOf, includeCompleted } from "../src/builder/scene.mjs";
 import { clip, join, landFrom } from "../src/builder/shapes.mjs";
 import { area, project, tidy } from "../src/builder/geo.mjs";
-import { treetops } from "../src/builder/canopy.mjs";
+import { leaves, treetops } from "../src/builder/canopy.mjs";
 import { matcher } from "../src/builder/extract.mjs";
 import { shapeBridge } from "../src/builder/bridges.mjs";
 import { meaning } from "../src/engine/gesture.ts";
 import { checkBridge, checkBuilding, checkBusiness, downloadOf } from "../src/check.mjs";
+
+test("a protected area that isn't a national park becomes a park only when a maintainer approves it", () => {
+  const petra = { type: "archaeological_site", extratags: { boundary: "protected_area", protect_class: "22" } };
+  assert.equal(kindOf(petra, false, false), "other");
+  assert.equal(kindOf(petra, false, true), "park");
+  assert.equal(kindOf({ extratags: { historic: "ruins" } }, false, true), "other");
+  assert.equal(kindOf({ extratags: { boundary: "national_park" } }, false, false), "park");
+});
 
 test("the size rule", () => {
   assert.ok(qualifies({ name: "A", kind: "city", population: 5000 }).ok);
@@ -62,6 +71,13 @@ test("contributed buildings", () => {
 });
 
 
+test("haze comes off a photo, and white stays white", async () => {
+  const hazy = await sharp(Buffer.from([50, 64, 75, 219, 219, 219]), { raw: { width: 2, height: 1, channels: 3 } }).png().toBuffer();
+  const clear = [...await sharp(await clearHaze(hazy, [50, 64, 75], 219)).raw().toBuffer()];
+  // Computers round the last step differently.
+  for (const [i, v] of [0, 0, 0, 219, 219, 219].entries()) assert.ok(Math.abs(clear[i] - v) <= 1, `${clear}`);
+});
+
 test("treetops are told apart from lawns, water and roofs", () => {
   // Four 40-pixel squares: rough leaves, an even lawn, dark water and a rough gray roof. Each pixel is infrared, red, green.
   const n = 80, photo = new Uint8Array(n * n * 3);
@@ -71,6 +87,9 @@ test("treetops are told apart from lawns, water and roofs", () => {
   }
   const found = treetops(photo, n), at = (x, y) => found[y * n + x];
   assert.deepEqual([at(20, 20), at(60, 20), at(20, 60), at(60, 60)], [1, 0, 0, 0]);
+  // With a laser scan to say how tall it is, an even lawn may count as green too, but never water or a roof.
+  const green = leaves(photo, n), on = (x, y) => green[y * n + x];
+  assert.deepEqual([on(20, 20), on(60, 20), on(20, 60), on(60, 60)], [1, 1, 0, 0]);
 });
 
 test("a downloaded map answers the same questions", () => {
@@ -140,4 +159,37 @@ test("the widest map keeps its trees in place and its ground light, and smaller 
   assert.ok((2 * halfOf(FURTHEST)) / stepFor(halfOf(FURTHEST), 20) <= 840);
   assert.equal(stepFor(halfOf(8000), 20), 20);
   assert.equal(stepFor(halfOf(12000), 32), 32);
+});
+
+test("large outdoor swimming pools become water, while indoor or tiny ones stay out", () => {
+  const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => { const [lat, lon] = at(x, y); return { lat, lon }; });
+  const { scene } = buildScene({
+    center,
+    reach: 1000,
+    kind: "city",
+    map: {
+      buildings: [],
+      parts: [],
+      ground: [
+        { type: "way", id: 1, tags: { leisure: "swimming_pool" }, geometry: rect(0, 0, 40, 20) }, // 20x10 = 200 m² -> kept
+        { type: "way", id: 2, tags: { leisure: "swimming_pool", location: "indoor" }, geometry: rect(80, 0, 130, 40) }, // indoor -> skipped
+        { type: "way", id: 3, tags: { leisure: "swimming_pool" }, geometry: rect(160, 0, 180, 16) }, // 10x8 = 80 m² -> skipped
+      ],
+    },
+  });
+  assert.equal(scene.water.length, 1);
+  assert.equal(scene.green.length, 0);
+});
+
+test("confirmed completions replace stale construction tags only for the listed buildings", () => {
+  const listed = { type: "way", id: 1, tags: { building: "construction", construction: "apartments", height: "60" } };
+  const listedBuilding = { type: "way", id: 2, tags: { building: "construction", construction: "hospital" } };
+  const elsewhere = { type: "way", id: 3, tags: { building: "construction", construction: "apartments" } };
+  const finished = { type: "way", id: 4, tags: { building: "apartments", height: "32" } };
+  const map = { buildings: [listed, listedBuilding, elsewhere, finished] };
+  includeCompleted(map, ["w1", "w2", "w4"]);
+  assert.deepEqual(listed.tags, { building: "apartments", height: "60" });
+  assert.deepEqual(listedBuilding.tags, { building: "hospital" });
+  assert.equal(elsewhere.tags.building, "construction");
+  assert.deepEqual(finished.tags, { building: "apartments", height: "32" });
 });

@@ -4,6 +4,7 @@ import { METERS } from "./geo.mjs";
 import { PHOTOS } from "./ground.mjs";
 import { getBytes, getJson } from "./net.mjs";
 import { milfordTrees } from "./newzealand.mjs";
+import { holsteinTrees } from "./schleswigholstein.mjs";
 
 /** The farm survey's photos, with their infrared band, as kept by Microsoft's Planetary Computer. */
 const SOURCE = "https://planetarycomputer.microsoft.com/api";
@@ -28,9 +29,23 @@ export function treetops(photo, n, channels = 3) {
   return out;
 }
 
-/** Whether a spot, in half meters from the center, is under a treetop. Only the parts of the map that hold one of the `boxes` are read. */
-export async function canopyFor([lat0, lon0], half, boxes, { country = "us", year } = {}) {
+/** Marks which pixels of such a photo show something green, trees and lawns alike. A laser scan then says how tall it is, so this looks closely enough to tell a tree from the roof beside it. */
+export function leaves(photo, n, channels = 3) {
+  const leaf = new Float32Array(n * n), out = new Uint8Array(n * n);
+  for (let k = 0; k < leaf.length; k++) { const near = photo[k * channels], red = photo[k * channels + 1]; leaf[k] = (near - red) / (near + red + 1); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let sum = 0, m = 0;
+    for (let j = Math.max(0, y - 1); j <= Math.min(n - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(n - 1, x + 1); i++) { sum += leaf[j * n + i]; m++; }
+    if (sum / m > 0.1) out[y * n + x] = 1;
+  }
+  return out;
+}
+
+/** Whether a spot, in half meters from the center, is under a treetop, or under what else `find` marks. Only the parts of the map that hold one of the `boxes` are read. */
+export async function canopyFor([lat0, lon0], half, boxes, { country = "us", year, find = treetops } = {}) {
   if (country === "nz") return milfordTrees([lat0, lon0], half);
+  // No infrared light there, but photos sharp enough to tell leaves by how rough they are.
+  if (country === "de") return holsteinTrees([lat0, lon0], half);
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), size = TILE * PIXEL, across = Math.ceil((2 * half) / size), wanted = [], tiles = new Map();
   for (let j = 0; j < across; j++) for (let i = 0; i < across; i++) {
     const x0 = (i * size - half) * 2, y0 = (j * size - half) * 2;
@@ -40,12 +55,12 @@ export async function canopyFor([lat0, lon0], half, boxes, { country = "us", yea
     const c = (x / 2 + half) / size, r = (y / 2 + half) / size, tile = tiles.get(Math.floor(r) * across + Math.floor(c));
     return Boolean(tile?.[Math.floor((1 - (r % 1)) * TILE - 1e-6) * TILE + Math.floor((c % 1) * TILE)]);
   };
-  if (country === "fr") {
+  if (country !== "us") {
     // Already one seamless picture, in the order infrared, red and green.
     await Promise.all([0, 1, 2].map(async () => {
       for (let t; (t = wanted.shift()); ) {
         const [i, j] = t, x = i * size - half, y = j * size - half;
-        const { data, info } = await sharp(await getBytes(PHOTOS.fr.at([lon0 + x / kx, lat0 + y / METERS, lon0 + (x + size) / kx, lat0 + (y + size) / METERS], TILE, { year, infrared: true }), { timeout: 60_000 })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        const { data, info } = await sharp(await getBytes(PHOTOS[country].at([lon0 + x / kx, lat0 + y / METERS, lon0 + (x + size) / kx, lat0 + (y + size) / METERS], TILE, { year, infrared: true }), { timeout: 60_000 })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
         if (info.width !== TILE || info.channels !== 3) throw new Error("The infrared photo came back in another form.");
         tiles.set(j * across + i, treetops(data, TILE));
       }
@@ -60,7 +75,7 @@ export async function canopyFor([lat0, lon0], half, boxes, { country = "us", yea
   const read = async ([i, j]) => {
     const x = i * size - half, y = j * size - half, box = [lon0 + x / kx, lat0 + y / METERS, lon0 + (x + size) / kx, lat0 + (y + size) / METERS];
     const photo = new Uint8Array(TILE * TILE * 3), full = new Uint8Array(TILE * TILE);
-    let left = full.length;
+    let left = full.length, failed = null;
     // Each photo covers a small area, so a piece may need several. Later ones only fill what is still empty.
     for (const { id, bbox: [w, s, e, n] } of shots) {
       if (left < full.length * 0.002) break;
@@ -68,11 +83,20 @@ export async function canopyFor([lat0, lon0], half, boxes, { country = "us", yea
       for (let r = 4; r < TILE && !needed; r += 8) for (let c = 4; c < TILE; c += 8) { const lon = box[0] + (c / TILE) * (box[2] - box[0]), lat = box[3] - (r / TILE) * (box[3] - box[1]); if (!full[r * TILE + c] && lon > w && lon < e && lat > s && lat < n) { needed = true; break; } }
       if (!needed) continue;
       const ask = new URLSearchParams({ collection: "naip", item: id, assets: "image", asset_bidx: "image|4,1,2", resampling: "average" });
-      const { data, info } = await sharp(await getBytes(`${SOURCE}/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${TILE}x${TILE}.png?${ask}`, { timeout: 60_000 })).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      // The server can't read a few of its old photos. The next one usually covers the same spot.
+      const shot = await getBytes(`${SOURCE}/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${TILE}x${TILE}.png?${ask}`, { timeout: 60_000 }).catch((e) => { failed = e; });
+      if (!shot) continue;
+      const { data, info } = await sharp(shot).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
       if (info.width !== TILE || info.channels !== 4) throw new Error("The infrared photo came back in another form.");
       for (let k = 0; k < full.length; k++) if (!full[k] && data[k * 4 + 3] > 127) { full[k] = 1; left--; photo.set(data.subarray(k * 4, k * 4 + 3), k * 3); }
     }
-    tiles.set(j * across + i, treetops(photo, TILE));
+    if (failed) {
+      // The last squares reach past the map, where no photo is expected.
+      let bare = 0;
+      for (let k = 0; k < full.length; k++) if (!full[k] && x + (k % TILE) * PIXEL < half && y + (TILE - 1 - Math.floor(k / TILE)) * PIXEL < half) bare++;
+      if (bare > full.length * 0.05) throw failed;
+    }
+    tiles.set(j * across + i, find(photo, TILE));
   };
   // Three at a time, to be polite.
   await Promise.all([0, 1, 2].map(async () => { while (wanted.length) await read(wanted.shift()); }));
