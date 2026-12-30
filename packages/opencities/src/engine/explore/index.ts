@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Place } from "../data.ts";
 import type { RoadFacts } from "../road-facts.ts";
 import type { Pit } from "../pit.ts";
-import { CLEARANCE, type Tunnel, tunnelAt, tunnelLevel, WALL_HALF } from "../tunnel.ts";
+import { CLEARANCE, clearWalls, type Tunnel, tunnelAt, tunnelLevel, WALL_HALF } from "../tunnel.ts";
 import { addTraveler } from "../beside.ts";
 import type { buildCity } from "../build.ts";
 import type { Walks } from "../freeways.ts";
@@ -406,7 +406,9 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
     const ground = (o: number) => world.floor(at.x + Math.sin(turn) * o, at.y, at.z + Math.cos(turn) * o), rise = ground(drive.half) - ground(-drive.half);
-    car!.pose(dt, { x: at.x, y: at.y, z: at.z, heading: turn, speed: drive.along(turn), wheel, pedaling, slope: Math.abs(rise) > 1.6 ? 0 : Math.atan(rise / (2 * drive.half)), high: at.y - floor, air, hovering, boost, rising });
+    const slope = Math.abs(rise) > 1.6 ? 0 : Math.atan(rise / (2 * drive.half));
+    city.tunnels.own = { x: at.x, y: at.y, z: at.z, sin: Math.sin(turn), cos: Math.cos(turn), pitch: slope, long: drive.half };
+    car!.pose(dt, { under: city.tunnels.at(at.x, at.y + 0.5, at.z), x: at.x, y: at.y, z: at.z, heading: turn, speed: drive.along(turn), wheel, pedaling, slope, high: at.y - floor, air, hovering, boost, rising });
   };
   /** One step with a headset: a calm pace, straight where they look, and up or down only when they ask. */
   const tread = (dt: number, asks: Roam) => {
@@ -898,7 +900,8 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       items?.follow(at.x, at.z, contact);
       lens = camera;
       const coupe = driving && !car!.seat;
-      lamp.step(coupe);
+      if (!driving) city.tunnels.own = null;
+      lamp.step(coupe, city.tunnels.at(at.x, at.y + 0.5, at.z));
       if (glints.falling(dt, at.y)) {
         camera.getWorldDirection(gaze).setY(0).normalize().multiplyScalar(12);
         if (coupe) Object.assign(own, { x: at.x, y: at.y, z: at.z, sin: Math.sin(turn), cos: Math.cos(turn) });
@@ -972,7 +975,11 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       const under = (x: number, z: number) => world.floor(x, aim.y, z);
       let near = skis ? 0.3 : Math.max(0.3, (away - 5) * 0.5);
       if (level === null) near = clearSight(aim, eye, under, near);
-      else eye.y = Math.max(level + 0.3, Math.min(eye.y, level + CLEARANCE - 0.3));
+      else {
+        eye.y = Math.max(level + 0.3, Math.min(eye.y, level + CLEARANCE - 0.3));
+        // The camera of a fast car leaves out what is right in front of it. In a tunnel that would be the wall.
+        if (clearWalls(tunnels, eye, at.y) || tunnel) near = 0.3;
+      }
       camera.position.copy(eye);
       // High up nothing is close, and distant buildings would flicker.
       camera.near = near;

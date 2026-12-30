@@ -564,6 +564,19 @@ export function checkBorder({ source, checked, rings }, { center, reach }) {
   return bad;
 }
 
+/** Cars follow each drive from one piece to the next, so every piece has to begin near the end of the one before it. */
+export function checkDrives({ drives, roads = [], decks = [] }) {
+  if (drives === undefined) return [];
+  const lists = { roads, decks }, piece = ([list, i] = []) => (Object.hasOwn(lists, list) ? lists[list][i] : undefined);
+  const fits = (d) => Array.isArray(d) && d.length > 0 && d.every((p, k) => {
+    const now = piece(p), before = k ? d[k - 1][0] : null;
+    if (!now || !k) return !!now;
+    const last = piece(d[k - 1]), [x, y] = last.slice(before === "decks" ? -3 : -2);
+    return Math.hypot(now[1] - x, now[2] - y) / 2 <= 30;
+  });
+  return Array.isArray(drives) && drives.every(fits) ? [] : ["\"drives\" must list pieces of \"roads\" and \"decks\" that follow each other. Run the script that made them again"];
+}
+
 /** Maps can only join when it is known how high each one's zero is, and where it is on the world grid. */
 export function checkJoins(place, scene) {
   const bad = [], low = scene.hills?.low, { elevation } = place, real = (v) => Number.isFinite(v) && v > -430 && v < 9000;
@@ -887,6 +900,7 @@ export function checkPlace(folder) {
   const fine = scene.hills?.fine, cells = (scene.hills?.across ?? 1) ** 2;
   if (fine && !(Number.isInteger(fine.across) && fine.across > 1 && fine.steps?.length === fine.squares?.length * fine.across ** 2 && fine.squares.every((q, i) => Number.isInteger(q) && (q > 0 || (!i && q >= 0))) && fine.squares.reduce((a, b) => a + b, 0) < cells)) say("scene.json", "\"hills.fine\" needs \"across\", its squares in order, and across × across heights for each of them");
   if (scene.oneWay && !["roads", "decks"].every((k) => scene.oneWay[k]?.every((i) => scene[k]?.[i]?.[0] >= BUSY))) say("scene.json", "\"oneWay\" must be places in the lists of \"roads\" and \"decks\". Run \"npm run roads\" again");
+  for (const m of checkDrives(scene)) say("scene.json", m);
   for (const m of checkJoins(place, scene)) say("place.json", m);
   if (place.pits) { if (!scene.hills) say("place.json", "has \"pits\", which need a map with hills"); else for (const m of checkPits(place.pits, { center: place.center, reach: scene.reach })) say("place.json", m); }
   for (const m of checkWild(scene)) say("scene.json", m);
