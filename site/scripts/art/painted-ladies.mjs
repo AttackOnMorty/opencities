@@ -4,10 +4,12 @@
 // Plans, roofs, gables and stairs: the 2023 laser scan of the US Geological Survey (CA_SanFrancisco_1_B23), about 100 points to a square meter. Outlines and map ids: OpenStreetMap.
 // Fronts and colors: openly licensed photos on Wikimedia Commons, named in places/us/san-francisco/SOURCES.md.
 // A plan counts meters from `AT`: u runs back from the street and v north along it. Heights are meters above the sea, as in the scan.
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { inside, project } from "../../../packages/opencities/src/builder/geo.mjs";
-import { around, box, landmark, moved, side } from "./london-kit.mjs";
+import { around, box, landmark, london, moved, side } from "./london-kit.mjs";
 
 const { PI, cos, sin, max, min, abs, round, hypot } = Math;
 const AT = [37.7762, -122.4328], TURN = 9, places = new URL("../../../places/us/san-francisco/", import.meta.url), json = (f) => JSON.parse(readFileSync(new URL(f, places), "utf8"));
@@ -50,6 +52,14 @@ const tools = (d) => {
   return t;
 };
 const orient = (p) => (p.reduce((s, [x, y], i) => { const [a, b] = p[(i + 1) % p.length]; return s + x * b - a * y; }, 0) < 0 ? [...p].reverse() : p);
+
+/** People walk on the light version of a landmark, also up close. Made simpler, its steps became walls and holes, so there the stairs are one smooth slope from `[distance, height]` to `[distance, height]`, and on below the sidewalk, which lies a little lower than the last step in places. */
+function ramp(d, f, m, a, b, [d0, y0], [d1, y1]) {
+  const { s } = d.k, low = y1 - 2, on = 1.2; y1 -= ((y0 - y1) / (d1 - d0)) * on; d1 += on;
+  s.quad(m, f.at(a, y1, d1), f.at(b, y1, d1), f.at(b, y0, d0), f.at(a, y0, d0));
+  s.quad(m, f.at(b, low, d1), f.at(b, low, d0), f.at(b, y0, d0), f.at(b, y1, d1)); s.quad(m, f.at(a, low, d0), f.at(a, low, d1), f.at(a, y1, d1), f.at(a, y0, d0));
+  s.quad(m, f.at(a, low, d1), f.at(b, low, d1), f.at(b, y1, d1), f.at(a, y1, d1));
+}
 
 function lady(d, h) {
   const { k } = d, t = tools(d), [south, north] = h.v, W = north - south, E = h.base, G = h.street, { body, trim, accent, soft, sash } = h, FLOOR = E - 6.6, BELT = E - 3.4;
@@ -133,7 +143,7 @@ function lady(d, h) {
     for (const u of [a, b]) { const x = g.plan(u, 0), y = g.plan(u, deep), z = u === a ? side(y, x) : side(x, y); k.pane(body, z, 0, z.long, G - 1.5, FLOOR - 0.1, 0); } void w; }
 
   // ---------- The stairs, between two walls that step down to the sidewalk ----------
-  { const [a, b] = S(0.62, 2.72), n = 14, run = (FRONT - STAIRS) / n, rise = (FLOOR - G) / n; for (let i = 0; i < n; i++) k.block(h.no === 716 ? "concrete #cfc9bd" : STEP, f, a, b, G - 1, FLOOR - i * rise, i * run, (i + 1) * run);
+  if (d.simple) { const [a, b] = S(0.62, 2.72); ramp(d, f, STEP, a, b, [0, FLOOR], [FRONT - STAIRS, G]); for (const u of [a - 0.28, b]) ramp(d, f, h.stair, u, u + 0.28, [0, FLOOR + 0.4], [FRONT - STAIRS, G + 0.4]); } else { const [a, b] = S(0.62, 2.72), n = 14, run = (FRONT - STAIRS) / n, rise = (FLOOR - G) / n; for (let i = 0; i < n; i++) k.block(h.no === 716 ? "concrete #cfc9bd" : STEP, f, a, b, G - 1, FLOOR - i * rise, i * run, (i + 1) * run);
     for (const [x, y] of [[a - 0.28, a], [b, b + 0.28]]) { const parts = 7, l = FRONT - STAIRS + 0.15; for (let i = 0; i < parts; i++) { const y1 = FLOOR + 0.42 - ((i + 0.5) / parts) * (FLOOR - G); d.curb(h.stair, f, x, y, G - 1, y1, (i * l) / parts, ((i + 1) * l) / parts); } k.block(h.stair, f, x - 0.05, y + 0.05, G - 1, G + 0.95, l - 0.38, l); k.block(trim, f, x - 0.09, y + 0.09, G + 0.95, G + 1.03, l - 0.42, l + 0.04); d.bar(DARK, [...f.plan((x + y) / 2, 0), FLOOR + 1], [...f.plan((x + y) / 2, l - 0.2), G + 1.25], 0.035); for (let i = 0; i <= 5; i++) { const q = i / 5; k.block(DARK, f, (x + y) / 2 - 0.015, (x + y) / 2 + 0.015, FLOOR + 0.2 + (G + 0.4 - FLOOR) * q, FLOOR + 1 + (G + 1.25 - FLOOR - 1) * q, q * (l - 0.2) - 0.015, q * (l - 0.2) + 0.015); } }
   }
 }
@@ -160,7 +170,7 @@ function corner(d) {
   // The vestibule beside the front door, with a balcony on its roof.
   const hall = box(-2.3, u0, 30.35, 32.9); for (const [i, g] of around(hall).entries()) { if (i === 1) continue; const west = i === 3, big = i === 0 ? d.hole(g, g.long / 2, 0.95, 65.2, 67.5, { deep: 0.08, fill: d.plain("paint #7d2430") }) : t.window(g, g.long / 2, g.long - 0.8, 65.6, 67.7, sash, { fill: d.plain(GLASS) }); k.wall(body, g, 0, g.long, G, MID, 0, [big]); t.frame(g, big, trim, 0.14); for (const u of [0.12, g.long - 0.12]) k.block(trim, g, u - 0.12, u + 0.12, LOW, MID - 0.3, 0, 0.08); k.block(trim, g, 0, g.long, LOW - 0.12, LOW + 0.1, 0, 0.12); k.block(wine, g, 0, g.long, MID - 0.55, MID - 0.25, 0, 0.07); d.cornice(g, 0, g.long, MID + 0.05, { out: 0.3, h: 0.3, m: trim, ends: [1, 1] }); d.balustrade(g, 0, g.long, MID + 0.05, MID + 0.75, { m: trim, every: 1.4, d0: -0.2, d1: -0.05, gap: 0.22 }); if (west) k.slab(trim, g, [[g.long / 2 - 0.8, MID + 0.05], [g.long / 2 + 0.8, MID + 0.05], [g.long / 2, MID + 0.45]], 0, 0.3); }
   k.lid(trim, hall, MID + 0.06);
-  { const g = side([-2.3, 30.3], [-2.3, 28.9]), top = 65.1; for (let i = 0; i < 13; i++) k.block(STEP, g, 0, g.long, G, top - i * 0.21, i ? (i - 1) * 0.26 : -1.5, i * 0.26); for (const u of [-0.12, g.long]) d.curb(body, g, u, u + 0.14, G, 63.4, -1.4, 3.2); }
+  { const g = side([-2.3, 30.3], [-2.3, 28.9]), top = 65.1; if (d.simple) { k.block(STEP, g, 0, g.long, G, top, -1.5, 0); ramp(d, g, STEP, 0, g.long, [0, top], [12 * 0.26, top - 12 * 0.21]); } else for (let i = 0; i < 13; i++) k.block(STEP, g, 0, g.long, G, top - i * 0.21, i ? (i - 1) * 0.26 : -1.5, i * 0.26); for (const u of [-0.12, g.long]) d.curb(body, g, u, u + 0.14, G, 63.4, -1.4, 3.2); }
   // The back, with its own bay, and the wall around the front garden.
   const rear = [[u1, 27.4], [15.6, 27.4], [15.6, 28.9], [16.5, 28.9], [16.5, 31.8], [15.6, 31.8], [15.6, v1], [u1, v1]]; for (const [i, g] of around(rear).entries()) { if (i === 7 || g.long < 0.2) continue; const hs = g.long > 1.3 ? [[66, 67.8], [69.5, 71]].map(([a, b]) => t.window(g, g.long / 2, min(1.1, g.long - 0.6), a, b, sash)) : []; k.wall(body, g, 0, g.long, G - 1, E - 0.6, 0, hs); for (const o of hs) t.frame(g, o, trim, 0.1); k.block(trim, g, 0, g.long, MID - 0.2, MID, 0, 0.08); d.cornice(g, 0, g.long, E - 0.5, { out: 0.25, h: 0.3, m: trim }); } k.lid(GRAY, rear, E - 0.5);
   for (const g of [side([-5.3, 33.4], [-5.3, 30.6]), side([-5.3, 28.6], [-5.3, 24.2]), side([-0.8, 33.4], [-5.3, 33.4])]) { d.curb(body, g, 0, g.long, G - 1, 62.9, -0.22, 0); d.curb(DARK, g, 0, g.long, 63.6, 63.65, -0.13, -0.09); for (let u = 0.1; u < g.long; u += 0.18) k.block(DARK, g, u - 0.012, u + 0.012, 62.9, 63.75, -0.12, -0.1); }
@@ -197,11 +207,15 @@ if (process.argv[2] && process.argv[2] !== "--save") {
   }
 }
 
-await landmark((d) => {
+const zero = process.argv[2] === "--save" ? 0 : ground() - LIFT, row = (d) => {
   for (const h of HOUSES) lady(d, h); corner(d);
   for (const [u0, u1, v0, v1, foot, top, wall, roof] of DORMERS) { d.box(wall, u0, u1, v0, v1, foot, top - 0.1); d.box(roof, u0 - 0.1, u1 + 0.1, v0 - 0.1, v1 + 0.1, top - 0.1, top); }
   for (const [u, v, w, foot, top, kind] of STACKS) if (kind === "flue") d.k.turned(FLUE, u, v, [[w / 2, foot], [w / 2, top - 0.25], [w * 0.75, top - 0.22], [w * 0.75, top], [0.02, top + 0.05]], 10); else { d.box(kind === "brick" ? BRICK : "stone #6b625c", u - w / 2, u + w / 2, v - w / 2, v + w / 2, foot, top - 0.15); d.box(FLUE, u - w / 2 - 0.06, u + w / 2 + 0.06, v - w / 2 - 0.06, v + w / 2 + 0.06, top - 0.15, top); }
-}, { id: ID, name: "Painted Ladies", at: AT, turn: TURN, zero: process.argv[2] === "--save" ? 0 : ground() - LIFT, building: main, replaces: Object.keys(IDS).filter((i) => i !== main), terrainFit: true, by: "andyszy", source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/painted-ladies.mjs", license: "MIT", credit: "3D drawing of the Painted Ladies, from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons", notes: NOTES });
+};
+const simple = london(), folder = mkdtempSync(join(tmpdir(), "ladies-")), plain = join(folder, "plain.glb");
+simple.simple = true; row(simple); simple.lower(zero); simple.turn(TURN); writeFileSync(plain, simple.save());
+await landmark(row, { id: ID, name: "Painted Ladies", at: AT, turn: TURN, zero, plain, building: main, replaces: Object.keys(IDS).filter((i) => i !== main), terrainFit: true, by: "andyszy", source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/painted-ladies.mjs", license: "MIT", credit: "3D drawing of the Painted Ladies, from the USGS 3D Elevation Program, OpenStreetMap and photos on Wikimedia Commons", notes: NOTES });
+rmSync(folder, { recursive: true });
 
 if (process.argv[2] && process.argv[2] !== "--save") {
   // The map took a few roofs here for treetops. One of these trees stood 26 meters tall in the apartment block south of the row.
