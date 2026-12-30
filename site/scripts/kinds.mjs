@@ -1,7 +1,7 @@
-// Which kinds of pull requests land by themselves, and which ask a person. Anybody who can write to the repository on GitHub chooses that on /dev/queue. run-train.mjs and claude-review.mjs use it while the repository variable RULES is on, and the site shows it.
+// Which kinds of pull requests land by themselves, and which ask a person. People who can merge everything choose that on /dev/queue. run-train.mjs and claude-review.mjs use it while the repository variable RULES is on, and the site shows it.
 // It is only words and lists: nothing here asks GitHub, git or the computer, so that a web server can run it too. Whatever is missing, odd or new asks a person.
 
-/** Where the rules are kept: as statuses on the very first commit, which every version of main has. Nobody can edit or delete a status, and each one says who made it and when. GitHub takes one only from somebody who can write to this repository, so it decides who may choose, and there is no list of names. The newest of a context counts. */
+/** Where the rules are kept: as statuses on the very first commit, which every version of main has. Nobody can edit or delete a status, and each one says who made it and when. The newest of a context counts, and `rulesOf` says whose. */
 export const RULES_AT = "f2a0243e5700c4959fc96e01f9196a80592254c7", RULES_URL = "https://opencities.dev/dev/queue/rules";
 /** The kinds that somebody can choose about, in the order of the page. Small changes land by themselves until somebody says otherwise, and all others ask until then. */
 export const CHOICES = /** @type {const} */ (["small", "words", "tests", "models", "map", "code"]);
@@ -80,23 +80,25 @@ export const sentenceOf = (words) => { const s = typeof words === "string" ? wor
 /** @typedef {{ context?: string, state?: string, description?: string | null, targetUrl?: string | null, createdAt?: string, creator?: { login?: string, __typename?: string } | null }} Status */
 /** @typedef {{ on: boolean, by: string | null, at: number | null }} Rule */
 /** @typedef {{ kinds: Record<Choice, Rule>, known: { number: number, words: string, by: string, at: number }[], first: number[] }} Rules */
-/** What the statuses of that commit say. Only a person's count. One by a program, or with other words, turns its rule off, also for small changes, because it could hide what somebody chose. For GitHub "Rule/Small" and "rule/small" are the same context, so the later one hides the other.
- *  @param {Status[] | null | undefined} statuses
+/** What the statuses of that commit say. GitHub takes one from anybody who can write to the repository, also without our page, so `people`, from "Who can merge", decides which count: only somebody who can merge everything lets a kind or a held pull request land by itself, or tells Claude something. Anybody may make more of them ask. Without those people nobody can tell, so all of them ask. Only a person's count. One by a program, or with other words, turns its rule off, also for small changes, because it could hide what somebody chose. For GitHub "Rule/Small" and "rule/small" are the same context, so the later one hides the other.
+ *  @param {Status[] | null | undefined} statuses @param {Map<string, string> | null | undefined} people
  *  @returns {Rules} */
-export function rulesOf(statuses) {
+export function rulesOf(statuses, people) {
+  if (!people?.size) statuses = null;
+  const trusted = (who) => people?.get(who?.toLowerCase()) === "all";
   const by = (s) => (s.creator?.__typename === "User" && s.creator.login && s.targetUrl === RULES_URL && Number.isFinite(Date.parse(s.createdAt ?? "")) ? s.creator.login : null);
   const kinds = /** @type {Record<Choice, Rule>} */ ({});
   for (const kind of CHOICES) {
-    const all = (statuses ?? []).filter((s) => s.context?.toLowerCase() === ruleContext(kind)), [s] = all, who = s && by(s), says = (on) => !!who && s.description === ruleWords(kind, on, who);
+    const all = (statuses ?? []).filter((s) => s.context?.toLowerCase() === ruleContext(kind)), [s] = all, who = s && by(s), says = (on) => !!who && (!on || trusted(who)) && s.description === ruleWords(kind, on, who);
     kinds[kind] = !statuses ? { on: false, by: null, at: null } : !all.length ? { on: kind === "small", by: null, at: null }
       : { on: all.length === 1 && s.state === "SUCCESS" && says(true), by: says(true) || says(false) ? who : null, at: who ? Date.parse(s.createdAt ?? "") : null };
   }
   const known = (statuses ?? []).flatMap((s) => {
     const number = /^known\/([1-9]\d{0,8})$/.exec(s.context ?? "")?.[1], who = by(s), words = sentenceOf(s.description);
-    return number && who && words && words === s.description && s.state === "SUCCESS" ? [{ number: Number(number), words, by: who, at: Date.parse(s.createdAt ?? "") }] : [];
+    return number && who && trusted(who) && words && words === s.description && s.state === "SUCCESS" ? [{ number: Number(number), words, by: who, at: Date.parse(s.createdAt ?? "") }] : [];
   });
   // Here too whatever isn't plainly over goes on.
-  const first = (statuses ?? []).flatMap((s) => { const number = Number(/^first\/([1-9]\d{0,8})$/i.exec(s.context ?? "")?.[1]), who = by(s); return number && !(who && s.state === "FAILURE" && s.description === firstWords(number, false, who)) ? [number] : []; });
+  const first = (statuses ?? []).flatMap((s) => { const number = Number(/^first\/([1-9]\d{0,8})$/i.exec(s.context ?? "")?.[1]), who = by(s); return number && !(who && trusted(who) && s.state === "FAILURE" && s.description === firstWords(number, false, who)) ? [number] : []; });
   return { kinds, known: known.sort((a, b) => b.at - a.at), first };
 }
 
@@ -137,10 +139,10 @@ export function textAsks(path, text, before) {
 /** What GitHub has to say about that commit for `rulesOf`. */
 const RULE = "context state description targetUrl createdAt creator { __typename login }";
 /** The rules as GitHub has them now. `asks` asks it about the repository. No answer means that every kind asks.
- *  @param {(inside: string) => Promise<any>} asks @returns {Promise<Rules>} */
-export async function readRules(asks) {
+ *  @param {(inside: string) => Promise<any>} asks @param {Map<string, string>} people @returns {Promise<Rules>} */
+export async function readRules(asks, people) {
   const { object } = await asks(`object(oid: "${RULES_AT}") { ... on Commit { oid status { contexts { ${RULE} } } } }`);
-  return rulesOf(object?.oid === RULES_AT ? object.status?.contexts ?? [] : null);
+  return rulesOf(object?.oid === RULES_AT ? object.status?.contexts ?? [] : null, people);
 }
 /** Everything that was ever taken back, with its kinds as if its author could merge everything and its place were on the map, because either may have changed since. One with files that GitHub doesn't list all counts for every kind.
  *  @param {(inside: string) => Promise<any>} asks @returns {Promise<TakenBack[]>} */

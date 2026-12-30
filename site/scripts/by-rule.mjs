@@ -15,7 +15,7 @@ import { odd } from "./train.mjs";
 export function rulesOnce(table, ask, env = process.env) {
   if (env.RULES !== "on") return null;
   let now;
-  return () => now ??= Promise.all([table(), readRules(ask), readTakenBack(ask)]).then(([people, rules, back]) => ({ people, rules, back, secondRead: env.SECOND_READ === "on" }));
+  return () => now ??= Promise.all([table().then(async (people) => ({ people, rules: await readRules(ask, people) })), readTakenBack(ask)]).then(([{ people, rules }, back]) => ({ people, rules, back, secondRead: env.SECOND_READ === "on" }));
 }
 /** Whether what GitHub lists of an open pull request is only of kinds that land by themselves, so that it is worth reading in full. */
 export const worthReading = ({ number, author, files }, { people, rules, back }) => !asks(number, kindsOf(files?.nodes?.length === files?.totalCount ? files.nodes.map((f) => f.path) : null, { author: author?.login, people, live: () => true }), rules, back);

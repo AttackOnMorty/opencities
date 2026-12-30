@@ -14,7 +14,7 @@ const day = (n) => `2026-12-${n}T10:00:00Z`, list = (...nodes) => ({ totalCount:
 const rule = (kind, on = true) => ({ context: ruleContext(kind), state: on ? "SUCCESS" : "FAILURE", description: ruleWords(kind, on, "ann"), targetUrl: RULES_URL, createdAt: day(20), creator: { login: "ann", __typename: "User" } });
 const people = new Map([["ann", "all"], ["mia", "places"]]);
 /** What people chose: every kind in `on` lands by itself. */
-const chose = (on, more = {}) => async () => ({ people, rules: { ...rulesOf([rule("small", on.includes("small")), ...on.filter((k) => k !== "small").map((k) => rule(k))]), ...(more.first && { first: more.first }) }, back: more.back ?? [], secondRead: more.secondRead ?? true });
+const chose = (on, more = {}) => async () => ({ people, rules: { ...rulesOf([rule("small", on.includes("small")), ...on.filter((k) => k !== "small").map((k) => rule(k))], people), ...(more.first && { first: more.first }) }, back: more.back ?? [], secondRead: more.secondRead ?? true });
 
 const pull = (paths, more = {}) => ({ number: 7, author: { login: "cat" }, headRefOid: "a", files: list(...paths.map((path) => ({ path, changeType: "MODIFIED" }))), ...more });
 const ask = (paths, on, { chosen, texts = {}, old = {}, mode = "100644", second = async () => null, how = {}, ...more } = {}) => byRule(pull(paths, more), {
@@ -136,6 +136,10 @@ test("without the variable RULES there are no rules, and with it each is asked o
   const rules = rulesOnce(table, answers(["words"], count), { RULES: "on" }), now = await rules(); await rules();
   assert.deepEqual([count.length, now.rules.kinds.words.on, now.rules.kinds.map.on, now.secondRead], [2, true, false, false]);
   assert.equal((await rulesOnce(table, answers([]), { RULES: "on", SECOND_READ: "on" })()).secondRead, true);
+  // The trains read who may choose from the same table.
+  const others = async () => new Map([["ann", "places"]]);
+  assert.equal((await rulesOnce(others, answers(["words"]), { RULES: "on" })()).rules.kinds.words.on, false);
+  await assert.rejects(rulesOnce(async () => { throw new Error("no table"); }, answers(["words"]), { RULES: "on" })(), /no table/);
 });
 test("a round also reads the ones whose kinds land by themselves", async () => {
   const seen = [], node = (number, path, author = "cat") => ({ number, author: { login: author }, files: list({ path }), commits: { nodes: [{ commit: { status: null } }] } });

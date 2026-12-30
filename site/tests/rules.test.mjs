@@ -5,7 +5,7 @@ import { asks, RULES_AT, RULES_URL } from "../scripts/kinds.mjs";
 import { undo } from "../src/lib/decide.ts";
 import { change, readNow } from "../src/lib/rule-desk.ts";
 import { itemsNow } from "../src/lib/decisions.ts";
-import { changeOf, letsIn, stopped, wouldLetIn } from "../src/lib/rules.ts";
+import { changeOf, letsIn, mayChoose, stopped, wouldLetIn } from "../src/lib/rules.ts";
 import { keep, sessionOf } from "../src/lib/sign-in.ts";
 
 // The route names its files as the site does, with "@/", which Node doesn't know.
@@ -76,11 +76,26 @@ test("each choice is written in the person's own name, and reads back as the tra
   assert.ok(h.wrote.every((w) => w.body.target_url === RULES_URL));
 });
 
-test("anybody who can write to the repository on GitHub may choose, in Who can merge or not", async () => {
-  const h = hub();
+test("only somebody who can merge everything lets more land, and anybody who can write may make more ask", async () => {
+  const h = hub({ 5: {} }), more = [{ kind: "map", on: true }, { known: 5, words: SENTENCE }, { first: 5, on: false }];
+  for (const c of [more[0], more[1], { first: 5, on: true }]) await change(c, h.desk(), false);
   // Mia is in the table for places only, and Ana isn't in it at all.
-  for (const who of ["mia", "ana"]) assert.ok((await change({ known: 5, words: `${SENTENCE} Says ${who}.` }, h.desk(who), false)).rules, who);
-  assert.deepEqual(h.wrote.map((w) => w.login), ["mia", "ana"]);
+  for (const who of ["mia", "ana"]) for (const c of more) assert.deepEqual(await change(c, h.desk(who), false), { why: "role" }, `${who} ${JSON.stringify(c)}`);
+  assert.equal(h.wrote.length, 3, "and nothing of theirs is written, where it would hide what somebody chose");
+  assert.equal((await change({ kind: "map", on: false }, h.desk("mia"), false)).rules.kinds.map.by, "mia");
+  assert.deepEqual((await change({ known: 5, words: null }, h.desk("ana"), false)).rules.known, []);
+  assert.deepEqual((await change({ first: 6, on: true }, hub({ 6: {} }).desk("ana"), false)).rules.first, [6]);
+  // The page gives the same people the same buttons.
+  const now = await readNow(h.desk().ask, false), may = (login, writes) => [mayChoose({ login, writes }, now, false), mayChoose({ login, writes }, now)];
+  assert.deepEqual([may("Noor", true), may("mia", true), may("ana", true), may("Noor", false), mayChoose(null, now, false), mayChoose({ login: "Noor", writes: true }, null)], [[true, true], [true, false], [true, false], [false, false], false, false]);
+});
+
+test("a choice sent to GitHub without our page counts only by its author too", async () => {
+  const h = hub();
+  h.post(`statuses/${RULES_AT}`, { context: "rule/map", state: "success", description: "map: lands by itself, says mia", target_url: RULES_URL }, "mia");
+  const now = await readNow(h.desk().ask, false);
+  assert.ok(asks(6, ["map"], now.rules, now.back));
+  assert.equal((await change({ kind: "map", on: true }, h.desk(), false)).rules.kinds.map.by, "Noor", "and it doesn't stand in the way of one who may");
 });
 
 test("nobody else may choose, by what GitHub says of their own token right now", async () => {
@@ -131,7 +146,7 @@ test("ask me first is switched on only for an open pull request to main, and off
   assert.deepEqual((await change({ first: 5, on: true }, h.desk(), false)).rules.first, [5]);
   assert.deepEqual(h.paths(), ["statuses/rules"], "one status and no comment, so that taking it back leaves nothing behind");
   pulls[5].state = "CLOSED";
-  assert.deepEqual((await change({ first: 5, on: false }, h.desk("ana"), false)).rules.first, []);
+  assert.deepEqual((await change({ first: 5, on: false }, h.desk("sam"), false)).rules.first, []);
   assert.ok((await change({ first: 6, on: false }, h.desk(), false)).rules);
   assert.equal(h.wrote.length, 2, "and one that never had it gets nothing");
 });
@@ -293,10 +308,11 @@ test("visitors share one question, whose answer is kept for 30 seconds", async (
   assert.deepEqual((await (await GET()).json()).rules.first, [5], "one that GitHub took without saying so shows at once");
 });
 
-test("write access without the table changes the rules, and clears nothing at Submit", async (t) => {
+test("write access without the table only makes more ask, and clears nothing at Submit", async (t) => {
   const h = hub(), { POST } = await site(t, h), cookie = signedIn({ id: IDS.ana, login: "ana", may: false });
   h.who = "ana";
-  assert.ok((await (await POST(request({ kind: "map", on: true }, { cookie }))).json()).rules.kinds.map.on);
+  assert.deepEqual([await (await POST(request({ kind: "map", on: true }, { cookie }))).json(), h.wrote], [{ why: "role" }, []]);
+  assert.equal((await (await POST(request({ kind: "small", on: false }, { cookie }))).json()).rules.kinds.small.on, false);
   const tools = { me: "ana", id: IDS.ana, ask: async () => ({ repository: { page: { text: GUIDE }, main: null, p1: { state: "OPEN" } }, user: { databaseId: IDS.ana } }), write: () => assert.fail("nothing is written") };
   assert.deepEqual(await undo({ number: 1, sha: "a".repeat(40), what: "back" }, tools), { number: 1, why: "role" });
 });

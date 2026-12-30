@@ -28,8 +28,10 @@ export function changeOf(body: unknown): Change | null {
 }
 
 const people = (now: RulesNow) => new Map(now.everything.map((who) => [who, "all"]));
-/** Whether somebody may choose: anybody who can write to the repository on GitHub. */
-export const mayChoose = (who: { writes?: boolean } | null | undefined): boolean => !!who?.writes;
+/** Whether a change lets more land by itself, or tells Claude something, so that only somebody who can merge everything may make it. */
+export const lifts = (c: Change): boolean => "kind" in c ? c.on : "first" in c ? !c.on : c.words !== null;
+/** Whether somebody may choose. Anybody who can write to the repository on GitHub may make more ask a person, and `more` is for whatever `lifts`. */
+export const mayChoose = (who: { login: string; writes?: boolean } | null | undefined, now: RulesNow | null, more = true): boolean => !!who?.writes && (!more || !!now?.everything.includes(who.login.toLowerCase()));
 /** The kinds of a pull request on the page's lists, which don't know who can merge. */
 export const kindsBy = (p: { kinds?: FileKind[]; author: string | null }, now: RulesNow): Kind[] => byAuthor(p.kinds?.length ? p.kinds : ["always"], p.author, people(now));
 /** Whether a kind lands by itself now, and the number that was taken back if that made it ask again. */

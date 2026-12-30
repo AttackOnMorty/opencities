@@ -107,7 +107,7 @@ function Lets({ list }: { list: Item[] }) {
 
 /** The page that shows and changes every rule. While all of it is off, it only shows them, to people who are signed in. */
 export function RulesPage({ b }: { b: Review | null }) {
-  const text = useText(), { t, language } = text, account = useAccount(), { now, off, down, set } = useRules(true), may = !off && mayChoose(account?.who);
+  const text = useText(), { t, language } = text, account = useAccount(), { now, off, down, set } = useRules(true), may = !off && mayChoose(account?.who, now, false), mayLift = !off && mayChoose(account?.who, now);
   const alive = useRef(true), [busy, setBusy] = useState(""), [error, setError] = useState<Record<string, string>>({}), [said, setSaid] = useState<Record<string, string>>({}), [pending, setPending] = useState<Pending | null>(null), [items, setItems] = useState<Item[] | null>(b?.items ?? null);
   useEffect(() => () => { alive.current = false; }, []);
   // The lists follow the queue as often as the rules are read.
@@ -147,7 +147,7 @@ export function RulesPage({ b }: { b: Review | null }) {
                 <div className="min-w-0"><h2 className="font-semibold">{kindsText([kind], text)}</h2>{state.back ? <p className="text-sm text-muted"><bdi>{t("dev.rules.back", { number: state.back })}</bdi></p> : rule?.by && rule.at ? <p className="text-sm text-muted"><bdi>{t("dev.rules.by", { who: `@${rule.by}`, when: date(language, rule.at) })}</bdi></p> : null}{kind === "code" && <p className="text-sm text-muted">{t("dev.rules.second")}</p>}{items && choice && !state.on && (off || kind !== "code" || now.secondRead) && <Lets list={wouldLetIn(items, now, [kind as Choice])} />}</div>
                 {plain ? <p className="text-sm text-muted">{t(state.on ? "dev.rules.itself" : "dev.rules.asks")}</p> : (
                   <div className="flex min-h-10 w-fit overflow-hidden rounded-lg border border-line" role="group" aria-label={kindsText([kind], text)}>
-                    {([false, true] as const).map((on) => <button key={String(on)} type="button" aria-pressed={state.on === on} disabled={busy === key} onClick={() => void choose(kind as Choice, on)} className="min-h-10 px-3 text-sm font-medium focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-link aria-pressed:bg-ink aria-pressed:text-page disabled:opacity-50">{t(on ? "dev.rules.itself" : "dev.rules.asks.short")}</button>)}
+                    {([false, true] as const).map((on) => <button key={String(on)} type="button" aria-pressed={state.on === on} disabled={busy === key || (on && !state.on && !mayLift)} onClick={() => void choose(kind as Choice, on)} className="min-h-10 px-3 text-sm font-medium focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-link aria-pressed:bg-ink aria-pressed:text-page disabled:opacity-50">{t(on ? "dev.rules.itself" : "dev.rules.asks.short")}</button>)}
                   </div>
                 )}
                 {error[key] && <p role="alert" className="text-sm text-bad sm:col-span-2">{error[key]}</p>}{said[key] && <p role="status" className="text-sm text-good sm:col-span-2">{said[key]}</p>}

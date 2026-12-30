@@ -426,7 +426,7 @@ export function ReviewQueue({ b }: { b: Review }) {
     if (!alive.current) return;
     setRuleSent((all) => all.map((r) => r.key !== rule.key ? r : rulesChanged(answer) ? { ...r, busy: false, undone: true } : { ...r, busy: false, error: answer && "why" in answer && answer.why === "role" ? t("dev.cannot.role") : t("dev.rules.failed") }));
   };
-  const writes = mayChoose(account?.who), rulesAllowed = writes && !!account?.who?.may;
+  const writes = mayChoose(account?.who, rulesNow, false), rulesAllowed = mayChoose(account?.who, rulesNow) && !!account?.who?.may;
   const oneProps = (i: RuleItem) => ({ i, at, c: choices[i.number], set: (c: Choice) => change(i, c), now: rulesNow, writes, rulesAllowed, rule: rulePicks[rulePickKey(i)], setRule: (pick: RulePick) => setRulePicks((all) => ({ ...all, [rulePickKey(i)]: pick })) });
   const rows = (some: RuleItem[], automatic = false) => <ul>{some.map((i) => <Row key={i.number} {...oneProps(i)} open={open === i.number} stay={() => hold(i)} undone={undone} automatic={automatic} action={ruleActions[`first:${i.number}`]} first={() => void runRules(`first:${i.number}`, [{ first: i.number, on: true }]).then((moved) => { if (moved) setStay((all) => forgetOne(all, i.number)); })} />)}</ul>;
   const landedRows = (some: Merged[]) => <ul>{some.map((m) => <Done key={m.number} m={m} at={at} live={landedLive(m, live)} now={rulesNow} writes={writes} action={ruleActions[`next:${m.number}`]} next={(kinds) => void runRules(`next:${m.number}`, kinds.map((kind) => ({ kind, on: false })))} />)}</ul>;

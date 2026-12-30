@@ -576,7 +576,7 @@
   "dev.rules": "Quando chiedere a una persona",
   "dev.rules.about": "Quali pull request chiedono a una persona prima di poter entrare.",
   "dev.rules.note": "“Da sola” richiede comunque tutti i controlli e il sì di Claude.",
-  "dev.rules.who": "Chiunque possa scrivere nel repository su GitHub può cambiarlo.",
+  "dev.rules.who": "Può cambiarlo chi può unire tutto. Chiunque possa scrivere nel repository su GitHub può fare in modo che più tipi chiedano.",
   "dev.rules.kind.small": "piccole modifiche a un luogo",
   "dev.rules.kind.words": "testi del sito, e guide di chi può unire tutto",
   "dev.rules.kind.tests": "test e script di disegno, di chi può unire tutto",

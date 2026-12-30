@@ -576,7 +576,7 @@
   "dev.rules": "Milloin ihmiseltä kysytään",
   "dev.rules.about": "Mistä pull requesteista kysytään ihmiseltä ennen kuin ne voidaan yhdistää.",
   "dev.rules.note": "”Itsestään” vaatii silti kaikki tarkistukset ja Clauden hyväksynnän.",
-  "dev.rules.who": "Kuka tahansa, jolla on GitHubissa kirjoitusoikeus repositorioon, voi muuttaa tätä.",
+  "dev.rules.who": "Tätä voivat muuttaa ne, jotka voivat yhdistää kaiken. Kuka tahansa, jolla on GitHubissa kirjoitusoikeus repositorioon, voi asettaa useamman kysymään.",
   "dev.rules.kind.small": "pienet muutokset yhteen paikkaan",
   "dev.rules.kind.words": "sivuston tekstit sekä ohjeet niiltä, jotka voivat yhdistää kaiken",
   "dev.rules.kind.tests": "testit ja piirtoskriptit niiltä, jotka voivat yhdistää kaiken",

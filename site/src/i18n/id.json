@@ -576,7 +576,7 @@
   "dev.rules": "Kapan bertanya ke manusia",
   "dev.rules.about": "Pull request mana yang bertanya ke manusia sebelum bisa digabung.",
   "dev.rules.note": "“Otomatis” tetap perlu lolos semua pemeriksaan dan disetujui Claude.",
-  "dev.rules.who": "Siapa pun yang punya akses tulis ke repositori di GitHub bisa mengubah ini.",
+  "dev.rules.who": "Orang yang bisa menggabung semuanya bisa mengubah ini. Siapa pun yang punya akses tulis ke repositori di GitHub bisa membuat lebih banyak jenis bertanya.",
   "dev.rules.kind.small": "perubahan kecil pada satu tempat",
   "dev.rules.kind.words": "teks situs, dan panduan dari orang yang bisa menggabung semuanya",
   "dev.rules.kind.tests": "pengujian dan skrip gambar dari orang yang bisa menggabung semuanya",

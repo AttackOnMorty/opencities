@@ -576,7 +576,7 @@
   "dev.rules": "人に確認するとき",
   "dev.rules.about": "どの pull request が、取り込む前に人に確認するかを決めます。",
   "dev.rules.note": "「自動」でも、すべてのチェックの合格と Claude の承認が必要です。",
-  "dev.rules.who": "GitHub のリポジトリに書き込める人なら、誰でも変更できます。",
+  "dev.rules.who": "変更できるのは、すべてをマージできる人です。GitHub のリポジトリに書き込める人なら、誰でも「確認」に変えられます。",
   "dev.rules.kind.small": "ひとつの場所の小さな変更",
   "dev.rules.kind.words": "サイトの文言と、すべてをマージできる人によるガイド",
   "dev.rules.kind.tests": "すべてをマージできる人によるテストと描画スクリプト",

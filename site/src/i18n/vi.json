@@ -576,7 +576,7 @@
   "dev.rules": "Khi nào hỏi người",
   "dev.rules.about": "Những pull request nào phải hỏi người trước khi được gộp.",
   "dev.rules.note": "“Tự động” vẫn cần qua mọi bước kiểm tra và được Claude đồng ý.",
-  "dev.rules.who": "Bất kỳ ai có quyền ghi vào kho mã trên GitHub đều có thể thay đổi mục này.",
+  "dev.rules.who": "Người có quyền gộp mọi thứ có thể thay đổi mục này. Bất kỳ ai có quyền ghi vào kho mã trên GitHub đều có thể khiến thêm loại phải hỏi.",
   "dev.rules.kind.small": "thay đổi nhỏ ở một địa điểm",
   "dev.rules.kind.words": "câu chữ của trang web, và hướng dẫn của người có quyền gộp mọi thứ",
   "dev.rules.kind.tests": "kiểm thử và script vẽ của người có quyền gộp mọi thứ",

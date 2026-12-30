@@ -576,7 +576,7 @@
   "dev.rules": "Ne zaman bir kişiye sorulur",
   "dev.rules.about": "Hangi pull request'ler için birleştirilmeden önce bir kişiye sorulur.",
   "dev.rules.note": "“Kendiliğinden” için de tüm kontroller ve Claude'un onayı gerekir.",
-  "dev.rules.who": "GitHub'da depoya yazabilen herkes bunu değiştirebilir.",
+  "dev.rules.who": "Bunu her şeyi birleştirebilenler değiştirebilir. GitHub'da depoya yazabilen herkes daha fazla türün sormasını sağlayabilir.",
   "dev.rules.kind.small": "tek bir yerdeki küçük değişiklikler",
   "dev.rules.kind.words": "site metinleri ve her şeyi birleştirebilenlerin rehberleri",
   "dev.rules.kind.tests": "her şeyi birleştirebilenlerin testleri ve çizim betikleri",

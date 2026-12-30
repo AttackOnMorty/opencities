@@ -576,7 +576,7 @@
   "dev.rules": "When to ask a person",
   "dev.rules.about": "Which pull requests ask a person before they can land.",
   "dev.rules.note": "“By itself” still needs every check and Claude's yes.",
-  "dev.rules.who": "Anybody who can write to the repository on GitHub can change this.",
+  "dev.rules.who": "People who can merge everything can change this. Anybody who can write to the repository on GitHub can make more of them ask.",
   "dev.rules.kind.small": "small changes to one place",
   "dev.rules.kind.words": "the site's words, and guides by people who can merge everything",
   "dev.rules.kind.tests": "tests and drawing scripts, by people who can merge everything",

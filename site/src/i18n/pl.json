@@ -596,7 +596,7 @@
   "dev.rules": "Kiedy pytać człowieka",
   "dev.rules.about": "Które pull requesty przed scaleniem wymagają decyzji człowieka.",
   "dev.rules.note": "„Samo” i tak wymaga zaliczenia wszystkich sprawdzeń i zgody Claude'a.",
-  "dev.rules.who": "Może to zmienić każdy, kto ma prawo zapisu w repozytorium na GitHubie.",
+  "dev.rules.who": "Mogą to zmienić osoby z prawem scalania wszystkiego. Każdy, kto ma prawo zapisu w repozytorium na GitHubie, może sprawić, że więcej rodzajów będzie pytać.",
   "dev.rules.kind.small": "małe zmiany w jednym miejscu",
   "dev.rules.kind.words": "teksty strony oraz poradniki od osób z prawem scalania wszystkiego",
   "dev.rules.kind.tests": "testy i skrypty rysujące od osób z prawem scalania wszystkiego",

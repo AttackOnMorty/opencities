@@ -60,12 +60,12 @@ async function asks(inside) {
   const [owner, name] = REPO.split("/");
   return JSON.parse(await must("gh", ["api", "graphql", "-f", `query={ repository(owner: "${owner}", name: "${name}") { ${inside} } }`])).data.repository;
 }
-/** While the repository variable RULES is `on`, what people who can write to the repository saved as fine, newest first. Each is a JSON string, so that none looks like a heading or ends the list. None when it can't be read, and null while RULES is off. */
-export async function peopleSaid({ asks }, on = process.env.RULES) {
+/** While the repository variable RULES is `on`, what people who can merge everything saved as fine, newest first. Each is a JSON string, so that none looks like a heading or ends the list. None when it can't be read, and null while RULES is off. */
+export async function peopleSaid({ asks, reviewing }, on = process.env.RULES) {
   if (on !== "on") return null;
   try {
     const shown = async (inside) => { const repository = await asks(inside); if (!repository?.object) throw new Error("GitHub doesn't show the rules"); return repository; };
-    return (await readRules(shown)).known.slice(0, 50).map((k) => JSON.stringify(k.words));
+    return (await readRules(shown, mergersOf(await reviewing()))).known.slice(0, 50).map((k) => JSON.stringify(k.words));
   } catch (e) { console.log(`Without the answers that people gave: ${e.message}`); return []; }
 }
 /** Marks every line from a pull request with "| ", so that nothing in it can pass for a heading or a note of this script, or for the end of the pull request. */
@@ -389,7 +389,7 @@ async function github() {
   const token = process.env.GH_TOKEN || (await must("gh", ["auth", "token"])).trim(), read = (path, ...more) => readGitHub(path, { token, pages: more.includes("--paginate") });
   const reviewing = () => readGitHub("contents/docs/reviewing.md?ref=refs/heads/main", { raw: true, token });
   let said;
-  return { api, read, reviewing, blob: (sha) => readGitHub(`git/blobs/${sha}`, { raw: true, token }), said: () => (said ??= peopleSaid({ asks })) };
+  return { api, read, reviewing, blob: (sha) => readGitHub(`git/blobs/${sha}`, { raw: true, token }), said: () => (said ??= peopleSaid({ asks, reviewing })) };
 }
 const statusOn = (api, sha, context, url) => (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${context}`, "-f", `description=${description.slice(0, 140)}`, "-f", `target_url=${url}`);
 const statusesOf = async (api, sha, context) => (await api(`commits/${sha}/statuses?per_page=100`)).filter((s) => s.context === context);

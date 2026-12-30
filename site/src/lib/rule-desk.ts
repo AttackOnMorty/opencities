@@ -1,7 +1,7 @@
 import { mergersOf } from "../../scripts/clearing.mjs";
 import { brakeOf, firstContext, firstWords, knownContext, readRules, readTakenBack, ruleContext, RULES_AT, RULES_URL, ruleWords } from "../../scripts/kinds.mjs";
 import { PROJECT } from "./queue.ts";
-import type { Change, Changed, RulesNow } from "./rules.ts";
+import { lifts, type Change, type Changed, type RulesNow } from "./rules.ts";
 
 // What /api/rules reads and writes for "Don't ask me again". The rules are statuses on GitHub, each in the name of whoever made it, so nothing is kept here. scripts/kinds.mjs says what they mean, as the merge trains read them.
 
@@ -30,7 +30,7 @@ function peopleOf(page: Page) {
   return people;
 }
 async function standing(ask: Desk["ask"], people: Map<string, string>, secondRead: boolean): Promise<RulesNow> {
-  const asks = repositoryOf(ask), [rules, back] = await Promise.all([readRules(asks), readTakenBack(asks)]);
+  const asks = repositoryOf(ask), [rules, back] = await Promise.all([readRules(asks, people), readTakenBack(asks)]);
   return { rules, back, everything: [...people].filter(([, what]) => what === "all").map(([who]) => who), secondRead };
 }
 /** Everything as it stands on GitHub now. It throws when GitHub doesn't say, and never guesses. */
@@ -68,6 +68,8 @@ export async function change(c: Change, desk: Desk, secondRead: boolean): Promis
   const mine = await asMe(`{ viewer { databaseId login } ${PROJECT} { viewerPermission } }`) as { viewer: { databaseId: number; login: string }; repository: { viewerPermission: string | null } } | null;
   if (!mine) return { why: "signin" };
   if (mine.viewer.databaseId !== id || !WRITES.includes(mine.repository.viewerPermission ?? "")) return { why: "role" };
+  // Whatever anybody else writes there wouldn't count, and could hide what somebody chose.
+  if (lifts(c) && people.get(mine.viewer.login.toLowerCase()) !== "all") return { why: "role" };
   if (!open) return { why: "closed" };
   if (stands(c, now)) return now;
 

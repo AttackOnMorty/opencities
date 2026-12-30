@@ -576,7 +576,7 @@
   "dev.rules": "什么时候问人",
   "dev.rules.about": "哪些 pull request 要先问过人才能合并。",
   "dev.rules.note": "“自动合并”仍需通过所有检查，并得到 Claude 同意。",
-  "dev.rules.who": "任何对 GitHub 上的仓库有写入权限的人都可以更改这里。",
+  "dev.rules.who": "有权合并所有内容的人可以更改这里。任何对 GitHub 上的仓库有写入权限的人都可以让更多类型先问人。",
   "dev.rules.kind.small": "对一个地点的小改动",
   "dev.rules.kind.words": "网站文字，以及有权合并所有内容的人提交的指南",
   "dev.rules.kind.tests": "有权合并所有内容的人提交的测试和绘图脚本",

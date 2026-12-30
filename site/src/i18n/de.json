@@ -576,7 +576,7 @@
   "dev.rules": "Wann ein Mensch gefragt wird",
   "dev.rules.about": "Welche Pull Requests einen Menschen fragen, bevor sie landen dürfen.",
   "dev.rules.note": "„Von selbst“ braucht trotzdem alle Prüfungen und Claudes Ja.",
-  "dev.rules.who": "Alle, die auf GitHub Schreibzugriff auf das Repository haben, können das ändern.",
+  "dev.rules.who": "Wer alles mergen darf, kann das ändern. Alle mit Schreibzugriff auf das Repository auf GitHub können festlegen, dass mehr nachgefragt wird.",
   "dev.rules.kind.small": "kleine Änderungen an einem Ort",
   "dev.rules.kind.words": "Texte der Seite, und Anleitungen von Personen, die alles mergen dürfen",
   "dev.rules.kind.tests": "Tests und Zeichenskripte, von Personen, die alles mergen dürfen",

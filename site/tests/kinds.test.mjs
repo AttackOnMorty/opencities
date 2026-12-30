@@ -2,11 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { importsOf } from "../scripts/place-lane.mjs";
-import { asks, brakeOf, byAuthor, CHOICES, firstContext, firstWords, kindsIf, kindsOf, knownContext, readRules, readTakenBack, ruleContext, RULES_AT, RULES_URL, rulesOf, ruleWords, sentenceOf, textAsks } from "../scripts/kinds.mjs";
+import { asks, brakeOf, byAuthor, CHOICES, firstContext, firstWords, kindsIf, kindsOf, knownContext, readRules, readTakenBack, ruleContext, RULES_AT, RULES_URL, rulesOf as read, ruleWords, sentenceOf, textAsks } from "../scripts/kinds.mjs";
 
 const people = new Map([["andyszy", "all"], ["mia", "places"]]), live = (id) => id === "us/boston";
 const kinds = (files, author = "andyszy") => kindsOf(files, { author, people, live });
 const rule = (kind, on, more = {}) => ({ context: ruleContext(kind), state: on ? "SUCCESS" : "FAILURE", description: ruleWords(kind, on, "andyszy"), targetUrl: RULES_URL, createdAt: "2026-12-30T08:00:00Z", creator: { login: "andyszy", __typename: "User" }, ...more });
+/** As the trains read them, with who can merge. */
+const rulesOf = (statuses, who = people) => read(statuses, who);
 const all = (more) => rulesOf(CHOICES.map((k) => rule(k, true, more)));
 
 test("the kind comes from the files, and whatever isn't known asks a person", () => {
@@ -52,8 +54,6 @@ test("a rule counts only in a person's own words, whoever GitHub let write it", 
   })) assert.ok(asks(1, ["small"], rulesOf([rule("small", true, more)]), []), what);
   assert.ok(asks(1, ["small"], rulesOf([rule("small", false)]), []));
   assert.equal(rulesOf([rule("small", false)]).kinds.small.by, "andyszy");
-  // Only somebody who can write to the repository can make a status, so "Who can merge" isn't asked.
-  assert.equal(asks(1, ["words"], rulesOf([rule("words", true, { creator: { login: "mia", __typename: "User" }, description: ruleWords("words", true, "mia") })]), []), null);
   // For GitHub it is the same context, so this one hides what somebody chose before.
   for (const context of ["Rule/small", "RULE/SMALL"]) assert.ok(asks(1, ["small"], rulesOf([rule("small", false, { context })]), []), context);
 });
@@ -66,6 +66,31 @@ test("somebody can ask to decide about one of them, whatever its kind", () => {
   assert.ok(asks(12, ["words"], first(true, { context: "First/12" }), []));
   // Whatever isn't plainly over goes on.
   for (const more of [{ creator: { login: "mia", __typename: "User" } }, { description: "over" }, { state: "PENDING" }, { creator: null }]) assert.ok(asks(12, ["words"], first(false, more), []));
+});
+
+test("only somebody who can merge everything lets more land, and anybody who can write may make more ask", () => {
+  const by = (login, status) => ({ ...status, creator: { login, __typename: "User" } });
+  const kind = (login, on, name = "map") => by(login, rule(name, on, { description: ruleWords(name, on, login) }));
+  const first = (login, on) => by(login, { ...rule("small", true), context: firstContext(12), state: on ? "SUCCESS" : "FAILURE", description: firstWords(12, on, login) });
+  const known = (login) => by(login, { ...rule("small", true), context: knownContext(12), description: "A road is fine here." });
+  assert.equal(asks(1, ["map"], rulesOf([kind("AndySzy", true)]), []), null, "whatever the spelling of the name");
+  assert.deepEqual(rulesOf([known("andyszy")]).known.length, 1);
+  assert.deepEqual(rulesOf([first("andyszy", false)]).first, []);
+  // GitHub took each of these, with our own words and our own link, from somebody who may clear cities and from somebody who isn't in the table.
+  for (const login of ["mia", "ana"]) {
+    for (const name of CHOICES) assert.ok(asks(1, [name], rulesOf([kind(login, true, name)]), []), `${login} ${name}`);
+    assert.deepEqual(rulesOf([known(login)]).known, [], login);
+    assert.deepEqual(rulesOf([first(login, false)]).first, [12], `${login} can't let one go that somebody wanted to be asked about`);
+    // The other way counts, and is told in their name.
+    assert.deepEqual([rulesOf([kind(login, false, "small")]).kinds.small.on, rulesOf([kind(login, false, "small")]).kinds.small.by], [false, login]);
+    assert.deepEqual(rulesOf([first(login, true)]).first, [12]);
+  }
+  // Without the table nobody can tell who may, so everything asks, also small changes, and Claude is told nothing.
+  for (const none of [null, undefined, new Map()]) {
+    const now = read([kind("andyszy", true), known("andyszy")], none);
+    assert.deepEqual([CHOICES.filter((k) => !asks(1, [k], now, [])), now.known], [[], []]);
+  }
+  assert.ok(asks(1, ["map"], rulesOf([kind("andyszy", true)], new Map([["mia", "places"]])), []), "whoever left the table no longer counts");
 });
 
 test("a list that doesn't know who can merge is put right by its author", () => {
@@ -110,9 +135,9 @@ test("code that reads the computer's settings asks, and so do words about privac
 
 test("the rules and what was taken back are read from GitHub", async () => {
   const at = { oid: RULES_AT, status: { contexts: [rule("words", true)] } };
-  assert.equal((await readRules(async () => ({ object: at }))).kinds.words.on, true);
-  assert.equal((await readRules(async () => ({ object: { oid: RULES_AT, status: null } }))).kinds.small.on, true);
-  for (const object of [null, {}, { ...at, oid: "f".repeat(40) }]) assert.equal((await readRules(async () => ({ object }))).kinds.small.on, false);
+  assert.equal((await readRules(async () => ({ object: at }), people)).kinds.words.on, true);
+  assert.equal((await readRules(async () => ({ object: { oid: RULES_AT, status: null } }), people)).kinds.small.on, true);
+  for (const object of [null, {}, { ...at, oid: "f".repeat(40) }]) assert.equal((await readRules(async () => ({ object }), people)).kinds.small.on, false);
   const page = (nodes, next) => ({ pullRequests: { nodes, pageInfo: { hasNextPage: !!next, endCursor: next } } }), one = (number, paths, total = paths.length) => ({ number, mergedAt: "2026-12-30T08:00:00Z", files: { totalCount: total, nodes: paths.map((path) => ({ path })) } });
   const back = await readTakenBack(async (q) => (q.includes('after: "b"') ? page([one(3, ["site/src/lib/badge.ts"])]) : page([one(1, ["BUILDING.md"]), one(2, ["BUILDING.md"], 101)], "b")));
   assert.deepEqual(back.map((b) => [b.number, b.kinds]), [[1, ["words"]], [2, [...CHOICES]], [3, ["code"]]]);

@@ -254,7 +254,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 ## When to ask a person
 
-While the repository variable `RULES` is `on`, more than small changes can land by themselves. Which kinds do is chosen on [When to ask a person](https://opencities.dev/dev/queue/rules), or with "Don't ask me again" beside a Go on `/dev/queue`. **Anybody who can write to this repository on GitHub can choose.** GitHub says who that is, each time, so there is no list of names. It doesn't change [who can merge](#who-can-merge), or whose Go counts for what.
+While the repository variable `RULES` is `on`, more than small changes can land by themselves. Which kinds do is chosen on [When to ask a person](https://opencities.dev/dev/queue/rules), or with "Don't ask me again" beside a Go on `/dev/queue`. **Only people who have "Everything" under [Who can merge](#who-can-merge) can let more land by itself,** or give Claude a sentence. Anybody who can write to this repository on GitHub can do the opposite: make a kind ask again, use "Ask me first", or take a sentence away. GitHub takes these from anybody who can write here, also without our page, so whatever reads the choices looks at who made each one. It doesn't change whose Go counts for what.
 
 | Kind | What it changes | Until somebody chooses |
 | --- | --- | --- |
@@ -273,7 +273,7 @@ While the repository variable `RULES` is `on`, more than small changes can land 
 - **"Ask me first"** keeps a single pull request until somebody gives it a Go
 - **"Only this question"** gives Claude one sentence, such as "A road that moves less than a meter is fine." Claude reads the newest 50 with every pull request. They never change what always asks
 - **With `RULES` on, only [merge trains](#merge-trains) land anything by itself,** so `TRAINS` has to be `land`
-- **Choices are kept as commit statuses** on the first commit of `main`, with who chose and when, because the site's app may write those and nothing else that fits. Nobody can edit or delete one. The newest counts, and one that isn't by a person or says anything unexpected means "ask"
+- **Choices are kept as commit statuses** on the first commit of `main`, with who chose and when, because the site's app may write those and nothing else that fits. Nobody can edit or delete one. The newest counts, and one that isn't by a person, is by somebody who may not make it, or says anything unexpected means "ask". So do all of them when "Who can merge" can't be read, or when whoever chose is no longer in it
 
 **To turn it on,** set `RULES` to `on` in the repository's variables, and also in Vercel, which the page reads. Any other value turns it off: the page and the box go away, everything lands as it does without them, and the choices are kept. A train that has already started keeps the value it started with, so to stop a kind at once, choose "asks" for it on the page. Trains read that again right before they land anything.
 
