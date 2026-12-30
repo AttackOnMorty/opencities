@@ -1,8 +1,8 @@
 // Highway 1 through the Presidio in San Francisco: the General Douglas MacArthur Tunnel with a front at each end, and both cuttings that lead to it.
 // Run with: node site/scripts/art/san-francisco-highway-1.mjs. It can run again at any time, and has to after `npm run roads`, which leaves tunnels out.
-// It changes `hills`, `roads`, `decks`, `oneWay` and `models` in scene.json, `tunnels` in place.json, the two fronts in models/ and their names in facts.json.
+// It changes `hills`, `roads`, `decks`, `oneWay`, `drives` and `models` in scene.json, `tunnels` in place.json, the two fronts in models/ and their names in facts.json.
 // Heights are the USGS 3D Elevation Program's bare ground of 2023, every meter.
-import { evened, meters, narrow, putGround, putModel, putRoads, roadHeight, save, shape, survey, tube } from "./san-francisco-tunnels.mjs";
+import { evened, meetGround, meters, narrow, putCars, putGround, putModel, putRoads, roadHeight, save, shape, survey, tube } from "./san-francisco-tunnels.mjs";
 
 const ground = await survey("CA_SanFrancisco_B23", [418, 419].map((n) => [`USGS_1M_10_x54y${n}_CA_SanFrancisco_B23.tif`, n]), [37.7885, -122.4725], [37.8, -122.467]);
 /** The pavement ends at the portals: the survey has the road up to these spots, and the hill right behind them. */
@@ -13,6 +13,7 @@ const from = roadHeight(ground, [a[0] - way[0] * 4, a[1] - way[1] * 4]), to = ro
 // Two lanes each way, as wide as on the bridges at either end.
 putRoads(bore, 8.5, from, to);
 narrow(bore, 8.5);
+meetGround(putCars(bore));
 
 /** Plain concrete, up to the ground above. Numbers are meters across, up and into the hill. */
 const TALL = 11, boxes = [[-13, -8.3, -1, TALL, 0, 10.5], [8.3, 13, -1, TALL, 0, 10.5], [-8.3, 8.3, 6.7, TALL, 0, 10.5], [-13.3, 13.3, TALL, TALL + 0.5, -0.3, 10.5]];

@@ -8,6 +8,7 @@ import { finerGround } from "../../../packages/opencities/src/builder/finer.mjs"
 import { METERS } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addToScene } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { toUtm } from "../../../packages/opencities/src/builder/lidarbc.mjs";
+import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
 
 const { round, hypot, floor, max, min, cos, PI } = Math;
 const root = new URL("../../../", import.meta.url).pathname, folder = `${root}places/us/san-francisco/`;
@@ -111,6 +112,51 @@ export function putRoads({ ends: [south, north], along, long }, wide, from, to) 
 export function narrow({ ends }, wide) {
   for (const { i } of ends.flat()) scene.roads[i][0] = wide;
   scene.oneWay.roads = scene.oneWay.roads.filter((i) => scene.roads[i][0] >= 9);
+}
+
+/** Puts cars on the road through a tunnel, and on every piece of the same width before and after it. Only roads of 9 m and wider have cars by themselves. */
+export function putCars({ ends: [south, north] }) {
+  const pieces = ["decks", "roads"].flatMap((list) => scene[list].map((r, i) => { const step = list === "decks" ? 3 : 2, p = []; for (let k = 1; k < r.length; k += step) p.push([r[k] / 2, r[k + 1] / 2]); return { list, i, wide: r[0], p }; }));
+  const way = ([a, b]) => { const d = hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1], minus = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const drives = south.map((_, side) => {
+    const [from, to] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], tunnel = pieces.find(({ list, p }) => list === "decks" && hypot(...minus(p[0], from)) < 1 && hypot(...minus(p.at(-1), to)) < 1), drive = [tunnel];
+    // The piece that goes on within 25 m. Bridges and the ground's road overlap a little, so it may begin before the end.
+    const grow = (end, ahead) => {
+      for (;;) {
+        const { p } = end(), on = ahead ? way(p.slice(-2)) : way(p), spot = ahead ? p.at(-1) : p[0], out = ahead ? 1 : -1;
+        const next = pieces.filter((q) => {
+          const [near, far] = ahead ? [q.p[0], q.p.at(-1)] : [q.p.at(-1), q.p[0]];
+          return q.wide === tunnel.wide && !drive.includes(q) && hypot(...minus(near, spot)) < 25 && dot(way(ahead ? q.p : q.p.slice(-2)), on) > 0.8 && dot(minus(far, spot), on) * out > -1;
+        }).sort((q, r) => (q.list > r.list ? 1 : -1) * (q.list !== r.list) || out * (dot(ahead ? q.p[0] : q.p.at(-1), on) - dot(ahead ? r.p[0] : r.p.at(-1), on)))[0];
+        if (!next) return;
+        if (ahead) drive.push(next); else drive.unshift(next);
+      }
+    };
+    grow(() => drive.at(-1), true);
+    grow(() => drive[0], false);
+    return drive.map(({ list, i }) => [list, i]);
+  });
+  scene.drives = [...(scene.drives ?? []).filter((d) => !d.some(([l, i]) => drives.some((e) => e.some(([m, j]) => m === l && j === i)))), ...drives];
+  return drives;
+}
+
+/** Bridges had their heights from the coarse ground. Where one meets the road on the new ground, its last 60 m go up or down to it, so nothing hops there. */
+export function meetGround(drives) {
+  const up = groundOf(scene.hills);
+  for (const drive of drives) for (const [k, [list, i]] of drive.entries()) if (list === "roads") for (const step of [-1, 1]) {
+    // The road through a tunnel has roads at both ends, and its heights are its own.
+    if (drive[k + step * 2]?.[0] === "roads") continue;
+    let last = null, gone = 0, off = 0;
+    for (let n = k + step; drive[n]?.[0] === "decks" && gone < 60; n += step) {
+      const deck = scene.decks[drive[n][1]], points = Array.from({ length: (deck.length - 1) / 3 }, (_, j) => 1 + j * 3);
+      for (const j of step < 0 ? points.reverse() : points) {
+        const [x, y] = [deck[j] / 2, deck[j + 1] / 2];
+        if (last) gone += hypot(x - last[0], y - last[1]); else off = up(x, -y) + 0.1 - deck[j + 2] / 2;
+        last = [x, y];
+        if (gone < 60) deck[j + 2] = round((deck[j + 2] + off * 2 * (1 - gone / 60)) * 10) / 10;
+      }
+    }
+  }
 }
 
 /** Collects a model's faces. A point is [across, up, along] in meters from the south end of a tube, in the direction of traffic going north. */

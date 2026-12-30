@@ -1,6 +1,7 @@
 # Lessons from San Francisco
 
 - **Highway 1 in the Presidio has a script of its own,** `site/scripts/art/san-francisco-highway-1.mjs`. The General Douglas MacArthur Tunnel was missing: the road climbed the hill and stopped on both sides, because the map's builder leaves tunnels out. The script cuts both ends open at the heights of the USGS scan of 2023, lays the road through and builds the two fronts. Run it again after `npm run roads`.
+- **Its cars are in `drives`,** because the road is 8.5 m wide each way and cars only take roads of 9 m by themselves. They go from the lake to the bridges at the north end without starting again. The bridges beside the tunnel stood up to 1 m under the new ground at its south end, so `meetGround` brings their last 60 m up to it.
 - **The coarse ground had the portals 7 m too high.** It has a height every 32 m, and the cutting is about 20 m wide. The scan has the road at 65.4 m at the south portal and 74.2 m at the north one.
 - **The scan's bare ground takes bridges off,** so it only gives the height of roads that lie on the ground.
 - **What is estimated:** the 17 m by 7 m opening, the plain concrete fronts and their color.

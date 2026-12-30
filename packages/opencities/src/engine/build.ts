@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { flowers } from "./season.ts";
-import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
+import { type Drive, driveOf, type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
 import { buildLight, type Time } from "./light.ts";
@@ -66,6 +66,8 @@ export type SceneData = {
   banks?: number[];
   /** Which of the main roads, and of the raised ones, are one-way. Their lines run the way the traffic goes. Places built before this have none. */
   oneWay?: { roads: number[]; decks: number[] };
+  /** Roads too narrow for cars that have them anyway, such as a freeway with two lanes each way. Each is one drive of one-way pieces of `roads` and `decks`, in the order of the traffic. */
+  drives?: Drive[];
   /** What holds up the others, each as [east, north, height of the road, direction, width of the road]. */
   posts?: number[][];
   /** Landmarks redrawn from a laser scan. */
@@ -632,6 +634,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     routes.push(route);
     widths.push(w);
     if (singleDecks.has(i)) oneWay.add(route);
+  }
+  for (const pieces of data.drives ?? []) {
+    const { width, line } = driveOf(pieces, data.roads, decks, (x, y) => ground(x, -y)), route = pairs(line.filter((_, i) => i % 3 < 2).map((v) => v * 2));
+    raised.set(route, line.filter((_, i) => i % 3 === 2));
+    routes.push(route); widths.push(width); oneWay.add(route);
   }
   const cars: Car[] = [];
   const weights = routes.map((points) => points.slice(1).map((p, i) => p.distanceTo(points[i])));
