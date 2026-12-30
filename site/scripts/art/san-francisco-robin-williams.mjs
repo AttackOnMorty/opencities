@@ -22,7 +22,7 @@ for (const t of TUBES) {
 await putGround(TUBES.flatMap(({ bore: { south, north } }) => [[...south, 60], [south[0] - 0.0006, south[1] + 0.00012, 60], [...north, 60], [north[0] + 0.0006, north[1] - 0.00012, 60]]), evened(ground, TUBES.map((t) => t.bore), 12.3, CLEAR, TUBES.map((t) => t.grade)));
 
 /** A half circle, because a tunnel's opening can be 7 m high at most. Its middle lies a little under the road. */
-const R = 7.1, SINK = 0.15, HALF = 12.6, DEEP = 10.5, PARTS = 36;
+const R = 7.1, SINK = 0.15, HALF = 12.6, DEEP = 10.5, PARTS = 36, PROUD = 0.2;
 /** From the outside in, each band 0.6 m wide. */
 const RAINBOW = ["#c4483d", "#dc7f36", "#e8c548", "#5d9b57", "#3e78b4", "#6d5397"], BAND = 0.6;
 /** The south and the north walls. */
@@ -34,15 +34,16 @@ const tunnels = TUBES.map(({ id, building, bore, tall, from, to }) => {
   const angle = (i) => PI - (PI * i) / PARTS, floor = (on) => ((to - from) * on) / long - SINK, arch = (r, i, on, up) => [r * cos(angle(i)), up + r * sin(angle(i)), on];
   for (const [end, turn] of [[0, 1], [1, -1]]) {
     const WALL = WALLS[end], at = end ? long : 0, up = floor(at), top = up + SINK + tall[end], face = (r, i, out = 0) => { const [x, y] = arch(r, i, 0, up); return [x * turn, y, at + out * turn]; };
-    // The wall around the opening, from the outermost ring to its edge.
-    const rings = end ? [[RING, 0.9]] : [...RAINBOW].reverse().map((c) => [c, BAND]);
+    // The painted rings stand a little proud of the wall, and hide where its few large faces end. Many small faces would each catch the light in their own way, because corners are rounded to 10 cm.
+    const rings = end ? [[RING, 0.9]] : [...RAINBOW].reverse().map((c) => [c, BAND]), rim = R + rings.reduce((s, [, wide]) => s + wide, 0);
     let r = R;
-    for (const [color, wide] of rings) { for (let i = 0; i < PARTS; i++) body.quad(color, [face(r, i + 1), face(r, i), face(r + wide, i), face(r + wide, i + 1)]); r += wide; }
-    const edge = (i) => { const c = cos(angle(i)), s = sin(angle(i)), k = min(abs(c) > 1e-6 ? HALF / abs(c) : Infinity, s > 1e-6 ? (top - up) / s : Infinity); return [c * k * turn, up + s * k, at]; };
-    for (let i = 0; i < PARTS; i++) {
-      const [p, q] = [edge(i), edge(i + 1)], corner = abs(abs(p[0]) - HALF) < 0.01 !== abs(abs(q[0]) - HALF) < 0.01 ? [turn * (i < PARTS / 2 ? -HALF : HALF), top, at] : null;
-      body.quad(WALL, [face(r, i + 1), face(r, i), p, corner ?? q]);
-      if (corner) body.quad(WALL, [face(r, i + 1), corner, q, q]);
+    for (const [color, wide] of rings) { for (let i = 0; i < PARTS; i++) body.quad(color, [face(r, i + 1, -PROUD), face(r, i, -PROUD), face(r + wide, i, -PROUD), face(r + wide, i + 1, -PROUD)]); r += wide; }
+    for (let i = 0; i < PARTS; i++) body.quad(rings.at(-1)[0], [face(rim, i + 1, -PROUD), face(rim, i, -PROUD), face(rim, i), face(rim, i + 1)]);
+    const step = PARTS / 6, hole = (i) => face((R + rim) / 2 + 0.1, i), edge = (i) => { const c = cos(angle(i)), s = sin(angle(i)), k = min(abs(c) > 1e-6 ? HALF / abs(c) : Infinity, s > 1e-6 ? (top - up) / s : Infinity); return [c * k * turn, up + s * k, at]; };
+    for (let i = 0; i < PARTS; i += step) {
+      const [p, q] = [edge(i), edge(i + step)], corner = abs(abs(p[0]) - HALF) < 0.01 !== abs(abs(q[0]) - HALF) < 0.01 ? [turn * (i < PARTS / 2 ? -HALF : HALF), top, at] : null;
+      body.quad(WALL, [hole(i + step), hole(i), p, corner ?? q]);
+      if (corner) body.quad(WALL, [hole(i + step), corner, q, q]);
     }
     // Its base, sides and top reach into the hill.
     const box = (color, w, e, low, high, out, back) => {
@@ -58,7 +59,7 @@ const tunnels = TUBES.map(({ id, building, bore, tall, from, to }) => {
     for (const s of [-1, 1]) { const [w, e] = s < 0 ? [-HALF, -R] : [R, HALF]; body.quad(WALL, [p(w, up - 1, 0), p(e, up - 1, 0), p(e, up, 0), p(w, up, 0)]); }
   }
   // The inside, with a row of lamps on each side of its crown.
-  const parts = ceil(long / 40), on = (k) => (long * k) / parts;
+  const parts = ceil(long / 40), on = (k) => -PROUD + ((long + PROUD * 2) * k) / parts;
   for (let k = 0; k < parts; k++) {
     body.quad(FLOOR, [[-R, floor(on(k)), on(k)], [R, floor(on(k)), on(k)], [R, floor(on(k + 1)), on(k + 1)], [-R, floor(on(k + 1)), on(k + 1)]]);
     for (let i = 0; i < PARTS; i++) body.quad(INSIDE, [arch(R, i, on(k), floor(on(k))), arch(R, i, on(k + 1), floor(on(k + 1))), arch(R, i + 1, on(k + 1), floor(on(k + 1))), arch(R, i + 1, on(k), floor(on(k)))]);
