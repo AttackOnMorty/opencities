@@ -115,10 +115,11 @@ test("every share names a page and a day, and comes from the closest area", () =
   assert.ok(regions.has("California") && regions.has("District of Columbia"));
 });
 test("the check finds a file that something else wrote", () => {
-  const file = { source: "OpenStreetMap contributors", read: "2026-12-30" }, good = solarFrom([way(1, SUN, rect(0, 0, 9, 4)), way(2, { historic: "district" }, rect(0, 0, 500, 500))], place);
+  const file = { source: "OpenStreetMap contributors", license: "ODbL", read: "2026-12-30" }, good = solarFrom([way(1, SUN, rect(0, 0, 9, 4)), way(2, { historic: "district" }, rect(0, 0, 500, 500))], place);
   assert.deepEqual(checkSolar({ ...file, ...good }, place), []);
   assert.equal(checkSolar({ ...file, panels: [["w1", "wall", [40000000, -80000000]], ["w1", "roof", [40000000, -80000000]], ["x3", "roof", [40000000, -80000000]], ["w4", "roof", [1, 2]], ["w5", "roof", []]], old: [] }, place).length, 5);
   assert.equal(checkSolar({ panels: [], old: [] }, place).length, 1);
+  for (const odd of [{ note: "hello" }, { source: "OpenStreetMap contributors, and me" }, { license: "MIT" }, { read: ["2026-12-30"] }]) assert.deepEqual(checkSolar({ ...file, ...good, ...odd }, place), ["must be made with npm run solar"]);
 });
 test("a place without any has no file", async () => {
   const folder = mkdtempSync(join(tmpdir(), "solar-"));

@@ -589,8 +589,9 @@ export function checkPostboxes({ source, read, boxes }, { center, reach, id }) {
 }
 
 /** `solar.json` is made by a command: [map id, where, outline or spot, how many panels], and the outlines of historic districts. */
-export function checkSolar({ source, read, panels, old }, { center, reach }) {
-  if (!/OpenStreetMap/.test(source ?? "") || !DAY.test(read ?? "") || !Array.isArray(panels) || !Array.isArray(old)) return ["must be made with npm run solar"];
+export function checkSolar({ source, license, read, panels, old, ...more }, { center, reach }) {
+  // Nobody reads these long files line by line, so nothing but what the command writes may be in them.
+  if (source !== "OpenStreetMap contributors" || license !== "ODbL" || typeof read !== "string" || !DAY.test(read) || !Array.isArray(panels) || !Array.isArray(old) || Object.keys(more).length) return ["must be made with npm run solar"];
   const bad = [], ids = new Set(), { exact } = project(center);
   const rows = [...panels, ...old.map(([id, line, ...more]) => [id, "", line, undefined, ...more])];
   for (const [i, [id, where, line, count, ...rest]] of rows.entries()) {
