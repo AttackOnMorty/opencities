@@ -24,7 +24,7 @@ Judge by the project's six principles, in this order:
 - The name, phone number or email address of a private person, or a home that says who lives there. A street address without a person's name is fine, homes included. The names of architects, artists and historical people are fine, and so are contributors' GitHub usernames
 - Anything copied or traced from Google, Apple, Bing, Yelp or Tripadvisor, or a source without an open license where one is needed. Linking to a building's own website, a news page or Wikipedia as the source of a height is fine
 - A detailed copy of a recent building, statue or artwork whose designer may still hold the rights. A simple shape is fine
-- Invented people: pedestrians, crowds or characters on the streets, or drawn into a place or a model. Only visitors' own avatars belong there. The site itself may offer simulated people as an option, if it is off until a visitor turns it on. A change that turns it on for everybody is one to stop
+- Invented people: pedestrians, crowds or characters on the streets, or drawn into a place or a model. Only visitors' own avatars belong there. The only exception is the "Street life" switch in Roam, which shows simulated walkers to the visitor who turns it on. It must start off, so stop a change that turns it on for everybody
 - A country's name, code, flag or border shown to visitors. A folder such as `places/pl/` and the `country` field in `place.json` are fine, and so is a country in a building's own name, such as Bank of China Tower
 - Music, or a link to music
 - Business names or logos drawn on buildings, unless the sign itself is the landmark
