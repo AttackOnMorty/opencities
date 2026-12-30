@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { answers, barred, boardOf, cardOf, CLAUDE, claudeCardOf, clean, copied, FIND, MARKER, newestCard, ours, pictureOf, picturesIn, pointsOf, readPulls, refreshed, restore, revisionOf, RULES, slim, trustedOf, trusts, withPoint } from "../src/lib/decisions.ts";
+import { answers, barred, boardOf, cardOf, CLAUDE, claudeCardOf, clean, copied, FIND, glanceOf, MARKER, newestCard, ours, pictureOf, picturesIn, pointsOf, readPulls, refreshed, restore, revisionOf, RULES, slim, trustedOf, trusts, withPoint } from "../src/lib/decisions.ts";
 import { mergersOf } from "../scripts/auto-merge.mjs";
+import { goOf } from "../src/lib/decide.ts";
 import { chosen, decisionsIn, notGo } from "../scripts/decided.mjs";
 import { cardIn } from "../scripts/claude-review.mjs";
 
@@ -352,4 +353,21 @@ test("what was found goes into the note to the author with a tap, and out with a
   assert.equal(both, "Thank you!\n\n- It is 12 m too tall (w1).\n- Is the photo free?");
   assert.deepEqual([withPoint(both, a), withPoint(one, a), withPoint(withPoint("", a), a)], ["Thank you!\n\n- Is the photo free?", "Thank you!", ""]);
   assert.equal(withPoint("x".repeat(3995), a).length, 3995, "a line that no longer fits stays out");
+});
+
+test("A row and a swipe have one line of at most 90 characters, and a question comes before a summary", () => {
+  const says = (card) => glanceOf({ card: card && { questions: [], glance: "", summary: "", ...card } });
+  assert.equal(says({ questions: ["Is the photo free?"], glance: "Adds a tram.", summary: "It adds a tram." }), "Is the photo free?");
+  assert.equal(says({ glance: "Adds a tram.", summary: "It adds a tram. And a bus." }), "Adds a tram.");
+  assert.equal(says({ summary: "It adds a tram, 2.5 km long. And a bus." }), "It adds a tram, 2.5 km long.");
+  const long = says({ summary: "It adds " + "a very long tram ".repeat(9) });
+  assert.ok(long.length <= 90 && /\w…$/.test(long) && !/\s…$/.test(long), long);
+  assert.equal(says(null), "");
+});
+test("A swipe marks a Go only when the card has one Go", () => {
+  const go = (options) => goOf({ card: options && { options } });
+  assert.equal(go(null), "Go");
+  assert.equal(go(["Go: with the tram", "Not yet", "No"]), "Go: with the tram");
+  assert.equal(go(["Go: with the tram", "Go: without it", "No"]), null);
+  assert.equal(go(["Red", "Blue"]), null);
 });

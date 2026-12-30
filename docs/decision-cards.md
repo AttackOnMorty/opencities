@@ -38,6 +38,7 @@ It uses your `gh` login. To try it elsewhere, add `--repo owner/name`.
 | `options` | The choices, worded for this pull request. Fewer than two gives Go / Not yet / No. Leave them out when the question is only whether it lands: `npm run decided` takes nothing but a plain Go | 6 of 80 |
 | `recommendation` | One of `options`, in any case, or the start of exactly one, such as `go` for "Go: shorter freezes are worth it". Anything else marks no choice | |
 | `why` | Why that one | 400 |
+| `glance` | One line for a row and for a swipe: what changes, in plain words, without repeating the title. Without it the page takes the first sentence of the summary. A question always comes first | 90 |
 | `draft` | A comment to the author that the person could send. The page shows it folded, and says that nobody has sent it | 800 |
 | `pictures` | `{ "url": "...", "caption": "..." }` | 6, captions of 200 |
 
@@ -99,6 +100,7 @@ Under "Needs a person" the rows come in four parts, in this order. `sectionOf` i
 | **Already answered** | A maintainer wrote about the newest commit, and the author has done nothing since |
 
 - **A row says early why a Go can't be sent yet:** `hold`, a conflict, a failed check, a change to `.github/`, someone else it is assigned to, or a person who may not clear it. Those come last in their part. Submit still asks GitHub again.
+- **On a phone you can swipe.** "Swipe through" shows them one at a time, the easy ones first, and `/dev/queue#swipe` opens it at once. To the right marks a Go. To the left leaves one untouched in the queue. A tap shows everything, and "More" sends one back or closes it. A swipe only marks, so nothing goes to GitHub before Submit, and Undo takes the last one back. One that can't take a Go springs back and says why. When somebody pushes while you look, you have to read it again first.
 - **After Go or Close the next row opens.** "Send back to author" stays open, with Claude's draft in the note, and one tap adds each thing that a card found or asks.
 - **The page says "Send back to author" and "Close" for Not yet and No.** A card's `options` and the copied JSON keep the old words.
 
