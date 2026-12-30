@@ -916,6 +916,9 @@ export const terrainFragment = /* glsl */ `
   void main() {
     // Before anything is left out, because a point's neighbors must still be there to compare with.
     float px = length(fwidth(vPos.xz));
+    #ifdef STONE
+    vec3 lean = cross(dFdx(vPos), dFdy(vPos));
+    #endif
     #ifdef LEVEL
     // The flat layers show here, which are sharper than this picture.
     if (vPos.y < 0.03) discard;
@@ -934,13 +937,22 @@ export const terrainFragment = /* glsl */ `
     cutPits(vPos.xz);
     #endif
     #ifdef TILED
-    vec4 plain = texture2D(uPaint, onTile(vPos.xz));
+    vec2 spot = onTile(vPos.xz);
     #else
-    vec4 plain = texture2D(uPaint, vec2(vPos.x, -vPos.z) / (2.0 * uHalf) + 0.5);
+    vec2 spot = vec2(vPos.x, -vPos.z) / (2.0 * uHalf) + 0.5;
     #endif
+    vec4 plain = texture2D(uPaint, spot);
     #ifdef CLOSE
     // The middle of the city has a sharper picture of its own.
     if (max(abs(vPos.x), abs(vPos.z)) < CLOSE - 2.0) plain = texture2D(uPaintClose, vec2(vPos.x, -vPos.z) / (2.0 * CLOSE) + 0.5);
+    #endif
+    #ifdef STONE
+    // The map's shore can run a little inside a sea cliff, which left a hole in the rock. The water lies level, so what stands over it right beside the land is still the cliff, and is drawn as rock in the land's color.
+    float rim = 0.0;
+    if (plain.a < 0.5 && vPos.y > 0.05 && (vPos.y > 1.5 || abs(lean.y) < 0.82 * length(lean))) {
+      vec4 land = textureLod(uPaint, spot, log2(60.0 * float(textureSize(uPaint, 0).x) / (2.0 * uHalf)));
+      if (land.a > 0.04) { plain = vec4(land.rgb / land.a, 1.0); rim = 1.0; }
+    }
     #endif
     if (plain.a < 0.5) discard;
     #ifdef SAND
@@ -1019,6 +1031,7 @@ export const terrainFragment = /* glsl */ `
     #endif
     // The edge of a wall is ragged.
     wall = smoothstep(0.0, 1.0, wall + (rough(vPos.xz / 21.0 + vPos.y / 33.0) - 0.5) * 1.3 * smoothstep(0.0, 0.3, wall) * (1.0 - smoothstep(0.8, 1.0, wall)));
+    wall = max(wall, rim);
     if (max(stony, wall) > 0.0) {
       vec3 marks = stoneOn(vPos, n, px);
       real *= mix(vec3(1.0), marks, stony * (1.0 - leafy) * (1.0 - wall));

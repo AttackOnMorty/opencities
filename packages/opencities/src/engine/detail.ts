@@ -24,7 +24,7 @@ export const CELL = 800;
 const SORTED = 5000;
 
 type Uniforms = Record<string, THREE.IUniform>;
-type Cell = { middle: THREE.Vector3; near: THREE.Mesh[]; far: THREE.Mesh[]; shadow: THREE.Mesh[] };
+type Cell = { middle: THREE.Vector3; /** It holds only low cushions, which turn simple closer by. */ low: boolean; near: THREE.Mesh[]; far: THREE.Mesh[]; shadow: THREE.Mesh[] };
 
 const edgeOf = (v: THREE.Vector3, seed: number) => 1 + 0.16 * Math.sin(v.x * 5 + seed) * Math.sin(v.y * 4 + seed * 2) + 0.1 * Math.sin(v.z * 7 + seed * 3);
 
@@ -146,7 +146,8 @@ export function treeGeometry(fine: boolean, shape: number = ROUND, cushion = fal
     }
   };
   // The lobes of a round tree, but only the top one is as fine. Its trunk never shows.
-  if (cushion) crown(crownOf(ROUND).map((part, i) => [...part, i ? 0 : 1]));
+  if (cushion && !fine) add(lump(0, 2).scale(0.33, 0.37, 0.33).translate(0, 0.62, 0), 1);
+  else if (cushion) crown(crownOf(ROUND).map((part, i) => [...part, i ? 0 : 1]));
   else if (shape === CONE) {
     if (fine) trunk(0.02, 0.01, 0.65);
     // Join staggered tips instead of stacking skirts. A broad pine can then
@@ -242,7 +243,7 @@ export function treeGeometry(fine: boolean, shape: number = ROUND, cushion = fal
     add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 5, 1, true).translate(0, 0.22, 0), 0);
   } else add(lump(1, 2).scale(0.33, 0.37, 0.33).translate(0, 0.62, 0), 1);
   if (fine && !cushion && shape !== PALM && shape !== CONE && shape < UMBRELLA) crown(crownOf(shape));
-  if (!fine) add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 3, 1, true).translate(0, 0.22, 0), 0);
+  if (!fine && !cushion) add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 3, 1, true).translate(0, 0.22, 0), 0);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
@@ -255,8 +256,12 @@ export const leavesOf = (g: THREE.BufferGeometry) => (g.attributes.aLeaf.array a
 
 /** Below this height in meters, a plant of a dry hill is a low cushion, as `CUSHIONS` in the shader draws it. */
 const CUSHION = 2.6;
+/** Whether a tree is such a cushion. `tall` is its height in meters with 100 added for each step down the list of shapes. */
+const isCushion = (tall: number) => tall < 100 * (ROUND + 1) && tall % 100 < CUSHION;
+/** Cushions stand in smaller squares than trees, in meters, so only the nearest are drawn in full. */
+const CUSHION_CELL = 400;
 
-/** The shapes trees are drawn with, each made when a tree first needs it. With `cushions`, low bushes have a simpler shape up close: Santorini has 74,000, and as full trees they were 3 million triangles. */
+/** The shapes trees are drawn with, each made when a tree first needs it. With `cushions`, low bushes have simpler ones: Santorini has 74,000, and as trees they took 9 of the 11 million triangles in a street of Fira. */
 export function treeShapes(conifers = false, cushions = false) {
   const made = new Map<string, THREE.BufferGeometry>(), usual = conifers ? CONE : ROUND;
   const model = (fine: boolean, shape: number, cushion = false) => {
@@ -276,8 +281,9 @@ export function treeShapes(conifers = false, cushions = false) {
         let shape = Math.floor(spots[i * 4 + 2] / 100);
         // A tree of the place's usual shape looks the same whether or not the file names it.
         if (shape === usual) { shape = USUAL; spots[i * 4 + 2] -= 100 * usual; }
-        put(near, cushions && (shape === USUAL || shape === ROUND) && spots[i * 4 + 2] % 100 < CUSHION ? model(true, ROUND, true) : model(true, shape || usual), i);
-        put(far, model(false, shape ? ROUND : usual), i);
+        const cushion = cushions && isCushion(spots[i * 4 + 2]);
+        put(near, cushion ? model(true, ROUND, true) : model(true, shape || usual), i);
+        put(far, cushion ? model(false, ROUND, true) : model(false, shape ? ROUND : usual), i);
       }
       const all = spots.length / 4, whole = [new THREE.InstancedBufferAttribute(spots, 4), new THREE.InstancedBufferAttribute(feet, 3)];
       return [near, far].map((groups) => Array.from(groups, ([model, list]) => {
@@ -399,14 +405,14 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     const sort = (from: number) => { for (let i = from; i < Math.min(list.length, from + SORTED * 3); i += 3) {
       const x = list[i] / 2, z = -list[i + 1] / 2;
       if (!scenery && small && focus.every(([a, b]) => Math.hypot(x - a, z - b) > 4500)) continue;
-      const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+      const low = cushions && isCushion(list[i + 2] / 10), size = low ? CUSHION_CELL : CELL, key = `${Math.floor(x / size)},${Math.floor(z / size)}${low ? ",low" : ""}`;
       if (!groups.has(key)) groups.set(key, []);
       const variation = scenery ? treeVariation(list[i], list[i + 1]) : (i * 0.137) % 1;
       groups.get(key)!.push(x, z, list[i + 2] / 10, variation);
     } };
     const { shapes, materials } = (brush ??= brushOf());
     const grow = (key: string, numbers: number[]) => {
-      const [cx, cz] = key.split(",").map((n) => (Number(n) + 0.5) * CELL), spots = new Float32Array(numbers);
+      const [i, j, low] = key.split(","), size = low ? CUSHION_CELL : CELL, [cx, cz] = [i, j].map((n) => (Number(n) + 0.5) * size), spots = new Float32Array(numbers);
       const under = new Float32Array((numbers.length / 4) * 3), middle = ground(cx, cz);
       for (let i = 0; i < numbers.length / 4; i++) {
         const [x, z] = [numbers[i * 4], numbers[i * 4 + 1]];
@@ -418,7 +424,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
         g.setAttribute("aTree", spots);
         g.setAttribute("aGround", feet);
         g.instanceCount = count;
-        g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, middle + 10, cz), CELL * (hilly ? 0.85 : 0.75));
+        g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, middle + 10, cz), size * (hilly ? 0.85 : 0.75));
         const m = new THREE.Mesh(g, materials[simple]);
         m.renderOrder = 11;
         m.userData.crown = model.userData.leaves;
@@ -428,7 +434,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       for (const m of far) m.geometry.setDrawRange(0, m.userData.crown);
       // A shadow grows with its tree, so none lies on the ground before the crowns show.
       const shadow = far.map((m) => shadowOf(treeStyle + treeShadowVertex, m.geometry, trees));
-      const cell = { middle: new THREE.Vector3(cx, middle + 10, cz), near, far, shadow };
+      const cell = { middle: new THREE.Vector3(cx, middle + 10, cz), low: Boolean(low), near, far, shadow };
       own.push(cell);
       cells.add(cell);
       grove.change++;
@@ -511,10 +517,11 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       const [full, most, shade] = worn ? [180, worn * 0.6, 450] : small ? [700, 3000, 1500] : [1300, 5200, 3000];
       streaming?.follow(eye, target, distance);
       for (const c of cells) {
-        const away = eye.distanceTo(c.middle), close = away < full;
+        // A cushion is a third as tall as a tree, so it looks as small from a third of the distance.
+        const nearer = c.low ? 3 : 1, away = eye.distanceTo(c.middle), close = away * nearer < full;
         for (const m of c.near) m.visible = close;
         for (const m of c.far) { m.geometry.setDrawRange(0, worn ? Infinity : m.userData.crown); m.visible = !close && away < most; }
-        for (const m of c.shadow) m.visible = away < shade;
+        for (const m of c.shadow) m.visible = away * nearer < shade;
       }
     },
     dispose() {
