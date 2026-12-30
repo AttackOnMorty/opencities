@@ -25,7 +25,7 @@ import { PLATED } from "./plate-styles.ts";
 import type { platesOf } from "./plates.ts";
 import { projectedDistricts } from "./signs/districts.js";
 import { type GardenFile, gardenOf } from "./garden.ts";
-import { TALL } from "../garden-kinds.mjs";
+import { TALL as TALL_GRASS } from "../garden-kinds.mjs";
 import { type BoxFile, postboxesOf } from "./postboxes.ts";
 import { postsOf } from "./posts.ts";
 import { FLYING, heldFor, ON_FOOT, rushOf, gearOf } from "./rush.ts";
@@ -354,7 +354,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   void gardens?.then((f) => { if (f && !closed()) garden = gardenOf(city.scene, net, walls, surface, f, spot, city.closeUp.small, things.hedge); });
   let meadow: ReturnType<typeof import("./meadow.ts").meadowOf> | null = null;
   void gardens?.then(async (f) => {
-    if (!f?.plants.some(([, kind]) => TALL.includes(kind))) return;
+    if (!f?.plants.some(([, kind]) => TALL_GRASS.includes(kind))) return;
     const { meadowOf } = await import("./meadow.ts");
     if (!closed()) meadow = meadowOf(city.scene, net, walls, surface, f, spot, city.closeUp.small);
   }).catch((e) => console.warn("The tall grass is missing:", e));
