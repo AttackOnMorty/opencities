@@ -24,6 +24,13 @@ test("opening hours", () => {
   assert.deepEqual(at("Mo-Fr 08:00-17:00, Sa 09:00-12:00", 5, 10), { open: true, at: 720 });
   assert.deepEqual(at("24/7", 3, 3), { open: true });
 });
+test("a shop stays open until the first gap between its hours", () => {
+  const saturday = "Sa 10:30-15:00, 15:00-16:00, 16:00-23:00";
+  assert.deepEqual(at(saturday, 5, 12), { open: true, at: 23 * 60 });
+  assert.deepEqual(at("09:00-12:00,11:00-14:00,15:00-19:00", 0, 10), { open: true, at: 14 * 60 });
+  assert.deepEqual(at("Su 20:00-02:00; Mo 02:00-04:00", 6, 22), { open: true, at: 4 * 60 });
+  assert.deepEqual(at("00:00-12:00,12:00-24:00", 0, 10), { open: true });
+});
 test("hours that aren't fully understood claim nothing", () => { for (const h of ["by appointment", "Mo-Fr 11:30+", "Mar-Oct Mo-Su 12:00-22:00", "", "off"]) assert.equal(readHours(h), null, h); });
 test("the time is the place's own", () => assert.deepEqual(nowIn("America/Chicago", new Date("2026-12-24T03:30:00Z")), [2, 21 * 60 + 30]));
 
@@ -56,7 +63,7 @@ test("traffic lights stand beside a crossing, facing the drivers, and take turns
 });
 test("a lamp knows its own street", () => assert.equal(streetOf(roadsOf([[12, -400, 0, 400, 0], [6, 0, -400, 0, 400]]), [30, 8, 6, 12]).road, 0));
 
-function signFixture(t, centers) {
+function signFixture(t, centers, records, upstairs) {
   t.mock.method(performance, "now", () => 0);
   const pen = { measureText: (text) => ({ width: text.length * 10 }), fillRect() {}, strokeRect() {}, fillText() {} };
   const doc = globalThis.document;
@@ -65,12 +72,66 @@ function signFixture(t, centers) {
   const renderer = { initTexture() {}, copyTextureToTexture() {} }, ground = () => 0, noRoof = () => -Infinity;
   const blocks = solidsOf({ buildings: centers.map((x) => [`w${x}`, 20, 2 * x - 15, -15, 2 * x + 15, -15, 2 * x + 15, 15, 2 * x - 15, 15]) }, ground, true);
   const world = worldOf([], ground, []), roads = roadsOf([[12, -100, -45, 220, -45]]);
-  const file = { shops: centers.map((x) => ({ id: `n${x}`, kind: "cafe", name: "Cafe", at: [x, 0] })), timeZone: "UTC" };
-  const shops = shopsOf(new THREE.Scene(), world, roads, file, (at) => at, {}, true);
+  const file = { shops: centers.map((x, i) => ({ id: `n${x}`, kind: "cafe", name: "Cafe", ...records?.[i], at: [x, 0] })), timeZone: "UTC" };
+  const scene = new THREE.Scene(), shops = shopsOf(scene, world, roads, file, (at) => at, {}, true, undefined, upstairs);
   t.after(() => shops.dispose());
   const follow = (solids) => { world.setSolids(solids, noRoof); shops.follow(renderer, 0, 20, solids); };
-  return { shops, blocks, follow };
+  const lowest = (mesh = 0) => {
+    const p = scene.children[mesh].geometry.attributes.position;
+    let y = Infinity;
+    for (let i = 0; i < p.count; i++) if (p.getZ(i)) y = Math.min(y, p.getY(i));
+    return y;
+  };
+  return { shops, blocks, follow, lowest };
 }
+
+test("a chain's shop window looks like any other shop's, and leaves with its wall", (t) => {
+  const { blocks, follow, lowest } = signFixture(t, [0], [{ kind: "convenience", name: "7-Eleven" }]);
+  follow(blocks); // The sign, then its light on the pavement, then the window with a room behind it
+  assert.ok(lowest() > 3 && lowest() < Infinity);
+  assert.ok(lowest(2) < 0);
+  follow([]);
+  assert.equal(lowest(), Infinity);
+  assert.equal(lowest(2), Infinity);
+});
+
+test("only open, visible shop windows contribute reflections", (t) => {
+  const { shops, blocks, follow } = signFixture(t, [0, 40, 80], [{ hours: "24/7" }, { hours: "off" }, {}]);
+  follow(blocks);
+  assert.equal(shops.lights().length, 1);
+  follow([]);
+  assert.equal(shops.lights().length, 0);
+});
+
+test("a shop whose name hangs on an upper floor loses its sign on the street, also when the lights arrive late", (t) => {
+  let names = null;
+  const { shops, blocks, follow } = signFixture(t, [0, 40], undefined, () => names), ids = () => shops.up().map((s) => s.shop.id).sort();
+  follow(blocks);
+  assert.deepEqual(ids(), ["n0", "n40"]);
+  names = new Set(["n40"]);
+  follow(blocks);
+  assert.deepEqual(ids(), ["n0"]);
+  const early = signFixture(t, [0, 40], undefined, () => names);
+  early.follow(early.blocks);
+  assert.deepEqual(early.shops.up().map((s) => s.shop.id), ["n0"]);
+});
+
+test("a sign waiting for the next frame isn't drawn when its name turns out to hang upstairs", (t) => {
+  let names = null;
+  const { shops, blocks, follow } = signFixture(t, [0, 22, 44, 84], undefined, () => names);
+  follow(blocks);
+  assert.equal(shops.count(), 3);
+  names = new Set(["n84"]);
+  follow(blocks);
+  follow(blocks);
+  assert.equal(shops.count(), 3);
+});
+
+test("a fence never gets a shop sign, even when its uphill end is tall enough", (t) => {
+  const { shops, blocks, follow } = signFixture(t, [0]);
+  follow([{ ...blocks[0], site: true }]);
+  assert.equal(shops.count(), 0);
+});
 
 test("a streamed shop sign follows its wall arriving, leaving and returning", (t) => {
   const { shops, blocks, follow } = signFixture(t, [0]);

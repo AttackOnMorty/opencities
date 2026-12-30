@@ -1369,8 +1369,8 @@
 "w1499902385":{"name":"Casa Adelante","use":"apartments","height":26.5},
 "w1547771521":{"name":"The Kelsey Civic Center","website":"https://thekelsey.org/projects/civic-center/","height":13},
 "w1554624378":{"name":"Malloy Pavilion","height":14},
-"w1560010149":{"name":"North Anchor","height":26.5},
-"w1560010167":{"name":"South Anchorage","height":49},
+"w1560010149":{"name":"North Anchor"},
+"w1560010167":{"name":"South Anchorage"},
 "w1569608993":{"name":"EVE Community Village","use":"residential","height":5.5},
 "r3635348":{"name":"Hotel Del Sol","use":"hotel","website":"https://www.jdvhotels.com/hotels/california/san-francisco-hotels/hotel-del-sol/","height":9},
 "r3490921":{"name":"Inn on Broadway","use":"hotel","height":11.5},
@@ -1579,5 +1579,8 @@
 "w256442760":{"name":"Mission Dolores Basilica","year":"1918","use":"church","website":"https://www.missiondolores.org/","wikidata":"Q1000321"},
 "w542375290":{"name":"Salesforce Transit Center","use":"transportation","wikidata":"Q7833806"},
 "w537838948":{"name":"Golden Gate Bridge","wikidata":"Q44440"},
-"r20197830":{"name":"Alcatraz Island","website":"https://www.nps.gov/alca/","wikidata":"Q131354"}
+"r20197830":{"name":"Alcatraz Island","website":"https://www.nps.gov/alca/","wikidata":"Q131354"},
+"w59766608":{"name":"General Douglas MacArthur Tunnel"},
+"w23874453":{"name":"General Douglas MacArthur Tunnel"},
+"w261412900":{"name":"Painted Ladies"}
 }

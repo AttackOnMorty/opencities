@@ -8,6 +8,7 @@ import { clipBox, clipPath } from "../../packages/opencities/src/builder/shapes.
 import { ownerOf } from "../../packages/opencities/src/engine/beside.ts";
 import { tileOf } from "../../packages/opencities/src/engine/grid.ts";
 import { groundOf } from "../../packages/opencities/src/engine/hills.ts";
+import { ownLook } from "../../packages/opencities/src/engine/styles.ts";
 import { zeroOf } from "../../packages/opencities/src/engine/sea.mjs";
 import { ACROSS, boxOf, CELLS, FULL, keyOf, PAD, SIMPLE, UNITS } from "../../packages/opencities/src/engine/world-format.mjs";
 import { matchColors, photosOf, picture, sizeFor } from "./tile-photos.mjs";
@@ -15,11 +16,11 @@ import { matchColors, photosOf, picture, sizeFor } from "./tile-photos.mjs";
 const TOP = SIMPLE.at(-1), M = 111320;
 /** A place's ground, photos and streets go this much further than its `reach`. */
 const EDGE = 1.05;
-const FLAT = ["land", "green", "water", "islands", "piers"];
+const FLAT = ["land", "green", "water", "islands", "piers", "sand"];
 /** What the simple tiles still show: buildings this tall or this wide, in meters, and roads this wide. */
 const KEEP = { 13: { tall: 14, wide: 1500, road: 9, green: 3000 }, 11: { tall: 60, wide: 1e9, road: 1e9, green: 60_000 } };
 /** These belong to a place and can't be cut yet, so a place with one is refused instead of losing it quietly. */
-const LATER = ["tapers", "beams", "falls", "beyond"];
+const LATER = ["tapers", "beams", "falls", "beyond", "airfield"];
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const short = (...all) => { const h = createHash("sha256"); for (const a of all) h.update(a); return h.digest("hex").slice(0, 12); };
 const turn = (d) => ((d + 180) % 360 + 360) % 360 - 180;
@@ -32,7 +33,7 @@ const spanOf = (ring) => ring.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min
 export function headOf(id, place) {
   const [lat, lon] = place.center, wide = M * Math.cos((lat * Math.PI) / 180), reach = place.reach * EDGE, up = reach / M, side = reach / wide;
   return {
-    id, center: place.center, reach, border: place.border, style: place.style,
+    id, center: place.center, reach, border: place.border, /** Places with the same style share their colors. One with its own goes by its id. */ style: ownLook(place) ? id : place.style,
     /** West, south, east and north, in degrees. */
     box: [lon - side, lat - up, lon + side, lat + up],
     /** The same box in this place's own meters. */
@@ -57,6 +58,7 @@ async function open(head, folder, place) {
   const files = join(folder, "squares", place.squares.made), base = json(join(files, "base.json"));
   for (const k of LATER) if (Array.isArray(base[k]) ? base[k].length : base[k]) throw new Error(`${head.id} has ${k}, which the shared map can't show yet`);
   if (base.hills?.tunnels) throw new Error(`${head.id} has a tunnel, which the shared map can't show yet`);
+  if (base.hills?.pits) throw new Error(`${head.id} has a square below the street, which the shared map can't show yet`);
   const zero = zeroOf(base.hills, place), level = groundOf(base.hills), things = [];
   const add = (kind, id, rows, ring, high) => { const b = spanOf(ring); things.push({ kind, id, rows, high, size: areaOf(ring) / 4, ring, at: head.degrees((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) }); };
   const known = {};
@@ -64,8 +66,12 @@ async function open(head, folder, place) {
     const rows = json(join(files, `${key}.json`));
     // The most detailed buildings are in files of their own. A full tile holds all of their detail.
     for (const [group, id] of rows.x ?? []) rows.p = [...rows.p.filter((r) => r[8] !== group), ...json(join(files, `${id}.json`))];
+    if (rows.s) rows.p.push(...json(join(files, `${key}-small.json`)).p);
     Object.assign(known, rows.k);
-    if (rows.m?.length) throw new Error(`${head.id} has 3D landmarks, which the shared map can't show yet`);
+    for (const [, model] of rows.m ?? []) {
+      if (!model.site) throw new Error(`${head.id} has 3D landmarks, which the shared map can't show yet`);
+      add("sites", model.id, [[model.id, ...model.site.flat()]], model.site, 0);
+    }
     for (const r of rows.b) add("b", r[1], [r], two(r.slice(3)), r[2] / 2);
     for (const kind of ["p", "t"]) {
       const groups = new Map();
@@ -74,7 +80,7 @@ async function open(head, folder, place) {
     }
   }
   for (const s of base.stadiums) add("s", 0, [s], two(s.slice(1)), s[0]);
-  const flat = Object.fromEntries(FLAT.map((k) => [k, base[k].map((r) => two(r)).map((ring) => ({ ring, box: spanOf(ring), size: areaOf(ring) / 4 }))]));
+  const flat = Object.fromEntries(FLAT.map((k) => [k, (base[k] ?? []).map((r) => two(r)).map((ring) => ({ ring, box: spanOf(ring), size: areaOf(ring) / 4 }))]));
   const trees = existsSync(join(folder, "trees.bin")) ? readFileSync(join(folder, "trees.bin")) : Buffer.alloc(0);
   return {
     ...head, zero, things, known, flat, trees: new Int16Array(trees.buffer.slice(trees.byteOffset, trees.byteOffset + trees.length)),
@@ -126,6 +132,8 @@ function painted(box, places, keep) {
     for (const r of place.roads) if (cross([r.box[0] - 1, r.box[1] - 1, r.box[2] + 1, r.box[3] + 1], near) && !(keep && r.wide < keep.road)) for (const c of clipPath(r.line, near)) out.roads.push([r.wide, ...c.flatMap(to)]);
     if (!keep) for (const t of place.things) if (t.kind === "s") { const r = ring(t.ring); if (r) out.stadiums.push(r); }
   }
+  // A tile without a beach stays exactly as it was.
+  if (!out.sand.length) delete out.sand;
   return out;
 }
 /** Turns a place's half meters into steps across a tile. A third number, a height, stays as it is. */
@@ -138,7 +146,7 @@ export function fullTile(box, places, things) {
   const towns = new Map(), town = (place) => towns.get(place.style) ?? towns.set(place.style, { style: place.style, b: [], p: [], t: [], s: [], k: {} }).get(place.style);
   for (const t of things) {
     const own = town(t.place), to = stepsIn(box, t.place);
-    for (const r of t.rows) own[t.kind].push(moved(r, { b: 3, p: 10, t: 10, s: 1 }[t.kind], to));
+    for (const r of t.rows) (own[t.kind] ??= []).push(moved(r, { b: 3, p: 10, t: 10, s: 1, sites: 1 }[t.kind], to));
     if (t.place.known[t.id]) own.k[t.id] = t.place.known[t.id];
   }
   const decks = [], around = [], posts = [], trees = [];
@@ -163,7 +171,7 @@ const steps = (list) => list.map((v, i) => v - (i ? list[i - 1] : 0));
 export function simpleTile(zoom, box, places, cells) {
   const keep = KEEP[zoom], blocks = {};
   for (const [cell, things] of cells) for (const t of things) {
-    if (t.kind === "s" || (t.high < keep.tall && t.size < keep.wide)) continue;
+    if (t.kind === "s" || t.kind === "sites" || (t.high < keep.tall && t.size < keep.wide)) continue;
     const to = stepsIn(box, t.place), r = t.rows.reduce((a, b) => (t.kind === "b" || areaOf(two(b.slice(10))) <= areaOf(two(a.slice(10))) ? a : b));
     ((blocks[cell] ??= {})[t.place.style] ??= []).push(t.kind === "b" ? moved(r, 3, to) : [r[8] % 1e6, r[9], Math.round(t.high * 2), ...two(r.slice(10)).flatMap(to)]);
   }
@@ -239,7 +247,7 @@ export async function makeTiles(ids, from, to, say = () => {}) {
     };
     root[key] = [...(await make(TOP, gx, gy)).entry, stamp];
   }
-  writeFileSync(join(to, "root.json"), JSON.stringify({ tiles: root }));
+  writeFileSync(join(to, "root.json"), JSON.stringify({ tiles: root, looks: Object.fromEntries(heads.map((h) => [h.id, ownLook(h.place)]).filter(([, look]) => look)) }));
   for (const f of readdirSync(to)) if (!used.has(f)) rmSync(join(to, f));
   return count;
 }

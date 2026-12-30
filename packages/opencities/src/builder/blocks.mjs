@@ -38,8 +38,8 @@ export function betweenStreets(lines, h) {
   return ([x, y]) => { const i = at(x), j = at(y); return i < 0 || j < 0 || i >= n || j >= n ? -1 : land[j * n + i]; };
 }
 
-/** One outline around houses that stand close together, square to their walls. `free` says where it may fill a gap. */
-export function outlineOf(rings, free = () => true) {
+/** One outline around houses that stand close together, square to their walls. `free` says where it may fill a gap. With `square`, a small block keeps at least four corners, where cutting them would leave a triangle or nothing. */
+export function outlineOf(rings, free = () => true, square = false) {
   const turn = grain(rings), c = Math.cos(turn), s = Math.sin(turn), to = ([x, y]) => [x * c + y * s, y * c - x * s], from = ([x, y]) => [Math.round(x * c - y * s), Math.round(x * s + y * c)];
   const turned = rings.map((r) => r.map(to)), [x0, y0, x1, y1] = boxOf(turned.flat()), w = Math.ceil((x1 - x0) / CELL) + 5, t = Math.ceil((y1 - y0) / CELL) + 5, spot = (i, j) => [x0 + (i - 1.5) * CELL, y0 + (j - 1.5) * CELL];
   const solid = new Uint8Array(w * t);
@@ -60,14 +60,17 @@ export function outlineOf(rings, free = () => true) {
     if (corners.length < 4 || area(corners) <= 0) continue;
     let far = 0;
     corners.forEach((p, i) => { if (Math.hypot(p[0] - corners[0][0], p[1] - corners[0][1]) > Math.hypot(corners[far][0] - corners[0][0], corners[far][1] - corners[0][1])) far = i; });
-    const even = [...simplify(corners.slice(0, far + 1), LOOSE).slice(0, -1), ...simplify([...corners.slice(far), corners[0]], LOOSE).slice(0, -1)], r = tidy(even.map(([i, j]) => from([x0 + (i - 2) * CELL, y0 + (j - 2) * CELL])));
+    const cut = (loose) => [...simplify(corners.slice(0, far + 1), loose).slice(0, -1), ...simplify([...corners.slice(far), corners[0]], loose).slice(0, -1)];
+    let even = cut(LOOSE);
+    if (square) for (let loose = LOOSE; even.length < 4 && loose > 0.1; ) even = cut((loose /= 1.5));
+    const r = tidy(even.map(([i, j]) => from([x0 + (i - 2) * CELL, y0 + (j - 2) * CELL])));
     if (r && area(r) >= 25) out.push(r);
   }
   return out;
 }
 
 /** Joins small buildings into about `wanted` blocks that never cross a street, and that are smaller on a steep hill, where `up` gives the ground's height. Each stands as high as the middle one of its houses. */
-export function mergeHouses(houses, lines, h, wanted, up = null) {
+export function mergeHouses(houses, lines, h, wanted, up = null, square = false) {
   const piece = betweenStreets(lines, h), groups = new Map(), out = [], most = Math.max(4, Math.ceil((houses.length / wanted) * 1.5));
   for (const b of houses) {
     const c = middle(b.ring), k = [c, ...b.ring].map(piece).find((v) => v > 0) ?? -1;
@@ -83,8 +86,28 @@ export function mergeHouses(houses, lines, h, wanted, up = null) {
     }
     const height = median(list.map((b) => b.height));
     if (list.length === 1) out.push({ ring: list[0].ring, height, houses: 1 });
-    else for (const ring of outlineOf(list.map((b) => b.ring), (q) => piece(q) === k)) out.push({ ring, height, houses: list.length });
+    else for (const ring of outlineOf(list.map((b) => b.ring), (q) => piece(q) === k, square)) out.push({ ring, height, houses: list.length });
   };
   for (const [k, list] of groups) split(list, k);
   return out;
+}
+
+const turn = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+/** Whether two walls of an outline cross each other. */
+const crossed = (r) => r.some((a, i) => { const b = r[(i + 1) % r.length]; for (let j = i + 2; j < r.length; j++) { if (!i && j === r.length - 1) continue; const c = r[j], d = r[(j + 1) % r.length]; if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) return true; } return false; });
+
+/** The same blocks with fewer corners, for a city that would take too much graphics memory. An outline may stray another `stray` meters, as long as it keeps about the same ground and never crosses itself, and a block smaller than `least` square meters goes. Houses that keep their true walls have a `from` and stay as they are. */
+export function lighter(blocks, { stray, least }) {
+  return blocks.flatMap((b) => {
+    if (b.from) return [b];
+    if (Math.abs(area(b.ring)) < least) return [];
+    const r = b.ring, far = r.reduce((f, p, i) => (Math.hypot(p[0] - r[0][0], p[1] - r[0][1]) > Math.hypot(r[f][0] - r[0][0], r[f][1] - r[0][1]) ? i : f), 0);
+    if (r.length < 6) return [b];
+    // A winding outline can cross itself when it gets plainer, so it then strays less, or stays as it was.
+    for (const off of [stray * 2, stray, stray / 2]) {
+      const ring = [...simplify(r.slice(0, far + 1), off).slice(0, -1), ...simplify([...r.slice(far), r[0]], off).slice(0, -1)];
+      if (ring.length > 3 && Math.abs(area(ring) / area(r) - 1) < 0.25 && !crossed(ring)) return [{ ...b, ring }];
+    }
+    return [b];
+  });
 }

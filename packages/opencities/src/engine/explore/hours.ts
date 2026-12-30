@@ -1,3 +1,5 @@
+import type { Shop, ShopCard } from "./shops.ts";
+
 /** Reads the common ways OpenStreetMap writes opening hours. Anything else gives null, so nothing is claimed that isn't certain. By zhou-boxuan. */
 export type Span = [open: number, close: number];
 /** Minutes after midnight for each day, Monday first. Closing after midnight goes past 1440. */
@@ -9,12 +11,14 @@ const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], DAY = 1440;
 const D = "(?:Mo|Tu|We|Th|Fr|Sa|Su)", LIST = `${D}(?:\\s*-\\s*${D})?(?:\\s*,\\s*${D}(?:\\s*-\\s*${D})?)*`, T = "\\d{1,2}:\\d{2}", TIMES = `${T}\\s*-\\s*${T}(?:\\s*,\\s*${T}\\s*-\\s*${T})*`;
 const RULE = new RegExp(`^(${LIST})?\\s*:?\\s*(${TIMES}|off|closed|24/7)$`, "i");
 
+/** A comma can also start a new rule, as in "Mo-Fr 08:00-17:00, Sa 09:00-12:00". */
+const NEXT = new RegExp(`(${T})\\s*,\\s*(?=${D})`, "g");
+
 const minutes = (t: string) => { const [h, m] = t.split(":").map(Number); return h <= 28 && m < 60 ? h * 60 + m : NaN; };
 export function readHours(text?: string): Week | null {
   if (!text) return null;
   const week: Week = DAYS.map(() => []);
-  // A comma can also start a new rule, as in "Mo-Fr 08:00-17:00, Sa 09:00-12:00".
-  for (const raw of text.replace(/[–—]/g, "-").replace(new RegExp(`(${T})\\s*,\\s*(?=${D})`, "g"), "$1;").split(";")) {
+  for (const raw of text.replace(/[–—]/g, "-").replace(NEXT, "$1;").split(";")) {
     const rule = raw.trim();
     // Holidays are left out, because this can't know which days they are.
     if (!rule || /^(PH|SH)(,\s*(PH|SH))?\s+\S+$/i.test(rule)) continue;
@@ -45,15 +49,21 @@ export function nowIn(zone: string, date = new Date()): [day: number, minute: nu
   return [DAYS.findIndex((d) => p.weekday.startsWith(d)), Number(p.hour) * 60 + Number(p.minute)];
 }
 export function openNow(week: Week, [day, minute]: [number, number]): State {
-  if (week.every((d) => d.some(([a, b]) => a === 0 && b >= DAY))) return { open: true };
-  // Late hours belong to the day before.
-  for (const back of [0, 1]) for (const [a, b] of week[(day - back + 7) % 7]) {
-    const t = minute + back * DAY;
-    if (t < a || t >= b) continue;
-    // Hours that run straight into the next day's.
-    const next = b === DAY ? week[(day - back + 8) % 7].find(([x]) => x === 0) : undefined;
-    return { open: true, at: (next ? next[1] : b) % DAY };
+  // Count from today's midnight, including yesterday's late hours and the next full week.
+  const spans: Span[] = [];
+  for (let days = -1; days <= 7; days++) for (const [a, b] of week[(day + days + 7) % 7]) {
+    if (b + days * DAY > minute) spans.push([a + days * DAY, b + days * DAY]);
   }
-  for (let days = 0; days <= 7; days++) for (const [a] of [...week[(day + days) % 7]].sort((x, y) => x[0] - y[0])) if (days || a > minute) return { open: false, at: a % DAY, days };
-  return { open: false };
+  // Touching or overlapping spans keep the shop open until the first gap.
+  let until = minute;
+  for (const [a, b] of spans.sort((x, y) => x[0] - y[0])) {
+    if (a > until) return until === minute ? { open: false, at: a % DAY, days: Math.floor(a / DAY) } : { open: true, at: until % DAY };
+    until = Math.max(until, b);
+  }
+  return { open: until > minute };
+}
+/** What someone reads about a shop, with whether it is open there now. */
+export function cardOf(shop: Shop, zone: string, week = readHours(shop.hours)): ShopCard {
+  const now = nowIn(zone);
+  return { ...shop, week, now: week && openNow(week, now), day: now[0] };
 }

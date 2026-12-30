@@ -7,8 +7,10 @@ export type Source = { name: string; license: string; url: string; used: string 
 /** A straight block to click, for a landmark that isn't a building on the map, such as a bridge: from one end to the other, with its width and its lowest and highest point in meters above the map's zero. Nothing is drawn, and people walk through it. */
 export type Block = { ends: [from: [lat: number, lon: number], to: [lat: number, lon: number]]; width: number; low: number; high: number };
 /** One of the five stops on a place's tour. */
-export type Landmark = { id: string; name: string; /** Where to click it, if the map has no building with its id. */ shape?: Block[]; names?: Record<string, string>; /** More ids that count as the same landmark. */ also?: string[]; wikidata?: string; /** Where it stands. The site works this out from the map. */ at?: [lat: number, lon: number] };
-export type Place = { /** The tour: the five best-known landmarks, the first one first. */ landmarks?: Landmark[]; /** The maps right next to this one, and what tells them apart. */ beside?: import("./beside.ts").Neighbor[]; border?: [lat: number, lon: number][][]; link?: boolean; /** The stretch that a joining road draws. */ preferred?: [lat: number, lon: number][]; id: string; name: string; region: string | null; country: string; kind: "city" | "park"; center: [lat: number, lon: number]; reach: number; /** Meters above the sea of the map's zero, where its ground heights don't say. */ elevation?: number; style: string; maintainers: string[]; photos: [number, number, number] | null; /** Where the sharper photos were taken, if not at the center. */ photoSpots?: { near?: [lat: number, lon: number]; mid?: [lat: number, lon: number] }; sources: Source[]; /** Set by the site when the place loads a square at a time. */ squares?: Squares; view?: { /** Where the view opens, if not at the center. */ at?: [lat: number, lon: number]; /** Degrees clockwise from north that the view faces. */ facing?: number; distance?: number; rise?: number; lookUp?: number }; /** Where people start walking, if not in the middle of the view. */ walk?: { at: [lat: number, lon: number]; /** Degrees clockwise from north that they face. */ facing?: number; /** How far they look down, as in the view. Below 0 they look up. */ rise?: number }; heights?: string };
+export type Landmark = { /** Preferred viewing direction in degrees clockwise from north for a one-sided facade. */ facing?: number; id: string; name: string; /** Where to click it, if the map has no building with its id. */ shape?: Block[]; names?: Record<string, string>; /** More ids that count as the same landmark. */ also?: string[]; wikidata?: string; /** Where it stands. The site works this out from the map. */ at?: [lat: number, lon: number] };
+/** The first and the last day that the cherry trees flower in an ordinary spring, as "03-22", and where that is from. */
+export type Blossoms = { from: string; to: string; source: string; checked: string };
+export type Place = { /** Buildings someone can go into, and where their doors are. */ interiors?: { id: string; name: string; door: [lat: number, lon: number]; reach: number }[]; blossoms?: Blossoms; /** Whether there is a `lights.json`, for a street that is famous after dark. */ lit?: boolean; /** Whether there is a `christmas.json`, for lights on snowy nights. */ merry?: boolean; /** Where the place's large files are, when they aren't next to its place.json: squares, photos, trees, street.json, furniture.json, signs.json, road-facts.json and scene.json. */ files?: string; /** The tour: the five best-known landmarks, the first one first. */ landmarks?: Landmark[]; /** The maps right next to this one, and what tells them apart. */ beside?: import("./beside.ts").Neighbor[]; border?: [lat: number, lon: number][][]; link?: boolean; /** Whether it has tracks and trains, in `rails.json`. */ rails?: boolean; /** Hydrants, bins, benches and planters, in `furniture.json`. */ furniture?: boolean; /** Street names at corners, in `signs.json`. */ signs?: boolean; /** Use recorded sidewalk sides. On fine terrain, fit the named quay roads to their own level. */ mappedSidewalks?: { quays?: string[] }; /** Draw the streets that the map says are cobbled in stones, up close. */ cobbles?: { size?: [length: number, width: number]; colors?: [dark: string, light: string] }; /** Whether it has a `postboxes.json`. */ postboxes?: boolean; /** Whether it has a `gardens.json`. */ gardens?: boolean; /** Its time zone, when there is an `hours.json`, for the shops that are open after dark. The site makes both from `street.json`. */ clock?: string; /** The stretch that a joining road draws. */ preferred?: [lat: number, lon: number][]; id: string; name: string; region: string | null; country: string; kind: "city" | "park"; center: [lat: number, lon: number]; reach: number; /** Meters above the sea of the map's zero, where its ground heights don't say. */ elevation?: number; style: string; /** Its own colors, when it doesn't use a shared style. The site puts them here from `style.json`. */ look?: import("./shaders.ts").Look; maintainers: string[]; photos: [number, number, number] | null; /** Where the sharper photos were taken, if not at the center. */ photoSpots?: { near?: [lat: number, lon: number]; mid?: [lat: number, lon: number] }; sources: Source[]; /** Set by the site when the place loads a square at a time. */ squares?: Squares; view?: { /** Where the view opens, if not at the center. */ at?: [lat: number, lon: number]; /** Degrees clockwise from north that the view faces. */ facing?: number; distance?: number; rise?: number; lookUp?: number }; /** Where people start walking, if not in the middle of the view. */ walk?: { at: [lat: number, lon: number]; /** Degrees clockwise from north that they face. */ facing?: number; /** How far they look down, as in the view. Below 0 they look up. */ rise?: number }; heights?: string };
 /** What the open map says about a building. */
 export type Facts = { name?: string; height?: number; year?: string; architect?: string; use?: string; website?: string; wikidata?: string };
 /** A peak, a waterfall or another named spot with a page of its own, in a park. Meters. */
@@ -16,13 +18,13 @@ export type Sight = { kind: "peak" | "fall" | "camp" | "icefall"; name: string; 
 /** One fact a contributor added, with where it came from and when they looked. */
 export type Checked = { value: string | number; source: string; checked: string };
 /** One piece of a building's shape. Meters, and corners as [latitude, longitude]. */
-export type Section = { outline: [lat: number, lon: number][]; base?: number; top: number; roof?: "flat" | "pointed" | "dome" | "gable" | "slope"; roofHeight?: number; slopeToward?: number; /** Which way a gable's ridge runs. */ ridge?: "long" | "short"; wall?: string; roofColor?: string; windows?: "auto" | "separate" | "glass" | "bands" | "none" };
+export type Section = { outline: [lat: number, lon: number][]; base?: number; top: number; roof?: "flat" | "pointed" | "dome" | "gable" | "slope"; roofHeight?: number; slopeToward?: number; /** Which way a gable's ridge runs. */ ridge?: "long" | "short"; wall?: string; roofColor?: string; windows?: "auto" | "separate" | "glass" | "bands" | "none" | "lit" };
 export type BuildingEdit = { id: string; name: string; facts?: Record<string, Checked>; sections?: Section[]; /** Pages the shape and colors came from. */ shapeSources?: string[]; /** What was estimated, in plain words. */ notes?: string; by: string };
 export type Business = { id: string; name: string; category: string; at: [lat: number, lon: number]; building?: string; address?: string; website: string; hours?: string; source: string; checked: string; by: string };
 export type Edits = { buildings: Record<string, BuildingEdit>; businesses: Business[] };
 
 export const flatten = ([lat0, lon0]: [number, number]) => ([lat, lon]: [number, number]) => [(lon - lon0) * 111320 * Math.cos((lat0 * Math.PI) / 180) * 2, (lat - lat0) * 111320 * 2];
-const ROOF = { flat: 0, pointed: 1, dome: 2, gable: 3, slope: 4 }, WINDOWS = { auto: 0, glass: 1, bands: 2, none: 3, separate: 4 };
+const ROOF = { flat: 0, pointed: 1, dome: 2, gable: 3, slope: 4 }, WINDOWS = { auto: 0, glass: 1, bands: 2, none: 3, separate: 4, lit: 5 };
 /** Contributed buildings are numbered from their map id, so one never changes when another is added. */
 export const CONTRIBUTED = 1_000_000;
 const numberOf = (id: string) => CONTRIBUTED + Number(id.slice(1)) + (id[0] === "r" ? 0.5 : 0);
@@ -31,17 +33,23 @@ const numberOf = (id: string) => CONTRIBUTED + Number(id.slice(1)) + (id[0] === 
 export function applyEdits(scene: SceneData, edits: Edits, center: [number, number]): SceneData {
   const shaped = Object.values(edits.buildings).filter((b) => b.sections?.length), ids = new Set<string | 0>(shaped.map((b) => b.id));
   if (!shaped.length) return scene;
-  const to = flatten(center);
+  // Corners to 5 millimeters. The digits beyond that can't be seen, and were over half of what a street of detailed houses downloads.
+  const to = flatten(center), short = (v: number) => Math.round(v * 100) / 100;
   const parts = shaped.flatMap((b) => b.sections!.map((s): Part => {
     let ring = s.outline.map(to);
     if (THREE.ShapeUtils.area(ring.map(([x, y]) => new THREE.Vector2(x, y))) < 0) ring = ring.reverse();
-    return [s.top * 2, (s.base ?? 0) * 2, ROOF[s.roof ?? "flat"], (s.roofHeight ?? 0) * 2, s.roof === "gable" ? Number(s.ridge === "short") : Math.round(s.slopeToward ?? 0), WINDOWS[s.windows ?? "auto"], s.wall ?? "", s.roofColor ?? "", numberOf(b.id), b.id, ...ring.flat()];
+    return [s.top * 2, (s.base ?? 0) * 2, ROOF[s.roof ?? "flat"], (s.roofHeight ?? 0) * 2, s.roof === "gable" ? Number(s.ridge === "short") : Math.round(s.slopeToward ?? 0), WINDOWS[s.windows ?? "auto"], s.wall ?? "", s.roofColor ?? "", numberOf(b.id), b.id, ...ring.flat().map(short)];
   }));
-  // Remember where the replaced blocks were, so every other building keeps its look.
+  const rest = withoutBuildings(scene, ids);
+  return { ...rest, parts: [...(rest.parts ?? []), ...parts] };
+}
+
+/** Remember where the removed blocks were, so every other building keeps its look. */
+export function withoutBuildings(scene: SceneData, ids: Set<string | 0>): SceneData {
   const gone = [...(scene.gone ?? [])], old = new Set(gone);
   let at = -1;
   for (const [id] of scene.buildings) { do at++; while (old.has(at)); if (ids.has(id)) gone.push(at); }
-  return { ...scene, gone: gone.sort((a, b) => a - b), buildings: scene.buildings.filter(([id]) => !ids.has(id)), parts: [...(scene.parts ?? []).filter((p) => !ids.has(p[9])), ...parts], models: scene.models?.filter((m) => !ids.has(m.id ?? 0)) };
+  return { ...scene, gone: gone.sort((a, b) => a - b), buildings: scene.buildings.filter(([id]) => !ids.has(id)), parts: scene.parts?.filter((p) => !ids.has(p[9])), models: scene.models?.filter((m) => !ids.has(m.id ?? 0)) };
 }
 
 /** 3 a contributor checked it, 2 several facts on the map, 1 a name or one fact, 0 nothing yet. */

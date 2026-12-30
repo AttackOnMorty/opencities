@@ -4,7 +4,8 @@ import { checkNamed, checkSights, checkWild } from "../src/check.mjs";
 import { labelled, match } from "../src/builder/sights.mjs";
 import { downhill, dropOn, fallsFrom, streamThrough } from "../src/builder/falls.mjs";
 import { inside, insideOf } from "../src/builder/geo.mjs";
-import { believable, PHOTOS, photosAt, raisePeaks, stepsOf, toneOf } from "../src/builder/ground.mjs";
+import { believable, endsAtBorder, photoKey, PHOTOS, photosAt, raisePeaks, stepsOf, toneOf } from "../src/builder/ground.mjs";
+import { springColor } from "../src/builder/dallas.mjs";
 import { fromTiles, sharpen } from "../src/builder/japan.mjs";
 import sharp from "sharp";
 import { buildScene, nearRoads, tooSteep } from "../src/builder/scene.mjs";
@@ -137,6 +138,15 @@ test("above the tree line there are no trees, and huts are one low story", () =>
   assert.ok(east.every((x) => x / 2 < 10), "none on the high side");
 });
 
+test("trees stay out of a meadow that the map cuts out of a forest", () => {
+  const at = (e, n) => ({ lat: 35 + n / 111320, lon: 138 + e / (111320 * Math.cos((35 * Math.PI) / 180)) }), square = (r) => [at(-r, -r), at(r, -r), at(r, r), at(-r, r), at(-r, -r)];
+  const forest = { type: "relation", id: 1, tags: { natural: "wood" }, members: [["outer", 900], ["inner", 300]].map(([role, r], i) => ({ type: "way", ref: i, role, geometry: square(r) })) };
+  const { trees } = buildScene({ center: [35, 138], reach: 1000, kind: "park", map: { buildings: [], parts: [], ground: [forest] }, looked: [[35, 138]] });
+  const list = new Int16Array(trees.buffer, trees.byteOffset, trees.length / 2), away = Array.from({ length: list.length / 3 }, (_, i) => Math.max(Math.abs(list[i * 3]), Math.abs(list[i * 3 + 1])) / 2);
+  assert.ok(away.length > 500);
+  assert.ok(away.every((m) => m > 299), "none in the meadow");
+});
+
 /** A blunt cone 100 m short of its real height, on a grid of 101 by 101 spots, 20 m apart. */
 const N = 101, HALF = 1000, blunt = Array.from({ length: N * N }, (_, k) => 5000 - Math.hypot((k % N) - 50, Math.floor(k / N) - 50) * 20);
 const tip = { lat: 28, lon: 87 };
@@ -165,6 +175,15 @@ test("satellite photos cover Everest, not Kathmandu, and keep the light on the s
   assert.ok(PHOTOS.np.snowy && !PHOTOS.np.box && PHOTOS.np.at([86.8, 27.9, 87, 28.1], 512).length === 2);
 });
 
+test("the Grand Canyon has its own photo, and the rest of the US keeps the survey's", () => {
+  assert.equal(photosAt("us", [36.1, -112.1235]), PHOTOS.canyon);
+  for (const spot of [[37.737, -119.603], [39.9526, -75.1652], [36.1, -111.9]]) assert.equal(photosAt("us", spot), PHOTOS.us);
+  assert.equal(photoKey("us", [39.9526, -75.1652]), "us");
+  assert.equal(photosAt("mx", [36.1, -112.1235]), null);
+  // It keeps its own light, and treetops are still read from the survey's infrared.
+  assert.ok(PHOTOS.canyon.snowy && PHOTOS.canyon.leaves && !endsAtBorder(PHOTOS.canyon));
+});
+
 test("every style has at least the six wall and three roof colors the viewer draws with", () => {
   for (const [name, look] of Object.entries(STYLES)) assert.ok(look.walls.length >= 6 && look.roofs.length >= 3, name);
 });
@@ -172,4 +191,17 @@ test("a spot named by hand needs a node, a name and a kind", () => {
   assert.deepEqual(checkNamed([{ id: "n1", kind: "camp", name: "Base Camp" }, { id: "n2", kind: "icefall", name: "Khumbu Icefall" }]), []);
   for (const bad of [{ id: "w1", kind: "camp", name: "Base Camp" }, { id: "n1", kind: "hotel", name: "Base Camp" }, { id: "n1", kind: "camp" }]) assert.equal(checkNamed([bad]).length, 1);
   assert.equal(checkNamed({}).length, 1);
+});
+
+test("Dallas's drought photo turns green only where grass grows in spring", () => {
+  assert.equal(photosAt("us", [32.7763, -96.7969]), PHOTOS.dallas);
+  assert.equal(photosAt("us", [32.7555, -97.3308]), PHOTOS.us);
+  assert.ok(PHOTOS.dallas.leaves && !PHOTOS.dallas.snowy && !endsAtBorder(PHOTOS.dallas));
+  // Dry grass, a parking lot of the same color, a white roof beside trees, and a street in a tower's shadow.
+  const dry = [160, 145, 115], alive = [200, 60, 70], paved = [100, 95, 90], fine = Buffer.from([...dry, ...dry, 240, 238, 230, 30, 32, 45]);
+  const got = [...springColor(fine, Buffer.from([...alive, ...paved, ...alive, ...paved]))], spot = (i) => got.slice(i * 3, i * 3 + 3);
+  assert.ok(spot(0)[1] > spot(0)[0] * 1.08 && spot(0)[1] > spot(0)[2] * 1.2, "grass is green");
+  assert.ok(spot(1)[1] <= spot(1)[0], "pavement isn't");
+  assert.deepEqual(spot(2), [240, 238, 230]);
+  assert.ok(Math.min(...spot(3)) > 60, "shade is lighter");
 });

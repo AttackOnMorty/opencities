@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { buildLight } from "../light.ts";
 import { jetsOf } from "./jets.ts";
+import { lampOf } from "./lamp.ts";
 
 const WHEEL = 0.345;
 type Light = ReturnType<typeof buildLight>["uniforms"];
@@ -54,6 +55,9 @@ function surroundings(renderer: THREE.WebGLRenderer, light: Light) {
 }
 
 type Parts = Map<string, THREE.BufferGeometry>;
+/** Where the four people sit, in meters from the middle of the car on the road: the one who drives, the one beside them, and two behind. */
+const SEATS: [number, number, number][] = [[0.36, -0.24, -0.14], [-0.36, -0.24, -0.14], [0.27, -0.2, -1.02], [-0.27, -0.2, -1.02]];
+
 /** The sculpted body from scripts/art/car.mjs, with wheels that turn. */
 function coupe(parts: Parts, env: THREE.Texture, color: string) {
   const root = new THREE.Group(), body = new THREE.Group();
@@ -63,7 +67,8 @@ function coupe(parts: Parts, env: THREE.Texture, color: string) {
   const materials: Record<string, THREE.Material> = {
     // Colored paint under a clear, shiny coat.
     paint: new THREE.MeshPhysicalMaterial({ ...base, color, metalness: 0.25, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.85 }),
-    glass: new THREE.MeshPhysicalMaterial({ ...base, color: "#0d1216", roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.1 }),
+    // The windscreen is all the glass there is, and people are seen through it.
+    glass: new THREE.MeshPhysicalMaterial({ ...base, color: "#31414b", roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.1, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }),
     dark: new THREE.MeshStandardMaterial({ ...base, color: "#17181a", roughness: 0.6, envMapIntensity: 0.6 }),
     seams: new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(0.2) }),
     metal: new THREE.MeshStandardMaterial({ ...base, color: "#c9ccd0", metalness: 1, roughness: 0.2 }),
@@ -105,7 +110,7 @@ function headlights(light: Record<string, THREE.IUniform>) {
 const UNDER = [[-0.72, 0.95], [0.72, 0.95], [-0.72, -1.85], [0.72, -1.85]], BACK = [-0.45, 0.45];
 
 /** The car, with jets of compressed air that lift it off the road. */
-export async function loadCar(url: string, renderer: THREE.WebGLRenderer, light: Light, color = "#a5160f") {
+export async function loadCar(url: string, renderer: THREE.WebGLRenderer, light: Light, color = "#a5160f", /** Brings its own light, for a place without `lampOf`. */ lit = true) {
   const parts = await loadParts(url);
   let env = surroundings(renderer, light), seen = "", since = 0, spin = 0, left = 0, lean = 0, nose = 0, dip = 0, burst = 0, was = 0;
   const look = () => light.uMid.value.getHexString() + light.uDisc.value.x.toFixed(1);
@@ -114,16 +119,20 @@ export async function loadCar(url: string, renderer: THREE.WebGLRenderer, light:
   // Rolls turn around the middle of the car, not its wheels.
   pivot.position.y = 0.62; root.position.y = -0.62; pivot.rotation.order = "YXZ";
   pivot.add(root);
-  const sun = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight();
+  const seats = SEATS.map((at) => { const s = new THREE.Group(); s.position.set(...at); root.add(s); return s; });
+  const lamp = lit ? lampOf(light) : null;
   const patch = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 v; void main() { v = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 v; void main() { vec2 e = 1.0 - smoothstep(0.35, 1.0, abs(v)); gl_FragColor = vec4(0.03, 0.04, 0.06, 0.55 * e.x * e.y); }" }));
   patch.renderOrder = 11;
   const lamps = headlights(light);
-  group.add(pivot, patch, lamps, sun, sun.target, sky);
+  group.add(pivot, patch, lamps);
+  if (lamp) group.add(lamp.group);
   const from = new THREE.Vector3(), way = new THREE.Vector3(), turned = new THREE.Quaternion();
   /** Lets some air out of a nozzle, given where it is on the car and where it points. */
   const blow = (x: number, y: number, z: number, dx: number, dy: number, dz: number, big: number) => { pivot.getWorldQuaternion(turned); jets.puff(pivot.localToWorld(from.set(x, y - 0.62, z)), way.set(dx, dy, dz).applyQuaternion(turned), big); };
   return {
     group, jets: jets.points,
+    /** The top is open, so everybody in it is seen: how they sit, and where. */
+    sit: "chair" as const, seat: seats[0], seats,
     /** A blast of air. Every jump after the first also rolls the car all the way over. */
     jump(roll: number) { burst = 0.4; if (roll) left += Math.PI * 2 * roll; },
     land(speed: number) { dip = Math.min(0.16, speed * 0.004); if (speed > 12) burst = Math.max(burst, 0.12); },
@@ -156,13 +165,10 @@ export async function loadCar(url: string, renderer: THREE.WebGLRenderer, light:
       // New reflections when the light has changed.
       since += dt;
       if (since > 0.6 && look() !== seen) { since = 0; seen = look(); const old = env; env = surroundings(renderer, light); for (const m of materials) if ("envMap" in m && m.envMap) m.envMap = env; old.dispose(); }
-      const n = light.uNight.value, s = light.uShade.value, b = light.uBeam.value;
-      sun.color.setRGB(b.x, b.y, b.z); sun.intensity = 2.6;
-      sun.position.copy(light.uSun.value).applyAxisAngle(new THREE.Vector3(0, 1, 0), -heading);
-      sky.color.setRGB(s.x * 0.66 + n * 0.12, s.y * 0.74 + n * 0.11, s.z * 0.85 + n * 0.1); sky.groundColor.setRGB(s.x * 0.47 + n * 0.3, s.y * 0.44 + n * 0.22, s.z * 0.42 + n * 0.14); sky.intensity = 1.7;
+      if (lamp) { lamp.step(true); lamp.group.rotation.y = -heading; }
     },
     dispose() {
-      group.removeFromParent(); jets.dispose(); env.dispose();
+      group.removeFromParent(); jets.dispose(); lamp?.dispose(); env.dispose();
       group.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
     },
   };

@@ -46,6 +46,7 @@ test("a deck across tower tops starts where the map says it does", () => {
 
 test("pure red roofs are clay tiles, and other colors stay", () => {
   assert.equal(roofColor("#ff3333"), "#a5654c");
+  assert.equal(roofColor("#ffb5b5"), "#a5654c");
   assert.equal(roofColor("#ae5852"), "#ae5852");
   assert.equal(roofColor(undefined), "");
 });
@@ -61,6 +62,9 @@ test("an unfinished tower leaves with the sections inside it", () => {
 test("a metal tower with floors has windows, and a metal spire has none", () => {
   const ring = [[0, 0], [60, 0], [60, 60], [0, 60]];
   assert.equal(rowOf({ "building:material": "metal", "building:levels": "50" }, ring, 200)[5], 0);
+  assert.equal(rowOf({ "building:material": "metal", "building:levels": "6" }, ring, 20)[5], 0);
+  assert.equal(rowOf({ "building:material": "metal", "building:levels": "2" }, ring, 7)[5], 3);
+  assert.equal(rowOf({ "building:material": "metal", "building:levels": "6", building: "silo" }, ring, 20)[5], 3);
   assert.equal(rowOf({ "building:material": "metal" }, ring, 200, 150)[5], 3);
 });
 
@@ -82,6 +86,14 @@ test("a river and the bay it runs into share one level", () => {
   const flat = levelWater(grid((x) => (x < 0 ? 9 : 1)), across, half, center, [box(-600, 0), box(0, 600)]);
   assert.equal(flat[at(-300, 0)], 1);
   assert.equal(flat[at(300, 0)], 1);
+});
+
+test("an island keeps its height when its lake is levelled", () => {
+  const box = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => [center[1] + x / kx, center[0] + y / 111320]);
+  const ground = grid((x, y) => (Math.hypot(x, y) < 100 ? 60 : x > 400 ? 80 : 5)), flat = levelWater(ground, across, half, center, [box(-600, 600, -600, 600)], [box(-200, 200, -200, 200)]);
+  assert.equal(flat[at(0, 0)], 60);
+  assert.equal(flat[at(500, 0)], 5);
+  assert.equal(flat[at(800, 0)], 80);
 });
 
 test("small lawns far from the center go only when a city has too many", () => {

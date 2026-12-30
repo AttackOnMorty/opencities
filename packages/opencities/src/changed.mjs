@@ -16,6 +16,13 @@ export function baseOf() {
 }
 /** Every file that differs from a commit, saved in git or not. Deleted files are left out. */
 export const changedSince = (base) => [...new Set([...git("diff", "--name-only", "--diff-filter=d", "-z", base).split("\0"), ...git("ls-files", "--others", "--exclude-standard", "-z").split("\0")])].filter(Boolean);
+/** The places whose checks a change can alter, or null when it can alter every place's: anything but places, words, the site and a city's own file may be part of the checks. Deleted files count too. */
+export function placesTouched(files) {
+  if (files.some((f) => !/^(places|site|live|docs)\/|^packages\/opencities\/(tests|src\/builder\/cities)\/|\.md$/.test(f))) return null;
+  return [...new Set(files.flatMap((f) => /^places\/[^/]+\/[^/]+(?=\/)/.exec(f) ?? []))].sort();
+}
+/** Every file that a commit's branch changed, deleted ones included. */
+export const allChangedSince = (base) => git("diff", "--name-only", "--no-renames", "-z", base).split("\0").filter(Boolean);
 /** A JSON file as it was at a commit, or null if it is new. */
 export const before = (base, path) => quiet(() => JSON.parse(git("show", `${base}:${path}`)));
 
@@ -68,7 +75,18 @@ export function adviseOn(place, scene, { facts = {}, sights = {}, outlines, shap
   if (scene.hills && place.kind === "city") {
     const tall = (scene.buildings ?? []).filter((b) => b[1] > 0).toSorted((a, b) => b[1] - a[1]).slice(0, 30).map(([id, , ...f]) => [facts[id]?.name ?? id, [f[0], f[1]]]);
     const swells = [...landmarks.map((l, i) => [l.name, spots[i]]), ...tall].filter(([, at]) => at).map(([name, at]) => [name, swellAt(scene.hills, at)]).filter(([, m]) => m > 8).toSorted((a, b) => b[1] - a[1]);
-    if (swells.length) look.push(`the ground rises ${Math.round(swells[0][1])} m under ${swells[0][0]}${swells.length > 1 ? ` and ${swells.length - 1} other tall building${swells.length > 2 ? "s" : ""}` : ""}. If there is no hill in real life, set "bare" in builder/records.mjs`);
+    if (swells.length) look.push(`the ground rises ${Math.round(swells[0][1])} m under ${swells[0][0]}${swells.length > 1 ? ` and ${swells.length - 1} other tall building${swells.length > 2 ? "s" : ""}` : ""}. If there is no hill in real life, set "bare" in its file in builder/cities/`);
   }
+  look.push(...checkRopes(scene));
   return { look, ideas };
+}
+
+/** Bridges that hang from cables, and that this map draws as a plain road or with cables that nothing hangs from. */
+export function checkRopes(scene) {
+  const look = [], beams = scene.beams ?? [], plain = (scene.unhung ?? []).map(([id, name]) => name || id);
+  if (plain.length) look.push(`${plain.join(", ")} hang${plain.length > 1 ? "" : "s"} from cables, but ${plain.length > 1 ? "are" : "is"} drawn as a plain road. Describe the well-known ones in "bridges/", then run "npm run bridges"`);
+  // Cables are the decks under 2 m wide. Their ropes end on them, at one of their corners.
+  const bald = (scene.decks ?? []).filter(([width, ...f]) => width < 2 && !beams.some((b) => { for (let i = 0; i < f.length; i += 3) if (Math.hypot(b[5] - f[i], b[6] - f[i + 1]) < 4 || Math.hypot(b[2] - f[i], b[3] - f[i + 1]) < 4) return true; return false; }));
+  if (bald.length) look.push(`${bald.length} main cable${bald.length > 1 ? "s have" : " has"} no ropes down to the road. Describe the bridge in "bridges/", then run "npm run bridges"`);
+  return look;
 }

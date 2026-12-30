@@ -71,6 +71,14 @@
     "vi": {
       "name": "Rio de Janeiro",
       "region": "Rio de Janeiro"
+    },
+    "ne": {
+      "name": "रियो दी जेनेरियो",
+      "region": "Rio de Janeiro"
+    },
+    "th": {
+      "name": "รีโอเดจาเนโร",
+      "region": "รีโอเดจาเนโร"
     }
   },
   "kind": "city",
@@ -163,6 +171,7 @@
       "license": "CC BY 4.0",
       "url": "https://www.arcgis.com/home/item.html?id=64ca106e893945ce9657af09cc7c34f5",
       "used": "Aerial photos"
-    }
+    },
+    {"name":"andyszy","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/rio-copacabana-promenade.mjs","used":"Shape of the Copacabana Promenade"}
   ]
 }

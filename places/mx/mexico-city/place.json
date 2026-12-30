@@ -71,6 +71,13 @@
     "vi": {
       "name": "Thành phố México",
       "region": null
+    },
+    "ne": {
+      "name": "मेक्सिको सिटी"
+    },
+    "th": {
+      "name": "เม็กซิโกซิตี",
+      "region": "เม็กซิโกซิตี"
     }
   },
   "kind": "city",

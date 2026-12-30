@@ -50,6 +50,61 @@ test("a neighbor stays until a closer one needs its place", () => {
   assert.deepEqual(closest([1500, 50, 100, 200], [true, true, true, false]), { wanted: [1, 2, 3], leave: [0] });
 });
 
+test("only as many neighbors are drawn as fit into the memory", () => {
+  const none = [false, false, false], sizes = [94, 104, 56];
+  // The closest one comes first, one that no longer fits is left out, and a smaller one behind it can still come.
+  assert.deepEqual(closest([100, 200, 300], none, { sizes, room: 156 }), { wanted: [0, 2], leave: [] });
+  assert.deepEqual(closest([200, 100, 300], none, { sizes, room: 156 }).wanted, [1]);
+  // With room for all, or without sizes, nothing changes.
+  assert.deepEqual(closest([100, 200, 300], none, { sizes, room: 254 }).wanted, [0, 1, 2]);
+  assert.deepEqual(closest([100, 200, 300], none).wanted, [0, 1, 2]);
+  // Memory never lets in more than three.
+  assert.equal(closest([1, 2, 3, 4], Array(4).fill(false), { sizes: [1, 1, 1, 1], room: 250 }).wanted.length, 3);
+});
+
+test("a neighbor that is too large comes once the view is almost there", () => {
+  assert.deepEqual(closest([100, 200], [false, false], { sizes: [90, 10], room: 40 }).wanted, [0]);
+  assert.deepEqual(closest([100, 600], [false, true], { sizes: [90, 10], room: 40 }), { wanted: [0], leave: [1] });
+  // From farther away it stays out, and a smaller one behind it can come.
+  assert.deepEqual(closest([301, null], [false, false], { sizes: [90, 10], room: 40 }).wanted, []);
+  assert.deepEqual(closest([301, 600], [false, false], { sizes: [90, 10], room: 40 }).wanted, [1]);
+  // One that is here stays a little longer, so it never comes and goes at the same spot, and leaves after that.
+  assert.deepEqual(closest([700], [true], { sizes: [90], room: 40 }), { wanted: [0], leave: [] });
+  assert.deepEqual(closest([701], [true], { sizes: [90], room: 40 }), { wanted: [], leave: [0] });
+  // One that fits comes from any distance.
+  assert.deepEqual(closest([2000], [false], { sizes: [40], room: 40 }).wanted, [0]);
+  // Where the view is in a neighbor, that one comes, even if the one that is here is close.
+  assert.deepEqual(closest([-1, 0], [false, true], { sizes: [90, 10], room: 40 }), { wanted: [0], leave: [1] });
+});
+
+test("a neighbor out of view leaves only when its memory is needed", () => {
+  const sizes = [94, 104, 40];
+  assert.deepEqual(closest([null, 100, null], [true, false, false], { sizes, room: 156 }), { wanted: [1], leave: [0] });
+  assert.deepEqual(closest([null, 100, null], [true, false, false], { sizes, room: 200 }), { wanted: [1], leave: [] });
+  // The farthest goes first, and no more go than needed.
+  assert.deepEqual(closest([null, 100, null], [true, false, true], { sizes: [60, 60, 60], room: 120 }), { wanted: [1], leave: [0] });
+});
+
+test("two neighbors that don't fit together never take turns at the border", () => {
+  const sizes = [94, 104], room = 156;
+  // Whichever is here stays while both are about as close.
+  for (const away of [[0, 0], [300, 0], [0, 300], [390, 0]]) {
+    assert.deepEqual(closest(away, [true, false], { sizes, room }), { wanted: [0], leave: [] });
+  }
+  assert.deepEqual(closest([500, 0], [true, false], { sizes, room }), { wanted: [1], leave: [0] });
+  assert.deepEqual(closest([300, 0], [false, true], { sizes, room }), { wanted: [1], leave: [] });
+});
+
+test("the size of a map counts its ground too, and uses the limit every place has", async () => {
+  const { MOST: LIMIT, sizeOf, weightOf } = await import("../src/weight.mjs"), { ROOM } = await import("../src/engine/beside.ts"), { lookOf } = await import("../src/engine/styles.ts"), { withLook } = await import("../src/look.mjs");
+  assert.equal(ROOM * 1e6, LIMIT);
+  const folder = new URL("../../../places/us/camden/", import.meta.url), read = async (f) => JSON.parse(await (await import("node:fs/promises")).readFile(new URL(f, folder), "utf8"));
+  const place = withLook((await import("node:url")).fileURLToPath(folder), await read("place.json")), { center } = place, scene = await read("scene.json"), look = lookOf(place);
+  const all = await sizeOf(scene, center, look), standing = weightOf(scene, center, look) / 1e6;
+  assert.ok(all > standing && all < standing + 30, `${all} MB with the ground, ${standing} without`);
+  assert.equal("innerWidth" in globalThis, false, "leaves nothing behind");
+});
+
 test("two neighbors at almost the same distance don't take turns", () => {
   assert.deepEqual(closest([500, 100, 100, 400], [true, true, true, false]), { wanted: [1, 2, 0], leave: [] });
 });
