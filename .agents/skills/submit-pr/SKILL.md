@@ -28,6 +28,19 @@ You take the person's finished work to an open pull request on `william-wei-zhu/
 
 Never change a limit or a check to get through. If something still fails and you can't fix it, stop and tell the person what it is.
 
+### Review it before anybody else does
+
+**Read the whole change once more, as a reviewer who wants to find what is wrong.** Do it in a new agent or session, with the strongest model you have, because the one that wrote the code sees what it meant. One new building needs only a careful read. For anything else, run it too:
+
+- **Look at the map before and after.** Did a house, a street or a landmark disappear? Does anything stand in water, hang in the air or block a road? Do all five landmarks still open?
+- **Try the odd cases:** missing data, an empty list, a park, a second city. When other cities use the code, run it for one of them and see that nothing changed there.
+- **Follow each new option** from the command to the place that uses it. Options that nothing passes on are a mistake we see often.
+- **Read the names, credits and licenses** in the data that you added.
+
+Fix what you find, and add a test for each mistake in the code. Then see that the test fails without your fix. A test that passes either way proves nothing.
+
+In the description, say in a line or two what you ran, what you found and what you couldn't check. The project checks everything again and never counts your verdict, so this only saves you a round of changes.
+
 ## 3. Show the person
 
 Show them the result on the running site, with the pictures and the speed table. For a new place, name its five landmarks and take the tour. Go on when they agree. If they already saw this version and told you to send it, that is a yes.
