@@ -10,16 +10,16 @@ const ARM = 1.5, REACH = 800, AGAIN = 60;
 export function besideRoads(lamps: Lamp[], roads: readonly number[][]): Lamp[] {
   if (!lamps.length) return [];
   // The lamps lie in a grid and each street looks only at the cells it touches. A city has far more streets than lamps, so this runs while it opens without a stop.
-  const CELL = 40;
+  const SIDE = 40;
   let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity;
   for (const [x, , z] of lamps) { west = Math.min(west, x); east = Math.max(east, x); north = Math.min(north, z); south = Math.max(south, z); }
-  const across = Math.floor((east - west) / CELL) + 1, down = Math.floor((south - north) / CELL) + 1, first = new Int32Array(across * down).fill(-1), next = new Int32Array(lamps.length), out = new Uint8Array(lamps.length);
-  lamps.forEach(([x, , z], n) => { const c = Math.floor((z - north) / CELL) * across + Math.floor((x - west) / CELL); next[n] = first[c]; first[c] = n; });
+  const across = Math.floor((east - west) / SIDE) + 1, down = Math.floor((south - north) / SIDE) + 1, first = new Int32Array(across * down).fill(-1), next = new Int32Array(lamps.length), out = new Uint8Array(lamps.length);
+  lamps.forEach(([x, , z], n) => { const c = Math.floor((z - north) / SIDE) * across + Math.floor((x - west) / SIDE); next[n] = first[c]; first[c] = n; });
   for (const l of roads) {
     const r = l[0] / 2 - 0.6;
     for (let i = 1; i + 3 < l.length; i += 2) {
       const ax = l[i] / 2, az = -l[i + 1] / 2, bx = l[i + 2] / 2, bz = -l[i + 3] / 2, dx = bx - ax, dz = bz - az, long = dx * dx + dz * dz || 1;
-      const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - west) / CELL)), x1 = Math.min(across - 1, Math.floor((Math.max(ax, bx) + r - west) / CELL)), z0 = Math.max(0, Math.floor((Math.min(az, bz) - r - north) / CELL)), z1 = Math.min(down - 1, Math.floor((Math.max(az, bz) + r - north) / CELL));
+      const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - west) / SIDE)), x1 = Math.min(across - 1, Math.floor((Math.max(ax, bx) + r - west) / SIDE)), z0 = Math.max(0, Math.floor((Math.min(az, bz) - r - north) / SIDE)), z1 = Math.min(down - 1, Math.floor((Math.max(az, bz) + r - north) / SIDE));
       for (let cz = z0; cz <= z1; cz++) for (let cx = x0; cx <= x1; cx++) for (let n = first[cz * across + cx]; n >= 0; n = next[n]) {
         if (out[n]) continue;
         const x = lamps[n][0] - ax, z = lamps[n][2] - az, t = Math.max(0, Math.min(1, (x * dx + z * dz) / long)), u = x - dx * t, v = z - dz * t;
@@ -51,6 +51,9 @@ const fragment = /* glsl */ `
     gl_FragColor = vec4(mix(c, vec3(1.0, 0.86, 0.60), vLens), vFade * smoothstep(0.05, 0.3, uNight));
   }`;
 
+/** The side of a square of lamps in meters, and into how many rings the reach is divided. */
+const CELL = 200, RINGS = 160, cellOf = (v: number) => Math.floor(v / CELL);
+
 /** The posts of street lamps near the middle of the view, for someone who looks from the air. Whoever roams gets better ones, in `explore/posts.ts`. */
 export function buildMasts(lamps: readonly Lamp[], uNight: THREE.IUniform<number>, uScale: THREE.IUniform<number>, small: boolean) {
   const most = small ? 500 : 1500, position: number[] = [], off: number[] = [], half: number[] = [], lens: number[] = [];
@@ -69,7 +72,7 @@ export function buildMasts(lamps: readonly Lamp[], uNight: THREE.IUniform<number
   g.setAttribute("aAt", at); g.setAttribute("aWay", way); g.instanceCount = 0;
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { uNight, uScale }, transparent: true, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.visible = false;
-  let cx = Infinity, cz = Infinity;
+  let cx = Infinity, cz = Infinity, cells: Map<number, Lamp[]> | undefined;
   return {
     mesh,
     /** Puts posts around a spot on the ground. `on` is false by day, from high up and while someone roams. */
@@ -77,11 +80,17 @@ export function buildMasts(lamps: readonly Lamp[], uNight: THREE.IUniform<number
       mesh.visible = on;
       if (!on || Math.hypot(x - cx, z - cz) < AGAIN) return;
       cx = x; cz = z;
-      const near: [number, Lamp][] = [];
-      for (const l of lamps) { const d = Math.hypot(l[0] - x, l[2] - z); if (d < REACH) near.push([d, l]); }
-      if (near.length > most) near.sort((a, b) => a[0] - b[0]).length = most;
-      near.forEach(([, [lx, ly, lz, , dx, dz]], i) => { at.setXYZ(i, lx, ly - LAMP, lz); way.setXY(i, dx, dz); });
-      at.needsUpdate = way.needsUpdate = true; g.instanceCount = near.length;
+      if (!cells) { cells = new Map(); for (const l of lamps) { const k = cellOf(l[0]) * 4096 + cellOf(l[2]), c = cells.get(k); if (c) c.push(l); else cells.set(k, [l]); } }
+      // Someone who flies fast asks for this every few frames, so it looks only at squares in reach. Rings of equal width say how far the nearest `most` reach, without sorting.
+      const near: Lamp[] = [], ring: number[] = [], rings = new Uint32Array(RINGS);
+      for (let i = cellOf(x - REACH); i <= cellOf(x + REACH); i++) for (let j = cellOf(z - REACH); j <= cellOf(z + REACH); j++) for (const l of cells.get(i * 4096 + j) ?? []) {
+        const dx = l[0] - x, dz = l[2] - z, r = Math.floor((Math.sqrt(dx * dx + dz * dz) / REACH) * RINGS);
+        if (r < RINGS) { near.push(l); ring.push(r); rings[r]++; }
+      }
+      let last = 0, n = 0;
+      for (let sum = 0; last < RINGS && (sum += rings[last]) <= most;) last++;
+      for (let i = 0; i < near.length; i++) if (ring[i] < last) { const l = near[i]; at.setXYZ(n, l[0], l[1] - LAMP, l[2]); way.setXY(n++, l[4], l[5]); }
+      at.needsUpdate = way.needsUpdate = true; g.instanceCount = n;
     },
   };
 }

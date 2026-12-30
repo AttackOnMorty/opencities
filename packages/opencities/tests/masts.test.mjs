@@ -18,7 +18,10 @@ test("posts stand near the view after dark, and never more than fit", () => {
   assert.equal(mesh.visible, true);
   assert.equal(mesh.geometry.instanceCount, 401 - 1);
   masts.follow(4000, 0, true);
-  assert.equal(mesh.geometry.instanceCount, 500);
+  // The nearest ones that fit, to within the width of a ring.
+  const n = mesh.geometry.instanceCount, away = Array.from({ length: n }, (_, i) => Math.abs(mesh.geometry.attributes.aAt.getX(i) - 4000));
+  assert.ok(n > 490 && n <= 500, String(n));
+  assert.ok(Math.max(...away) <= 505);
   assert.equal(mesh.geometry.attributes.aAt.getY(0), 0);
 });
 
