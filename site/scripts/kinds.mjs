@@ -105,7 +105,7 @@ export function asks(number, kinds, rules, back) {
   if (rules.first.includes(number)) return "somebody wants to be asked about it first";
   for (const kind of kinds) {
     if (!(kind in NAMES)) return WHY[kind] ?? WHY.always;
-    const rule = rules.kinds[kind], brake = brakeOf(kind, rule, back);
+    const choice = /** @type {Choice} */ (kind), rule = rules.kinds[choice], brake = brakeOf(choice, rule, back);
     if (!rule?.on) return `${NAMES[kind]} ask a person`;
     if (brake) return `${NAMES[kind]} ask a person again, because #${brake.number} was taken back`;
   }
