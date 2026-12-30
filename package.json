@@ -6,6 +6,7 @@
   "scripts": {
     "new": "node packages/opencities/bin/opencities.mjs new",
     "measure": "node packages/opencities/bin/opencities.mjs measure",
+    "guesses": "node packages/opencities/bin/opencities.mjs guesses",
     "roads": "node packages/opencities/bin/opencities.mjs roads",
     "road-facts": "node packages/opencities/bin/opencities.mjs road-facts",
     "one-way": "node packages/opencities/bin/opencities.mjs one-way",
