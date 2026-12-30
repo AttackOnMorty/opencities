@@ -444,7 +444,7 @@ export function checkNear(ids, files, read) {
 }
 
 /** The moving pictures a screen can play. `engine/shows.ts` draws them. */
-const SHOWS = ["chevrons", "nebula", "sky", "bubbles", "petals", "suits", "ribbons", "words", "stands", "shards", "glow"];
+const SHOWS = ["chevrons", "nebula", "sky", "bubbles", "petals", "suits", "ribbons", "words", "stands", "shards", "glow", "tides", "surf", "flock"];
 /** The faces a big round screen can show. `engine/faces.ts` draws them. */
 const FACES = ["smile", "love", "cool", "wink", "boom", "party", "sleep", "jackpot", "cowboy", "alien", "rocker", "melt"];
 
@@ -471,6 +471,7 @@ export function checkLights(lights, { center, reach }) {
   if (!text(lights.by, 40)) bad.push("needs \"by\", the GitHub username of whoever made it");
   if (!lights.sources?.length || !lights.sources.every((s) => /^https:\/\//.test(s))) bad.push("needs \"sources\", the pages its colors came from");
   if (!text(lights.notes, 2000)) bad.push("needs \"notes\" that say what is typical and not recorded");
+  const plays = (shows) => shows?.length > 0 && shows.length <= 12 && shows.every((s) => SHOWS.includes(s));
   const far = (...ends) => ends.map(([lat, lon]) => to({ lat, lon })).reduce((p, q) => q.map((v, i) => (v - p[i]) / 2));
   const kinds = {
     // The neighborhoods that are known for signs stacked on many floors, each with a photo that shows it. Names hang only there.
@@ -483,8 +484,9 @@ export function checkLights(lights, { center, reach }) {
     balls: (b) => here(b.at) && up(b.middle) && size(b.radius) && hues(b.colors) && (b.faces ?? []).length <= 12 && (b.faces ?? []).every((f) => FACES.includes(f)),
     signs: (s) => here(s.from) && here(s.to) && up(s.low) && up(s.high) && s.low < s.high && s.cell?.length === 4 && s.cell.every((v) => v >= 0 && v <= 1) && PICTURE.test(lights.board),
     jets: (j) => here(j.at) && size(j.high),
-    panels: (p) => p.cols > 1 && p.points?.length <= 1200 && p.points?.length % p.cols === 0 && p.points.length / p.cols > 1 && p.points.every((q) => here(q) && up(q[2])) && size(p.wide) && size(p.high) && p.shows?.length > 0 && p.shows.length <= 12 && p.shows.every((s) => SHOWS.includes(s)) && (!p.foot || here(p.foot)),
-    strings: (s) => s.line?.length > 1 && s.line.every((q) => here(q) && up(q[2])) && s.step >= 0.2 && size(s.size) && hues(s.colors),
+    panels: (p) => p.cols > 1 && p.points?.length <= 1200 && p.points?.length % p.cols === 0 && p.points.length / p.cols > 1 && p.points.every((q) => here(q) && up(q[2])) && size(p.wide) && size(p.high) && plays(p.shows) && (!p.night || p.add) && (!p.foot || here(p.foot)),
+    strings: (s) => s.line?.length > 1 && s.line.every((q) => here(q) && up(q[2])) && s.step >= 0.2 && size(s.size) && hues(s.colors) && s.colors.length <= 8 && (s.film === undefined || !!lights.films?.[s.film]),
+    films: (f) => here(f.from) && here(f.to) && far(f.from, f.to).some((m) => Math.abs(m) > 0.5) && up(f.low) && up(f.high) && f.low < f.high && plays(f.shows) && (f.power === undefined || between(f.power, 0.01, 4)),
     pylons: (p) => here(p.at) && Number.isFinite(p.turn) && p.boxes?.length > 0 && p.boxes.length <= 24 && p.boxes.every((b) => size(b.w) && size(b.d) && up(b.low) && up(b.high) && b.low < b.high && HEX.test(b.color)),
     balloons: (b) => here(b.at) && up(b.middle) && size(b.radius) && HEX.test(b.skin) && HEX.test(b.seams),
     // A name must be one that OpenStreetMap has, so it needs the spot it came from, and that spot's floor there. The check can't ask the map, so a reviewer opens the spot. Nothing else may be written on a board.
