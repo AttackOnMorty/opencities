@@ -122,7 +122,7 @@ The order matters: when two of them pull against each other, the higher one wins
   - **Before you merge, check that it is still assigned to you.**
 - **Shared code, copyright and names** have rules of their own, in "What you can decide yourself" below.
 - **Read every line of code before you run or merge it.** Whatever is on `main` runs when the site is built, and that build can read the site's secrets.
-- **Everything on `main` goes live by itself,** about 20 minutes after the merge while the repository variable `SLIM_RELEASE` is `on`, because the live site then waits for the [checks on `main`](#the-release-branch). For a merged fix that can't wait, use the `publish-now` skill. You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. A job makes a small copy of the version that goes live on the branch `slim`, and Vercel builds the site from that, so never push to `slim` by hand. [docs/shared-map.md](shared-map.md#storage-and-hosting) says how. If a merge breaks something, revert it on `main`, and the site goes back.
+- **Everything on `main` goes live by itself,** but not at once. While the repository variable `SLIM_RELEASE` is `on`, the live site waits for the [checks on `main`](#the-release-branch), which takes about 20 minutes. With `RELEASE_MINUTES` at `60` it also gets at most one new version an hour, and a change to shared code can take Vercel 25 minutes more. So a merge can take up to two hours. For a merged fix that can't wait, use the `publish-now` skill. You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. A job makes a small copy of the version that goes live on the branch `slim`, and Vercel builds the site from that, so never push to `slim` by hand. [docs/shared-map.md](shared-map.md#storage-and-hosting) says how. If a merge breaks something, revert it on `main`, and the site goes back.
 
 GitHub can't tell these kinds of change apart, so it lets everyone in this table push to `main`. Keeping to this is up to us.
 
@@ -312,7 +312,7 @@ Merge trains don't open the live site, so a job does. It opens https://opencitie
 - **While the site is broken there is one open issue,** "The live site is broken", with the live version, the last version that worked, what failed and how to go back. It closes by itself once the site works again. To hear of it, watch this repository's issues
 - **It never undoes, merges or deploys anything.** A person goes back, as the issue says
 - **It isn't counted as a visitor.** The browser asks only for the site's own pages and files and for the places, never `/api/` or the visitor counter
-- **It starts after every "Release",** and waits up to 20 minutes for that version to go live. Without `SLIM_RELEASE` it doesn't wait
+- **It starts after every "Release",** and waits up to 46 minutes for that version to go live, because Vercel stops a build after 45. If it doesn't come, the run shows a warning. Without `SLIM_RELEASE` it doesn't wait
 - **It can be late or miss something.** When nothing new goes live, only its timer starts it, and GitHub often starts timers hours late. A version that was live for only a short time may never be looked at
 - **To run it on your computer:** `node site/scripts/live-check.mjs`, with `--site http://localhost:3517` for a local copy and `CHANNEL=chrome` to use your own Chrome
 
