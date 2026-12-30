@@ -1484,13 +1484,14 @@ export const streetFragment = /* glsl */ `
   // Their corners are round, so the joints widen where four meet. From far away they blend into their average.
   vec3 setts(float across, float along, float grain) {
     vec2 sett = vec2(across, along) / uSett, most = uSett / min(uSett.x, uSett.y);
-    float fine = 1.0 - smoothstep(0.3, 0.9, max(fwidth(sett.x), fwidth(sett.y)));
+    // How much of a stone one pixel covers. Joints soften with it and are gone before they are finer than a pixel, or they would form rings.
+    float pixel = max(fwidth(sett.x), fwidth(sett.y)), fine = 1.0 - smoothstep(0.2, 0.7, pixel), blur = 0.4 * pixel;
     sett.y += 0.3 * (soft(vec2(across, along) * 0.9) - 0.5);
     float row = floor(sett.y);
     sett.x += hash(vec2(row, 7.0)) + 0.25 * soft(vec2(sett.x * 0.7, row * 3.1));
     vec2 corner = (abs(fract(sett) - 0.5) - 0.5) * most + 0.18;
     float seam = 0.18 - length(max(corner, 0.0)) - min(max(corner.x, corner.y), 0.0);
-    float gap = mix(0.24, 1.0 - smoothstep(0.03, 0.09, seam), fine), head = mix(0.45, smoothstep(0.04, 0.3, seam), fine);
+    float gap = mix(0.24, 1.0 - smoothstep(0.03 - blur, 0.09 + blur, seam), fine), head = mix(0.45, smoothstep(0.04 - blur, 0.3 + blur, seam), fine);
     float stone = mix(0.5, hash(floor(sett)), fine) * 0.7 + 0.3 * soft(vec2(across, along) * 1.3);
     return mix(uSettDark, uSettLight, stone) * (1.0 + 0.12 * grain + 0.10 * (head - 0.45) - 0.42 * gap);
   }
