@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import * as THREE from "three";
+import SIZES from "../src/engine/explore/bird-sizes.json" with { type: "json" };
+import PLACES from "../src/engine/explore/wildlife-places.json" with { type: "json" };
+import { LOOKS } from "../src/engine/explore/bird-looks.ts";
+import { NAMES } from "../src/engine/explore/bird-names.ts";
+import { crownTop } from "../src/engine/explore/bird-seats.ts";
+import { birdShape } from "../src/engine/explore/bird-shape.ts";
+import { membersOf } from "../src/engine/explore/bird-ways.ts";
+import { animalsOf, wildlifeOf } from "../src/engine/explore/wildlife.ts";
+import { SQUIRRELS } from "../src/engine/explore/squirrel.ts";
+
+// The same chances in every run.
+let seed = Number(process.env.SEED ?? 7);
+Math.random = () => { let t = (seed = (seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+// A park of 400 m with a street through it, a house of 8 m beside the street, trees, lamps and a pond.
+const square = (x, z, r) => [x - r, z - r, x + r, z - r, x + r, z + r, x - r, z + r].map((v, i) => (i % 2 ? -v * 2 : v * 2));
+const house = (x, z) => x > 6 && x < 26 && z > -40 && z < 40, ground = () => 0;
+const world = { ground, bridge: () => -Infinity, brim: (x, y) => y + 1, push: ({ x, z }) => house(x, z), floor: (x, y, z) => (house(x, z) && y > 6 ? 8 : 0) };
+const trees = Array.from({ length: 40 }, (_, i) => ({ x: -40 + (i % 8) * 6, z: -60 + Math.floor(i / 8) * 24, r: 0.2, tall: 4, high: 9, shape: 0, turn: i }));
+const things = { clear: (x, z, half = 0) => trees.every((t) => Math.hypot(t.x - x, t.z - z) > 1.2 + half), treesNear: (x, z) => trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 32), standing: Array.from({ length: 10 }, (_, i) => ({ x: -4.5, z: i * 20 - 100, r: 0.1, tall: 8 })) };
+const land = { green: [square(0, 0, 200)], water: [square(-50, 0, 20)], land: [], islands: [], inland: true };
+const uniforms = (night = 0) => Object.fromEntries(["uSun", "uBeam", "uShade", "uHorizon", "uStorm", "uFar", "uNight"].map((k) => [k, { value: k === "uNight" ? night : 1 }]));
+function here(animals, night = 0) {
+  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000), life = wildlifeOf(new THREE.Scene(), world, { edge: (x) => Math.abs(x) - 4 }, things, uniforms(night), land, false, animals);
+  camera.position.set(0, 2, 0); camera.updateMatrixWorld();
+  const me = { x: -10, y: 0, z: 0 };
+  return { life, me, run(seconds, each, others) { for (let i = 0; i < seconds * 30; i++) { life.follow(1 / 30, me, 0, camera, others); each?.(life.flocks.filter((l) => l.on)); } return life.flocks.filter((l) => l.on); } };
+}
+const sound = (b) => [b.x, b.y, b.z, b.yaw, b.pitch, b.bank, b.look, b.down, b.beat].every(Number.isFinite);
+
+test("every bird has a shape with real sizes", () => {
+  for (const [id, look] of Object.entries(LOOKS)) {
+    assert.ok(SIZES[look.like ?? id], `${id} has no measurements`);
+    for (const plain of [true, false]) { const { geometry, measures: m } = birdShape(id, look, plain); assert.ok(geometry.attributes.position.array.every(Number.isFinite), id); assert.ok(m.tip > 0.05 && m.tip < 1.8 && m.tall > 0.03 && m.tall < 1.9, `${id}: ${m.tip} by ${m.tall}`); }
+  }
+});
+test("cities list only birds and squirrels that we draw", () => {
+  for (const place of Object.keys(PLACES)) {
+    const { birds, squirrel } = animalsOf(place), said = PLACES[place].birds.split(" ");
+    assert.equal(birds.length, said.length, place); assert.equal(new Set(birds.map(([id]) => id)).size, birds.length, place);
+    for (const [id, n] of birds) assert.ok(n > 0 && membersOf(id, 8).every((b) => LOOKS[b]), `${place}: ${id}`);
+    assert.ok(!squirrel || SQUIRRELS[squirrel]);
+  }
+  for (const id of Object.keys(NAMES)) assert.ok(membersOf(id, 3).every((b) => LOOKS[b]), id);
+});
+test("birds come down on the ground, roof edges, trees, lamps and water, never on the road", () => {
+  const { run } = here({ birds: [["pigeon", 5], ["mallard", 4], ["common-myna", 4], ["great-tit", 4], ["herring-gull", 4]] }), found = new Set();
+  run(240, (on) => { for (const l of on) for (const b of l.birds) {
+    assert.ok(sound(b), l.id);
+    if (b.how !== "stand") { if (b.y < 7.4) assert.ok(!(b.x > 6.6 && b.x < 25.4 && Math.abs(b.z) < 39.4), "through a house"); continue; }
+    found.add(b.seat);
+    if (b.seat === "roof") { assert.equal(b.y, 9); assert.ok(Math.min(b.x - 6, 26 - b.x, b.z + 40, 40 - b.z) < 0.4, "at the edge"); }
+    else if (b.seat === "ground" || b.seat === "lawn" || b.seat === "shore") assert.ok(Math.abs(b.x) > 4.2 && b.y === 0, "on the road");
+    else if (b.seat === "water") assert.ok(b.x < -30 && b.x > -70, "off the pond");
+  } });
+  for (const s of ["ground", "lawn", "roof", "tree", "lamp", "water"]) assert.ok(found.has(s), s);
+});
+test("a flock flees from whoever comes close, also from others, and comes down elsewhere", () => {
+  for (const other of [false, true]) {
+    const { run, me } = here({ birds: [["pigeon", 1]] }), l = run(3).find((f) => f.birds.every((b) => b.how === "stand") && f.birds[0].seat !== "roof" && f.birds[0].seat !== "tree"), was = { ...l.birds[0] };
+    const near = { x: was.x + 0.6, y: was.y, z: was.z };
+    if (other) run(1, null, [near]); else { Object.assign(me, near); run(1); }
+    assert.ok(l.birds.every((b) => b.how !== "stand" || Math.hypot(b.x - near.x, b.z - near.z) > 1.9), "still there");
+    run(60, null, other ? [near] : []);
+    for (const b of l.birds) if (b.how === "stand") assert.ok(Math.hypot(b.x - near.x, b.z - near.z) > 1.5);
+  }
+});
+test("chickens run first, and owls come out only at night", () => {
+  const { run, me } = here({ birds: [["chicken", 1]] }), l = run(3)[0], b = l.birds[0]; l.birds.length = 1; Object.assign(me, { x: b.x + 2, y: 0, z: b.z }); run(1);
+  assert.ok(b.y < 0.1); assert.ok(Math.hypot(b.x - me.x, b.z - me.z) > 2.05);
+  const animals = { birds: [["tawny-owl", 1], ["pigeon", 9]] };
+  assert.ok(here(animals).run(20).every(({ id }) => id === "pigeon"));
+  const night = here(animals, 1).run(20); assert.ok(night.length && night.every(({ id, birds: [o] }) => id === "tawny-owl" && ["tree", "roof", "lamp"].includes(o.seat)));
+});
+test("a treetop is on the crown", () => {
+  for (let shape = 0; shape < 17; shape++) { const tops = Array.from({ length: 40 }, (_, k) => crownTop({ x: 5, z: 5, r: 0.2, tall: 4, high: 10, shape, turn: 20 }, 2, k)).filter(Boolean); assert.ok(tops.length, `${shape}`); for (const t of tops) assert.ok(t.y > 5 && t.y <= 12.6 && Math.hypot(t.x - 5, t.z - 5) < 7, `${shape}: ${t.y}`); }
+});
+test("it stays light: under a millisecond a frame", () => {
+  const { run, life } = here({ birds: [["pigeon", 5], ["starling", 4], ["great-tit", 4], ["swift", 4]] }); run(10);
+  const t = performance.now(); run(20); const each = (performance.now() - t) / 600; life.dispose();
+  assert.ok(each < 1, `${each.toFixed(2)} ms`);
+});
