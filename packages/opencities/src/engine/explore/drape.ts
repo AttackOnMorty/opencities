@@ -8,8 +8,8 @@ const NEAR = 0.01;
 /** How far off a fold still counts as on it, in parts of a square. */
 const ON = 1e-4;
 
-/** Cuts a layer of paving along the folds of the ground. A new corner keeps its height over the ground, and lies between its neighbors in all else. `lists` holds what else a corner has, and how many numbers each. */
-export function drape({ position, index }: { position: number[]; index: number[] }, lists: List[], { plain, half, cell, small, fine }: Folds) {
+/** Cuts a layer of paving along the folds of the ground. A new corner keeps its height over the ground, and lies between its neighbors in all else. It stops often, so the work can go on in the next frame. `lists` holds what else a corner has, and how many numbers each. */
+export function* drape({ position, index }: { position: number[]; index: number[] }, lists: List[], { plain, half, cell, small, fine }: Folds): Generator<void, void> {
   // Squares have folds along both sides, and across from the northeast to the southwest corner. For each corner: how far along the three kinds, in squares, and how high it lies over the ground.
   const kinds: number[][] = [[], [], []], [east, south, slant] = kinds, over: number[] = [], made = new Map<number, number>();
   const know = (i: number) => {
@@ -19,7 +19,7 @@ export function drape({ position, index }: { position: number[]; index: number[]
   // Most corners belong to no triangle that is cut, so this is worked out only when asked.
   const lift = (i: number) => { const known = over[i]; return known === known ? known : (over[i] = position[i * 3 + 1] - plain(position[i * 3], position[i * 3 + 2])); };
   const corners = position.length / 3;
-  for (let i = 0; i < corners; i++) know(i);
+  for (let i = 0; i < corners; i++) { if (i % 3000 === 0) yield; know(i); }
   /** Two pieces that share a side get the same new corner there, so no gap opens. */
   const between = (a: number, b: number, t: number) => {
     const key = Math.min(a, b) * 0x4000000 + Math.max(a, b), known = made.get(key);
@@ -71,6 +71,7 @@ export function drape({ position, index }: { position: number[]; index: number[]
   };
   const shapes: number[][] = [];
   for (let i = 0; i < index.length; i += 3) {
+    if (i % 600 === 0) yield;
     const a = index[i], b = index[i + 1], c = index[i + 2], shape = [a, b, c];
     // Most lie on one flat piece of the ground.
     if ((!crosses(east, a, b, c) && !crosses(south, a, b, c) && !crosses(slant, a, b, c) && !(fine && finer(shape))) || !bends(a, b, c)) { shapes.push(shape); continue; }
@@ -84,7 +85,9 @@ export function drape({ position, index }: { position: number[]; index: number[]
   };
   // The pieces take the place of their triangle in the list: where two streets overlap, the later one lies on top.
   index.length = 0;
+  let done = 0;
   for (const shape of shapes) {
+    if (done++ % 1000 === 0) yield;
     const n = shape.length, open = shape.findIndex((a, i) => cutAt(a, shape[(i + 1) % n]) !== undefined);
     if (open < 0) { for (let k = 2; k < n; k++) index.push(shape[0], shape[k - 1], shape[k]); continue; }
     // A neighbor has corners along this shape's sides. Meeting them all leaves no crack.

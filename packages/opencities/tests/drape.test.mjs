@@ -7,6 +7,7 @@ import { groundOf } from "../src/engine/hills.ts";
 const steps = (heights) => heights.map((h, i) => Math.round((h - (heights[i - 1] ?? 0)) * 10));
 const hills = (height, fine) => ({ half: 100, across: 11, low: 0, steps: steps(Array.from({ length: 121 }, (_, i) => height(i % 11, Math.floor(i / 11)))), ...(fine && { fine }) });
 const bumpy = (x, z) => (x * 7 + z * 3 + x * z) % 5;
+const lay = (...all) => { for (const _ of drape(...all)); };
 const FINE = { across: 4, squares: [36, 38], steps: steps(Array.from({ length: 32 }, (_, i) => (i * 7) % 4)) };
 /** A strip of paving over the ground in one piece, 0.03 m up on the left and 0.19 m on the right. */
 const strip = (ground) => {
@@ -29,7 +30,7 @@ for (const [name, fine] of [["plain", undefined], ["finer", FINE]]) {
   test(`${name} ground never sticks up through the paving`, () => {
     const ground = groundOf(hills(bumpy, fine)), layer = strip(ground), before = triangles(layer);
     assert.ok(out(before, ground) > 0.5);
-    drape(layer, [[layer.mark, 2]], ground.folds);
+    lay(layer, [[layer.mark, 2]], ground.folds);
     const after = triangles(layer);
     assert.ok(out(after, ground) < 0, `${out(after, ground)}`);
     assert.ok(Math.abs(area(after) - area(before)) < 1e-6 * Math.abs(area(before)));
@@ -41,7 +42,7 @@ for (const [name, fine] of [["plain", undefined], ["finer", FINE]]) {
 
 for (const [name, height, fine] of [["plain", bumpy], ["gentle", (x, z) => bumpy(x, z) / 100], ["finer", bumpy, FINE]]) test(`on ${name} ground, two pieces of paving that share a side share every corner on it`, () => {
   const ground = groundOf(hills(height, fine)), layer = strip(ground);
-  drape(layer, [], ground.folds);
+  lay(layer, [], ground.folds);
   const sides = new Map();
   for (let i = 0; i < layer.index.length; i += 3) for (let k = 0; k < 3; k++) {
     const side = [layer.index[i + k], layer.index[i + ((k + 1) % 3)]].sort((a, b) => a - b).join();
@@ -55,7 +56,7 @@ for (const [name, height, fine] of [["plain", bumpy], ["gentle", (x, z) => bumpy
 
 test("paving on an even slope stays as it is", () => {
   const ground = groundOf(hills((x, z) => x * 2 + z)), layer = strip(ground);
-  drape(layer, [], ground.folds);
+  lay(layer, [], ground.folds);
   assert.deepEqual(layer.index, [0, 1, 2, 1, 3, 2]);
 });
 
@@ -65,7 +66,7 @@ test("pieces keep the order of their triangles, because a later street covers an
   layer.position.push(...above.position);
   layer.index.push(...above.index.map((i) => i + first));
   layer.mark = Array(first).fill(0).concat(Array(first).fill(1));
-  drape(layer, [[layer.mark, 1]], ground.folds);
+  lay(layer, [[layer.mark, 1]], ground.folds);
   const order = layer.index.map((i) => layer.mark[i]);
   assert.ok(order.length > 24);
   assert.deepEqual(order, order.toSorted((a, b) => a - b));
