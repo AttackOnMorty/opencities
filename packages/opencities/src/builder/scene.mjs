@@ -41,6 +41,7 @@ import { spreadsTrees } from "./records.mjs";
 import { raisesPeaks } from "./records.mjs";
 import { onRoads, standing, within } from "./standing.mjs";
 import { asAccess, NAMED, namedStreets } from "./ways.mjs";
+import { lowerUnder } from "./under.mjs";
 import { hangFromMap, HUNG, hungTowers, takeHung } from "./hung.mjs";
 
 /** Most green areas a map can hold before it opens too slowly. London has 9,800, and Warsaw's mappers drew every lawn, 32,000 in all. */
@@ -578,6 +579,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   oneWay.roads = oneWay.roads.map((i) => i + roads.length);
   platforms(decks, deckPaths, models);
   roads.push(...paved);
+  // A guessed height never puts a house through the road above it.
+  lowerUnder({ buildings, parts, decks, hills }, new Set(found.filter((b) => !b.how).map((b) => b.id)));
   const heightAt = roadHeights([...decks]);
   const deckColors = decks.map(() => ""), beams = [];
   for (const b of bridges) {
