@@ -24,7 +24,7 @@ test("files that Claude can't read are named, never left out quietly", () => {
 test("docks, solar panels, fences and stairs count as made by a command, but only as a place's own file", () => {
   const file = (filename) => ({ filename, status: "added", changes: 9 });
   assert.deepEqual(textOf({ title: "T", files: ["piers", "solar", "fences", "stairs"].map((f) => file(`places/a/b/${f}.json`)) }).unread, []);
-  const others = ["site/src/solar.json", "places/a/b/buildings/fences.json", "places/a/b/my-piers.json", "site/src/stairs.json"];
+  const others = ["site/src/solar.json", "site/src/stairs.json", "places/a/b/buildings/fences.json", "places/a/b/my-piers.json"];
   assert.deepEqual(textOf({ title: "T", files: others.map(file) }).unread, others);
 });
 test("a large file is read whole when GitHub leaves out its changes, without its long lists of numbers", () => {
