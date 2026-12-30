@@ -2,7 +2,6 @@
 // Copyright (c) 2026 dannomayernotabot, MIT (see DATA-LICENSE.md).
 import * as THREE from "three";
 import type { buildCity } from "../build.ts";
-import { cutout } from "../cutout.ts";
 import { CELL } from "../detail.ts";
 import { treeLight, treeTop } from "../shaders.ts";
 import { CONE, ROUND, SHAPES } from "../tree-shapes.mjs";
@@ -143,7 +142,6 @@ const fragmentShader = /* glsl */ `
       if (alpha <= 0.0) discard;
       #else
       if (alpha < 0.5) discard;
-      alpha = 1.0;
       #endif
       slope = vec3(0.502);
       through = 0.35 * pow(max(0.0, dot(normalize(vPos - cameraPosition), uSun)), 3.0);
@@ -334,7 +332,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
     if (gone) return loaded.dispose();
     pictures = loaded;
     const cover = !!renderer.getContext().getContextAttributes()?.antialias;
-    const settings = { vertexShader, fragmentShader, side: THREE.DoubleSide, ...(cover && cutout), alphaTest: 0.5,
+    const settings = { vertexShader, fragmentShader, side: THREE.DoubleSide, alphaToCoverage: cover, alphaTest: 0.5,
       defines: { ...skin.defines, TWIGS: 1, ...(grove.usual === CONE && { CONIFERS: 1 }), ...(cover && { COVER: 1 }) },
       uniforms: { ...skin.uniforms, uWalker, uGrown, uWind, uTwigs: { value: loaded.sheet }, uSlopes: { value: loaded.bumps }, uBark: { value: loaded.bark } } };
     material = new THREE.ShaderMaterial(settings);
