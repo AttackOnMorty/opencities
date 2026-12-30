@@ -1,0 +1,69 @@
+// Draws the towers and cables of a place's contributed bridges on the map it already has, so one more bridge doesn't need the whole place built again.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { roadHeights, shapeBridge } from "./bridges.mjs";
+import { project } from "./geo.mjs";
+
+/** How far along a bridge, and how far beside it, a point in half meters is, both in meters. */
+const beside = (b, to) => {
+  const [p, q] = b.ends.map(([lat, lon]) => to({ lat, lon })), long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, go = [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
+  return ([x, y]) => [((x - p[0]) * go[0] + (y - p[1]) * go[1]) / 2, Math.abs((x - p[0]) * go[1] - (y - p[1]) * go[0]) / 2, long / 2];
+};
+const pairs = (f, step = 2) => Array.from({ length: Math.floor(f.length / step) }, (_, i) => [f[i * step], f[i * step + 1]]);
+
+/** A road that hangs this much lower than its bridge says, in meters, was only a guess. */
+const LOW = 8;
+/** The steepest that a road comes down from a bridge that was raised. */
+const SLOPE = 0.04;
+/** Lifts the roads of a bridge that a map without heights drew too low, as over a deep valley or a wide river. They come down again beyond both ends. */
+export function liftRoads(scene, b, center) {
+  const { to } = project(center), at = beside(b, to), [, , long] = at([0, 0]), mid = b.ends.map(([lat, lon]) => to({ lat, lon })).reduce((p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
+  const road = roadHeights(scene.decks ?? [])(mid, b.width / 2 + 20);
+  if (road === null || road > b.deck - LOW) return 0;
+  let lifted = 0;
+  for (const d of scene.decks) {
+    const points = Array.from({ length: (d.length - 1) / 3 }, (_, i) => at([d[1 + i * 3], d[2 + i * 3]]));
+    // Its own road runs along most of it. One that passes below it doesn't.
+    const own = points.slice(1).reduce((n, [s, m], i) => { const [r, k] = points[i]; return Math.max(m, k) < b.width / 2 + 20 ? n + Math.max(0, Math.min(long, Math.max(r, s)) - Math.max(0, Math.min(r, s))) : n; }, 0);
+    if (d[0] < 2 || own < long / 2) continue;
+    points.forEach(([s], i) => { const z = Math.round((b.deck - Math.max(0, -s, s - long) * SLOPE) * 2); if (z > d[3 + i * 3]) d[3 + i * 3] = z; });
+    lifted++;
+  }
+  return lifted;
+}
+
+/** The scene with these bridges drawn on it. What stood there for them goes: their old cables and ropes, and the plain blocks of their towers. */
+export function hang(scene, bridges, center) {
+  for (const b of bridges) liftRoads(scene, b, center);
+  const { to } = project(center), heightAt = roadHeights(scene.decks ?? []), made = bridges.map((b) => shapeBridge(b, center, heightAt)), counts = { ropes: 0, blocks: 0 };
+  const over = bridges.map((b) => { const at = beside(b, to), wide = Math.max(b.width, b.towerWidth ?? 0) / 2 + 8; return (q) => { const [s, m, long] = at(q); return s > -30 && s < long + 30 && m < wide; }; });
+  // One old cable can run over two bridges in a row, with an anchorage between them.
+  const mine = (points) => points.filter((q) => over.some((on) => on(q))).length > points.length * 0.8;
+  const colors = scene.deckColors ?? scene.decks.map(() => ""), keep = scene.decks.map((d) => d[0] >= 2 || !mine(pairs(d.slice(1), 3)));
+  // Cables come last in the list, so the numbers of the roads stay the same.
+  scene.decks = scene.decks.filter((_, i) => keep[i]);
+  scene.deckColors = colors.filter((_, i) => keep[i]);
+  scene.beams = (scene.beams ?? []).filter((r) => !mine([[r[2], r[3]], [r[5], r[6]]]));
+  // Small and right where a tower stands, so it is that tower.
+  const towers = bridges.flatMap((b) => b.towers.map((t) => ({ at: to({ lat: t.at[0], lon: t.at[1] }), wide: (b.towerWidth ?? b.width) + 16 })));
+  const isTower = (ring) => towers.some(({ at, wide }) => ring.every(([x, y]) => Math.hypot(x - at[0], y - at[1]) < wide));
+  if (scene.parts) { const before = scene.parts.length; scene.parts = scene.parts.filter((r) => !isTower(pairs(r.slice(10)))); counts.blocks = before - scene.parts.length; }
+  // No longer plain roads.
+  if (scene.unhung) scene.unhung = scene.unhung.filter(([, , lat, lon]) => !over.some((on) => on(to({ lat, lon }))));
+  if (!scene.unhung?.length) delete scene.unhung;
+  made.forEach((m, i) => {
+    scene.beams.push(...m.beams);
+    for (const c of m.cables) { scene.decks.push(c); scene.deckColors.push(bridges[i].color); }
+    counts.ropes += m.beams.length;
+  });
+  return counts;
+}
+
+export function hangBridges(folder, say = () => {}) {
+  const from = join(folder, "bridges");
+  if (!existsSync(from)) throw new Error(`${folder} has no bridges folder. AGENTS.md says how to write one, under "Add a famous bridge".`);
+  const read = (f) => JSON.parse(readFileSync(f, "utf8")), bridges = readdirSync(from).filter((f) => f.endsWith(".json")).sort().map((f) => read(join(from, f)));
+  const place = read(join(folder, "place.json")), file = join(folder, "scene.json"), scene = read(file), counts = hang(scene, bridges, place.center);
+  writeFileSync(file, JSON.stringify(scene));
+  say(`Bridges of ${folder}: ${bridges.length}, with ${counts.ropes} towers, ropes and bars. ${counts.blocks} plain blocks of their towers are gone.`);
+}
