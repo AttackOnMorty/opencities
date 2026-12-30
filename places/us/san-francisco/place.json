@@ -102,6 +102,12 @@
       "license": "Open Data Commons Public Domain Dedication and License",
       "url": "https://data.sf.gov/d/tkzw-k3nq",
       "used": "Species of street trees"
+    },
+    {
+      "name": "OpenCities contributors",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-francisco-mission-high.mjs",
+      "used": "Shape of Mission High School"
     }
   ]
 }
