@@ -116,7 +116,7 @@ const draw = {
     for (const e of [-1, 1]) { const half = e > 0 ? 2.6 : 2.3, ends = [-2, ...PIERS.flatMap((u) => [u - half, u + half]), long]; for (let i = 0; i < ends.length; i += 2) for (let a = ends[i]; a < ends[i + 1] - 0.05; ) { const b = min(ends[i + 1], a + 3); s.bar(TOP, [x(a), Y(D(a) + 0.42), -e * (W - 0.2)], [x(b), Y(D(b) + 0.42), -e * (W - 0.2)], 0.42, 1); s.bar(PALE, [x(a), Y(D(a) + 0.95), -e * (W - 0.2)], [x(b), Y(D(b) + 0.95), -e * (W - 0.2)], 0.54, 0.14); a = b; } }
     k.turn(lean - 90);
     const line = (u) => { const [dx, dy] = spin([0, -1], lean); return spot(C, [base[0] + dx * u, base[1] + dy * u]); };
-    const at = line(long / 2), along = [0, 6, 12, 20, 32, 46, 58, 66, 82, 92, long].map((u) => [...line(u), +(D(u) + (u < 10 ? 0.08 : 0.02)).toFixed(2)]), past = (u) => { const p = line(u); return [...p, +(ground(p) + 0.1).toFixed(2)]; };
+    const at = line(long / 2), along = [0, 6, 12, 20, 32, 46, 58, 66, 82, 92, long].map((u) => [...line(u), +(D(u) + (u < 14 ? 0.16 : 0.02)).toFixed(2)]), past = (u) => { const p = line(u); return [...p, +(ground(p) + 0.1).toFixed(2)]; };
     return save(k, "pont-vieux", "Pont Vieux", "w856427375", at, "The road's height, line and width and the places of the breakwaters are measured from IGN's laser scan and aerial photo. The past few meters at both ends ease down to the map's ground. The arches, which the scan can't see, and the stone, refuges and colors are estimated from openly licensed photos of both sides on Wikimedia Commons.", { road: { height: H, width: 4.6, ends: [along[0].slice(0, 2), along.at(-1).slice(0, 2)], along: [past(-9), ...along, past(long + 7)] } });
   },
 

@@ -14,6 +14,6 @@
 - **`mountains` draws the rock under Saint-Sour.** Without it, steep ground only shows a smear of the photo. It needs `rock` in `style.json`, whose color is estimated.
 - **Check `facts.json` after `npm run new`.** The Wikidata numbers of the château and the Pont Vieux were gone.
 - **`walk` starts on the ground, never on a bridge.** A start in the middle of the Pont Vieux put people in the river under its arch. At its north end the ground and the road are level. `walk` puts people exactly where it says, so give it the middle of the road. A link with `?at=` moves them there by itself and hides the mistake.
-- **The map's ground can show through a measured road.** At the north end of the bridge it stood up to 2 cm above the road, as a bright patch, so the first meters are 6 cm higher now. The crossing at the south end still has such patches.
+- **The map's ground can show through a measured road.** At the north end of the bridge it stood up to 2 cm above the road, as a bright patch, so the first 14 meters are 14 cm higher now. `npm run roads` lowers the ground there by an amount that depends on what was there before, so look at the start again after every rebuild. The crossing at the south end still has such patches.
 - **The old town faces north,** so it stands in the shade in the usual light. Compare the walls with photos in full sun before you make them lighter.
 - **The place names its roofs itself.** `style.json` keeps them slate and lauze gray, because the shared French styles gave the town red tiles.
