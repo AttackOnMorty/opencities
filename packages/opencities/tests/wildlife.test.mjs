@@ -5,7 +5,7 @@ import SIZES from "../src/engine/explore/bird-sizes.json" with { type: "json" };
 import PLACES from "../src/engine/explore/wildlife-places.json" with { type: "json" };
 import { LOOKS } from "../src/engine/explore/bird-looks.ts";
 import { NAMES } from "../src/engine/explore/bird-names.ts";
-import { crownTop } from "../src/engine/explore/bird-seats.ts";
+import { crownTop, seatsOf, spacing } from "../src/engine/explore/bird-seats.ts";
 import { birdShape } from "../src/engine/explore/bird-shape.ts";
 import { membersOf } from "../src/engine/explore/bird-ways.ts";
 import { animalsOf, wildlifeOf } from "../src/engine/explore/wildlife.ts";
@@ -30,6 +30,7 @@ function here(animals, night = 0, scene = new THREE.Scene()) {
   const me = { x: -10, y: 0, z: 0 };
   return { life, me, run(seconds, each, others) { for (let i = 0; i < seconds * 30; i++) { life.follow(1 / 30, me, 0, camera, others); each?.(life.flocks.filter((l) => l.on)); } return life.flocks.filter((l) => l.on); } };
 }
+const between = (a, b) => a + Math.random() * (b - a);
 const sound = (b) => [b.x, b.y, b.z, b.yaw, b.pitch, b.bank, b.look, b.down, b.beat].every(Number.isFinite);
 
 test("every bird has a shape with real sizes", () => {
@@ -75,6 +76,25 @@ test("chickens run first, and owls come out only at night", () => {
   const animals = { birds: [["tawny-owl", 1], ["pigeon", 9]] };
   assert.ok(here(animals).run(20).every(({ id }) => id === "pigeon"));
   const night = here(animals, 1).run(20); assert.ok(night.length && night.every(({ id, birds: [o] }) => id === "tawny-owl" && ["tree", "roof", "lamp"].includes(o.seat)));
+});
+test("birds on a roof sit in small groups with gaps between them, and look different ways", () => {
+  for (let k = 0; k < 200; k++) {
+    const at = spacing(8, 0.2), gaps = at.slice(1).map((v, i) => v - at[i]);
+    assert.ok(gaps.every((g) => g >= 0.2 - 1e-9)); assert.ok(Math.max(...gaps) > 1.5 * Math.min(...gaps), gaps.join());
+  }
+  const { find, read } = seatsOf(world, { edge: (x) => Math.abs(x) - 4 }, things, land); while (!read(50));
+  const rows = Array.from({ length: 400 }, () => find("roof", 5, between(-20, 20), 8, 0.33, () => false)).filter((r) => r?.length === 8), yaws = rows.flat().map((p) => p.yaw);
+  assert.ok(rows.length > 20); assert.ok(yaws.some((y) => Math.abs(y - yaws[0]) > 2));
+});
+test("a small bird rises out of a lawn, and sits on the stems of tall grass, which larger birds avoid", () => {
+  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000); camera.position.set(-10, 2, 0); camera.updateMatrixWorld();
+  const turf = wildlifeOf(new THREE.Scene(), world, { edge: (x) => Math.abs(x) - 4 }, things, uniforms(), land, false, { birds: [["house-sparrow", 1]] }, undefined, () => 0.085);
+  for (let i = 0; i < 90; i++) turf.follow(1 / 30, { x: -10, y: 0, z: 0 }, 0, camera);
+  const lifts = turf.flocks.filter((l) => l.on).flatMap((l) => l.birds).filter((b) => b.how === "stand" && ["lawn", "ground"].includes(b.seat)).map((b) => b.lift);
+  assert.ok(Math.max(...lifts) > 0.03 && Math.max(...lifts) < 0.085, `${lifts}`);
+  const grass = { tall: (x) => (x < -6 ? 0.5 : 0), stem: (x, z) => ({ x, y: 0.45, z }) }, { find, read, footing } = seatsOf(world, { edge: (x) => Math.abs(x) - 4 }, things, land, grass); while (!read(50));
+  assert.equal(footing(-12, 5, 0.6), null); assert.equal(find("lawn", -12, 5, 4, 0.8, () => false), null);
+  const small = find("lawn", -12, 5, 4, 0.12, () => false); assert.ok(small.length > 1 && small.every((p) => p.stem && p.y === 0.45));
 });
 test("a treetop is on the crown", () => {
   for (let shape = 0; shape < 17; shape++) { const tops = Array.from({ length: 40 }, (_, k) => crownTop({ x: 5, z: 5, r: 0.2, tall: 4, high: 10, shape, turn: 20 }, 2, k)).filter(Boolean); assert.ok(tops.length, `${shape}`); for (const t of tops) assert.ok(t.y > 5 && t.y <= 12.6 && Math.hypot(t.x - 5, t.z - 5) < 7, `${shape}: ${t.y}`); }

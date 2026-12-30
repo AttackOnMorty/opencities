@@ -402,7 +402,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
     if (!closed()) items = streetFurniture(stage, walls, net, things, f, spot, surface, city.closeUp.small, furniture, city.country, street?.shops ?? [], paths);
   }).catch((e) => { if (!closed()) console.warn("Street furniture:", e); });
   let animals: ReturnType<typeof wildlifeOf> | undefined;
-  if (wildlife) void import("./wildlife.ts").then(({ animalsOf, wildlifeOf }) => { const here = animalsOf(id); if (here && !closed()) animals = wildlifeOf(stage, world, net, things, surface, wildlife, city.closeUp.small, here); }).catch((e) => { if (!closed()) console.warn("Wildlife:", e); });
+  if (wildlife) void import("./wildlife.ts").then(({ animalsOf, wildlifeOf }) => { const here = animalsOf(id); if (here && !closed()) animals = wildlifeOf(stage, world, net, things, surface, wildlife, city.closeUp.small, here, { tall: (x, z) => meadow?.tall(x, z) ?? 0, stem: (x, z, far) => meadow?.stem(x, z, far) ?? null }, (x, z) => { let up = 0; for (const tall of city.closeUp.turf) up = Math.max(up, tall(x, z)); return up; }); }).catch((e) => { if (!closed()) console.warn("Wildlife:", e); });
   let names: ReturnType<typeof streetSigns> | undefined;
   if (signs) void Promise.all([import("./street-signs.ts"), signs(), paths]).then(([{ streetSigns }, f, paths]) => {
     if (!closed() && ((!plated && f.corners.length) || f.stations?.length)) names = streetSigns(stage, walls, net, things, plated ? { ...f, corners: [] } : f, spot, surface, city.closeUp.small, fonts, paths,

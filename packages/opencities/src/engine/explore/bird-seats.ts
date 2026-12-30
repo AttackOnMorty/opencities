@@ -9,7 +9,9 @@ import type { Post, thingsOf } from "./things.ts";
 
 export type Spot = { x: number; y: number; z: number };
 /** A spot to sit, and which way to look from there if it matters. */
-export type Place = Spot & { yaw?: number };
+export type Place = Spot & { yaw?: number; /** On top of tall grass. */ stem?: boolean };
+/** The grass that is drawn: how high it stands over a spot, and the top of a tall stem near one. */
+export type Grass = { tall(x: number, z: number): number; stem(x: number, z: number, far: number): Spot | null };
 export type Land = Pick<SceneData, "green" | "water" | "land" | "inland" | "islands">;
 export type Things = Pick<ReturnType<typeof thingsOf>, "clear" | "treesNear" | "standing">;
 /** Lamps and lights that a bird can sit on, by the post's height, and where its top really is. */
@@ -28,19 +30,29 @@ export function crownTop(t: Post, ground: number, k: number): Spot | null {
   return { x: t.x + (c * x - s * z) * wide, y: ground + top * high, z: t.z + (s * x + c * z) * wide };
 }
 
+/** Where birds sit along an edge, in meters from the first: a few side by side, then a gap, as they really come down. `gap` is the least room that one needs. */
+export function spacing(count: number, gap: number) {
+  const out = [0];
+  for (let side = Math.floor(between(1, 4.5)); out.length < count; side--) {
+    out.push(out[out.length - 1] + gap * (side > 0 ? 1 + 0.4 * Math.random() ** 2 : between(2.2, 5.5)));
+    if (side <= 0) side = Math.floor(between(1, 4.5)) + 1;
+  }
+  return out;
+}
+
 /** Finds real spots for birds around someone: places to stand, roof edges, treetops, lamps and water. */
-export function seatsOf(world: Pick<World, "ground" | "floor" | "push" | "bridge" | "brim">, roads: Pick<Roads, "edge">, things: Things, land: Land) {
+export function seatsOf(world: Pick<World, "ground" | "floor" | "push" | "bridge" | "brim">, roads: Pick<Roads, "edge">, things: Things, land: Land, grass?: Grass) {
   const coastal = !land.inland && land.land.length > 0, parks = areas(), water = areas(), shore = areas(), islands = areas(), test = { x: 0, y: 0, z: 0 };
   /** Reading a whole city's parks takes a while, so it goes on between frames. */
   const reading = (function* () { for (const [into, rings] of [[parks, land.green], [water, land.water], [islands, land.islands], [shore, coastal ? land.land : []]] as const) for (const ring of rings) { yield* into.add(ring); yield; } })();
   const wet = (x: number, z: number) => (water.has(x, z) || (coastal && !shore.has(x, z))) && !islands.has(x, z);
   const roofed = (x: number, y: number, z: number) => world.floor(x, y + 400, z) > y + 1;
 
-  /** The ground where a bird can stand with some room, or null. Never the road, nor behind the houses. */
+  /** The ground where a bird can stand with some room, or null. Never the road, nor behind the houses, nor in grass that is higher than they are. */
   const footing = (x: number, z: number, room: number, lawn = false) => {
     if (wet(x, z)) return null;
-    const grass = parks.has(x, z), edge = roads.edge(x, z);
-    if ((lawn && !grass) || edge < room + 0.3 || (edge > 7 && !grass)) return null;
+    const park = parks.has(x, z), edge = roads.edge(x, z);
+    if ((lawn && !park) || edge < room + 0.3 || (edge > 7 && !park) || (grass?.tall(x, z) ?? 0) > 0.2) return null;
     const y = world.ground(x, z);
     if (world.bridge(x, y + 30, z) > y - 3 || !things.clear(x, z, room - 1)) return null;
     test.x = x; test.y = y; test.z = z;
@@ -64,7 +76,7 @@ export function seatsOf(world: Pick<World, "ground" | "floor" | "push" | "bridge
     const d = b + 0.03, high = top(d);
     return high > y + 38 ? null : { x: x + dx * d, y: high, z: z + dz * d };
   };
-  /** A row of spots along the edge of a roof, `gap` meters apart. */
+  /** A row of spots along the edge of a roof. */
   const row = (x: number, z: number, count: number, gap: number): Place[] | null => {
     const a = Math.random() * TAU, dx = Math.sin(a), dz = Math.cos(a), one = eave(x, z, dx, dz, 26);
     if (!one) return null;
@@ -75,11 +87,14 @@ export function seatsOf(world: Pick<World, "ground" | "floor" | "push" | "bridge
     if (Math.abs(ex * dz - ez * dx) < 0.55) return null;
     // Outward is square to the edge, on the street's side.
     const s = ez * dx - ex * dz > 0 ? 1 : -1, ox = -s * ez, oz = s * ex, out: Place[] = [];
-    for (let i = 0, at = 0; i < count * 2 && out.length < count; i++, at += gap * between(0.9, 2.4)) {
-      const px = one.x + ex * at, pz = one.z + ez * at, y = world.floor(px, one.y + 0.5, pz);
+    // Its feet stay on the wall, also when it leans out.
+    const inward = Math.min(0.18, 0.04 + gap * 0.32);
+    for (const at of spacing(count, gap)) {
+      const back = inward * between(0.7, 1.1), px = one.x + ex * at - ox * back, pz = one.z + ez * at - oz * back, y = world.floor(px, one.y + 0.5, pz);
       // The wall turns a corner here.
-      if (Math.abs(y - one.y) > 0.35 || world.floor(px + ox * 0.5, one.y + 0.5, pz + oz * 0.5) > one.y - 1.5) break;
-      out.push({ x: px, y: world.brim(px, y, pz), z: pz, yaw: Math.atan2(-ox, -oz) + between(-0.5, 0.5) });
+      if (Math.abs(y - one.y) > 0.35 || world.floor(px + ox * 0.6, one.y + 0.5, pz + oz * 0.6) > one.y - 1.5) break;
+      out.push({ x: px, y: world.brim(px, y, pz), z: pz, // Most look out over the street, some along the edge, and a few the other way.
+        yaw: Math.atan2(-ox, -oz) + (Math.random() < 0.55 ? between(-0.6, 0.6) : Math.random() < 0.7 ? (Math.random() < 0.5 ? -1 : 1) * between(0.8, 1.6) : Math.PI + between(-0.7, 0.7)) });
     }
     return out.length ? out : null;
   };
@@ -128,6 +143,16 @@ export function seatsOf(world: Pick<World, "ground" | "floor" | "push" | "bridge
         if (!near) return null;
         const stand = (px: number, pz: number) => { if (wet(px, pz) || roads.edge(px, pz) < 1.2) return null; const y = world.ground(px, pz); return roofed(px, y, pz) || world.bridge(px, y + 30, pz) > y - 3 || !things.clear(px, pz, -0.4) ? null : world.floor(px, y + 0.4, pz); }, y = stand(x, z);
         return y === null ? null : around(x, z, count, spread, stand, y);
+      }
+      // Tall grass would hide them, so only small birds come down there, on top of its stems.
+      if (grass && grass.tall(x, z) > 0.2) {
+        if (wide > 0.17) return null;
+        const out: Place[] = [];
+        for (let k = 0; k < count * 2 && out.length < Math.min(count, 5); k++) {
+          const a = Math.random() * TAU, d = k && between(0.7, 3.5), at = grass.stem(x + Math.sin(a) * d, z + Math.cos(a) * d, 0.8);
+          if (at && !taken(at) && out.every((o) => Math.hypot(o.x - at.x, o.z - at.z) > 0.45)) out.push({ ...at, stem: true });
+        }
+        return out.length ? out : null;
       }
       const lawn = seat === "lawn", y = footing(x, z, 0.9, lawn);
       return y === null ? null : around(x, z, count, spread, (a, b) => footing(a, b, 0.6, lawn), y);

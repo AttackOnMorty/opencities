@@ -1,7 +1,7 @@
 import type { Way } from "./bird-looks.ts";
 
-/** Where birds come down: on pavement, on grass, along the edge of a roof, in the top of a tree, on a lamp, on water, or on land beside it. */
-export type Seat = "ground" | "lawn" | "roof" | "tree" | "lamp" | "water" | "shore";
+/** Where birds come down: on pavement, on grass, along the edge of a roof, in the top of a tree, on a lamp, on water, on land beside it, or on a stem of tall grass. */
+export type Seat = "ground" | "lawn" | "roof" | "tree" | "lamp" | "water" | "shore" | "stem";
 export type Habit = {
   /** The fewest and the most birds that keep together. */ many: [number, number];
   /** How near someone who stands still may come, and how fast they fly, in meters and meters per second. */ shy: number; fast: number;
