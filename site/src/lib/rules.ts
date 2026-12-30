@@ -5,11 +5,11 @@ import type { QueuePull } from "./queue.ts";
 // All of it is off, and nothing of it shows, until opencities.dev has the variable RULES set to "on". The trains have a variable of their own on GitHub.
 
 export { CHOICES, FIXED, type Choice, type Kind, type Rules, type TakenBack };
-/** What /api/rules says to anybody. `everything` are the lowercase names of those who can merge everything, so only they may choose. Without `secondRead` code always asks, because nothing gives it the second read that it needs. */
+/** What /api/rules says to anybody. `everything` are the lowercase names of those who can merge everything, whose own code may land by itself. Without `secondRead` code always asks, because nothing gives it the second read that it needs. */
 export type RulesNow = { rules: Rules; back: TakenBack[]; everything: string[]; secondRead: boolean };
 /** One change as the page sends it: a kind, a sentence for Claude that came from a pull request (null takes it away), or one pull request that somebody wants to decide about. */
 export type Change = { kind: Choice; on: boolean } | { known: number; words: string | null } | { first: number; on: boolean };
-/** Why a change wasn't made: nobody is signed in, they can't merge everything, that pull request isn't open, or GitHub didn't take it. */
+/** Why a change wasn't made: nobody is signed in, they can't write to the repository on GitHub, that pull request isn't open, or GitHub didn't take it. */
 export type Refused = { why: "signin" | "role" | "closed" | "github" };
 /** What became of it: how everything stands now, or why not. */
 export type Changed = RulesNow | Refused;
@@ -27,8 +27,8 @@ export function changeOf(body: unknown): Change | null {
 }
 
 const people = (now: RulesNow) => new Map(now.everything.map((who) => [who, "all"]));
-/** Whether somebody may choose. */
-export const mayChoose = (now: RulesNow | null, me: string | null | undefined) => !!me && !!now?.everything.includes(me.toLowerCase());
+/** Whether somebody may choose: anybody who can write to the repository on GitHub. */
+export const mayChoose = (who: { writes?: boolean } | null | undefined): boolean => !!who?.writes;
 /** The kinds of a pull request on the page's lists, which don't know who can merge. */
 export const kindsBy = (p: { kinds?: Kind[]; author: string | null }, now: RulesNow): Kind[] => byAuthor(p.kinds?.length ? p.kinds : ["always"], p.author, people(now));
 /** Whether a kind lands by itself now, and the number that was taken back if that made it ask again. */
