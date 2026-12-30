@@ -13,7 +13,6 @@ import { METERS, inside, project } from "../../../packages/opencities/src/builde
 import { addLandmark, addToScene, saveModel } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { EMPTY, readScan } from "../../../packages/opencities/src/builder/scan.mjs";
 import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
-import { BANYAN, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 import { arc, box, london, side } from "./london-kit.mjs";
 
 const { PI, abs, cos, sin, hypot, max, min, round, floor, ceil } = Math;
@@ -377,12 +376,21 @@ function floors() {
     [2, [[x.w, walk, x.low], [x.landing, walk, x.up], [e, walk, x.up]]], [2, [[x.w, slab, x.up], [e, slab, x.up]]], [2, [[x.landing + 0.8, n, x.up], [x.landing + 0.8, x.n, x.up]]],
   ].map(([wide, points]) => [wide, ...points.flatMap(([a, b, z]) => [...half(a, b).map((m) => round(m * 10) / 10), round(z * 200) / 100])]);
 }
-/** Plants the banyan over the yard, where the scan has its trunk. Any tree that the first map put on the school goes. */
-function plant() {
-  const b = readFileSync(join(folder, "trees.bin")), all = Array.from({ length: b.length / 6 }, (_, i) => [0, 2, 4].map((o) => b.readInt16LE(i * 6 + o))), edge = [[-61, -24.9], [-14.6, -24.9], [-14.6, -16.5], [15, -16], [22, -13.5], [45, 12], [16, 13], [16, -1], [-47.8, -1], [-47.8, 24], [-61, 24]].map((q) => half(...q));
-  const kept = all.filter((t) => !inside(t, edge)), out = [...kept, [...half(-11.5, -6.5).map(round), withShape(148, BANYAN)]].sort((q, r) => hypot(q[0], q[1]) - hypot(r[0], r[1])), to = Buffer.alloc(out.length * 6);
-  out.forEach((t, i) => t.forEach((v, j) => to.writeInt16LE(v, i * 6 + j * 2)));
-  save("trees.bin", to); console.log(`${all.length - kept.length} trees on the school became one banyan.`);
+/** Any tree that the first map put on the school goes. The banyan is a model of its own. */
+function clear() {
+  const b = readFileSync(join(folder, "trees.bin")), all = Array.from({ length: b.length / 6 }, (_, i) => b.subarray(i * 6, i * 6 + 6)), edge = [[-61, -24.9], [-14.6, -24.9], [-14.6, -16.5], [15, -16], [22, -13.5], [45, 12], [16, 13], [16, -1], [-47.8, -1], [-47.8, 24], [-61, 24]].map((q) => half(...q));
+  save("trees.bin", Buffer.concat(all.filter((t) => !inside([t.readInt16LE(0), t.readInt16LE(2)], edge))));
+}
+/** The banyan over the yard, where the scan has its trunk. The Tree Maker drew it from the scan's height and crown, and models/ and near/ keep it. `made` is a folder with its two files, for a new version. */
+async function banyan(made) {
+  const file = (f) => join(made, `tradewinds-banyan${f}.glb`), at = [-10.15, -5.2], id = "tradewinds-banyan";
+  const tree = made ? await addLandmark(folder, file(""), {
+    id, name: "Tradewinds School's banyan", building: SCHOOL, partly: true, houses: true, plain: file("-light"), at: spot(...at), by: "andyszy", source: "https://github.com/andyszy/treemaker", license: "MIT", credit: "Tree Maker",
+    notes: "Height, crown and trunk follow the 2020 USGS laser scan. Limbs, roots and leaves are typical of a banyan, after the photos on tradewinds.school/about/campus.",
+  }, console.log) : json(`models/${id}.json`);
+  // Only the trunk stops people. They walk under the crown.
+  tree.houses = [{ building: SCHOOL, outline: arc(at, 1.3, 0, 360, 8).slice(0, -1).map((q) => spot(...q)) }];
+  saveModel(folder, tree); save("scene.json", JSON.stringify(addToScene(json("scene.json"), tree, place.center)));
 }
 
 const dir = mkdtempSync(join(tmpdir(), "tradewinds-")), [full, plain] = ["full.glb", "plain.glb"].map((f) => join(dir, f));
@@ -398,4 +406,4 @@ save("scene.json", JSON.stringify({ ...now, floors: [...(now.floors ?? []).filte
 // OpenStreetMap still calls the hall next door The Cole Academy, a school that has left.
 const facts = json("facts.json"); for (const id of [SCHOOL, SCHOOLHOUSE]) facts[id] = { name: "Tradewinds School", use: "school" }; if (facts[HALL]?.name === "The Cole Academy") delete facts[HALL];
 save("facts.json", `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);
-plant();
+clear(); await banyan(process.argv[3]);
