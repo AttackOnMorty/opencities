@@ -4,6 +4,7 @@ import type { Place } from "../data.ts";
 import type { Ground } from "../hills.ts";
 import { UNPAVED } from "../paved.ts";
 import { inPit, type Pit } from "../pit.ts";
+import { drape } from "./drape.ts";
 import type { Solid } from "../pick.ts";
 import type { RoadFacts, Sides } from "../road-facts.ts";
 import type { Junctions } from "./boxes.ts";
@@ -397,8 +398,11 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         for (const [a, b, c] of triangles) fill.index.push(before + a, before + b, before + c);
       }
     }
+    const { folds } = ground;
     layers.forEach((m, i) => {
       m.geometry.dispose();
+      const own = sets[i];
+      if (folds) drape(own, [[own.road, i < 3 ? 4 : 3], [own.lie, 3], [own.way, 3], ...(m === asphalt ? [[own.mark, 3] as [number[], number]] : [])], folds);
       const values=sets[i].position,packed=new Int16Array(values.length)
       const ox=Math.round(cx),oz=Math.round(cz),oy=Math.round(values[1]??0)
       let fits=true
@@ -434,7 +438,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         .setAttribute("aRoad",new THREE.BufferAttribute(valuesOf,stride-1))
         .setAttribute("aLie", new THREE.Float32BufferAttribute(sets[i].lie, 3))
         .setAttribute("aWay", new THREE.Float32BufferAttribute(sets[i].way, 3)).setIndex(sets[i].index);
-      if (m === asphalt) m.geometry.setAttribute("aMark", new THREE.Int8BufferAttribute(sets[i].mark, 3));
+      if (m === asphalt) m.geometry.setAttribute("aMark", new THREE.Float32BufferAttribute(sets[i].mark, 3));
     });
   };
   return {
