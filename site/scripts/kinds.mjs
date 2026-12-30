@@ -1,7 +1,7 @@
-// Which kinds of pull requests land by themselves, and which ask a person. Andy, Sze and William choose that on /dev/queue. run-train.mjs and claude-review.mjs use it while the repository variable RULES is on, and the site shows it.
+// Which kinds of pull requests land by themselves, and which ask a person. Anybody who can write to the repository on GitHub chooses that on /dev/queue. run-train.mjs and claude-review.mjs use it while the repository variable RULES is on, and the site shows it.
 // It is only words and lists: nothing here asks GitHub, git or the computer, so that a web server can run it too. Whatever is missing, odd or new asks a person.
 
-/** Where the rules are kept: as statuses on the very first commit, which every version of main has. Nobody can edit or delete a status, and each one says who made it and when. The newest of a context counts. */
+/** Where the rules are kept: as statuses on the very first commit, which every version of main has. Nobody can edit or delete a status, and each one says who made it and when. GitHub takes one only from somebody who can write to this repository, so it decides who may choose, and there is no list of names. The newest of a context counts. */
 export const RULES_AT = "f2a0243e5700c4959fc96e01f9196a80592254c7", RULES_URL = "https://opencities.dev/dev/queue/rules";
 /** The kinds that somebody can choose about, in the order of the page. Small changes land by themselves until somebody says otherwise, and all others ask until then. */
 export const CHOICES = /** @type {const} */ (["small", "words", "tests", "models", "map", "code"]);
@@ -20,10 +20,12 @@ const CODE = /^(?:site\/src\/(?:app|components|lib)|packages\/opencities\/src\/(
 /** What always asks among those: whatever decides what lands, signs people in, keeps or counts something about visitors, holds a secret or costs money. A file that reads the computer's settings asks too, which `textAsks` finds. */
 const ALWAYS = [
   /^docs\/(?:reviewing|decision-cards|shared-map)\.md$/,
-  /^site\/tests\/(?:auto-merge|buildings-lane|claude-review|clearing|decide|kinds|merged|place-lane|release|review-tools|rules|second-read|sign-in|take-back|train)\.test\.mjs$/,
+  /^site\/tests\/(?:auto-merge|buildings-lane|by-rule|claude-review|clearing|decide|kinds|merged|place-lane|release|review-tools|rules|second-read|sign-in|take-back|train)\.test\.mjs$/,
   /^site\/src\/app\/(?:api|dev|privacy|\[place\]\/(?:dev|privacy))\//,
   /^site\/src\/components\/(?:account|dev|review|rules|submit)\.tsx$/,
-  /^site\/src\/lib\/(?:analytics|ask|daily|dashboard|database|decide|decided|decisions|dev|dev-page|explorers|firestore|github|invite|limits|live|mail|mcp|mcp-count|metrics|more|queue|report|reports|rules|sign-in|wish-desk|wishes)\.ts$/,
+  /^site\/src\/lib\/(?:analytics|ask|daily|dashboard|database|decide|decided|decisions|dev|dev-page|explorers|firestore|github|invite|limits|live|mail|mcp|mcp-count|metrics|more|queue|report|reports|rule-desk|rules|sign-in|wish-desk|wishes)\.ts$/,
+  // What the jobs with a key to main or to Claude run too. The tests follow their imports.
+  /^(?:site\/src\/lib\/(?:brand|countries|language|pull|titled)\.ts|packages\/opencities\/src\/engine\/sea\.mjs)$/,
 ];
 const odd = (path) => path.split("/").some((part) => part === "" || part === "." || part === "..");
 
@@ -44,6 +46,8 @@ function kindOfFile(path, mine, live) {
 export function kindsOf(files, { author, people, live }) {
   if (!files?.length) return ["always"];
   const mine = !!author && people.get(author.toLowerCase()) === "all", all = new Set(files.map((f) => kindOfFile(f, mine, live)));
+  // Each place is somebody's own work, so one that changes two isn't only what its files are.
+  if (new Set(files.flatMap((f) => PLACE.exec(f)?.[1] ?? [])).size > 1) all.add("always");
   return [...CHOICES, ...FIXED].filter((k) => all.has(k));
 }
 
@@ -69,15 +73,14 @@ export const sentenceOf = (words) => { const s = typeof words === "string" ? wor
 /** @typedef {{ context?: string, state?: string, description?: string | null, targetUrl?: string | null, createdAt?: string, creator?: { login?: string, __typename?: string } | null }} Status */
 /** @typedef {{ on: boolean, by: string | null, at: number | null }} Rule */
 /** @typedef {{ kinds: Record<Choice, Rule>, known: { number: number, words: string, by: string, at: number }[], first: number[] }} Rules */
-/** What the statuses of that commit say, when only those who may merge everything today count. One by anybody else, or with other words, turns its rule off, also for small changes, because it could hide what somebody chose.
+/** What the statuses of that commit say. Only a person's count. One by a program, or with other words, turns its rule off, also for small changes, because it could hide what somebody chose. For GitHub "Rule/Small" and "rule/small" are the same context, so the later one hides the other.
  *  @param {Status[] | null | undefined} statuses
- *  @param {Map<string, string>} people
  *  @returns {Rules} */
-export function rulesOf(statuses, people) {
-  const by = (s) => (s.creator?.__typename === "User" && s.creator.login && people.get(s.creator.login.toLowerCase()) === "all" && s.targetUrl === RULES_URL && Number.isFinite(Date.parse(s.createdAt ?? "")) ? s.creator.login : null);
+export function rulesOf(statuses) {
+  const by = (s) => (s.creator?.__typename === "User" && s.creator.login && s.targetUrl === RULES_URL && Number.isFinite(Date.parse(s.createdAt ?? "")) ? s.creator.login : null);
   const kinds = /** @type {Record<Choice, Rule>} */ ({});
   for (const kind of CHOICES) {
-    const all = (statuses ?? []).filter((s) => s.context === ruleContext(kind)), [s] = all, who = s && by(s), says = (on) => !!who && s.description === ruleWords(kind, on, who);
+    const all = (statuses ?? []).filter((s) => s.context?.toLowerCase() === ruleContext(kind)), [s] = all, who = s && by(s), says = (on) => !!who && s.description === ruleWords(kind, on, who);
     kinds[kind] = !statuses ? { on: false, by: null, at: null } : !all.length ? { on: kind === "small", by: null, at: null }
       : { on: all.length === 1 && s.state === "SUCCESS" && says(true), by: says(true) || says(false) ? who : null, at: who ? Date.parse(s.createdAt ?? "") : null };
   }
@@ -86,7 +89,7 @@ export function rulesOf(statuses, people) {
     return number && who && words && words === s.description && s.state === "SUCCESS" ? [{ number: Number(number), words, by: who, at: Date.parse(s.createdAt ?? "") }] : [];
   });
   // Here too whatever isn't plainly over goes on.
-  const first = (statuses ?? []).flatMap((s) => { const number = Number(/^first\/([1-9]\d{0,8})$/.exec(s.context ?? "")?.[1]), who = by(s); return number && !(who && s.state === "FAILURE" && s.description === firstWords(number, false, who)) ? [number] : []; });
+  const first = (statuses ?? []).flatMap((s) => { const number = Number(/^first\/([1-9]\d{0,8})$/i.exec(s.context ?? "")?.[1]), who = by(s); return number && !(who && s.state === "FAILURE" && s.description === firstWords(number, false, who)) ? [number] : []; });
   return { kinds, known: known.sort((a, b) => b.at - a.at), first };
 }
 
@@ -97,7 +100,7 @@ export const brakeOf = (kind, rule, back) => (kind === "small" || !rule.on ? nul
 
 const WHY = { new: "it adds a place", others: "it changes code, and its author can't merge everything", always: "it changes something that always asks a person" };
 const NAMES = { small: "small changes", words: "guides and words", tests: "tests and drawing scripts", models: "detailed 3D models", map: "a place's map and facts", code: "site and map code" };
-/** Why pull request `number` asks a person, or null when somebody chose that every one of its kinds lands by itself.
+/** Why pull request `number` asks a person, or null when somebody chose that every one of its kinds lands by itself. Code also needs a second read, which readPull in auto-merge.mjs asks about.
  *  @param {number} number @param {Kind[]} kinds @param {Rules | null} rules @param {TakenBack[] | null} back what was taken back, or null when nobody could tell
  *  @returns {string | null} */
 export function asks(number, kinds, rules, back) {
@@ -112,9 +115,11 @@ export function asks(number, kinds, rules, back) {
   return null;
 }
 
+/** Every way that this code has to get at the computer's settings, where the keys are. A comment that only looks like one asks too. */
+const SETTINGS = /\bprocess\b[^\n;]{0,12}\benv\b|\benv\b[^;]{0,200}=\s*(?:\w+\s*\.\s*)?process\b|["'`](?:node:)?process["'`]|\bimport\.meta\.env\b/;
 /** Why what is inside a file asks a person although its kind doesn't, or null. `before` is its text on main, or null for a new file. */
 export function textAsks(path, text, before) {
-  if (CODE.test(path) || TESTS.test(path)) return [text, before ?? ""].some((t) => /\bprocess\s*(?:\?\.|\.|\[)\s*["'`]?env\b|\bimport\.meta\.env\b/.test(t)) ? `${path} reads the computer's settings` : null;
+  if (CODE.test(path) || TESTS.test(path)) return [text, before ?? ""].some((t) => SETTINGS.test(t)) ? `${path} reads the computer's settings` : null;
   if (!/^site\/src\/i18n\//.test(path)) return null;
   try {
     const now = JSON.parse(text), old = JSON.parse(before ?? "{}"), key = [...new Set([...Object.keys(now), ...Object.keys(old)])].find((k) => /^(?:privacy|dev)\b/.test(k) && JSON.stringify(now[k]) !== JSON.stringify(old[k]));
@@ -124,11 +129,11 @@ export function textAsks(path, text, before) {
 
 /** What GitHub has to say about that commit for `rulesOf`. */
 const RULE = "context state description targetUrl createdAt creator { __typename login }";
-/** The rules as GitHub has them now. `asks` asks it about the repository, and `people` are those of "Who can merge" on main. No answer means that every kind asks.
- *  @param {(inside: string) => Promise<any>} asks @param {Map<string, string>} people @returns {Promise<Rules>} */
-export async function readRules(asks, people) {
+/** The rules as GitHub has them now. `asks` asks it about the repository. No answer means that every kind asks.
+ *  @param {(inside: string) => Promise<any>} asks @returns {Promise<Rules>} */
+export async function readRules(asks) {
   const { object } = await asks(`object(oid: "${RULES_AT}") { ... on Commit { oid status { contexts { ${RULE} } } } }`);
-  return rulesOf(object?.oid === RULES_AT ? object.status?.contexts ?? [] : null, people);
+  return rulesOf(object?.oid === RULES_AT ? object.status?.contexts ?? [] : null);
 }
 /** Everything that was ever taken back, with its kinds as if its author could merge everything and its place were on the map, because either may have changed since. One with files that GitHub doesn't list all counts for every kind.
  *  @param {(inside: string) => Promise<any>} asks @returns {Promise<TakenBack[]>} */
