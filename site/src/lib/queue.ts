@@ -44,11 +44,13 @@ const UNSURE = /a person decides$/;
 /** The tabs of the page: what needs a person, what goes on without one, what its author has to change or somebody put on hold, and what landed in the last day. */
 export const TABS = ["person", "auto", "author", "landed"] as const;
 export type Tab = (typeof TABS)[number];
-export function tabOf(p: Pick<QueuePull, "state" | "small" | "slow" | "claude"> & { checks: { name: string; result: Result }[] }): Tab {
+/** Whether it conflicts with main. A train solves that only for one that a person cleared, so nothing lands it by itself. */
+export const conflicts = (p: Partial<Pick<QueuePull, "why">>) => !!p.why?.some((w) => w.k === "conflicts");
+export function tabOf(p: Pick<QueuePull, "state" | "small" | "slow" | "claude"> & Partial<Pick<QueuePull, "why">> & { checks: { name: string; result: Result }[] }): Tab {
   if (p.state === "hold" || p.state === "author") return "author";
   if (p.state === "train") return p.slow ? "person" : "auto";
   if (!passed(p.checks) || p.claude === "reading" || p.claude === "none") return p.slow ? "person" : "auto";
-  return p.small && p.claude === "pass" ? "auto" : "person";
+  return p.small && p.claude === "pass" && !conflicts(p) ? "auto" : "person";
 }
 
 type File = { path: string; changeType?: string };
@@ -135,12 +137,15 @@ export function standing(pr: Moving, small: boolean, now: Date): Live {
   // Who wrote last about the newest commit: a maintainer, or its author.
   const words = [...list(pr.comments).map((c) => ({ ...c, at: c.createdAt, yes: false })), ...reviews.map((r) => ({ ...r, at: r.submittedAt, yes: r.state === "APPROVED" }))].filter((w) => !!w.at && !!w.author && w.at > (commit?.committedDate ?? "~")).sort((a, b) => a.at!.localeCompare(b.at!));
   const last = words.findLast((w) => !other(w.author) || (MAINTAINER.test(w.authorAssociation) && w.author!.login !== "github-actions")), spoke = last && other(last.author) ? { who: last.author!.login, at: last.at!, yes: last.yes } : null;
+  // A conflict alone sends nothing back: a person can say Go, and the train or an agent solves it.
+  const clash = author.filter((w) => w.k === "conflicts"), stops = author.length > clash.length;
   const off = mark?.state === "FAILURE" ? { author: mark.creator } : null, person = off ?? helped, alone = small && !person;
   let state: State, why: Why[] = [];
   // A Not yet answers a card on hold too.
   if (labels.includes("hold")) { state = "hold"; why = author.filter((w) => w.k === "changes" && w.at); }
-  else if (author.length) { state = "author"; why = author; }
-  else if (mark?.state === "SUCCESS") { state = "train"; why = [{ k: "train", who: mark.creator?.login ?? "?" }]; }
+  else if (stops) { state = "author"; why = author; }
+  else if (mark?.state === "SUCCESS") { state = "train"; why = [{ k: "train", who: mark.creator?.login ?? "?" }, ...clash]; }
+  else if (clash.length) { state = "reviewer"; why = clash; }
   else if (passed(checks) && approved.length) { state = "ready"; why = approved.map((who) => ({ k: "approved", who })); }
   else if (passed(checks) && alone && claude === "pass") { state = "ready"; why = [{ k: "small" }]; }
   else state = "reviewer";
