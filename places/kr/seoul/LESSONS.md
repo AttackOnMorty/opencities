@@ -93,5 +93,6 @@ Run it again after a rebuild or `npm run roads`, because it follows the street's
 
 - It covers Supyo-ro from Jongno to Cheonggyecheon-ro, 200 m. The author's photos show the first 60 m or so. The rest is from what the author says. The yellow lines stop at the side streets, which is a guess.
 - The blocks are about 30 cm, estimated from the photos. The white lettering, arrows and speed limit are left out.
+- **Paving on a street needs `floors` too.** People stand on the map's ground, so their shoes sank into the blocks 8 cm above it. The script writes three strips along the street into `floors` in `scene.json`, which hold them up. One strip wasn't enough, because the street leans sideways.
 - **Paving needs a point every meter.** With one every 2.5 m, the street came through where the ground bends.
 - The street's map id, way 215843535, came from the sources that Overture Maps lists for its roads.

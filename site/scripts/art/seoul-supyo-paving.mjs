@@ -66,3 +66,13 @@ try {
     notes: "The red block paving of the street that runs south from Jongno, and the yellow line along each side. Color and pattern are from the author's own photos, taken there on 2026-12-30. The line and width of the street are the map's. The blocks, about 30 cm, are estimated from the photos. The photos show the first 60 m or so, and the author says that the red goes on to the stream. The white lettering, arrows and speed limit on the paving are left out.",
   }, console.log);
 } finally { for (const f of [file, plain]) unlinkSync(f); }
+
+// People stand on the map's own ground, 8 cm below the paving, so their shoes would sink into it. Three strips along the street hold them up. The street also leans sideways, so they lie 1.5 cm lower than the paving, and nobody floats or sinks by more than a few centimeters. A strip reaches 1.8 m from its middle line, so the outer two end at the curbs, where the sidewalk has its own height. Its ends are round, so it stops a little early.
+const STRIPS = [-2.7, 0, 2.7], EARLY = 1.3, UNDER = 0.065, paved = read("scene.json");
+const pieces = Math.ceil((END - START - 2 * EARLY) / 2), strips = STRIPS.map((u) => [2, ...Array.from({ length: pieces + 1 }, (_, i) => {
+  const [x, y] = at(START + EARLY + ((END - START - 2 * EARLY) * i) / pieces, u);
+  return [+(x * 2).toFixed(1), +(y * 2).toFixed(1), +((ground(x, -y) + UNDER) * 2).toFixed(2)];
+}).flat()]);
+/** Whether a strip starts and ends on this street, so it is from an earlier run. */
+const mine = (f) => [f.slice(1, 3), f.slice(-3, -1)].every(([x, y], i) => { const [a, b] = at(i ? END - EARLY : START + EARLY, 0); return Math.hypot(x / 2 - a, y / 2 - b) < WIDE; });
+writeFileSync(`${folder}/scene.json`, JSON.stringify({ ...paved, floors: [...(paved.floors ?? []).filter((f) => !mine(f)), ...strips] }));
