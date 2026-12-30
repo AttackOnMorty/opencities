@@ -240,11 +240,13 @@ than 20 ms, the measurement stops.
 - **One low reading spoils a flight.** One slower frame can move its p50 or p95, and one
   visit can turn a verdict that needs every pair to agree.
 - **A low chip never spoils the opening.** The chip wakes from its rest there and takes longer
-  than a third of a second to speed up. In the first run on Butter it was low for about half
-  of every opening or more, such as 197 of 343 ms. That run stopped after two warm-ups and
-  three tries of one side, so compare both sides in the log, first for an identical pair,
-  before trusting a verdict on `opens`. The log says how long each opening was low or unseen,
-  and how many of its readings were low.
+  than a third of a second to speed up. This rule is provisional. It rests on one run on
+  Butter, on December 30, 2026, which stopped after 4 min 52 s, with two warm-ups and three
+  tries of one side. The chip was low for about half of every opening or more, such as 197 of
+  343 ms.
+- **Verdicts on `opens` are provisional until an identical pair has been compared.** Compare
+  how long the openings of both sides took, and how long they were low. The log says how long
+  each opening was low or unseen, and how many of its readings were low.
 - **A warm-up is never spoiled,** because nobody keeps its numbers.
 
 The time between two readings counts as low when either of them was low during that part. It
