@@ -1,7 +1,7 @@
 {
   "id": "cl/pucon",
   "name": "Pucón",
-  "region": "Araucania Region",
+  "region": "La Araucanía",
   "country": "Chile",
   "names": {
     "zh": {
@@ -93,7 +93,9 @@
   "osm": "relation/1734577",
   "wikidata": "Q51590",
   "style": "city",
-  "maintainers": [],
+  "maintainers": [
+    "FabsHazard"
+  ],
   "photos": null,
   "counts": {
     "mapped": 4276,
@@ -122,5 +124,14 @@
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
       "used": "Ground heights"
     }
-  ]
+  ],
+  "view": {
+    "at": [
+      -39.27385,
+      -71.9778
+    ],
+    "facing": 169,
+    "distance": 950,
+    "rise": 0.21
+  }
 }
