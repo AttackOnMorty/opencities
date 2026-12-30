@@ -14,6 +14,10 @@ All heights of the five landmarks were read from the USGS 3D Elevation Program s
 | Malibu Creek State Park Visitor Center | [w931871042](https://www.openstreetmap.org/way/931871042) | 6.7 m, the chimneys |
 | Calabasas City Hall | [w429565326](https://www.openstreetmap.org/way/429565326) | 17.5 m, the small tower |
 
+## The designers of the Malibu Hindu Temple
+
+[Hinduism Today, November 1989](https://www.hinduismtoday.com/magazine/november-1989/1989-11-a-visit-to-los-angeles-tenth-century-vishnu-temple/) names the temple builders S. M. Ganapathi and S. M. Muthiah, and the local architect Ravi Varma. It describes the upper temple and its 52-foot gate tower as already standing, so they are from before December 1, 1990 and may have a detailed model (see "In the US" in `BUILDING.md`). The same article says that the hall around the three shrines of the lower temple was still to be paid for. So that hall is newer, and the lower temple is plain blocks. [Another page](https://temples.org/temples/usa/california/malibu-hindu-temple-calabasas) gives May 1997 for a dedication of the gate tower. But the magazine's visitor walked up to the tower in 1989, and its 52 feet are the 15.8 m that the scan of 2023 measured, so it looks like the same tower. All read on December 30, 2026.
+
 ## Photos, from Wikimedia Commons
 
 - **Malibu Hindu Temple**

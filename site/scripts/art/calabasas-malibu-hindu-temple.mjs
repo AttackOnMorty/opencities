@@ -185,24 +185,14 @@ for (const [p, side] of [[box(34.1, 36.2, -1.7, 1.6), 1], [box(34, 36, -24.6, -2
   for (let y = 2.8; y < 7; y += 0.7) k.turned(GOLD, x, n, [[0.22, y - 0.06], [0.28, y], [0.22, y + 0.06]], 10);
   for (const [y, w] of [[6.5, 0.95], [6.9, 0.8], [7.3, 0.62]]) s.box(BRONZE, x - w / 2, -n, w, 0.26, y, y + 0.1);
 }
-// The lower temple: a roofed hall with a raised middle, a tower over the shrine, and an entrance on the east.
+// The lower temple, as plain blocks on purpose: its hall was built after November 1989, so its design may still be protected. SOURCES.md says more.
 {
-  const Y = 1.65, hall = box(0.1, 34.4, -0.2, 23.6), r = 2.1 - Y, raised = box(14.7, 31.7, 5.8, 16.8);
-  block(WHITE, hall, FOOT, r, ROOF);
-  ledge(hall, r + 0.1, 0.3, 0.34); ledge(hall, r - 1.1, 0.12, 0.2);
-  for (const p of [box(0.1, 34.4, -0.2, 0.3), box(0.1, 34.4, 23.1, 23.6), box(0.1, 0.6, 0.3, 23.1), box(33.9, 34.4, 0.3, 23.1)]) block(TRIM, p, r, r + 0.45);
-  sides(hall).forEach((f) => { const h = f.long / 2, c = round(f.long / 2.4); for (let j = 0; j <= c; j++) { const u = -h + 0.3 + ((f.long - 0.6) * j) / c; k.block(TRIM, f, u - 0.18, u + 0.18, FOOT, r - 0.25, 0, 0.12); } });
-  block(WHITE, raised, r, 4.4 - Y, ROOF); ledge(raised, 4.5 - Y, 0.16, 0.24);
-  sides(raised).forEach((f) => { const h = f.long / 2, c = round(f.long / 2.1); for (let j = 0; j < c; j++) { const u = -h + (f.long * (j + 0.5)) / c; k.pane(DARK, f, u - 0.6, u + 0.6, r + 0.6, 3.9 - Y, 0.02); } });
-  for (const [x, n, w, top] of [[8.4, 11.5, 3, 4.6], [3.6, 20.3, 2.6, 3.45], [3.6, 14.6, 2.4, 3.2], [3.6, 8.4, 2.4, 3.2], [3.6, 2.9, 2.6, 3.2], [24.4, 20.3, 2.6, 3.4], [27.3, 19.8, 2, 3.3], [27.4, 3.4, 2.6, 3.4], [11.6, 17.2, 2.4, 3.2], [11.6, 5, 2.2, 2.75]]) {
-    const h = top - Y - r;
-    k.square(TRIM, x, n, [[w * 0.42, r], [w * 0.42, r + h * 0.35], [w * 0.5, r + h * 0.35], [w * 0.5, r + h * 0.45], [w * 0.4, r + h * 0.66], [w * 0.2, r + h * 0.85], [0.01, r + h]]);
-  }
-  const gate = box(33.9, 36.5, 9.2, 14.2);
-  block(WHITE, gate, FOOT, 5.2 - Y, ROOF); ledge(gate, 5.3 - Y, 0.25, 0.3);
-  const f = sides(gate)[1]; k.pane(DARK, f, -0.9, 0.9, -4.2, -1.5, 0.05); k.block(TRIM, f, -1.15, -0.9, -4.3, -1.3, 0, 0.18); k.block(TRIM, f, 0.9, 1.15, -4.3, -1.3, 0, 0.18); k.block(TRIM, f, -1.15, 1.15, -1.5, -1.25, 0, 0.2);
-  const top = grow(gate, -0.35); tier(top, 5.2 - Y, 5.9 - Y, { out: 0.14 }); row(top, 5.22 - Y, 0.4, 0.6);
-  const c = [35.2, 11.7]; k.square(TRIM, ...c, [[0.95, 5.9 - Y], [1, 6.05 - Y], [0.86, 6.4 - Y], [0.5, 6.7 - Y], [0.1, 6.8 - Y]]); pot(...c, 6.78 - Y, 0.12, 0.4);
+  const Y = 1.65, r = 2.1 - Y;
+  block(WHITE, box(0.1, 34.4, -0.2, 23.6), FOOT, r, ROOF);
+  block(WHITE, box(14.7, 31.7, 5.8, 16.8), r, 4.4 - Y, ROOF);
+  for (const [x, n, w, top] of [[8.4, 11.5, 3, 4.6], [3.6, 20.3, 2.6, 3.45], [3.6, 14.6, 2.4, 3.2], [3.6, 8.4, 2.4, 3.2], [3.6, 2.9, 2.6, 3.2], [24.4, 20.3, 2.6, 3.4], [27.3, 19.8, 2, 3.3], [27.4, 3.4, 2.6, 3.4], [11.6, 17.2, 2.4, 3.2], [11.6, 5, 2.2, 2.75]]) block(WHITE, box(x - w * 0.4, x + w * 0.4, n - w * 0.4, n + w * 0.4), r, top - Y, ROOF);
+  block(WHITE, box(33.9, 36.5, 9.2, 14.2), FOOT, 5.9 - Y, ROOF);
+  block(WHITE, box(34.3, 36.1, 10.8, 12.6), 5.9 - Y, 6.8 - Y, ROOF);
 }
 
 // The model stands on the ground in front of the gate tower.
@@ -221,7 +211,7 @@ else {
     await addLandmark(folder, file, {
       id: "malibu-hindu-temple", name: "Malibu Hindu Temple", building: "w229130819", at: AT, by: "gdilla", terrainFit: true,
       source: "https://www.openstreetmap.org/way/229130819", license: "ODbL-1.0", credit: "OpenStreetMap contributors",
-      notes: "Plan from OpenStreetMap. The heights of the gate tower, shrines, flagstaff and roofs follow the 2023 USGS laser scan CA_LosAngeles_1_B23. Tiers, small roofs, doors and colors are estimated from photos on Wikimedia Commons, and the figures of gods are only plain posts.",
+      notes: "Plan from OpenStreetMap. The heights of the gate tower, shrines, flagstaff and roofs follow the 2023 USGS laser scan CA_LosAngeles_1_B23. Tiers, small roofs, doors and colors are estimated from photos on Wikimedia Commons, and the figures of gods are only plain posts. The lower temple is plain blocks on purpose.",
     }, console.log);
   } finally { rmSync(tmp, { recursive: true }); }
 }

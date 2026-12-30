@@ -35,6 +35,7 @@ Many homes here are behind gates. Some have jokes or names on the map that point
 
 - City Hall and the visitor center are plain shapes on purpose. City Hall is from 2008. No open photo was found of either, so their windows and colors are estimates.
 - The Malibu Hindu Temple was compared with a photo of its east front, and the Leonis Adobe with one of its southeast side. The other sides of the adobe, and the sizes of its doors and windows, are estimates.
+- The lower half of the Malibu Hindu Temple is plain blocks on purpose, because its hall was built after November 1989. A temple can grow for decades, so date each part before drawing it in detail. `SOURCES.md` has the pages.
 - The figures of gods on the temple are plain posts, also the two dark ones in the niches beside the gate. The photo shows a few steps in front of the gate. They are left out, because the scan has the ground there level with the courtyard.
 - King Gillette Ranch House was compared with one photo, taken from a hill to the southwest and far away. The tower had a tiled roof and rows of windows here. It is really a plain white block with a low arched top and one small window, and the scan agrees about the arch. The other sides of the tower, the windows of the low wings and the doors are estimates. The white arches near the north wing and the chimneys are left out, because they are too small in the photo to place.
 - The state park's visitor center was not compared with a photo.
