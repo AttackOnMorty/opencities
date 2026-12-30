@@ -126,10 +126,11 @@ test("a new name asks a person in every file of a place that can hold one, unles
     ["place", landmark(NAME), place], ["place", { ...place, name: NAME }, place], ["place", { ...place, completed: [{ id: "w9", why: NAME }] }, place],
     ["models/tower", { id: "w1", name: NAME, by: "cat" }], ["signs", { names: ["Main St", NAME] }, { names: ["Main St"] }], ["road-facts", { names: [NAME] }, { names: [] }],
     ["scene", { labels: [NAME] }, { labels: [] }], ["lights", { verticals: [NAME] }, {}], ["rails", { lines: [{ name: NAME }] }, { lines: [] }], ["christmas", { [NAME]: 1 }, {}], ["scene", { labels: ["+1 555 123 4567"] }, {}],
+    ["sights", { n5: { name: NAME } }, {}], ["interiors/w9", { id: "w9", name: NAME }], ["style", { walls: NAME }, {}], ["a-new-kind", { x: [NAME] }],
   ]) { const no = says(name, now, old); assert.match(no, NEW, name); assert.doesNotMatch(no, /Quimby/); }
   for (const [name, now, old] of [
     ["place", landmark("Town Hall"), place], ["place", { ...place, sources: [{ name: "Ann Example", used: "A photo" }] }, place],
-    ["models/tower", { id: "w1", name: "Town Hall", by: "cat", notes: "Drawn from the plans", faces: [["#cdc3b1", "stone", 0, 1, 2]] }],
+    ["models/tower", { id: "w1", name: "Town Hall", by: "cat", notes: "Drawn by Ann from the plans", faces: [["#cdc3b1", "stone", 0, 1, 2]] }],
     ["scene", { models: [{ name: "town-hall" }, { name: "w-123-456-7890" }], deckPaths: [1], wall: "#cdc3b1" }, {}], ["signs", { names: ["Main St"] }, { names: ["Main St", "Elm St"] }],
   ]) assert.equal(says(name, now, old), null, name);
 });
