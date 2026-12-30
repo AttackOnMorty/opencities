@@ -113,15 +113,17 @@ export async function addFences(folder, say, { extract, read, day = new Date().t
   const models = existsSync(join(folder, "models")) ? readdirSync(join(folder, "models")).filter((f) => f.endsWith(".json")).map((f) => json(`models/${f}`)) : [], paths = json("street.json")?.paths, fences = fencesFrom(found, place, { walks: paths ? [...(paths.walk ?? []), ...(paths.cycles ?? [])] : [], skip: drawnBy(models), buildings: json("scene.json")?.buildings });
   if (!fences.length) { if (existsSync(file)) rmSync(file); return say(`Fences: the map has no fences or walls in ${place.name}.`); }
   const usual = usualOf(found.map((e) => e.tags ?? {}));
-  writeFileSync(file, `{"source":"OpenStreetMap contributors","license":"ODbL","read":"${day}",${Object.keys(usual).length ? `"usual":${JSON.stringify(usual)},` : ""}"fences":[\n${fences.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
+  writeFileSync(file, `{"source":"${SOURCE}","license":"${LICENSE}","read":"${day}",${Object.keys(usual).length ? `"usual":${JSON.stringify(usual)},` : ""}"fences":[\n${fences.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
   const plain = fences.filter((f) => PLAIN.includes(f[1])).length;
   say(`Fences: ${fences.length} fences and walls in ${place.name}. The map says what ${fences.length - plain} of them are made of.`);
 }
 
+const SOURCE = "OpenStreetMap contributors", LICENSE = "ODbL";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** What is wrong with a `fences.json`. */
-export function checkFences({ source, read, usual = {}, fences }, { center, reach }, unpack) {
-  if (!/OpenStreetMap/.test(source ?? "") || !DAY.test(read ?? "") || !Array.isArray(fences) || !Object.entries(usual).every(([k, v]) => PLAIN.includes(k) && Object.hasOwn(KINDS, v))) return ["must be made with npm run fences"];
+export function checkFences({ source, license, read, usual = {}, fences, ...more }, { center, reach }, unpack) {
+  // Nobody reads these files by eye, so nothing but what the command writes may stand in them.
+  if (source !== SOURCE || license !== LICENSE || Object.keys(more).length || !DAY.test(read ?? "") || !Array.isArray(fences) || !Object.entries(usual).every(([k, v]) => PLAIN.includes(k) && Object.hasOwn(KINDS, v))) return ["must be made with npm run fences"];
   const bad = [], ids = new Set(), { exact } = project(center), within = (v, [least, most]) => v === 0 || (v >= least && v <= most);
   for (const [id, kind, high, wide, paint, ...lines] of fences) {
     const say = (m) => bad.push(`${id}: ${m}`);

@@ -97,10 +97,11 @@ test("sizes on the map win, and a narrow outline is the wall itself", () => {
   assert.equal(fencesFrom([way(1, { barrier: "wall" }, [[0, 0], [30, 0], [30, 30], [0, 30], [0, 0]])], place)[0][3], 0);
 });
 test("the check finds a file that something else wrote", () => {
-  const file = { source: "OpenStreetMap contributors", read: "2026-12-30" }, good = fencesFrom([way(1, { barrier: "wall" }, [[0, 0], [20, 0]])], place);
+  const file = { source: "OpenStreetMap contributors", license: "ODbL", read: "2026-12-30" }, good = fencesFrom([way(1, { barrier: "wall" }, [[0, 0], [20, 0]])], place);
   assert.deepEqual(checkFences({ ...file, fences: good }, place, unpack), []);
   assert.equal(checkFences({ ...file, fences: [["w1", "paper", 0, 0, 0, good[0][5]], ["w1", "wall", 0, 0, 0], ["w3", "wall", 90, 0, 0, good[0][5]], ["w4", "wall", 0, 0, 0, [1, 2, 3, 4]]] }, place, unpack).length, 5);
   assert.equal(checkFences({ fences: [] }, place, unpack).length, 1);
+  for (const odd of [{ note: "hello" }, { source: "OpenStreetMap contributors and me" }, { license: "mine" }, { usual: { wall: "hello" } }, { usual: { note: "stone" } }, { read: "2026-12-30 hello" }]) assert.equal(checkFences({ ...file, fences: good, ...odd }, place, unpack).length, 1, JSON.stringify(odd));
 });
 test("a wall is solid, a chain-link fence is seen through, and both stop people", () => {
   const wall = built([way(1, { barrier: "wall" }, [[-20, 0], [20, 0]])]), chain = built([way(1, { barrier: "fence", fence_type: "chain_link" }, [[-20, 0], [20, 0]])]);
