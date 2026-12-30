@@ -557,7 +557,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         </button>
         {here !== null && <button onClick={invite} onMouseDown={(e) => e.preventDefault()} aria-label={t("invite")} title={t("invite.note")} className={TOP}>
           {/* A person and a plus. */}
-          <Named icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={ICON} aria-hidden><path d="M10 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 7.500v6M16 10.500h6" /></svg>}><span className="truncate 2xl:hidden">{t("invite.short")}</span><span className="truncate max-2xl:hidden">{t("invite")}</span></Named>
+          <Named icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`${ICON} lg:max-2xl:hidden`} aria-hidden><path d="M10 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 7.500v6M16 10.500h6" /></svg>}><span className="truncate 2xl:hidden">{t("invite.short")}</span><span className="truncate max-2xl:hidden">{t("invite")}</span></Named>
         </button>}
       </div>, barSlot)}
       {dressing && chooser}
@@ -565,7 +565,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       {door && entering === "failed" && <p role="alert" className="absolute inset-x-6 top-1/3 z-30 mx-auto w-fit glass rounded-lg px-4 py-2 text-[15px]">{t("walk.failed")}</p>}
       {LIVE && crowd && <Crowd live={live} social={social} connected={here !== null} still={ride.aboard !== null} named={named} onNamed={showNames} onSocial={(on) => { if (on !== social) mingle(); }} onGo={join} onClose={() => { setCrowd(false); area.current?.focus({ preventScroll: true }); }} />}
       {/* The key starts the animation again on every press. */}
-      {shared && <div key={shared.at} role="status" className="shared absolute top-17 left-4 max-sm:top-42 sm:left-5 z-40 flex w-[min(17rem,calc(100%-1.5rem))] items-start gap-2.5 rounded-xl bg-white py-2.5 px-3 text-start text-black shadow-2xl">
+      {shared && <div key={shared.at} role="status" className="shared absolute top-17 left-4 max-sm:top-42 sm:left-5 lg:max-xl:top-31 z-40 flex w-[min(17rem,calc(100%-1.5rem))] items-start gap-2.5 rounded-xl bg-white py-2.5 px-3 text-start text-black shadow-2xl">
         {shared.copied && <svg width="30" height="30" viewBox="0 0 30 30" fill="none" className="shrink-0" aria-hidden><circle className="shared-ring" cx="15" cy="15" r="13" fill="#1d8a4e" /><path className="shared-tick" d="m9 15.500 4.200 4.200L21.500 11" pathLength="1" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>}
         <div className="min-w-0 flex-1">
           <p className={`pe-7 text-[17px] leading-tight font-bold ${shared.copied ? "text-[#14693a]" : ""}`}>{t(shared.copied ? "invite.copied" : "invite.blocked")}</p>
@@ -574,7 +574,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         </div>
         <button onClick={() => { setShared(null); area.current?.focus({ preventScroll: true }); }} aria-label={t("walk.close")} className="absolute top-0 right-0 grid size-9 place-items-center rounded-lg hover:bg-black/6 pointer-coarse:size-11"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg></button>
       </div>}
-      {card && !big && <div role="group" aria-label={t("ride")} className="absolute inset-x-3 top-17 z-30 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-2 glass rounded-lg px-3 py-2 text-[15px] max-lg:top-44 landscape:max-lg:top-17 landscape:max-lg:left-76">
+      {card && !big && <div role="group" aria-label={t("ride")} className="absolute inset-x-3 top-17 lg:max-xl:top-31 z-30 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-2 glass rounded-lg px-3 py-2 text-[15px] max-lg:top-44 landscape:max-lg:top-17 landscape:max-lg:left-76">
         {card.text && <p role="status" className="px-1 font-medium">{card.text}</p>}
         {card.buttons.map(([label, press, main]) => <button key={label} onClick={() => { press(); area.current?.focus({ preventScroll: true }); }} onMouseDown={(e) => e.preventDefault()} className={`min-h-11 rounded-lg px-3 font-semibold ${main ? "bg-[#f3c56b] text-black hover:brightness-105" : "bg-white/20 hover:bg-white/30"}`}>{label}</button>)}
       </div>}
@@ -603,9 +603,10 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         {here !== null && <Move name={t("live.emoji")} hint="E" spot="col-start-1 row-start-1" on={emoji} onPress={() => { setTray(false); setEmoji(!emoji); }} icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.500 14.500c.800 1.300 2 2 3.500 2s2.700-.700 3.500-2M9 9.500h.01M15 9.500h.01" />}
         {!ride.aboard && !skiing && <Move name={t("walk.hover")} hint="H" spot="col-start-1 row-start-2" on={hovering} onPress={() => me.current?.hover()} icon={isGear(way) ? DRAWN[way] : HOVER} />}
         {!ride.aboard && <Move name={t("walk.jump")} hint={t("walk.space")} spot="col-start-2 row-start-2" onPress={jump} icon="M12 19V5M5.500 11.500 12 5l6.500 6.500" />}
-        {!ride.aboard && <button onClick={() => { setEmoji(false); setTray(!tray); }} onMouseDown={(e) => e.preventDefault()} aria-expanded={tray} aria-label={`${t("walk.ways")}: ${riding}`} title={t("walk.ways")} className={`${MOVE} col-start-1 row-start-3 ${tray ? "bg-[#f3c56b] text-black" : "glass"}`}>
+        {!ride.aboard && <button onClick={() => { setEmoji(false); setTray(!tray); }} onMouseDown={(e) => e.preventDefault()} aria-expanded={tray} aria-label={`${t("walk.ways")}: ${riding}`} title={t("walk.ways")} className={`${MOVE} relative col-start-1 row-start-3 ${tray ? "bg-[#f3c56b] text-black" : "glass"}`}>
           <Drawn icon={skiing ? SKI : DRAWN[way]} busy={car === "loading"} />
-          <span className="flex max-w-full min-w-0 items-center gap-1.5"><span className="truncate">{riding}</span><Down open={!tray} /></span>
+          <span className="max-w-full min-w-0 truncate">{riding}</span>
+          <span className="pointer-coarse:absolute pointer-coarse:top-3 pointer-coarse:right-2"><Down open={!tray} /></span>
           <Press hint="F" on={tray} />
         </button>}
         {(high || (!ride.aboard && !skiing)) && <Move name={t("walk.down")} hint={t("walk.shift")} spot="col-start-2 row-start-3" off={!high} on={high && diving} onPress={() => me.current?.dive(true)} onRelease={() => me.current?.dive(false)} icon="M12 5v14M5.500 12.500 12 19l6.500-6.500" />}
@@ -637,7 +638,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
 const TOP = `${BAR} glass rounded-lg`;
 /** Two people when others can see you, and a lock when they can't. */
 const Seen = ({ on }: { on: boolean }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={ICON} aria-hidden><path d={on ? "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.800 3.500 2.800 3.500 5.500" : "M5 11h14v9.500H5ZM8 11V7.500a4 4 0 0 1 8 0V11M12 15v2"} /></svg>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`${ICON} lg:max-2xl:hidden`} aria-hidden><path d={on ? "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.800 3.500 2.800 3.500 5.500" : "M5 11h14v9.500H5ZM8 11V7.500a4 4 0 0 1 8 0V11M12 15v2"} /></svg>
 );
 
 const Icon = ({ path }: { path: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden><path d={path} /></svg>;
@@ -701,7 +702,7 @@ function Crowd({ live, social, connected, still, named, onNamed, onSocial, onGo,
   const number = new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: 1 }), seconds = new Intl.NumberFormat(localeOf(language), { style: "unit", unit: "second" }), [m, km] = unitsOf(language);
   const far = (n: number) => (n < 1000 ? `${number.format(Math.max(5, Math.round(n / 5) * 5))} ${m}` : `${number.format(n / 1000)} ${km}`);
   return (
-    <section aria-label={t("live.who")} className="ph-no-capture absolute top-17 left-4 z-50 flex max-h-[calc(100%-5.25rem)] max-sm:top-42 max-sm:max-h-[calc(100%-11.25rem)] sm:left-5 w-[min(20rem,calc(100%-1.5rem))] flex-col rounded-xl bg-white p-3 text-start text-black shadow-2xl">
+    <section aria-label={t("live.who")} className="ph-no-capture absolute top-17 left-4 z-50 flex max-h-[calc(100%-5.25rem)] lg:max-xl:top-31 lg:max-xl:max-h-[calc(100%-8.75rem)] max-sm:top-42 max-sm:max-h-[calc(100%-11.25rem)] sm:left-5 w-[min(20rem,calc(100%-1.5rem))] flex-col rounded-xl bg-white p-3 text-start text-black shadow-2xl">
       <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-semibold">{t("live.who")}</h2>
         <button onClick={onClose} aria-label={t("walk.close")} className="-my-2 -me-2 grid size-11 place-items-center rounded-lg hover:bg-black/6"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
       <div role="group" aria-label={t("privacy.live")} className="mt-2 grid shrink-0 grid-cols-2 gap-2">

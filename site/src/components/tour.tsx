@@ -95,16 +95,16 @@ export function TourButton({ city, roaming, onAgain, onEarly, ...props }: Shared
   return (
     <div ref={box} className={`z-20 max-sm:grow lg:relative ${goes ? "min-w-min sm:min-w-0" : "min-w-0"} ${open ? "z-40" : ""}`}>
       <div className="flex w-full glass rounded-lg sm:w-fit sm:max-w-full lg:max-w-96">
-      <button onClick={press} onMouseDown={(e) => e.preventDefault()} aria-busy={early && !stops} aria-expanded={roaming || !more ? open : undefined} aria-label={`${says}. ${t("tour.open", { seen, all: total })}`} title={t("tour")} className={`${BAR} h-11! max-sm:grow max-sm:justify-center ${split ? "pe-0!" : ""}`}>
+      <button onClick={press} onMouseDown={(e) => e.preventDefault()} aria-busy={early && !stops} aria-expanded={roaming || !more ? open : undefined} aria-label={`${says}. ${t("tour.open", { seen, all: total })}`} title={t("tour")} className={`${BAR} h-11! max-sm:grow max-sm:justify-center ${split ? "pe-0!" : ""} ${goes ? "max-[359px]:px-1" : ""}`}>
         {goes
           ? <svg ref={arrow} className={ICON} viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2 20 21 12 16.500 4 21Z" /></svg>
           : <svg className={`${ICON} ${early && !stops ? "animate-pulse" : ""}`} viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2.200 15 8.700 22 9.500 16.800 14.300 18.200 21.300 12 17.800 5.800 21.300 7.200 14.300 2 9.500 9 8.700Z" /></svg>}
         {/* The way to the stop is as wide for every distance, so the buttons beside it stand still. */}
         {goes
-          ? <><span className="min-w-0 truncate max-xl:hidden">{said}</span><span className="min-w-12 shrink-0 text-center tabular-nums xl:min-w-14 xl:font-medium xl:opacity-85">{far}</span></>
+          ? <><span className="min-w-0 truncate max-xl:hidden">{said}</span><span className="min-w-12 shrink-0 max-[359px]:min-w-0 text-center tabular-nums xl:min-w-14 xl:font-medium xl:opacity-85">{far}</span></>
           : <span className="min-w-0 truncate leading-tight max-[359px]:hidden"><span className="xl:hidden">{seen ? `${seen}/${total}` : t("tour.see")}</span><span className="max-xl:hidden">{says}</span></span>}
-        {/* The smallest phones have room for the distance or the arrow. */}
-        {!split && <span className={goes ? "max-[359px]:hidden" : "contents"}><Down open={open} /></span>}
+        {/* Phones have room for the distance or the arrow. */}
+        {!split && <span className={goes ? "max-sm:hidden" : "contents"}><Down open={open} /></span>}
       </button>
         {/* The button flies on to the next stop, so the list has its own. It reaches a little under the name, to be easier to tap. */}
         {split && <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t("tour.five")} title={t("tour.five")} className="relative flex min-h-11 shrink-0 items-center ps-1.5 pe-2 before:absolute before:inset-y-0 before:-start-2 before:end-0 sm:ps-2 sm:pe-3.5"><Down open={open} /></button>}
