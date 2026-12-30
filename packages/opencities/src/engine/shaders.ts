@@ -1301,7 +1301,7 @@ export const treeLight = /* glsl */ `
       #ifndef TWIGS
       green *= (vForm == 0.0 ? 0.89 : vForm == 2.0 ? 0.82 : 0.77) + 0.32 * vSpray;
       #endif
-    } else if (vShape < 1.5) green *= mix(vec3(0.70, 0.87, 0.92), vec3(1.30, 1.17, 0.84), fract(vSeed * 7.3)); // from bluish and dark to yellowish and light
+    } else if (vShape < 1.5) green *= mix(vec3(0.70, 0.87, 0.92), vec3(1.05, 1.10, 0.86), fract(vSeed * 7.3)); // from bluish and dark to yellowish and light
     else if (is(3.0)) { green *= vec3(1.02, 1.08, 0.88); bark = vec3(0.45, 0.40, 0.33); }
     else if (is(4.0)) green *= vec3(0.70, 0.82, 0.80);
     else if (is(5.0)) { green *= vec3(1.22, 1.20, 1.02); bark = mix(vec3(0.80, 0.79, 0.75), vec3(0.20, 0.19, 0.18), close * step(0.70, noise(vPos * vec3(2.0, 9.0, 2.0)))); }
