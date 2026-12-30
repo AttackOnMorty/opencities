@@ -1248,7 +1248,7 @@ export const treeLight = /* glsl */ `
       // Kanzan is pink, a jacaranda violet, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
       bool pink = is(16.0), violet = is(22.0);
       vec3 petal = pink ? mix(vec3(0.95, 0.36, 0.55), vec3(0.98, 0.47, 0.64), vSeed) : mix(vec3(0.95, 0.84, 0.88), vec3(1.02, 0.95, 0.96), vSeed);
-      if (violet) petal = mix(vec3(0.50, 0.38, 0.80), vec3(0.62, 0.50, 0.92), vSeed);
+      if (violet) petal = mix(vec3(0.51, 0.42, 0.72), vec3(0.64, 0.54, 0.84), vSeed);
       petal *= 1.0 + close * (clump - 0.5) * 0.3;
       petal = mix(petal * (pink ? vec3(0.66, 0.50, 0.54) : vec3(0.78, 0.69, 0.73)), petal, smoothstep(0.40, 0.66, spray));
       #ifdef TWIGS

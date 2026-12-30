@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { shapeIn, tallOf, USUAL, withShape } from "../engine/tree-shapes.mjs";
+import { keepOffRoads } from "./curbs.mjs";
 import { boxOf, insideOf, project } from "./geo.mjs";
 import { shapeOf } from "./plants.mjs";
 import { cityTrees } from "./records.mjs";
@@ -14,11 +15,41 @@ const AT = 16, OFF = 20;
 
 /** How far from the edge of a street a planted row stands, in half meters. */
 const CURB = 3;
+// A road's number is its width in meters, so `wide` is also half its width in half meters.
 const pairs = (r) => Array.from({ length: Math.floor(r.length / 2) }, (_, i) => [r[2 * i], r[2 * i + 1]]);
 /** How far a point is from a line between two others. */
 export function awayFrom([x, y], [ax, ay], [bx, by]) {
   const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
   return Math.hypot(x - ax - dx * t, y - ay - dy * t);
+}
+
+/** Where the other direction of a street passes a spot on it: straight to one side, 5 to 35 m away. `dx` and `dy` are the way the street goes there. */
+function beside([x, y], [dx, dy], lines) {
+  let best = null, least = 70;
+  const long = Math.hypot(dx, dy);
+  for (const { line } of lines) for (let j = 1; j < line.length; j++) {
+    const [ux, uy] = line[j - 1], vx = line[j][0] - ux, vy = line[j][1] - uy, k = ((x - ux) * vx + (y - uy) * vy) / (vx * vx + vy * vy || 1);
+    if (k < 0 || k > 1 || Math.abs(dx * vx + dy * vy) < 0.94 * long * Math.hypot(vx, vy)) continue;
+    const q = [ux + vx * k, uy + vy * k], away = Math.hypot(q[0] - x, q[1] - y);
+    if (away > 10 && away < least) { least = away; best = q; }
+  }
+  return best;
+}
+
+/** The lines of an entry's streets. `between` holds two spots, and keeps only the stretch from one to the other. */
+export function linesOf(entry, map) {
+  const lines = (entry.streets ?? []).flatMap((name) => streetLines(name, map));
+  if (!entry.between) return lines;
+  const [a, b] = entry.between.map(([lat, lon]) => project(map.center).to({ lat, lon })), dx = b[0] - a[0], dy = b[1] - a[1], at = ([x, y]) => ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy);
+  return lines.flatMap(({ wide, line }) => {
+    const parts = [];
+    for (let i = 1; i < line.length; i++) {
+      const s = at(line[i - 1]), t = at(line[i]), on = (k) => [0, 1].map((n) => Math.round(line[i - 1][n] + (line[i][n] - line[i - 1][n]) * k)), cut = (edge) => (s === t ? -1 : (edge - s) / (t - s));
+      const ends = [s >= 0 && s <= 1 ? 0 : null, t >= 0 && t <= 1 ? 1 : null, cut(0), cut(1)].filter((k) => k !== null && k >= 0 && k <= 1);
+      if (Math.max(...ends) > Math.min(...ends)) parts.push({ wide, line: [on(Math.min(...ends)), on(Math.max(...ends))] });
+    }
+    return parts;
+  });
 }
 
 /** The lines of a street by its name, each with its width. The names come from road-facts.json, or else from the corners in signs.json. */
@@ -34,11 +65,14 @@ export function streetLines(name, { scene, roadFacts, signs, center }) {
     for (let i = 0; i < streets.length; i += 2) if (at.has(streets[i])) ways.push(streets[i + 1]);
     return ways.map((way) => [p.to({ lat, lon }), way]);
   }) : [];
-  return roads.filter(({ line }) => corners.some(([spot, way]) => line.some((b, i) => {
+  const found = roads.filter(({ line }) => corners.some(([spot, way]) => line.some((b, i) => {
     if (!i || awayFrom(spot, line[i - 1], b) > AT) return false;
     const turn = Math.abs((Math.atan2(b[0] - line[i - 1][0], b[1] - line[i - 1][1]) * 180) / Math.PI - way) % 180;
     return Math.min(turn, 180 - turn) <= OFF;
   })));
+  // A corner of a street with two roadways names only the nearer one, so the other comes along.
+  const twin = ({ wide, line }) => line.length > 1 && line.every((b, i) => !i || beside([(b[0] + line[i - 1][0]) / 2, (b[1] + line[i - 1][1]) / 2], [b[0] - line[i - 1][0], b[1] - line[i - 1][1]], found.filter((o) => o.wide === wide)));
+  return [...found, ...roads.filter((road) => !found.includes(road) && twin(road))];
 }
 
 /** Spots down the middle of a street whose two directions run apart, halfway between them. A street drawn as one road has no such strip on the map. */
@@ -48,13 +82,8 @@ function between(lines, apart) {
     const [ax, ay] = line[i - 1], dx = line[i][0] - ax, dy = line[i][1] - ay, long = Math.hypot(dx, dy);
     for (let t = step / 2; t < long; t += step) {
       const x = ax + (dx * t) / long, y = ay + (dy * t) / long;
-      // The other direction lies straight to one side, and not so far that it is another street.
-      const across = lines.slice(n + 1).flatMap((o) => o.line.flatMap((b, j) => {
-        if (!j) return [];
-        const [ux, uy] = o.line[j - 1], vx = b[0] - ux, vy = b[1] - uy, w = dx * vx + dy * vy, k = Math.max(0, Math.min(1, ((x - ux) * vx + (y - uy) * vy) / (vx * vx + vy * vy || 1)));
-        return Math.abs(w) > 0.94 * long * Math.hypot(vx, vy) && k > 0 && k < 1 ? [[ux + vx * k, uy + vy * k]] : [];
-      })).map((q) => ({ q, away: Math.hypot(q[0] - x, q[1] - y) })).filter((o) => o.away > 10 && o.away < 70).sort((a, b) => a.away - b.away)[0];
-      if (across) { const q = [(x + across.q[0]) / 2, (y + across.q[1]) / 2]; if (spots.every((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) >= apart)) spots.push(q); }
+      const across = beside([x, y], [dx, dy], lines.slice(n + 1));
+      if (across) { const q = [(x + across[0]) / 2, (y + across[1]) / 2]; if (spots.every((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) >= apart)) spots.push(q); }
     }
   }
   return spots;
@@ -67,8 +96,12 @@ export function rowsAlong(lines, apart, middle = false) {
   for (const { wide, line } of lines) for (const side of [-1, 1]) {
     let left = apart / 2;
     for (let i = 1; i < line.length; i++) {
-      const [ax, ay] = line[i - 1], dx = line[i][0] - ax, dy = line[i][1] - ay, long = Math.hypot(dx, dy), out = side * (wide / 2 + CURB);
-      for (; left < long; left += apart) spots.push([ax + (dx * left - dy * out) / long, ay + (dy * left + dx * out) / long]);
+      const [ax, ay] = line[i - 1], dx = line[i][0] - ax, dy = line[i][1] - ay, long = Math.hypot(dx, dy), out = side * (wide + CURB);
+      for (; left < long; left += apart) {
+        const at = [ax + (dx * left) / long, ay + (dy * left) / long], spot = [at[0] - (dy * out) / long, at[1] + (dx * out) / long], other = beside(at, [dx, dy], lines);
+        // Trams often run between the two directions, so a row stands only on the outside.
+        if (!other || Math.hypot(spot[0] - other[0], spot[1] - other[1]) > Math.hypot(at[0] - other[0], at[1] - other[1])) spots.push(spot);
+      }
       left -= long;
     }
   }
@@ -84,15 +117,15 @@ function roomOn({ scene }, lines) {
   const roads = scene.roads.map(([wide, ...r]) => ({ wide, line: pairs(r) })).filter((r) => r.wide > 6 && touches(r.line));
   return ([x, y]) => {
     for (const { box, holds } of solid) if (x > box[0] - 3 && x < box[2] + 3 && y > box[1] - 3 && y < box[3] + 3 && (holds([x, y]) || holds([x + 3, y]) || holds([x - 3, y]) || holds([x, y + 3]) || holds([x, y - 3]))) return false;
-    return !roads.some(({ wide, line }) => line.some((b, i) => i && awayFrom([x, y], line[i - 1], b) < wide / 2 + 1));
+    return !roads.some(({ wide, line }) => line.some((b, i) => i && awayFrom([x, y], line[i - 1], b) < wide + 1));
   };
 }
 
 /** Tells whether a spot is on one of an entry's streets or in one of its parks, or null when the map has none of them. */
 export function groundOf(entry, map) {
   const p = project(map.center), tests = [];
-  for (const name of entry.streets ?? []) for (const { wide, line } of streetLines(name, map)) {
-    const reach = wide / 2 + BESIDE, [x0, y0, x1, y1] = boxOf(line);
+  for (const { wide, line } of linesOf(entry, map)) {
+    const reach = wide + BESIDE, [x0, y0, x1, y1] = boxOf(line);
     tests.push(([x, y]) => x > x0 - reach && x < x1 + reach && y > y0 - reach && y < y1 + reach && line.some((b, i) => i && awayFrom([x, y], line[i - 1], b) <= reach));
   }
   for (const [lat, lon] of entry.parks ?? []) {
@@ -101,7 +134,8 @@ export function groundOf(entry, map) {
     const rings = map.scene.green.map(pairs).filter((r) => { const [x0, y0, x1, y1] = boxOf(r); return spot[0] > x0 && spot[0] < x1 && spot[1] > y0 && spot[1] < y1 && insideOf(r)(spot); });
     const size = (r) => { const [x0, y0, x1, y1] = boxOf(r); return (x1 - x0) * (y1 - y0); };
     const ring = rings.sort((a, b) => size(b) - size(a))[0];
-    if (ring) tests.push(insideOf(ring));
+    // The city's own list has the trees on the sidewalk around a park too.
+    if (ring) tests.push(insideOf(ring), ...(entry.listed ? [(q) => ring.some((b, i) => awayFrom(q, ring.at(i - 1), b) <= 2 * BESIDE)] : []));
   }
   return tests.length ? (spot) => tests.some((t) => t(spot)) : null;
 }
@@ -109,32 +143,39 @@ export function groundOf(entry, map) {
 /** An order for trees that looks random and never changes, so the same ones are chosen every time. */
 const lot = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 
+/** Trees of a kind stand together in groves of about 40 m, so whole groves come before the next one. */
+const order = (x, y) => lot(Math.floor(x / 80), Math.floor(y / 80)) + lot(x, y) / 1e4;
+
 /**
  * Names the trees that a place is known for. `count` is how many a page gives, where other trees stand among them. Without a number, `share` is an estimate, such as 0.5.
+ * An entry with `listed` instead of a species plants every tree that the city's own list has there.
  * `known` holds the city's own list as [east, north, shape, height in meters]. One of its famous trees that the map left out is planted.
  */
 export function nameFamous(rows, entries, map, known = []) {
-  const out = [...rows], said = [];
+  const out = [...rows], said = [], { roads, decks = [], buildings = [], parts = [] } = map.scene;
+  const solid = known.length ? [...buildings.map((b) => pairs(b.slice(2))), ...parts.map((b) => pairs(b.slice(10)))].filter((r) => r.length > 2).map((ring) => ({ ring })) : [];
   for (const entry of entries) {
-    const on = groundOf(entry, map), shape = shapeOf(entry.species);
+    const on = groundOf(entry, map), shape = entry.listed ? null : shapeOf(entry.species);
     if (!on) { said.push({ entry, named: 0, planted: 0, missing: true }); continue; }
     const there = [];
     for (let i = 0; i < out.length; i += 3) if (on([out[i], out[i + 1]])) there.push(i);
     let planted = 0;
-    for (const [x, y, kind, tall] of known) {
-      if (kind !== shape || !on([x, y])) continue;
+    // The list and the map differ by a meter or two, which would leave some of its trees standing in a lane.
+    const listed = known.filter(([x, y, kind]) => (entry.listed || kind === shape) && on([x, y])).map(([x, y, kind, tall]) => [x, y, tall, kind]);
+    for (const [x, y, tall, kind] of listed.length ? keepOffRoads(listed, roads, decks, solid) : []) {
       const near = there.filter((i) => Math.hypot(out[i] - x, out[i + 1] - y) < 8);
-      if (near.some((i) => shapeIn(out[i + 2]) === shape)) continue;
+      if (near.some((i) => shapeIn(out[i + 2]) === kind)) continue;
       // The list knows this tree, so a nameless one right beside it is the same tree.
       const same = near.find((i) => shapeIn(out[i + 2]) === USUAL);
-      if (same !== undefined) { out[same + 2] = withShape(tallOf(out[same + 2]), shape); continue; }
+      if (same !== undefined) { out[same + 2] = withShape(tallOf(out[same + 2]), kind); continue; }
       there.push(out.length);
-      out.push(Math.round(x), Math.round(y), withShape(Math.round(tall * 10), shape));
+      out.push(Math.round(x), Math.round(y), withShape(Math.round(tall * 10), kind));
       planted++;
     }
+    if (entry.listed) { said.push({ entry, trees: there.length, named: 0, planted, all: there.length }); continue; }
     // The page says that they line the street, and the map has too few. Their spots are estimated.
     if (entry.rows) {
-      const middle = entry.rows === "middle", lines = entry.streets.flatMap((name) => streetLines(name, map)), room = roomOn(map, lines), tall = entry.tall ?? 9;
+      const middle = entry.rows === "middle", lines = linesOf(entry, map), room = roomOn(map, lines), tall = entry.tall ?? 9;
       const long = lines.reduce((s, { line }) => s + line.reduce((t, b, i) => t + (i ? Math.hypot(b[0] - line[i - 1][0], b[1] - line[i - 1][1]) : 0), 0), 0) * (middle ? 1 : 2);
       const apart = Math.max(12, Math.min(40, entry.apart ? entry.apart * 2 : entry.count ? long / entry.count : 24)), taken = new Map(), cell = (x, y) => `${Math.floor(x / apart)},${Math.floor(y / apart)}`;
       const put = (x, y) => { const k = cell(x, y), l = taken.get(k); if (l) l.push([x, y]); else taken.set(k, [[x, y]]); };
@@ -151,7 +192,7 @@ export function nameFamous(rows, entries, map, known = []) {
     }
     const have = there.filter((i) => shapeIn(out[i + 2]) === shape).length;
     // Where the city's own list has the place's famous trees, it knows better than a page which ones they are.
-    const nameless = known.some(([x, y, kind]) => kind === shape && on([x, y])) ? [] : there.filter((i) => shapeIn(out[i + 2]) === USUAL).sort((a, b) => lot(out[a], out[a + 1]) - lot(out[b], out[b + 1]));
+    const nameless = known.some(([x, y, kind]) => kind === shape && on([x, y])) ? [] : there.filter((i) => shapeIn(out[i + 2]) === USUAL).sort((a, b) => order(out[a], out[a + 1]) - order(out[b], out[b + 1]));
     const named = nameless.slice(0, entry.count ? Math.max(0, entry.count - have) : Math.max(0, Math.round((nameless.length + have) * (entry.share ?? 1)) - have));
     for (const i of named) out[i + 2] = withShape(tallOf(out[i + 2]), shape);
     said.push({ entry, trees: there.length, named: named.length, planted, all: have + named.length });
@@ -171,6 +212,6 @@ export async function addFamousTrees(folder, say = () => {}, list) {
   const edge = place.reach * 2, known = list.filter((t) => t.shape && t.tall).map((t) => [...p.exact(t), t.shape, t.tall]).filter(([x, y]) => Math.max(Math.abs(x), Math.abs(y)) <= edge);
   const { rows: named, said } = nameFamous(rows, place.famousTrees, { center: place.center, scene: json("scene.json"), roadFacts: json("road-facts.json"), signs: json("signs.json") }, known);
   writeFileSync(join(folder, "trees.bin"), Buffer.from(named.buffer));
-  for (const { entry, missing, named: n, planted, all } of said) say(`${entry.species} ${entry.streets?.join(", ") ?? entry.parks.map((q) => q.join(", ")).join("; ")}: ${missing ? "the map has no such street or park." : `${all} in all, ${n} named and ${planted} planted.`}`);
+  for (const { entry, missing, named: n, planted, all } of said) say(`${entry.species ?? "All listed trees"} ${entry.streets?.join(", ") ?? entry.parks.map((q) => q.join(", ")).join("; ")}: ${missing ? "the map has no such street or park." : `${all} in all, ${n} named and ${planted} planted.`}`);
   return said;
 }

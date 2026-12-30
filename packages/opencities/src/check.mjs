@@ -10,7 +10,7 @@ import { addSites } from "./builder/sites.mjs";
 import { groundOf } from "./engine/hills.ts";
 import { systemsIn } from "./builder/stations.mjs";
 import { MIN_PEOPLE } from "./builder/places.mjs";
-import { checkPlants } from "./builder/plants.mjs";
+import { checkPlants, plantOf } from "./builder/plants.mjs";
 import { BUSY } from "./builder/roads.mjs";
 import { LANGUAGES } from "./builder/languages.mjs";
 import { NORTHMOST } from "./engine/grid.ts";
@@ -56,6 +56,20 @@ export const checkBlossoms = (b) => [
   ...[link(b?.source, "the source of \"blossoms\""), day(b?.checked) && `"blossoms" ${day(b?.checked)}`].filter(Boolean),
 ];
 const spot = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180;
+/** What is wrong with the trees a place is known for. */
+export const checkFamousTrees = (list) => (!Array.isArray(list) || !list.length ? ['"famousTrees" must be a list of trees'] : list.flatMap((t, i) => {
+  const what = `famous tree ${i + 1}`, spots = (v, least) => Array.isArray(v) && v.length >= least && v.every(spot), over = (v, most) => v !== undefined && !(Number.isFinite(v) && v > 0 && v <= most);
+  return [
+    t?.listed !== true && !plantOf(t?.species) && `${what} needs a "species" that the catalog of plants knows, or "listed": true for every tree on the city's own list`,
+    !(Array.isArray(t?.streets) && t.streets.length && t.streets.every((n) => typeof n === "string" && n)) && !spots(t?.parks, 1) && `${what} needs "streets", a list of names, or "parks", a list of spots inside them such as [[35.7147, 139.7738]]`,
+    t?.rows !== undefined && ![true, "middle"].includes(t.rows) && `${what} has "rows" that is neither true, for both sides, nor "middle"`,
+    t?.rows && !t.streets && `${what} has "rows" but no "streets"`,
+    t?.between !== undefined && !(spots(t.between, 2) && t.between.length === 2) && `${what} needs two spots in "between"`,
+    over(t?.count, 30000) && `${what} has a "count" that is not a number of trees`, over(t?.share, 1) && `${what} has a "share" that is not between 0 and 1`,
+    over(t?.apart, 40) && `${what} has an "apart" that is not in meters`, over(t?.tall, 99) && `${what} has a "tall" that is not in meters`,
+    link(t?.source, `the source of ${what}`), day(t?.checked) && `${what} ${day(t?.checked)}`,
+  ].filter(Boolean);
+}));
 const text = (v, most) => typeof v === "string" && v.trim().length > 0 && v.length <= most;
 
 /** How far a point is from an outline, or 0 inside it. */
@@ -732,6 +746,7 @@ export function checkPlace(folder) {
   if (ownStyle) try { for (const m of checkStyle(read("style.json"))) say("style.json", m); } catch (e) { say("style.json", e.message); }
   for (const m of checkStyleName(place, ownStyle, Object.keys(STYLES), placeFolders().filter((f) => existsSync(join(f, "place.json")) && JSON.parse(readFileSync(join(f, "place.json"), "utf8")).style === place.style))) say("place.json", m);
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
+  if (place.famousTrees) for (const m of checkFamousTrees(place.famousTrees)) say("place.json", m);
   if (place.blossoms) for (const m of checkBlossoms(place.blossoms)) say("place.json", m);
   if (place.named) for (const m of checkNamed(place.named)) say("place.json", m);
   if (place.mappedSidewalks !== undefined) for (const m of checkMappedSidewalks(place.mappedSidewalks)) say("place.json", m);

@@ -144,6 +144,9 @@
     {"id":"w171142597","name":"Cloud Forest","names":{"zh":"云雾林","ja":"クラウド・フォレスト","ko":"클라우드 포레스트"}},
     {"id":"w47298635","name":"Buddha Tooth Relic Temple","names":{"zh":"新加坡佛牙寺龙华院","ja":"シンガポール仏牙寺龍華院","de":"Buddha Tooth Relic Tempel und Museum","fi":"Buddha Tooth Relic Temple and Museum","ar":"متحف ومعبد أسنان بوذا المقدس","th":"วัดพระเขี้ยวแก้วและพิพิธภัณฑ์"}}
   ],
+  "famousTrees": [
+    {"species": "Samanea saman", "streets": ["Connaught Drive"], "rows": true, "apart": 18, "tall": 20, "source": "https://www.roots.gov.sg/stories-landing/stories/iconic-trees-in-singapores-civic-district", "checked": "2026-12-30"}
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",

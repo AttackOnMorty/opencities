@@ -72,6 +72,10 @@
     {"id":"w28824850","name":"Coit Tower","names":{"zh":"科伊特塔","es":"Coit Tower","fr":"Coit Tower","ja":"コイトタワー","de":"Coit Tower","pt":"Coit Tower","it":"Coit Tower","ko":"코이트 타워","pl":"Coit Tower","fi":"Coit Tower","ar":"برج ليليان كويت"}},
     {"id":"w288371295","name":"Palace of Fine Arts","names":{"zh":"旧金山艺术宫","es":"Palacio de Bellas Artes","fr":"Palace of Fine Arts","de":"Palace of Fine Arts","it":"Palace of Fine Arts","ru":"Дворец изящных искусств","he":"היכל האמנויות היפות","ar":"قصر_الفنون_الجميلة_(سان_فرانسيسكو)"}}
   ],
+  "famousTrees": [
+    {"listed": true, "streets": ["Dolores Street"], "source": "https://data.sf.gov/d/tkzw-k3nq", "checked": "2026-12-30"},
+    {"listed": true, "parks": [[37.7596, -122.4269]], "source": "https://data.sf.gov/d/tkzw-k3nq", "checked": "2026-12-30"}
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",

@@ -330,7 +330,7 @@ function* broadleaf(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: n
 const sprays: Record<number, number[]> = {
   [ROUND]: [12, 0.118, 0.95, 1.02], [SPREADING]: [12, 0.106, 0.95, 1], [OVAL]: [12, 0.116, 1, 1.16],
   [SLENDER]: [10, 0.081, 1, 1.08], [RED]: [12, 0.116, 1, 1.07], [OPEN]: [7, 0.076, 0.68, 1],
-  [LAYERED]: [13, 0.146, 0.5, 0.93], [JACARANDA]: [13, 0.146, 0.5, 0.93], [UMBRELLA]: [11, 0.267, 0.42, 1.03],
+  [LAYERED]: [13, 0.146, 0.5, 0.93], [JACARANDA]: [13, 0.146, 0.5, 0.99], [UMBRELLA]: [11, 0.267, 0.42, 1.03],
   [BANYAN]: [10, 0.249, 0.8, 1.05], [LIVEOAK]: [13, 0.22, 0.77, 0.99],
   [CHERRY]: [13, 0.134, 0.55, 0.98], [KANZAN]: [13, 0.121, 0.8, 0.985],
   [EVERGREEN]: [13, 0.127, 1, 1.09], [OLIVE]: [12, 0.103, 0.95, 0.99], [BOTTLEBRUSH]: [12, 0.11, 1, 1.03],
@@ -341,7 +341,7 @@ const sprays: Record<number, number[]> = {
 const thinner: Record<number, number[]> = {
   [ROUND]: [1, 0.95, 1.02, 1.05], [SPREADING]: [0.89, 0.92, 0.98, 1.03], [OVAL]: [1.07, 0.94, 1.01, 0.99],
   [SLENDER]: [1, 0.97, 1.02, 0.99], [RED]: [1.04, 0.92, 1.01, 1], [OPEN]: [1.02, 1.02, 1.03, 1.02],
-  [LAYERED]: [0.97, 0.95, 1.02, 1.04], [JACARANDA]: [0.97, 0.95, 1.02, 1.04], [UMBRELLA]: [1.03, 1, 1.05, 1.05],
+  [LAYERED]: [0.97, 0.95, 1.02, 1.04], [JACARANDA]: [0.97, 0.95, 1, 0.99], [UMBRELLA]: [1.03, 1, 1.05, 1.05],
   [BANYAN]: [1.08, 0.99, 1.04, 1.04], [LIVEOAK]: [1.02, 0.95, 1.03, 1.06],
   [CHERRY]: [1.05, 0.99, 1, 1], [KANZAN]: [1, 0.93, 1, 0.99],
   [EVERGREEN]: [1, 0.97, 1, 1.01], [OLIVE]: [1.02, 0.95, 1.01, 1], [BOTTLEBRUSH]: [1, 0.93, 1, 1.02],

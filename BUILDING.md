@@ -281,6 +281,7 @@ What we have learned so far about building cities, towns and national parks, and
   - **Live oak:** the [southern live oak](https://plants.ces.ncsu.edu/plants/quercus-virginiana/) seldom reaches 50 ft but its low limbs can spread 100 ft. These four sources were read December 27, 2026.
   - **`trees.bin` keeps the shape in the height,** as 1000 for each step down the list in `engine/tree-shapes.mjs`, so files stay the same size. Read a height with `tallOf`. Add a new shape at the end of the list, never in between.
   - **What each species looks like is in the catalog,** one small file for each plant in `packages/opencities/src/plants/`. See "Add a plant" in AGENTS.md. It is read only while a place is built, so visitors never load it.
+  - **A place's famous trees come from a page, not from the map.** The map had no cherry tree in Tokyo and no trees along Coral Way in Miami. `famousTrees` in `place.json` names or plants them (`builder/famous.mjs`). A random mix of shapes compresses badly, so trees of a kind are chosen in groves.
   - **A species we can't draw borrows from a similar one.** `stand-ins.json` lists them: a golden rain tree has feathery leaves, so it looks like a honey locust. In San Francisco's list, 8,862 trees had a name that the catalog missed. Now 1,315 do, and most of those are round trees such as hawthorns.
   - **No two round trees are alike.** Counted December 30, 2026, 88% of the 22 million trees on our maps have no known species. Each round tree gets its own width, outline and green from its seed, in `habit` in the shader. That claims no species and costs no triangles or downloads.
   - **A variety can matter more than its species.** Washington lists 3,152 cherries only as 'Okame' or 'Snow Goose', without a species, so each entry names its parent instead of sitting inside it.
@@ -719,7 +720,7 @@ Watch the drive from behind the car as well. The scenery can change hands before
 | Freeways in trenches are drawn at street level | Cut the ground open along them. `pits` does it for a small square, and a long trench needs far more corners than its limit |
 | Ordinary buildings get shop windows up close, but the walls above them stay plain | Load detailed walls and street furniture block by block, as we do for landmarks |
 | A place is limited to a 10 MB download, and to 26,000 buildings and 6 km from the center, or about 44,000 buildings and 15 km when asked for. Trees can't be saved past 16 km, and on maps wider than about 13 km (8 km in the mountains) the ground heights are further apart, to save memory. Except in Philadelphia, the whole map loads in the end | Try loading on demand in more places and simplify distant scenery |
-| Trees have 21 shapes and keep their leaves all year. Most places don't know their species yet | Run `npm run tree-shapes` for more places, and show seasons |
+| Trees have 22 shapes and keep their leaves all year. Most places don't know their species yet | Run `npm run tree-shapes` for more places, and show seasons |
 | Automatic checks cover format, position, size and whether a source is listed. They can't tell whether a fact is true | A checker that opens each source and compares it with the fact |
 | Places don't update when the map changes | A scheduled job that finds changed buildings and opens a pull request |
 

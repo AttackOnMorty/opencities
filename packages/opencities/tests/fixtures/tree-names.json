@@ -166,7 +166,6 @@
   "Gymnocladus dioicus 'Espresso' - 'Espresso' Kentucky coffee tree",
   "Gymnocladus dioicus 'Stately Manor'",
   "Gymnocladus dioicus - Kentucky coffeetree",
-  "Jacaranda mimosifolia",
   "Juglans nigra",
   "Koelreuteria paniculata",
   "Koelreuteria paniculata - goldenrain tree",
@@ -379,5 +378,8 @@
  "weeping": [
   "Casuarina cunninghamiana",
   "Casuarina glauca"
+ ],
+ "jacaranda": [
+  "Jacaranda mimosifolia"
  ]
 }
