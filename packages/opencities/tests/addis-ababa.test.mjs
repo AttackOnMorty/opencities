@@ -67,6 +67,7 @@ test("a new place anywhere gets the satellite's heights, and one without them sa
   const box = [LAT - 25, LON, LAT - 24.9, LON + 0.1], center = [LAT - 24.95, LON + 0.05], house = () => building(1, square(0, 0, 20)), said = [];
   const got = await addRecords([house()], center, box, "xx", (l) => said.push(l), [], [], { look: async () => () => 7 });
   assert.deepEqual([got.added, got.source.name.includes("Google"), got.tops(square(0, 0, 20))], [1, true, 7]);
+  assert.equal(await addRecords([house()], center, box, "xx", () => {}, [], [], { look: async () => () => 7, hidden: () => true }), null);
   assert.equal(await addRecords([house()], center, box, "xx", () => {}, [], [], { look: async () => null }), null);
   const lost = async () => { throw new Error("no answer"); };
   assert.equal(await addRecords([house()], center, box, "xx", (l) => said.push(l), [], [], { look: lost }), null);

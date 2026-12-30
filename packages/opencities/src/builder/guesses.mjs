@@ -1,5 +1,5 @@
 // Guesses the heights of a finished map again, where nobody recorded any. Everything else on the map stays as it is.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { area, project } from "./geo.mjs";
 import { mappedBuildings } from "./overture.mjs";
@@ -13,13 +13,36 @@ const pairs = (f) => Array.from({ length: f.length / 2 }, (_, i) => [f[i * 2], f
 /** One building from Overture in the shape that the builder reads from OpenStreetMap. */
 const asMapped = ({ id, kind, ring, m, floors }) => ({ type: id[0] === "w" ? "way" : "relation", id: Number(id.slice(1)), tags: { building: kind, ...(m && { height: String(m) }), ...(floors && { "building:levels": String(floors) }) }, ...(id[0] === "w" ? { geometry: ring.map(([lon, lat]) => ({ lat, lon })) } : { members: [{ role: "outer", geometry: ring.map(([lon, lat]) => ({ lat, lon })) }] }) });
 
+const inside = ([x, y], ring) => { let odd = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (ring[i][1] > y !== ring[j][1] > y && x < ((ring[j][0] - ring[i][0]) * (y - ring[i][1])) / (ring[j][1] - ring[i][1]) + ring[i][0]) odd = !odd; return odd; };
+
+/**
+ * How high a contributed shape stands over the middle of an outline, in meters, or 0 where there is none: a building that somebody drew in `buildings/`, or a 3D model.
+ * The map often has a second outline inside such a building, such as the roof of a theater. The shape hides its low block. The satellite sees the theater's own roof there, so with that height the block would stand up through the shape.
+ */
+export function shapesOver(center, { buildings = [], models = [] } = {}) {
+  const p = project(center), half = ([lat, lon]) => p.exact({ lat, lon }), shapes = buildings.flatMap((b) => (b.sections ?? []).map((s) => [s.outline.map(half), s.top])), cells = new Map();
+  // Corners are in decimeters, each written as the difference from the one before it.
+  for (const { at, corners = [], faces = [] } of models) {
+    const [x, y] = half(at), spots = [], last = [0, 0, 0];
+    for (let i = 0; i < corners.length; i += 3) spots.push([x + (last[0] += corners[i]) / 5, y + (last[2] += corners[i + 2]) / 5, (last[1] += corners[i + 1]) / 10]);
+    for (const f of faces) for (let i = 2; i < f.length; i += 3) { const three = [spots[f[i]], spots[f[i + 1]], spots[f[i + 2]]]; shapes.push([three, Math.max(...three.map((q) => q[2]))]); }
+  }
+  // Squares of 50 m, so each question looks only at what stands near it.
+  for (const shape of shapes) {
+    const [xs, ys] = [0, 1].map((k) => shape[0].map((q) => Math.floor(q[k] / 100)));
+    for (let i = Math.min(...xs); i <= Math.max(...xs); i++) for (let j = Math.min(...ys); j <= Math.max(...ys); j++) { const key = `${i},${j}`; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(shape); }
+  }
+  return (ring) => { const at = [0, 1].map((k) => ring.reduce((sum, q) => sum + q[k], 0) / ring.length); return (cells.get(at.map((v) => Math.floor(v / 100)).join()) ?? []).reduce((top, [r, high]) => (high > top && inside(at, r) ? high : top), 0); };
+}
+
 /**
  * New heights in meters for the blocks of a scene whose heights were guesses: `heights` by their place in `scene.buildings`, and `parts` by their place in `scene.parts`, which holds buildings with a roof or a color of their own.
  * Without a map id a row is a block of small houses, or a house that the map lacks. Those get a height only from `tops`, which gives the satellite's height of a roof by its outline.
  * `seen` counts the heights that came from the satellite, and `named` those among them on a building with a map id.
+ * `over` is the height of a contributed shape over an outline. A block that such a shape hides keeps its height.
  * `mapped` are today's buildings on the map, with the heights of the city's own source if it has one. `known` says which map ids have a recorded height on the site.
  */
-export function guessesFor(scene, mapped, { center, code, known = () => false, tops = null }) {
+export function guessesFor(scene, mapped, { center, code, known = () => false, tops = null, over = () => 0 }) {
   const p = project(center), home = LOCAL[code]?.home, all = new Map(), heights = new Map(), parts = new Map();
   for (const e of mapped) {
     const id = e.type[0] + e.id, ring = (e.geometry ?? e.members[0].geometry).map(p.to), size = Math.abs(area(ring));
@@ -36,6 +59,7 @@ export function guessesFor(scene, mapped, { center, code, known = () => false, t
   let left = 0, seen = 0, named = 0;
   const top = (ring) => tops?.(ring.map((q) => { const { lat, lon } = p.from(q); return [lon, lat]; })) ?? null;
   const again = (id, high, corners, out, i) => {
+    if (over(pairs(corners)) > high / 2) return;
     if (!id) { const m = top(pairs(corners)); if (m !== null) { out.set(i, m); seen++; } return; }
     if (known(id) || !shared(evened(id, high))) return;
     // One that is newer than Overture's copy of the map has only its outline here.
@@ -71,7 +95,9 @@ export async function addGuesses(folder, say = console.log, { read = mappedBuild
   const code = folder.split(/[\\/]/).at(-2), half = Math.round(reach * 1.05), p = project(center), a = p.from([-half * 2, -half * 2]), b = p.from([half * 2, half * 2]), box = [a.lat, a.lon, b.lat, b.lon];
   const mapped = (await read(box, say)).map(asMapped);
   const records = await addRecords(mapped, center, box, code, say, [], [], { must: true });
-  const { heights, parts, left, seen, named } = guessesFor(scene, mapped, { center, code, tops: records?.tops, known: (id) => facts[id]?.height !== undefined });
+  const contributed = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => open(join(kind, f))) : []);
+  const over = shapesOver(center, { buildings: contributed("buildings"), models: contributed("models") });
+  const { heights, parts, left, seen, named } = guessesFor(scene, mapped, { center, code, tops: records?.tops, over, known: (id) => facts[id]?.height !== undefined });
   if (!heights.size && !parts.size) throw new Error(`${place.name} has no guesses that can be told apart from its other heights. A map made since December 30, 2026 already guesses this way.`);
   let changed = 0;
   const set = (row, at, m) => { const v = Math.max(4, Math.round(m * 2)); if (v !== row[at]) { row[at] = v; changed++; } };

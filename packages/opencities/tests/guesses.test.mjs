@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { credited, guessesFor, recounted } from "../src/builder/guesses.mjs";
+import { credited, guessesFor, shapesOver, recounted } from "../src/builder/guesses.mjs";
 import { buildScene, HIGHEST, nearbyHeight, varied } from "../src/builder/scene.mjs";
 
 const at = (x, height, more) => ({ c: [x, 0], size: 1000, height, ...more });
@@ -71,4 +71,14 @@ test("place.json keeps its layout when heights come from the satellite", () => {
   assert.ok(now.includes('"private": ["w1", "w2"]'));
   assert.equal(credited(now, source), now);
   assert.equal(JSON.parse(recounted(text, 50)).counts.guessed, 0);
+});
+
+test("a block hidden in a drawn shape or a 3D model keeps its height, and one that stands out of it doesn't", () => {
+  const spot = (x, y) => ({ lat: y * M, lon: x * M }), square = (x) => [spot(x, 0), spot(x + 20, 0), spot(x + 20, 20), spot(x, 20)], flat = (x) => square(x).flatMap(({ lat, lon }) => [Math.round(lon / M * 2), Math.round(lat / M * 2)]);
+  const buildings = [{ id: "w1", sections: [{ outline: square(0).map((q) => [q.lat, q.lon]), top: 30 }] }];
+  // One triangle, 25 m up, over the block that starts at 100 m.
+  const models = [{ at: [0, 100 * M], corners: [-100, 250, -100, 600, 0, 0, -600, 0, 600], faces: [["#cccccc", "stone", 0, 1, 2]] }];
+  const over = shapesOver([0, 0], { buildings, models }), scene = { buildings: [[0, 16, ...flat(0)], [0, 70, ...flat(0)], [0, 16, ...flat(100)], [0, 16, ...flat(300)]] };
+  const { heights } = guessesFor(scene, [], { center: [0, 0], code: "xx", tops: () => 28, over });
+  assert.deepEqual([...heights.keys()], [1, 3]);
 });
