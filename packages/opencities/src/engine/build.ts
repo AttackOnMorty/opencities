@@ -25,6 +25,8 @@ import type { Box } from "./own-lines.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
+import type { BoatFile, buildBoats } from "./boats.ts";
+import type { buildPiers, PierFile } from "./piers.ts";
 import type { buildRails, Rails } from "./rails.ts";
 import { FREEWAY, type Walks } from "./freeways.ts";
 import type { Lifts } from "./gondolas.ts";
@@ -315,7 +317,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
   /** Tells the light from windows that a building came or went. */
   let spilling = () => {};
-  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
+  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
@@ -797,6 +799,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       flakes.o.visible = flakes.level.value > 0.01 && (snow.value > 0.01 || top > frost.x - MELT);
       traffic.visible = distance < 3500;
       rails?.follow(distance);
+      piers?.follow(distance);
+      boats?.follow(distance, eye);
     },
     terrainStatus: () => hills?.status() ?? null,
     /** Adds the tracks, trains and aerial lifts of a place that has them. They come after the first view, in a file of their own. */
@@ -812,6 +816,24 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       gates = made.cross(Array.from(streets, (s) => s ?? { points: [] }));
       if (gates) lanes = lanesOf(cars);
     },
+    /** Adds the piers and floating docks of a place that has them, after the first view, like the trains. */
+    async addPiers(file: PierFile, center: [number, number], rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildPiers } = await import("./piers.ts"), made = await buildPiers(file, center, ground, this.skin, rest);
+      if (!closed) await ready(made.group);
+      if (closed || piers) return made.dispose();
+      piers = made;
+      scene.add(made.group);
+    },
+    /** Adds the boats in the marinas, after the piers. */
+    async addBoats(file: BoatFile, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildBoats } = await import("./boats.ts"), made = buildBoats(file, ground, this.skin, detail.small);
+      if (!closed) await ready(made.group);
+      if (closed || boats) return made.dispose();
+      boats = made;
+      scene.add(made.group);
+    },
+    /** How high the deck of a pier or a boat is at a spot, or -Infinity. Null while there are none. */
+    afloat: () => (piers || boats ? (x: number, z: number) => Math.max(piers?.top(x, z) ?? -Infinity, boats?.top(x, z) ?? -Infinity) : null),
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
     /** Gets the graphics chip ready for the cars that `close` shows. */
@@ -1101,6 +1123,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       leave();
       surfaces.dispose();
       rails?.dispose();
+      piers?.dispose();
+      boats?.dispose();
       for (const unload of mounted) unload();
       for (const own of standing) takeDown(own);
       hidden.clear();
