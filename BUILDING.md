@@ -231,6 +231,19 @@ What we have learned so far about building cities, towns and national parks, and
 - **A front that is newer than the laser scan can be measured from one good photo.** Find the photo's camera from corners that the scan does have, such as light masts and the rim, then measure the new walls with it. In Dallas the two halves of a symmetrical front agreed to about 1 m, which is a good test. Check the date of the photo first: a stadium that was just rebuilt has far more old photos than new ones.
 - **Several photos give the walls even without a scan.** For the SIS Building, we matched five photos to the map's outline at once and measured the steps, windows and terraces. The heights we could see were within about 1.5 m of the laser scan that we got later. A roof hidden behind the towers was up to 7 m off, and the map's outline was about 3% too long, which only the scan showed.
 
+### House styles of a neighborhood
+
+`houses.json` gives ordinary houses their local style (see "Give a neighborhood its house style" in `AGENTS.md`). What helped:
+
+- **The site dresses the houses when it makes a place's files,** so `scene.json` stays as it is, and a rebuild keeps the styles.
+- **Only fronts near the camera are drawn:** within 240 m from the air and 150 m on foot, with at most 160,000 triangles, or 50,000 on a phone. They are made about a millisecond at a time.
+- **The front door faces the nearest street** that no other building stands in front of. A corner house has it on its narrow side.
+- **Surveyed outlines often bend in the middle of a front,** so a gable can span two or three walls. Follow the roof line above each wall instead of looking for one with the whole gable.
+- **Half-timbering stays off a house of recorded brick or stone, and off flat roofs.** Beams over dark brick or on a modern block look wrong, and the map says what it is.
+- **One outline can be a whole row.** In much of San Francisco the map joins neighbors into one block. A style with a `row` width cuts its fronts into houses, on every street that the block faces.
+- **Choose small areas with a source.** A rule for a whole city puts brownstones where none stand.
+- **Still missing:** people can walk through the steps in front of a brownstone, and the free side walls of brownstones and shophouses keep the usual windows.
+
 ## Ground, photos and trees
 
 - **A planter isn't a plant.** On a detailed model, use `lawn` for real grass and `planting` for low foliage and flowers. The first shares the ground's grass detail, the second the trees' shading and snow. Both keep the color you give them from far away. Pictures take precedence. Leave a patterned bed's picture alone, and keep the stone edge separate from what grows inside. Use a local survey, garden plan or allowed photo to choose how dense, tall and colorful the plants are. The same climate can have irrigated beds, dry shrubs and bare gravel. Don't add flowers or name a species without evidence. Rebuild both close-up files from the source script and look from the path as well as from above.

@@ -126,6 +126,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/postboxes.json` | Where the place's postboxes stand, from OpenStreetMap. Made by a command, so never edit it by hand. See "Postboxes" |
 | `places/<country>/<place>/gardens.json` | Hedges, shrubs and flower beds, from OpenStreetMap. Made by a command, so never edit it by hand. See "Hedges and flower beds" |
 | `places/<country>/<place>/furniture.json` | Street furniture from OpenStreetMap and which kinds the viewer may fill in near crossings. Made by `npm run furniture`, so never edit it by hand |
+| `places/<country>/<place>/houses.json` | **Contributed house styles:** which neighborhoods have brownstones, half-timbered houses or shophouses. Written by hand. See "Give a neighborhood its house style" |
 | `places/<country>/<place>/signs.json` | Street names and the directions of the streets at each corner. Made by `npm run signs`, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
 | `places/<country>/<place>/sights.json` | The pages of a park's named peaks and waterfalls, by OpenStreetMap node such as `n6256710614`. Made by a command. To correct one, fix it on OpenStreetMap or Wikidata and run the command again |
@@ -320,6 +321,24 @@ A place with a `rails.json` has tracks with their beds, slopes, bridges, wires a
 - Trains stop at their stations and slow down for them. The timetable repeats every `period` seconds, and the command picks starting times at which no two trains meet on one track.
 - Cars wait where a street crosses the tracks at their height, in every place with trains (`engine/gates.ts`).
 - `trains()` on the running city lists the trains and where they are. `trains(90)` sets the timetable to its 90th second, so a film can show the same trains in every take.
+
+## Give a neighborhood its house style
+
+Ordinary houses can have the look of their neighborhood: `brownstone`, `half-timbered` or `shophouse`. Write `houses.json` in the place's folder. The map itself doesn't change, and a place without the file loads nothing extra.
+
+```json
+{
+  "about": "Which houses are half-timbered isn't recorded one by one, so the pattern is typical.",
+  "rules": [
+    { "style": "brownstone", "height": [8, 19], "size": [35, 260], "area": [[40.8046, -73.9516], [40.8083, -73.9487], [40.8064, -73.9443]], "source": "https://example.org/the-exact-page", "checked": "2026-12-30" }
+  ]
+}
+```
+
+- **The first rule that fits a house decides.** `area` is a list of [latitude, longitude] corners, `height` is in meters and `size` in square meters. `share` dresses only a part of the houses, such as 0.85. `"skip": true` in place of a style leaves houses as they are. `streets` lists the names of the streets that the houses stand on, as `road-facts.json` writes them, and is more exact than an area. Pedestrian lanes aren't in that file, so draw an `area` for them. `walls` and `roofs` are lists of local colors, such as slate roofs in Rennes.
+- **`source` is a page that says such houses stand there.** It is needed for each style. Say in `about` what is estimated. Never add anything about owners or residents.
+- **Landmarks, contributed buildings, churches, schools and offices keep their own look.** So does a house whose street we can't find. A measured house keeps its shape and roof.
+- **To add a style,** give it colors and a roof in `HOUSES` in `engine/houses.ts`, and draw its front in `engine/house-fronts.ts`. Use open photos, and look at it from the air, on foot and at night.
 
 ## Hedges and flower beds
 
