@@ -2,9 +2,9 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LIMITS, pack } from "../engine/garden-kinds.mjs";
-import { project, simplify } from "./geo.mjs";
+import { area, project, simplify } from "./geo.mjs";
 import { overpass, RECENT } from "./net.mjs";
-import { join as joined } from "./shapes.mjs";
+import { clip, join as joined } from "./shapes.mjs";
 
 const FILTERS = ['way["barrier"="hedge"]', 'way["natural"="shrubbery"]', 'way["landuse"="flowerbed"]', 'node["natural"="shrub"]'];
 /** Where tall grass can be on the map, for a downloaded one. */
@@ -48,25 +48,39 @@ export function gardensFrom(elements, { center, reach }) {
 
 /** The outlines of the tall grass that `place.json` lists: [id, kind, line, height]. Holes and separate parts are in the same line, which runs to each one and back, so whoever counts its crossings finds them. */
 export function tallFrom(elements, list, { center }) {
-  const { exact: to, from } = project(center);
   return list.map(({ id, kind, high }) => {
-    const e = elements.find((e) => `${e.type[0]}${e.id}` === id), lines = !e ? [] : e.type === "way" ? [e.geometry] : (e.members ?? []).filter((m) => m.type === "way" && m.geometry).map((m) => m.geometry);
-    const rings = joined(lines.map((l) => l.filter(Boolean).map((p) => to(p)))).filter((r) => r.length > 3 && r[0].every((v, i) => v === r.at(-1)[i])).map((r) => simplify(r, 4)).filter((r) => r.length > 3);
-    if (!rings.length) throw new Error(`the map has no outline ${id}, which "tallGrass" lists`);
-    const [start] = rings[0], line = rings.length > 1 ? rings.flatMap((r) => [...r, start]) : rings[0].slice(0, -1);
-    return [id, kind, pack(line.map((p) => { const q = from(p); return [q.lat, q.lon]; })), high];
+    const line = outlineOf(elements.find((e) => idOf(e) === id), project(center));
+    if (!line) throw new Error(`the map has no outline ${id}, which "tallGrass" lists`);
+    return [id, kind, line, high];
   });
+}
+const idOf = (e) => `${e.type[0]}${e.id}`;
+/** One line around every part and hole of a way or a relation. `half` cuts it to the map's square, in half meters. */
+function outlineOf(e, { exact: to, from }, half) {
+  const lines = !e ? [] : e.type === "way" ? [e.geometry] : (e.members ?? []).filter((m) => m.type === "way" && m.geometry).map((m) => m.geometry);
+  const rings = joined(lines.map((l) => l.filter(Boolean).map((p) => to(p)))).filter((r) => r.length > 3 && r[0].every((v, i) => v === r.at(-1)[i])).map((r) => simplify(r, 4)).filter((r) => r.length > 3);
+  const kept = half ? rings.map((r) => clip(r.slice(0, -1), half)).filter((r) => r && Math.abs(area(r)) > 100).map((r) => [...r, r[0]]) : rings;
+  if (!kept.length) return null;
+  const [start] = kept[0], line = kept.length > 1 ? kept.flatMap((r) => [...r, start]) : kept[0].slice(0, -1);
+  return pack(line.map((p) => { const q = from(p); return [q.lat, q.lon]; }));
+}
+
+/** Every open grassland of a place with dry summers grows wild, unless `place.json` lists it itself. */
+export function wildFrom(elements, { center, reach, tallGrass = [], wildGrass }) {
+  if (!wildGrass) return [];
+  const listed = new Set(tallGrass.map((g) => g.id)), p = project(center);
+  return elements.filter((e) => e.tags?.natural === "grassland" && e.type !== "node" && !listed.has(idOf(e))).map((e) => [idOf(e), "wild", outlineOf(e, p, reach * 2), wildGrass.high]).filter(([, , line]) => line).sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
 /** Writes `gardens.json`. `extract` is a downloaded map, which saves asking at all. */
 export async function addGardens(folder, say, { extract, read } = {}) {
   const place = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), file = join(folder, "gardens.json"), [lat, lon] = place.center;
   const dLat = place.reach / 111320, dLon = dLat / Math.cos((lat * Math.PI) / 180), edges = [lat - dLat, lon - dLon, lat + dLat, lon + dLon], box = edges.map((n) => n.toFixed(5)).join(",");
-  const tall = place.tallGrass ?? [], named = tall.map(({ id }) => `${id[0] === "r" ? "relation" : "way"}(${id.slice(1)});`).join("");
-  const found = read ? await read(edges) : extract ? (await import("./extract.mjs")).readExtract(extract, [[...FILTERS, ...(tall.length ? FIELDS : [])]], edges)[0] : await overpass(`[out:json][timeout:180];(${FILTERS.map((f) => `${f}(${box});`).join("")}${named});out ${named ? "" : "tags "}geom;`, { maxAge: RECENT });
-  const plants = [...gardensFrom(found, place), ...tallFrom(found, tall, place)];
+  const tall = place.tallGrass ?? [], wild = place.wildGrass ? ['way["natural"="grassland"]', 'relation["natural"="grassland"]'] : [], filters = [...FILTERS, ...wild], named = tall.map(({ id }) => `${id[0] === "r" ? "relation" : "way"}(${id.slice(1)});`).join("");
+  const found = read ? await read(edges) : extract ? (await import("./extract.mjs")).readExtract(extract, [[...filters, ...(tall.length ? FIELDS : [])]], edges)[0] : await overpass(`[out:json][timeout:180];(${filters.map((f) => `${f}(${box});`).join("")}${named});out ${named || wild.length ? "" : "tags "}geom;`, { maxAge: RECENT });
+  const plants = [...gardensFrom(found, place), ...tallFrom(found, tall, place), ...wildFrom(found, place)];
   if (!plants.length) { if (existsSync(file)) rmSync(file); return say(`Gardens: the map has no hedges, shrubs, flower beds or tall grass in ${place.name}.`); }
-  writeFileSync(file, `{"source":"OpenStreetMap contributors","license":"ODbL","read":"${new Date().toISOString().slice(0, 10)}","plants":[\n${plants.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
+  writeFileSync(file, `{"source":"OpenStreetMap contributors","license":"ODbL","read":"${new Date().toISOString().slice(0, 10)}",${place.wildGrass ? `"rain":${place.wildGrass.rain.reduce((s, n) => s + n, 0)},` : ""}"plants":[\n${plants.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
   const n = (k) => plants.filter((p) => p[1] === k).length;
-  say(`Gardens: ${n("hedge") + n("block")} hedges, ${n("bed")} flower beds and ${n("shrub")} shrubs in ${place.name}${tall.length ? `, and tall grass in ${tall.length}` : ""}.`);
+  say(`Gardens: ${n("hedge") + n("block")} hedges, ${n("bed")} flower beds and ${n("shrub")} shrubs in ${place.name}${tall.length ? `, and tall grass in ${tall.length}` : ""}${wild.length ? `, and ${n("wild")} wild grasslands` : ""}.`);
 }

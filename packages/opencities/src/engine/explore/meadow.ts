@@ -3,10 +3,11 @@ import { TALL, unpack } from "../garden-kinds.mjs";
 import type { World } from "./collide.ts";
 import { type GardenFile, light, type Room, roomOf } from "./garden.ts";
 import type { Roads } from "./roads.ts";
+import { photo } from "../shaders.ts";
 
 type Spot = [x: number, z: number];
 /** Tall grass in one outline. `high` is its usual height in meters. */
-export type Meadow = { prairie: boolean; /** Its sides, each from one corner to the next. */ sides: [ax: number, az: number, bx: number, bz: number][]; high: number; box: [x0: number, z0: number, x1: number, z1: number] };
+export type Meadow = { prairie: boolean; /** Grass that nobody planted or cuts, in a color that comes from the rain. */ wild?: boolean; /** Its sides, each from one corner to the next. */ sides: [ax: number, az: number, bx: number, bz: number][]; high: number; box: [x0: number, z0: number, x1: number, z1: number] };
 /** `density` is tufts per meter each way. Up to `close` meters all of them stand, and at `reach` none. */
 export type Size = { density: number; close: number; reach: number; cards: number };
 export const DESKTOP: Size = { density: 3.2, close: 8, reach: 44, cards: 2 };
@@ -29,7 +30,7 @@ export function sidesOf(ring: Spot[]) {
 export function meadowsOf(file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number]): Meadow[] {
   return file.plants.filter(([, kind]) => TALL.includes(kind)).map(([, kind, steps, high]) => {
     const ring = unpack(steps).map((p) => [...spot(p)] as Spot), xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
-    return { prairie: kind === "prairie", sides: sidesOf(ring), high: high || 0.6, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] };
+    return { prairie: kind === "prairie", wild: kind === "wild", sides: sidesOf(ring), high: high || 0.6, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] };
   });
 }
 /** Whether a spot is inside an outline. */
@@ -55,6 +56,11 @@ export function fromEdge({ sides }: Meadow, x: number, z: number) {
   return Math.sqrt(least);
 }
 
+/** How golden wild grass is, from 0 to 1, by the rain of an average year in millimeters. */
+export const golden = (rain = 600) => { const t = Math.min(1, Math.max(0, (rain - 400) / 800)); return 1 - t * t * (3 - 2 * t); };
+/** How the shader knows wild grass. A meadow is 0 there, and a prairie 255. */
+const WILD = 128;
+
 /** How many of the tufts are left at a distance. The vertex shader has the same rule. */
 export function share(distance: number, { close, reach }: Size) {
   const edge = Math.min(1, Math.max(0, (distance / reach - 0.7) / 0.3));
@@ -74,7 +80,7 @@ function waves(x: number, z: number, wide: number, salt: number) {
 export const roomFor = (size: Size) => { let n = 0; const pad = Math.ceil((size.reach + AGAIN) * size.density); for (let j = -pad; j < pad; j++) for (let k = -pad; k < pad; k++) if (share(Math.max(0, Math.hypot(k, j) / size.density - AGAIN - 0.5), size) > turn(k, j)) n++; return Math.ceil(n * 1.03); };
 
 /** Chooses the tufts around a spot, a few at a time. `known` remembers what the ground allows, so a step only looks at new ones: a height above the zero of the map, or NaN where nothing grows, then how tall. */
-export function* choosing(meadows: Meadow[], x: number, z: number, size: Size, out: { root: Float32Array; look: Uint8Array; slope: Int8Array; count: number }, known: Map<string, [y: number, tall: number, tone: number, prairie: boolean, east: number, south: number, free: number] | null>, ground: (x: number, z: number) => number, room: Room): Generator<void, void> {
+export function* choosing(meadows: Meadow[], x: number, z: number, size: Size, out: { root: Float32Array; look: Uint8Array; slope: Int8Array; count: number }, known: Map<string, [y: number, tall: number, tone: number, kind: number, east: number, south: number, free: number] | null>, ground: (x: number, z: number) => number, room: Room): Generator<void, void> {
   const { density, reach } = size, far = reach + AGAIN, near = meadows.filter(({ box: [a, b, c, d] }) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)) < far);
   out.count = 0;
   if (!near.length) return;
@@ -90,17 +96,17 @@ export function* choosing(meadows: Meadow[], x: number, z: number, size: Size, o
         if (!m || free < CLEAR) is = null;
         else {
           // Taller and shorter patches, as wind, soil and feet leave them. A prairie grows in clumps, with little between them.
-          const patch = 0.6 * waves(px, pz, 7, 3) + 0.4 * waves(px, pz, 1.9, 4), clump = m.prairie ? waves(px, pz, 0.9, 5) : 1;
-          const tall = m.high * (0.62 + 0.5 * patch) * (m.prairie ? 0.55 + 0.6 * clump : 1) * Math.min(1, 0.45 + 0.55 * free);
+          const patch = 0.6 * waves(px, pz, 7, 3) + 0.4 * waves(px, pz, 1.9, 4), thin = m.wild ? 0.6 + 0.8 * waves(px, pz, 3.1, 9) : 1, clump = m.prairie ? waves(px, pz, 0.9, 5) : 1;
+          const tall = m.high * (0.62 + 0.5 * patch) * (m.prairie ? 0.55 + 0.6 * clump : 1) * Math.min(1, 0.45 + 0.55 * free) * Math.min(1.1, thin);
           const y = ground(px, pz), steep = (v: number) => Math.max(-1, Math.min(1, (v - y) / 0.4)) * 127;
-          is = [y, tall, 0.65 * waves(px, pz, 11, 6) + 0.35 * mix(k, j, 7), m.prairie, steep(ground(px + 0.4, pz)), steep(ground(px, pz + 0.4)), (Math.min(free, EDGE) / EDGE) * 127];
+          is = [y, tall, 0.65 * waves(px, pz, 11, 6) + 0.35 * mix(k, j, 7), m.wild ? WILD : m.prairie ? 255 : 0, steep(ground(px + 0.4, pz)), steep(ground(px, pz + 0.4)), (Math.min(free, EDGE) / EDGE) * 127];
         }
         known.set(key, is);
       }
       if (!is || out.count >= most) continue;
       const i = out.count++ * 4;
       out.root[i] = px; out.root[i + 1] = is[0]; out.root[i + 2] = pz; out.root[i + 3] = is[1];
-      out.look[i] = mix(k, j, 8) * 255; out.look[i + 1] = is[2] * 255; out.look[i + 2] = gone * 255; out.look[i + 3] = is[3] ? 255 : 0;
+      out.look[i] = mix(k, j, 8) * 255; out.look[i + 1] = is[2] * 255; out.look[i + 2] = gone * 255; out.look[i + 3] = is[3];
       out.slope[i] = is[4]; out.slope[i + 1] = is[5]; out.slope[i + 2] = is[6];
     }
     yield;
@@ -111,8 +117,10 @@ export function* choosing(meadows: Meadow[], x: number, z: number, size: Size, o
 const vertex = /* glsl */ `
   attribute vec4 aRoot; attribute vec4 aLook; attribute vec4 aSlope;
   uniform vec3 uFeet, uTrail; uniform float uTime, uClose, uReach, uWide, uSnow;
-  varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vOpen, vDist, vFull, vRatio;
+  varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vOpen, vDist, vFull, vRatio; varying vec4 vSoil; varying float vWild;
+  ${photo}
   void main() {
+    float wild = step(0.25, aLook.w) * step(aLook.w, 0.75), prairie = aLook.w * (1.0 - wild);
     vec3 delta = aRoot.xyz - uFeet, path = uTrail - uFeet;
     float behind = clamp(dot(delta, path) / max(dot(path, path), 0.0001), 0.0, 1.0), away = length(delta.xz), ratio = away / uReach, grown = max(1.0, away / uClose);
     vec3 off = delta - path * behind;
@@ -126,23 +134,29 @@ const vertex = /* glsl */ `
     // Long waves of wind run over a meadow, and each tuft shivers on its own.
     float gust = sin(dot(aRoot.xz, vec2(0.52, 0.3)) - uTime * 1.5) * 0.6 + sin(dot(aRoot.xz, vec2(-0.23, 0.71)) - uTime * 1.1) * 0.4;
     vec2 wind = vec2(0.86, 0.35) * (0.16 + 0.15 * gust + 0.035 * sin(uTime * 6.0 + angle * 3.0));
-    vec2 bend = lean + wind * (1.0 - 0.4 * aLook.w) + press * 1.1 * off.xz / max(length(off.xz), 0.08);
+    vec2 bend = lean + wind * (1.0 - 0.4 * prairie) + press * 1.1 * off.xz / max(length(off.xz), 0.08);
     float free = aSlope.z * ${EDGE.toFixed(1)}, across = position.x * min(uWide * grown, uWide + 1.6 * free) * step(0.001, full), arch = t * t;
     vec3 p = aRoot.xyz + vec3(side.x * across + bend.x * arch * high, high * t * (1.0 - 0.22 * dot(bend, bend) * t) * (1.0 - 0.45 * press) - 0.02, side.y * across + bend.y * arch * high);
     bool flat2 = position.z < 0.0;
     vec2 q = position.xy * min(uWide * 1.9 * grown, 0.4 + 1.8 * free) * step(0.001, full);
     if (flat2) p = aRoot.xyz + vec3(q.x, dot(q, aSlope.xy) + 0.03 + 0.02 * aLook.x, q.y);
     vec4 mv = viewMatrix * vec4(p, 1.0);
-    vStem = vec4(across / grown, t, seed * 61.0 + aLook.x * 113.0, grown); vFull = full; vTone = aLook.y; vPrairie = aLook.w; vDist = -mv.z; vRatio = ratio;
+    vStem = vec4(across / grown, t, seed * 61.0 + aLook.x * 113.0, grown); vFull = full; vTone = aLook.y; vPrairie = prairie; vDist = -mv.z; vRatio = ratio;
     if (flat2) vStem = vec4(position.xy, -1.0, aLook.x);
     // The light comes from the open sky, so a meadow has no dark sides. Low down, its own stems keep the light out.
     vOut = normalize(vec3(bend.x * 0.5, 1.0, bend.y * 0.5)); vOpen = mix(0.24 + 0.76 * smoothstep(0.0, 0.85, t), 0.62 + 0.3 * t, smoothstep(0.5, 1.0, ratio));
     if (flat2) { vOpen = mix(0.42, 0.78, smoothstep(0.2, 0.9, ratio)); vOut = vec3(0.0, 1.0, 0.0); }
+    // The photo, only for the far end, where the grass has to meet the ground.
+    vSoil = vec4(0.0);
+    #ifdef PHOTO
+    if (wild > 0.5 && uPhoto > 0.5) vSoil = vec4(fromAbove(aRoot.xz), 1.0);
+    #endif
+    vWild = wild;
     gl_Position = projectionMatrix * mv;
   }`;
 const fragment = /* glsl */ `
-  varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vOpen, vDist, vFull, vRatio;
-  uniform vec3 uGround;
+  varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vOpen, vDist, vFull, vRatio; varying vec4 vSoil; varying float vWild;
+  uniform vec3 uGround; uniform float uGold;
   ${light}
   float dice(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
   vec3 paint(float y, float seeds, float shade) {
@@ -150,9 +164,15 @@ const fragment = /* glsl */ `
     vec3 green = mix(vec3(0.33, 0.42, 0.17), vec3(0.32, 0.43, 0.25), vPrairie), dry = mix(vec3(0.62, 0.58, 0.32), vec3(0.62, 0.52, 0.31), vPrairie), ripe = mix(vec3(0.70, 0.62, 0.42), vec3(0.72, 0.56, 0.42), vPrairie);
     return mix(mix(green, dry, clamp(y * 0.75 + (vTone - 0.5) * 0.9, 0.0, 1.0)), ripe, seeds * 0.8) * shade * (0.93 + 0.14 * vTone);
   }
+  // Wild grass is golden where little rain falls, and greener where there is more. Some patches stay green longer than others.
+  vec3 hill() { return mix(vec3(0.38, 0.46, 0.20), vec3(0.66, 0.55, 0.32), clamp(uGold + (vTone - 0.5) * 0.5, 0.0, 1.0)); }
+  vec3 straws(float y, float seeds, float shade) {
+    vec3 c = hill();
+    return mix(c * (0.86 + 0.32 * y), c * vec3(1.32, 1.22, 1.08) + vec3(0.03, 0.025, 0.01), seeds * 0.7) * shade * (0.9 + 0.2 * vTone);
+  }
   void show(vec3 c, float cover) {
     // Where the last tufts stand, they take the color of the ground beyond them.
-    c = mix(lit(c, normalize(vOut), vOpen), vec3(0.37, 0.48, 0.27) * uGround * (1.0 - 0.3 * uStorm), smoothstep(0.5, 1.0, vRatio) * 0.85 * (1.0 - uSnow));
+    c = mix(lit(c, normalize(vOut), vOpen), mix(vec3(0.37, 0.48, 0.27), vSoil.a > 0.5 ? vSoil.rgb : hill(), vWild) * uGround * (1.0 - 0.3 * uStorm), smoothstep(0.5, 1.0, vRatio) * 0.85 * (1.0 - uSnow));
     gl_FragColor = vec4(far(c, vDist), cover);
   }
   void main() {
@@ -163,7 +183,8 @@ const fragment = /* glsl */ `
       if (r > 0.92 || vFull < 0.02) discard;
       vec2 g = p * mat2(cos(vStem.w * 6.3), sin(vStem.w * 6.3), -sin(vStem.w * 6.3), cos(vStem.w * 6.3));
       float straw = dice(floor(vec2(g.x * 60.0, g.y * 7.0 + 3.0 * dice(vec2(floor(g.x * 60.0), 1.0)))));
-      show(paint(0.35, 0.0, 0.8 + 0.4 * mix(straw, 0.5, smoothstep(4.0, 14.0, vDist))), 1.0);
+      float dark = 0.8 + 0.4 * mix(straw, 0.5, smoothstep(4.0, 14.0, vDist));
+      show(vWild > 0.5 ? straws(0.35, 0.0, dark) : paint(0.35, 0.0, dark), 1.0);
       return;
     }
     float x = vStem.x * 46.0, y = vStem.y, fine = max(fwidth(x), 0.001), cover = 0.0, seeds = 0.0, shade = 1.0;
@@ -181,17 +202,18 @@ const fragment = /* glsl */ `
       if (much > cover) { cover = much; seeds = up > from ? 1.0 : 0.0; shade = 0.82 + 0.36 * b; }
     }
     if (cover < 0.08) discard;
-    show(paint(y, seeds, shade), cover);
+    show(vWild > 0.5 ? straws(y, seeds, shade) : paint(y, seeds, shade), cover);
   }`;
 
 /** The tall grass around a person. It is only drawn, so people walk through it. */
 export function meadowOf(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number], small: boolean) {
   const meadows = meadowsOf(file, spot), size = small ? PHONE : DESKTOP, most = roomFor(size), still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const uFeet = { value: new THREE.Vector3() }, uTrail = { value: new THREE.Vector3() }, uTime = { value: 0 };
-  const material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide,
+  const photos = uniforms.uPhotoFar && meadows.some((m) => m.wild);
+  const material = new THREE.ShaderMaterial({ defines: { ...(photos && { PHOTO: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }) }) }, vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide,
     // Soft edges without sorting, as for the grass on a lawn.
     alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    uniforms: { ...uniforms, uFeet, uTrail, uTime, uClose: { value: size.close }, uReach: { value: size.reach }, uWide: { value: 1.55 / size.density } } });
+    uniforms: { ...uniforms, uGold: { value: golden(file.rain) }, uFeet, uTrail, uTime, uClose: { value: size.close }, uReach: { value: size.reach }, uWide: { value: 1.55 / size.density } } });
   const points: number[] = [], faces: number[] = [];
   for (let i = 0; i < size.cards; i++) for (const t of [0, 1, 2]) {
     const n = points.length / 3;

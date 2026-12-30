@@ -5,9 +5,9 @@ import type { Piece, Roads } from "./roads.ts";
 import type { Solid } from "../pick.ts";
 import type { Post } from "./things.ts";
 
-type Kind = "hedge" | "block" | "bed" | "shrub" | "meadow" | "prairie";
+type Kind = "hedge" | "block" | "bed" | "shrub" | "meadow" | "prairie" | "wild";
 /** `gardens.json`, which the builder writes. A height or width of 0 isn't on the map. */
-export type GardenFile = { plants: [id: string, kind: Kind, line: number[], high?: number, wide?: number][] };
+export type GardenFile = { /** Millimeters in an average year, for the color of wild grass. */ rain?: number; plants: [id: string, kind: Kind, line: number[], high?: number, wide?: number][] };
 /** East and south, in meters. */
 type Spot = [x: number, z: number];
 export type Plant = { kind: Kind; line: Spot[]; high: number; wide: number; seed: number; box: [x0: number, z0: number, x1: number, z1: number] };
