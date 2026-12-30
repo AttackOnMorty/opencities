@@ -353,6 +353,12 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20260624T110621_R137_T30UWC_20260624T144908", "S2C_MSIL2A_20260624T110621_R137_T30UWB_20260624T144908"], { range: "1000,4000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Around Bromsgrove, for the fields and woods between the town and the Lickey Hills. May 13, 2025 had no clouds over it, and the fields were green. The curve is darker than Lincoln's, because the town's pale roofs and car parks turned white.
+  bromsgrove: {
+    country: "gb", area: [52.293, -2.122, 52.3699, -1.996],
+    at: satellite(["S2C_MSIL2A_20250513T112131_R037_T30UWD_20250513T135636"], { range: "1000,5500", gamma: 1.7 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2025", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Around Valdivia, for the wetlands, the meadows and the wooded hills. December 3, 2026 had no clouds over any of it, and it is the day that says how green the city is.
   cl: {
     area: [-39.95, -73.4, -39.7, -73.1], lawns: true,
