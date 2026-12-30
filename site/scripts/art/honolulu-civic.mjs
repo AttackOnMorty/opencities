@@ -88,11 +88,11 @@ function hall(d) {
 }
 
 // ---------- Century Center ----------
-const BLACK = "glass #2b3742", RIB = "metal #4a4f55", CROWN = "metal #3a3d41", DECK = "concrete #e8e6df", DIM = "paint #33332f";
+const TEAL = "glass #336d69", RIB = "metal #446360", CROWN = "metal #3a3d41", DECK = "concrete #e8e6df", DIM = "paint #33332f";
 function century(d) {
   const g = 2.2, deck = 12.7, plan = rect(-10.6, 11.9, -13.4, 9.3), top = 111, first = 16.6, n = 37, h = (top - 0.8 - first) / n;
-  // A tower of black glass, with a slim ledge at every floor.
-  d.prism(BLACK, ROOF, plan, deck, top);
+  // A tower of dark blue-green glass, with a slim ledge at every floor.
+  d.prism(TEAL, ROOF, plan, deck, top);
   for (let i = 0; i <= n; i++) { const z = first + i * h; belt(d, plan, z - 0.18, z + 0.22, 0.4, RIB); for (const f of around(plan)) d.face(RIB, [0, -1, 0], f.at(0, z - 0.18, 0), f.at(f.long, z - 0.18, 0), f.at(f.long, z - 0.18, 0.4), f.at(0, z - 0.18, 0.4)); }
   for (const f of around(plan)) { d.row(RIB, f, 0, f.long, 1.5, 0.07, deck, top, 0, 0.08); d.row(CROWN, f, 0, f.long, 5.6, 0.7, deck, first, 0, 0.5); }
   belt(d, plan, top - 0.8, top + 0.3, 0.5, RIB);
@@ -110,5 +110,5 @@ const note = "Roofs, heights and floors come from the 2020 laser scan of the US 
 await build([
   { id: "state-capitol", building: "r1267925", name: "Hawaii State Capitol", mid: [-1794.5, 1040], turn: 38.2, draw: capitol, ways: [[20, 4.6, [-47, 1.5], [47, 1.5]]], notes: `${note}The size agrees with https://sah-archipedia.org/node/11134. The columns, the fins and the slats follow ${commons("Corner Detail, Hawaii State Capitol, Beretania Street, Honolulu, HI.jpg")}, ${commons("2020 Hawaii State Capitol 01.jpg")} and ${commons("Hawaii State Capitol, Honolulu.jpg")}. The galleries inside, the number of fins and the exact size of the two chambers are estimated. Artworks are left out.` },
   { id: "honolulu-hale", building: "w61956010", name: "Honolulu Hale", mid: [-1760.7, 809.2], turn: 38.7, draw: hall, notes: `${note}The fronts follow ${commons("Honolulu-Hale-widefront.JPG")}, ${commons("Honolulu-Hale-tower.JPG")}, ${commons("Honolulu-Hale-frontcornerview.JPG")} and ${commons("HonoluluHale-1951wing-Punchbowl-side.JPG")}. The back court, the ornaments and most window positions are estimated.` },
-  { id: "century-center", building: "w501177795", name: "Century Center", mid: [482, -745.3], turn: 25.8, draw: century, notes: `${note}The height of the mast and the number of floors come from https://structurae.net/en/structures/century-center. The tower and the base follow ${commons("Century Center in Honolulu, HI.jpg")}. The parking decks are simplified.` },
+  { id: "century-center", building: "w501177795", name: "Century Center", mid: [482, -745.3], turn: 25.8, draw: century, notes: `${note}The height of the mast and the number of floors come from https://structurae.net/en/structures/century-center. The tower and the base follow ${commons("Century Center in Honolulu, HI.jpg")}. The parking decks are simplified, and the tint of the glass is matched by eye.` },
 ]);
