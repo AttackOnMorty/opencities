@@ -91,21 +91,24 @@ export function TourButton({ city, roaming, onAgain, onEarly, ...props }: Shared
   const says = seen ? t("tour.short", { seen, all: total }) : t("tour.see.long");
   const said = goal && !all[place]?.seen[goal.id] ? landmarkIn(goal, language) : null;
   // On the map itself the button is the way in, until there is nothing left to visit.
-  const done = seen >= total, next = nextOf(all, place, stops), more = stops ? next : !done, press = () => { if (onEarly && more) { setEarly(true); onEarly(); } else if (!roaming && next) { setOpen(false); props.onAim(next); } else setOpen(!open); };
+  const next = nextOf(all, place, stops), more = stops ? next : seen < total, split = !roaming && more, goes = far && said, press = () => { if (onEarly && more) { setEarly(true); onEarly(); } else if (!roaming && next) { setOpen(false); props.onAim(next); } else setOpen(!open); };
   return (
-    <div ref={box} className={`z-20 ${roaming ? `absolute top-17 left-34 ${done ? "" : "landscape:max-lg:top-34"} lg:left-3` : "min-w-0 max-sm:grow lg:relative"} ${open ? "z-40" : ""}`}>
-      <div className={`flex glass rounded-lg lg:max-w-96 ${roaming ? "w-fit max-w-[calc(100vw-12rem)]" : "w-full sm:w-fit sm:max-w-full"}`}>
-      <button onClick={press} onMouseDown={(e) => e.preventDefault()} aria-busy={early && !stops} aria-expanded={roaming || !more ? open : undefined} aria-label={`${says}. ${t("tour.open", { seen, all: total })}`} title={t("tour")} className={roaming ? "flex min-h-11 min-w-0 items-center gap-2 px-3 text-start text-[15px] font-semibold" : `${BAR} h-11! max-sm:grow max-sm:justify-center ${more ? "pe-0!" : ""}`}>
-        {far && said
-          ? <svg ref={arrow} className="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2 20 21 12 16.500 4 21Z" /></svg>
-          : <svg className={`${roaming ? "size-5 shrink-0" : ICON} ${early && !stops ? "animate-pulse" : ""}`} viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2.200 15 8.700 22 9.500 16.800 14.300 18.200 21.300 12 17.800 5.800 21.300 7.200 14.300 2 9.500 9 8.700Z" /></svg>}
-        {far && said ? <span className="shrink-0 max-lg:hidden">{seen}/{total}</span> : /* On a phone, a finished tour is only its star, and the ways to get around move up beside it. */ <span className={`min-w-0 truncate leading-tight ${done ? "max-lg:hidden" : roaming ? "" : "max-[359px]:hidden"}`}>{roaming && seen ? says : <><span className={roaming ? "lg:hidden" : "xl:hidden"}>{seen ? `${seen}/${total}` : t("tour.see")}</span><span className={roaming ? "max-lg:hidden" : "max-xl:hidden"}>{says}</span></>}</span>}
-        {far && said && <><span className="min-w-0 truncate font-medium max-lg:hidden">{said}</span><span className="font-medium opacity-85 max-lg:truncate lg:shrink-0">{t("tour.away", { distance: far })}</span></>}
+    <div ref={box} className={`z-20 min-w-0 max-sm:grow lg:relative ${open ? "z-40" : ""}`}>
+      <div className="flex w-full glass rounded-lg sm:w-fit sm:max-w-full lg:max-w-96">
+      <button onClick={press} onMouseDown={(e) => e.preventDefault()} aria-busy={early && !stops} aria-expanded={roaming || !more ? open : undefined} aria-label={`${says}. ${t("tour.open", { seen, all: total })}`} title={t("tour")} className={`${BAR} h-11! max-sm:grow max-sm:justify-center ${split ? "pe-0!" : ""}`}>
+        {goes
+          ? <svg ref={arrow} className={ICON} viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2 20 21 12 16.500 4 21Z" /></svg>
+          : <svg className={`${ICON} ${early && !stops ? "animate-pulse" : ""}`} viewBox="0 0 24 24" fill="#f3c56b" aria-hidden><path d="M12 2.200 15 8.700 22 9.500 16.800 14.300 18.200 21.300 12 17.800 5.800 21.300 7.200 14.300 2 9.500 9 8.700Z" /></svg>}
+        {/* The way to the stop is as wide for every distance, so the buttons beside it stand still. */}
+        {goes
+          ? <><span className="min-w-0 truncate max-xl:hidden">{said}</span><span className="min-w-12 shrink-0 text-center tabular-nums xl:min-w-14 xl:font-medium xl:opacity-85">{far}</span></>
+          : <span className="min-w-0 truncate leading-tight max-[359px]:hidden"><span className="xl:hidden">{seen ? `${seen}/${total}` : t("tour.see")}</span><span className="max-xl:hidden">{says}</span></span>}
+        {!split && <Down open={open} />}
       </button>
         {/* The button flies on to the next stop, so the list has its own. It reaches a little under the name, to be easier to tap. */}
-        {!roaming && more && <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t("tour.five")} title={t("tour.five")} className="relative flex min-h-11 shrink-0 items-center ps-1.5 pe-2 before:absolute before:inset-y-0 before:-start-2 before:end-0 sm:ps-2 sm:pe-3.5"><Down open={open} /></button>}
+        {split && <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t("tour.five")} title={t("tour.five")} className="relative flex min-h-11 shrink-0 items-center ps-1.5 pe-2 before:absolute before:inset-y-0 before:-start-2 before:end-0 sm:ps-2 sm:pe-3.5"><Down open={open} /></button>}
       </div>
-      {open && stops && <section aria-label={t("tour")} className={`absolute top-full mt-1.5 max-h-[min(30rem,70vh)] landscape:max-lg:max-h-[calc(100dvh-9rem)] w-76 overflow-y-auto rounded-lg glass p-2 ${roaming ? "-left-31 lg:left-0" : "left-0"}`}>
+      {open && stops && <section aria-label={t("tour")} className="absolute top-full left-0 mt-1.5 max-h-[min(30rem,70vh)] w-76 overflow-y-auto rounded-lg glass p-2 landscape:max-lg:max-h-[calc(100dvh-5.5rem)]">
         <h2 className="px-2 pt-1 text-xl">{t("tour")}</h2>
         {seen < stops.length && <p className="px-2 pt-1 pb-1 text-[14px] leading-snug opacity-85">{t("tour.intro")}</p>}
         <Stops {...props} onAim={(s) => { props.onAim(s); setOpen(false); }} />

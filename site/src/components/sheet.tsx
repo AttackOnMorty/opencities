@@ -13,7 +13,7 @@ export const heights = ([rem, share]: Middle): Record<Height, string> => ({ clos
 export const HEIGHTS = heights(MAP);
 const ORDER: Height[] = ["closed", "open", "tall"];
 
-/** The top of the phone's panel. Tap it to open or close the panel, or drag it to any of three heights. The short bar is the only sign for both, and a closed panel also shows its title. With `headline` the page keeps its own headline in that spot, open or closed, so the title is only read out. */
+/** The top of the phone's panel. Tap it to open or close the panel, or drag it to any of three heights. The short bar is the only sign for both, and a closed panel also shows its title. With `headline` the page has its own headline in that spot, so the title is only read out. */
 export function Handle({ title, headline, height, onHeight, middle = MAP }: { title: string; headline?: boolean; height: Height; onHeight: (h: Height) => void; middle?: Middle }) {
   const { t } = useText();
   const bar = useRef<HTMLButtonElement>(null), drag = useRef<{ y: number; from: number; last: number; at: number; speed: number } | null>(null), dragged = useRef(false);
