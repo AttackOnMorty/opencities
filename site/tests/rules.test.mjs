@@ -5,7 +5,7 @@ import { asks, RULES_AT, RULES_URL } from "../scripts/kinds.mjs";
 import { undo } from "../src/lib/decide.ts";
 import { change, readNow } from "../src/lib/rule-desk.ts";
 import { itemsNow } from "../src/lib/decisions.ts";
-import { changeOf, letsIn, stopped } from "../src/lib/rules.ts";
+import { changeOf, letsIn, stopped, wouldLetIn } from "../src/lib/rules.ts";
 import { keep, sessionOf } from "../src/lib/sign-in.ts";
 
 // The route names its files as the site does, with "@/", which Node doesn't know.
@@ -195,10 +195,26 @@ async function site(t, h, env = {}) {
   return import(`../src/app/api/rules/route.ts?${++routes}`);
 }
 
-test("with RULES off there is nothing here, and GitHub isn't asked", async (t) => {
+/** What a page that only reads sends. */
+const reading = (cookie = "") => new Request("https://opencities.dev/api/rules", { headers: cookie ? { cookie } : {} });
+test("with RULES off somebody who is signed in sees them, marked as off, and still changes nothing", async (t) => {
+  const h = hub(), { GET, POST } = await site(t, h, { RULES: "off" });
+  // A sign-in without a token is somebody who isn't in Who can merge.
+  for (const cookie of [signedIn(), signedIn({ token: undefined, may: false, writes: false })]) {
+    const r = await GET(reading(cookie)), said = await r.json();
+    assert.deepEqual([r.status, r.headers.get("cache-control"), said.off, said.rules.kinds.map.on, said.everything], [200, "no-store", true, false, ["noor", "sam"]]);
+  }
+  assert.equal((await POST(request({ kind: "map", on: true }))).status, 404);
+  assert.deepEqual(h.wrote, []);
+  assert.equal((await (await site(t, hub(), { RULES: "off", GITHUB_APP_SECRET: undefined })).GET(reading(signedIn()))).status, 404, "and without a sign-in there is nobody");
+  const on = await site(t, hub());
+  assert.equal("off" in await (await on.GET(reading(signedIn()))).json(), false);
+});
+
+test("with RULES off there is nothing here for anybody else, and GitHub isn't asked", async (t) => {
   for (const RULES of [undefined, "", "off", "true"]) {
     const h = hub(), { GET, POST } = await site(t, h, { RULES });
-    for (const r of [await GET(), await POST(request({ kind: "map", on: true }, { cookie: ending() }))]) assert.deepEqual([r.status, await r.text()], [404, ""], String(RULES));
+    for (const r of [await GET(reading()), await GET(reading("__Host-opencities-user=made-up")), await GET(reading(signedIn({ since: Date.now() - 8 * 24 * 3600_000 }))), await POST(request({ kind: "map", on: true }, { cookie: ending() }))]) assert.deepEqual([r.status, await r.text()], [404, ""], String(RULES));
     assert.deepEqual(h.sent, []);
   }
   const bare = await site(t, hub(), { GITHUB_TOKEN: undefined });
@@ -312,6 +328,9 @@ test("a choice says that it lets in only what would land right away", () => {
   const list = [one(1), one(2, { second: true }), one(3, { kinds: ["code", "words"] }), one(4, { author: "mia" }), one(5), one(6, { claude: "unsure" }), one(7, { checks: [] }), one(8, { state: "hold" }), one(9, { helper: "noor" })];
   assert.deepEqual([letsIn(list, now, ["code"]), letsIn(list, now, ["code", "words"]), letsIn(list, now, ["words"])], [[1], [1, 3], []]);
   assert.deepEqual(letsIn(list, { ...now, secondRead: false }, ["code"]), []);
+  // While nothing is on yet, the page says what code would let in once it has its second read.
+  const shown = (more) => wouldLetIn(list, { ...now, secondRead: false, ...more }, ["code", "words"]).map((i) => i.number);
+  assert.deepEqual([shown(), shown({ off: true })], [[], [1, 3]]);
 });
 test("the question before a choice names the pull requests as GitHub has them now, not as the page was opened", async () => {
   const one = (number, more) => ({ number, author: "sam", kinds: ["words"], claude: "pass", checks: ["places", "tests", "build"].map((name) => ({ name, result: "pass" })), second: false, state: "reviewer", why: [], card: null, ...more });

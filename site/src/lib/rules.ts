@@ -3,11 +3,11 @@ import type { Item } from "./decisions.ts";
 import { LONG, REQUIRED, type QueuePull } from "./queue.ts";
 
 // "Don't ask me again" on /dev/queue: which kinds of pull requests land by themselves. scripts/kinds.mjs has the rules, and the merge trains use the same ones. /api/rules reads and changes them.
-// All of it is off, and nothing of it shows, until opencities.dev has the variable RULES set to "on". The trains have a variable of their own on GitHub.
+// All of it is off until opencities.dev has the variable RULES set to "on". Until then the page only shows, to people who are signed in, what each choice would let in. The trains have a variable of their own on GitHub.
 
 export { CHOICES, FIXED, type Choice, type Kind, type Rules, type TakenBack };
-/** What /api/rules says to anybody. `everything` are the lowercase names of those who can merge everything, whose own code may land by itself. Without `secondRead` code always asks, because nothing gives it the second read that it needs. */
-export type RulesNow = { rules: Rules; back: TakenBack[]; everything: string[]; secondRead: boolean };
+/** What /api/rules says to anybody. `everything` are the lowercase names of those who can merge everything, whose own code may land by itself. Without `secondRead` code always asks, because nothing gives it the second read that it needs. `off` says that nothing of it is in effect. */
+export type RulesNow = { rules: Rules; back: TakenBack[]; everything: string[]; secondRead: boolean; off?: true };
 /** One change as the page sends it: a kind, a sentence for Claude that came from a pull request (null takes it away), or one pull request that somebody wants to decide about. */
 export type Change = { kind: Choice; on: boolean } | { known: number; words: string | null } | { first: number; on: boolean };
 /** Why a change wasn't made: nobody is signed in, they can't write to the repository on GitHub, that pull request isn't open, or GitHub didn't take it. */
@@ -53,6 +53,8 @@ const leftBySecond = (p: Pick<QueuePull, "second">, kinds: Kind[]) => !!p.second
 /** Which of these would land by themselves right away if somebody chose these kinds, and don't now. */
 export const letsIn = (list: Item[], now: RulesNow, plus: Choice[]): number[] => list.filter((i) => !["hold", "author", "train"].includes(i.state ?? "") && i.claude === "pass" && REQUIRED.every((name) => i.checks.find((c) => c.name === name)?.result === "pass")
   && !byItself(i, now) && byItself(i, now, plus) && !leftBySecond(i, kindsBy(i, now))).map((i) => i.number);
+/** The same for a list that somebody reads before anything is on: code counts too, as if it had its second read. */
+export const wouldLetIn = (list: Item[], now: RulesNow, plus: readonly Choice[]): Item[] => { const all = new Set(letsIn(list, now.off ? { ...now, secondRead: true } : now, [...plus])); return list.filter((i) => all.has(i.number)); };
 /** The kinds that a Go could stop asking about: those of this pull request that ask now, or null when one of them always does. */
 export function offers(p: { kinds?: FileKind[]; author: string | null }, now: RulesNow): Choice[] | null {
   const kinds = kindsBy(p, now), left = kinds.filter((k): k is Choice => (CHOICES as readonly Kind[]).includes(k));

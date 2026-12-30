@@ -296,7 +296,7 @@ function Happened({ sent, rules, all, landed, live, clock, saw, undone, undoRule
 const landedLive = (m: Merged, live: Now | null) => !!m.commit && !!live?.waiting && !live.waiting.includes(m.commit);
 
 export function ReviewQueue({ b }: { b: Review }) {
-  const { t, count, language } = useText(), { live, down, again } = useLive(b), account = useAccount(), { now: rulesNow, set: setRule } = useRules(), may = !!account?.who?.may && !!b.queue.tip;
+  const { t, count, language } = useText(), { live, down, again } = useLive(b), account = useAccount(), { now: rulesNow, off: rulesOff, set: setRule } = useRules(), may = !!account?.who?.may && !!b.queue.tip;
   const [asking, setAsking] = useState<Decided[] | null>(null), [sent, setSent] = useState<Sent[]>([]);
   const [choices, setChoices] = useState<Record<number, Choice>>({}), [who, setWho] = useState(""), [said, setSaid] = useState<"" | "copied" | "manual">(""), [text, setText] = useState("");
   const [picked, setPicked] = useState<Shown | "">("person"), [open, setOpen] = useState(0), [stay, setStay] = useState<Record<number, Tab>>({}), [how, setHow] = useState<"" | "itself" | "asked">(""), [clock, setClock] = useState(0);
@@ -449,7 +449,7 @@ export function ReviewQueue({ b }: { b: Review }) {
           </select>
         </label>
       </div>
-      {rulesNow && <p className="-mt-3 text-base"><a className={LINK} href={addressIn(language, "/dev/queue/rules")}>{t("dev.rules")}</a></p>}
+      {(rulesNow || (rulesOff && account?.who)) && <p className="-mt-3 text-base"><a className={LINK} href={addressIn(language, "/dev/queue/rules")}>{t("dev.rules")}</a>{rulesOff && <span className="text-muted"> · {t("dev.rules.off")}</span>}</p>}
       {b.cut && <p className="text-base text-muted"><T k="dev.decisions.cut" /></p>}
       {(tab === "landed" || tab === "all") && <Main q={b.queue} />}
       {tab === "auto" && inTab("auto").length > 0 && <p className="text-base text-muted">{t("dev.auto")}</p>}

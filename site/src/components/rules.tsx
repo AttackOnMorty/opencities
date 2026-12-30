@@ -3,10 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SignIn, useAccount } from "@/components/account";
 import { Down } from "@/components/dev";
 import { useText } from "@/components/text";
-import { itemsNow, type Review } from "@/lib/decisions";
+import { REPO } from "@/lib/brand";
+import { itemsNow, type Item, type Review } from "@/lib/decisions";
 import { localeOf, type Key, type Text } from "@/lib/language";
 import { signing, type Locks } from "@/lib/one";
-import { CHOICES, letsIn, mayChoose, standsNow, type Change, type Changed, type Choice, type Kind, type RulesNow } from "@/lib/rules";
+import { CHOICES, letsIn, mayChoose, standsNow, wouldLetIn, type Change, type Changed, type Choice, type Kind, type RulesNow } from "@/lib/rules";
 
 const EVERY = 30_000;
 const isNow = (answer: Changed | null): answer is RulesNow => !!answer && "rules" in answer;
@@ -20,9 +21,9 @@ export async function changeRule(change: Change, post: typeof fetch = fetch, loc
   return reply.json().catch(() => null) as Promise<Changed | null>;
 }
 
-/** The rules as they stand now, refreshed while this page is visible. A successful change replaces them at once. Without an answer the last ones stay, and `down` says that there never was one. */
-export function useRules(): { now: RulesNow | null; down: boolean; set: (change: Change) => Promise<Changed | null> } {
-  const [now, setNow] = useState<RulesNow | null>(null), [down, setDown] = useState(false), alive = useRef(true), rest = useRef(0);
+/** The rules as they stand now, refreshed while this page is visible. A successful change replaces them at once. Without an answer the last ones stay, and `down` says that there never was one. While all of it is off, `off` says so, and only a page that asks with `evenOff` gets what the choices would be. */
+export function useRules(evenOff = false): { now: RulesNow | null; off: boolean; down: boolean; set: (change: Change) => Promise<Changed | null> } {
+  const [now, setNow] = useState<RulesNow | null>(null), [off, setOff] = useState(false), [down, setDown] = useState(false), alive = useRef(true), rest = useRef(0);
   useEffect(() => {
     alive.current = true;
     let timer: ReturnType<typeof setTimeout> | undefined, asking = false;
@@ -30,21 +31,21 @@ export function useRules(): { now: RulesNow | null; down: boolean; set: (change:
       if (asking || document.hidden) return;
       clearTimeout(timer);
       asking = true;
-      const asked = Date.now(), reply = await fetch("/api/rules").catch(() => null), answer = reply?.ok ? await reply.json().catch(() => null) as RulesNow | null : null;
+      const asked = Date.now(), reply = await fetch("/api/rules").catch(() => null), answer = reply?.ok ? await reply.json().catch(() => null) as RulesNow | null : null, isOff = reply?.status === 404 || !!answer?.off;
       // What a change left stays for a while, because another server can keep an older answer for as long as EVERY.
       if (alive.current && asked >= rest.current) {
-        if (answer || reply?.status === 404) setNow(answer);
-        setDown(!answer);
+        if (answer || isOff) { setNow(isOff && !evenOff ? null : answer); setOff(isOff); }
+        setDown(!answer && !isOff);
       }
       asking = false;
-      // 404 means that the rules are off, so it asks again only when somebody comes back to the page.
-      if (alive.current && reply?.status !== 404) timer = setTimeout(ask, EVERY);
+      // While they are off, it asks again only when somebody comes back to the page.
+      if (alive.current && !isOff) timer = setTimeout(ask, EVERY);
     };
     const visible = () => { if (!document.hidden) void ask(); };
     void ask();
     document.addEventListener("visibilitychange", visible);
     return () => { alive.current = false; clearTimeout(timer); document.removeEventListener("visibilitychange", visible); };
-  }, []);
+  }, [evenOff]);
   const set = useCallback(async (change: Change) => {
     rest.current = Infinity;
     const answer = await changeRule(change);
@@ -52,15 +53,16 @@ export function useRules(): { now: RulesNow | null; down: boolean; set: (change:
     if (alive.current && isNow(answer)) setNow(answer);
     return answer;
   }, []);
-  return { now, down: down && !now, set };
+  return { now, off, down: down && !now, set };
 }
 
 /** Names kinds either as headings or inside a sentence, joined in the reader's language. */
 export function kindsText(kinds: readonly Kind[], text: Pick<Text, "t" | "language">, phrase = false): string {
   const locale = localeOf(text.language), names = kinds.map((kind) => text.t(`dev.rules.kind.${kind}`));
   const said = new Intl.ListFormat(locale, { style: "long", type: phrase ? "conjunction" : "unit" }).format(names);
-  return phrase ? said : said.charAt(0).toLocaleUpperCase(locale) + said.slice(1);
+  return phrase ? said : capital(said, text.language);
 }
+const capital = (said: string, language: Text["language"]) => said.charAt(0).toLocaleUpperCase(localeOf(language)) + said.slice(1);
 
 export type RulePlan = { source: number; change: Change };
 export type RuleWork = { key: string; change: Change; sources: number[] };
@@ -96,12 +98,26 @@ function TurnDialog({ pending, close, turn }: { pending: Pending; close: () => v
   );
 }
 
-/** The page that shows and changes every rule. Its server page keeps it out of sight while the feature is off. */
+/** The open pull requests that these kinds would let in now, by name. */
+function Lets({ list }: { list: Item[] }) {
+  const { t } = useText();
+  if (!list.length) return <p className="text-sm text-muted">{t("dev.rules.lets.none")}</p>;
+  return <div className="text-sm"><p className="text-muted">{t("dev.rules.lets")}</p><ul className="mt-1 grid gap-1">{list.map((i) => <li key={i.number}><a className="flex min-h-6 gap-2 text-link no-underline hover:underline" href={`${REPO}/pull/${i.number}`} target="_blank" rel="noopener noreferrer"><span dir="ltr">#{i.number}</span><span className="min-w-0" dir="auto">{i.title}</span></a></li>)}</ul></div>;
+}
+
+/** The page that shows and changes every rule. While all of it is off, it only shows them, to people who are signed in. */
 export function RulesPage({ b }: { b: Review | null }) {
-  const text = useText(), { t, language } = text, account = useAccount(), { now, down, set } = useRules(), may = mayChoose(account?.who);
-  const alive = useRef(true), [busy, setBusy] = useState(""), [error, setError] = useState<Record<string, string>>({}), [said, setSaid] = useState<Record<string, string>>({}), [pending, setPending] = useState<Pending | null>(null);
+  const text = useText(), { t, language } = text, account = useAccount(), { now, off, down, set } = useRules(true), may = !off && mayChoose(account?.who);
+  const alive = useRef(true), [busy, setBusy] = useState(""), [error, setError] = useState<Record<string, string>>({}), [said, setSaid] = useState<Record<string, string>>({}), [pending, setPending] = useState<Pending | null>(null), [items, setItems] = useState<Item[] | null>(b?.items ?? null);
   useEffect(() => () => { alive.current = false; }, []);
-  if (!now) return down ? <Down k="dev.down" /> : null;
+  // The lists follow the queue as often as the rules are read.
+  useEffect(() => {
+    let here = true;
+    if (b && now) void itemsNow(b).then((list) => { if (here) setItems(list); });
+    return () => { here = false; };
+  }, [b, now]);
+  const enter = account?.on && !account.who && <SignIn className="min-h-11 rounded-lg border border-line px-4 py-2 font-semibold text-link no-underline">{t("account.in")}</SignIn>;
+  if (!now) return down ? <Down k="dev.down" /> : off ? <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-5 text-base"><div><h2 className="font-semibold">{t("dev.rules.off")}</h2><p className="text-muted">{t("dev.rules.off.in")}</p></div>{enter}</section> : null;
   const move = async (key: string, change: Change) => {
     setBusy(key); setError((all) => ({ ...all, [key]: "" })); setSaid((all) => ({ ...all, [key]: "" }));
     const answer = await set(change);
@@ -116,19 +132,19 @@ export function RulesPage({ b }: { b: Review | null }) {
     setBusy("");
     if (pulls.length) setPending({ kind, pulls }); else void move(`kind:${kind}`, { kind, on });
   };
-  const rows: Kind[] = [...CHOICES, "new", "others"];
+  const rows: Kind[] = [...CHOICES, "new", "others"], left = CHOICES.filter((kind) => !standsNow(kind, now).on && (off || kind !== "code" || now.secondRead));
   return (
     <div className="ph-no-capture grid gap-5">
       {pending && <TurnDialog pending={pending} close={() => setPending(null)} turn={() => { const kind = pending.kind; setPending(null); void move(`kind:${kind}`, { kind, on: true }); }} />}
       <section className="rounded-xl border border-line bg-surface px-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-5 text-base"><p>{t("dev.rules.who")}</p>{account?.on && !account.who && <SignIn className="min-h-10 rounded-lg border border-line px-4 py-2 font-semibold text-link no-underline">{t("account.in")}</SignIn>}</div>
-        <p className="border-b border-line py-5 text-base text-muted">{t("dev.rules.note")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-5 text-base">{off ? <div><h2 className="font-semibold">{t("dev.rules.off")}</h2><p>{t("dev.rules.off.about")}</p></div> : <p>{t("dev.rules.who")}</p>}{enter}</div>
+        <p className="border-b border-line py-5 text-base text-muted">{t("dev.rules.note")}{items && <> {t("dev.rules.lets.note")}</>}</p>
         <ul>
           {rows.map((kind) => {
             const choice = (CHOICES as readonly Kind[]).includes(kind), fixed = !choice, state = choice ? standsNow(kind as Choice, now) : { on: false, back: null }, rule = choice ? now.rules.kinds[kind as Choice] : null, plain = fixed || !may || (kind === "code" && !now.secondRead), key = `kind:${kind}`;
             return (
               <li key={kind} className="grid min-w-0 gap-2 border-b border-line py-4 last:border-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                <div className="min-w-0"><h2 className="font-semibold">{kindsText([kind], text)}</h2>{state.back ? <p className="text-sm text-muted"><bdi>{t("dev.rules.back", { number: state.back })}</bdi></p> : rule?.by && rule.at ? <p className="text-sm text-muted"><bdi>{t("dev.rules.by", { who: `@${rule.by}`, when: date(language, rule.at) })}</bdi></p> : null}</div>
+                <div className="min-w-0"><h2 className="font-semibold">{kindsText([kind], text)}</h2>{state.back ? <p className="text-sm text-muted"><bdi>{t("dev.rules.back", { number: state.back })}</bdi></p> : rule?.by && rule.at ? <p className="text-sm text-muted"><bdi>{t("dev.rules.by", { who: `@${rule.by}`, when: date(language, rule.at) })}</bdi></p> : null}{kind === "code" && <p className="text-sm text-muted">{t("dev.rules.second")}</p>}{items && choice && !state.on && (off || kind !== "code" || now.secondRead) && <Lets list={wouldLetIn(items, now, [kind as Choice])} />}</div>
                 {plain ? <p className="text-sm text-muted">{t(state.on ? "dev.rules.itself" : "dev.rules.asks")}</p> : (
                   <div className="flex min-h-10 w-fit overflow-hidden rounded-lg border border-line" role="group" aria-label={kindsText([kind], text)}>
                     {([false, true] as const).map((on) => <button key={String(on)} type="button" aria-pressed={state.on === on} disabled={busy === key} onClick={() => void choose(kind as Choice, on)} className="min-h-10 px-3 text-sm font-medium focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-link aria-pressed:bg-ink aria-pressed:text-page disabled:opacity-50">{t(on ? "dev.rules.itself" : "dev.rules.asks.short")}</button>)}
@@ -138,6 +154,7 @@ export function RulesPage({ b }: { b: Review | null }) {
               </li>
             );
           })}
+          {items && left.length > 1 && <li className="grid gap-2 py-4"><h2 className="font-semibold">{capital(t("dev.rules.lets.all"), language)}</h2><Lets list={wouldLetIn(items, now, left)} /></li>}
         </ul>
       </section>
       {now.rules.known.length > 0 && (

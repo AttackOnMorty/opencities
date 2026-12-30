@@ -4,7 +4,7 @@ import { changeOf, type Changed, type RulesNow } from "@/lib/rules";
 import { appOf, fresh, keep, ownPage, sessionOf } from "@/lib/sign-in";
 
 // "Don't ask me again" on /dev/queue: reads and changes which pull requests land by themselves. See lib/rule-desk.ts.
-// Anybody may read that, because it is all public on GitHub. Only our own pages may change it, and only for somebody who is signed in and can write to the repository on GitHub.
+// Anybody may read that, because it is all public on GitHub. While RULES is off, only people who are signed in get it, marked as off, and nobody can change it. Only our own pages may change it, and only for somebody who is signed in and can write to the repository on GitHub.
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const QUIET = { "Cache-Control": "no-store" }, no = (status: number) => new Response(null, { status, headers: QUIET });
@@ -27,10 +27,11 @@ function current(): Promise<RulesNow> {
 /** Replaces what was kept after a change, or forgets it when GitHub may have taken the change without saying so. */
 const remember = (now: RulesNow | null) => { kept = now && { at: Date.now(), now }; asking = null; };
 
-export async function GET() {
-  if (off()) return no(404);
+export async function GET(request: Request) {
+  const isOff = off();
+  if (isOff && !sessionOf(request, appOf())) return no(404);
   if (!process.env.GITHUB_TOKEN) return no(503);
-  try { return Response.json(await current(), { headers: QUIET }); }
+  try { const now = await current(); return Response.json(isOff ? { ...now, off: true } : now, { headers: QUIET }); }
   catch (e) { console.warn(`/api/rules: ${(e as Error).message}`); return no(503); }
 }
 
