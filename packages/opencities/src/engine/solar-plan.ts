@@ -197,14 +197,14 @@ export function standing(ring: P[], where: string, latitude: number, ground: Gro
 type Known = { name?: string; use?: string };
 const HOMES = /^(house|residential|detached|semidetached_house|semi|terrace|bungalow|villa|cabin)$/;
 /** One building as it is drawn: its number, id and outline, its height, and how to make its shape. */
-type House = { key: string; number: number; id: string | 0; ring: P[]; high: number; plain: boolean; home: boolean; make: () => THREE.BufferGeometry };
+type House = { key: string; number: number; id: string | 0; ring: P[]; high: number; /** Whether the viewer furnishes its flat roofs near the camera, unless they have panels. */ furnished: boolean; home: boolean; make: () => THREE.BufferGeometry };
 
 /** Everything that the map draws as a building of its own, square by square. */
 function housesOf(spots: Spot[], rows: Map<string, Rows>, details: Map<string, Part[]>, ground: Ground, look: Look) {
   const houses: House[] = [], ringOf = (flat: number[]): P[] => pairs(flat).map((p) => [p.x, p.y]), box = (ring: P[]) => { const s = sizeOf(ring); return s >= 45 && s <= 450; };
   for (const { key } of spots) {
     const own = rows.get(key)!;
-    for (const [number, id, height, ...flat] of own.b) { const ring = ringOf(flat); houses.push({ key, number, id, ring, high: height / 2, plain: true, home: box(ring) && height <= 18, make: () => buildingGeometry({ buildings: [[id, height, ...flat]], stadiums: [] }, ground, () => 0, look, [number]) }); }
+    for (const [number, id, height, ...flat] of own.b) { const ring = ringOf(flat); houses.push({ key, number, id, ring, high: height / 2, furnished: true, home: box(ring) && height <= 18, make: () => buildingGeometry({ buildings: [[id, height, ...flat]], stadiums: [] }, ground, () => 0, look, [number]) }); }
     for (const list of [own.t, own.p]) {
       const groups = new Map<number, Part[]>();
       for (const p of list) { const g = groups.get(p[8]); if (g) g.push(p); else groups.set(p[8], [p]); }
@@ -212,7 +212,7 @@ function housesOf(spots: Spot[], rows: Map<string, Rows>, details: Map<string, P
         // Up close people see every section of a detailed building, so its panels lie on those.
         const parts = details.get(String(light[0][9])) ?? light;
         const rings = parts.map((p) => ringOf(p.slice(10) as number[])), high = Math.max(...parts.map((p) => p[0])) / 2;
-        rings.forEach((ring, i) => houses.push({ key, number, id: parts[0][9], ring, high, plain: false, home: !i && parts.length === 1 && box(ring) && high <= 12 && parts[0][2] !== 2 && !parts[0][1], make: () => partGeometry(parts, () => 0, ground, look) }));
+        rings.forEach((ring, i) => houses.push({ key, number, id: parts[0][9], ring, high, furnished: list === own.p, home: !i && parts.length === 1 && box(ring) && high <= 12 && parts[0][2] !== 2 && !parts[0][1], make: () => partGeometry(parts, () => 0, ground, look) }));
       }
     }
   }
@@ -267,7 +267,7 @@ export function planSolar({ map, center, spots, rows, details = new Map(), groun
   };
   const put = (key: string, list: Sheet[]) => { const own = sheets.get(key); if (own) own.push(...list); else sheets.set(key, [...list]); };
   const counts = { roofs: 0, ground: 0, missed: 0, likely: 0, homes: 0 };
-  const settle = (h: House, list: Sheet[]) => { put(h.key, list); const own = done.get(name(h)); if (own) own.push(...list); else done.set(name(h), [...list]); if (h.plain) on.add(h.number); };
+  const settle = (h: House, list: Sheet[]) => { put(h.key, list); const own = done.get(name(h)); if (own) own.push(...list); else done.set(name(h), [...list]); if (h.furnished) on.add(h.number); };
   /** What a home usually has: 10 to 26 panels. */
   const usual = (seed: number) => 10 + Math.floor(17 * rollOf(seed, 883));
 

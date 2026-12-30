@@ -1,6 +1,6 @@
 // The list of a place's solar panels, as the site keeps it and the viewer reads it.
 
-/** What the viewer reads, by the square that each building belongs to. What stands on the ground is under "". `on` holds the numbers of plain buildings with panels, which get nothing else on their roof. */
+/** What the viewer reads, by the square that each building belongs to. What stands on the ground is under "". `on` holds the numbers of plain and detailed buildings with panels, which get nothing else on their roof. */
 export type SolarFile = { squares: Record<string, number[]>; on: number[] };
 /** One flat rectangle of panels side by side, or a steel post. Meters and radians, in the scene. `face` is the compass direction it faces, and `tilt` is 0 when it lies flat. */
 export type Sheet = { x: number; y: number; z: number; face: number; tilt: number; across: number; up: number; cols: number; rows: number; kind: number };

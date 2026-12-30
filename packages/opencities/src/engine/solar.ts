@@ -101,7 +101,7 @@ export function buildSolar(data: SolarFile, skin: Skin, bySquare = false) {
   }
   return {
     group,
-    /** Numbers of the plain buildings with panels. */
+    /** Numbers of the buildings with panels whose roofs would otherwise get other things. */
     on: new Set(data.on),
     show(has: (square: string) => boolean) { for (const { key, mesh } of meshes) mesh.visible = !key || has(key); },
     dispose() { for (const { mesh } of meshes) mesh.geometry.dispose(); box.dispose(); paint.dispose(); },

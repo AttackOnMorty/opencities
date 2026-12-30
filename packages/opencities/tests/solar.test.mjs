@@ -57,6 +57,12 @@ test("panels on a flat roof stand in rows on it, inside their outline, and lean 
   }
   assert.deepEqual(file.on, [0]);
 });
+test("a detailed building with panels is listed too, so the viewer puts nothing else on it", () => {
+  const over = [way(1, { ...SUN, location: "roof" }, rect(2, 2, 12, 10))], part = [[12, 0, 0, 4, 0, 0, "", "", 5, "w7", ...rect(0, 0, 17, 14).flat().map((v) => v * 2)]];
+  const { file, counts } = plan(over, [], {}, part);
+  assert.equal(counts.roofs, 1);
+  assert.deepEqual(file.on, [5]);
+});
 test("south of the equator panels face north", () => {
   const roof = planesOf([-9, 5, -9, 9, 5, -9, 9, 5, 9, -9, 5, 9], [0, 2, 1, 0, 3, 2]);
   assert.ok(likely(roof, -33, 0, 1, 12).every((s) => Math.cos(s.face) > 0.99));
