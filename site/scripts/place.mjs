@@ -8,6 +8,7 @@ import { piecesOf } from "../../packages/opencities/src/builder/about.mjs";
 import { boatsOf } from "../../packages/opencities/src/builder/boats.mjs";
 import { yardsOf } from "../../packages/opencities/src/builder/yards.mjs";
 import { addSites } from "../../packages/opencities/src/builder/sites.mjs";
+import { settleWater } from "../../packages/opencities/src/builder/water.mjs";
 import { placeLandmarks } from "../../packages/opencities/src/builder/tour.mjs";
 import { applyEdits, flatten, howKnown, withoutBuildings } from "../../packages/opencities/src/engine/data.ts";
 import { smallOnes } from "../../packages/opencities/src/engine/heavy.ts";
@@ -45,9 +46,11 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
     raw = Buffer.from(JSON.stringify(data));
     files.set("scene.json", raw);
   }
+  // The water lies level before anything is placed by it.
+  const ships = new Set(read("models").filter((m) => m.afloat).map((m) => m.id)), away = flatten(place.center), calm = settleWater(data, (name) => ships.has(name), place.hillsInWater?.map(({ at, radius }) => [...away(at).map((v) => v / 2), radius]));
   // Draw and drive on the same road in both the squares and the whole-map fallback.
   const sites = addSites(folder, place, data, groundOf);
-  const scene = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) || sites || buried.length ? JSON.stringify(data) : raw;
+  const scene = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) || sites || calm || buried.length ? JSON.stringify(data) : raw;
   if (scene !== raw) files.set("scene.json", scene);
   if (near.length) {
     const here = new Set([...data.buildings.map((b) => b[0]), ...(data.parts ?? []).map((p) => p[9])]);
