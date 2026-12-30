@@ -102,7 +102,7 @@ export function FreeHint({ show, onDone }: { show: boolean; onDone: () => void }
   useEffect(() => { if (!show) return; const t = setTimeout(() => done.current(), 20_000); return () => clearTimeout(t); }, [show]);
   if (!here) return null;
   return (
-    <div className={`pointer-events-none absolute inset-x-3 bottom-56 z-40 flex justify-center transition-opacity duration-300 motion-reduce:transition-none pointer-coarse:bottom-50 ${clear ? "opacity-100" : "opacity-0"}`}>
+    <div className={`pointer-events-none absolute inset-x-3 bottom-56 z-40 flex justify-center transition-opacity duration-300 motion-reduce:transition-none pointer-coarse:bottom-68 landscape:short:bottom-50 ${clear ? "opacity-100" : "opacity-0"}`}>
       <div className="flex max-w-md items-center gap-2 rounded-xl bg-white py-1.5 ps-4 pe-1.5 text-[16px] leading-snug font-semibold text-black shadow-2xl">
         <p role="status">{t("guide.free")}</p>
         <button onClick={onDone} onMouseDown={(e) => e.preventDefault()} className="pointer-events-auto min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-medium text-black/70 underline underline-offset-2 hover:text-black">{t("walk.close")}</button>
