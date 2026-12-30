@@ -1,6 +1,7 @@
 // Building heights and trees that cities publish themselves. Heights are used only for buildings whose height the map doesn't have.
 import { readdirSync } from "node:fs";
 import { isUndrawn } from "./undrawn.mjs";
+import { leavesStreets, overBridge } from "./paved.mjs";
 import { addFrance } from "./france.mjs";
 import { boxOf, inside, METERS, middle } from "./geo.mjs";
 
@@ -44,11 +45,21 @@ export const finerIn = (center) => cityAt(center)?.finer ?? null;
 /** Whether tall trees lean over this city's homes, and its scan doesn't tell them from roofs. */
 export const isWooded = (center) => Boolean(cityAt(center)?.wooded);
 
+/** Buildings that a scan only sees as branches, by map id, where the map's own height is better. Only `npm run measure` uses it. */
+export const underTreesIn = (center) => new Set(cityAt(center)?.underTrees);
+
 /** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
 export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
+/** Squares whose 3D model has its own benches and bins, as outlines of [latitude, longitude], so roaming doesn't add them again. */
+export const furnishedIn = (center) => cityAt(center)?.furnished ?? [];
+/** A city's own list of its litter bins, in place of the map's. */
+export const binsIn = (center) => cityAt(center)?.bins ?? null;
+
+/** Optional rules for seats already in models and missing bench bearings. */
+export const furnitureIn = ({ center, id }, folder) => cityAt(center)?.furniture?.(folder, id);
 /** Whether lawns that the map draws as a relation, with gaps for roads and buildings, are read too. */
 export const lawnsIn = (center) => Boolean(cityAt(center)?.lawns);
 
@@ -76,14 +87,27 @@ export const serviceStreetsIn = (center) => cityAt(center)?.serviceStreets ?? nu
 /** The sizes of a sharper photo of the middle of this city, for computers and phones, in pixels. */
 export const closerPhotoIn = (center) => cityAt(center)?.closerPhoto ?? null;
 
-/** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide, unless the line has a `width`. */
+/** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide, unless the line has a `width`. Only bridges with a name are read from the map, so a line with a `name` of its own adds the path that the map leaves nameless. */
 export function measuredPaths(center, ways) {
   const lines = cityAt(center)?.footbridges;
+  for (const [id, { name }] of Object.entries(lines ?? {})) if (name && !ways.some((w) => w.type === "way" && w.id === +id)) ways.push({ type: "way", id: +id, tags: { highway: "footway", bridge: "yes", name } });
   if (lines) for (const way of ways) if (lines[way.id] && way.type === "way") {
     way.geometry = lines[way.id].map(([lat, lon]) => ({ lat, lon }));
     way.tags = { ...way.tags, across: lines[way.id].width ?? 3 };
     delete way.nodes;
   }
+}
+
+/** Whether walking streets and squares get paving where the map says they are paved with stones, and only there. */
+export const pavesWalks = (center) => Boolean(cityAt(center)?.paved);
+
+/** Tells which ways are no streets for cars there, because `street.json` paves them. It only tells, and the ways stay in the map, so the houses on the two sides of such a street stay apart.
+ * They also stay among the roads, marked with `asWalked`, so a bridge over one is worked out as before.
+ * One that the roads raise as a bridge is still a street, also where only a contributed bridge says so. `known` are those bridges, and `p` is the map's projection. */
+export function pavedWalkIn(center, known = [], p) {
+  if (!pavesWalks(center)) return () => false;
+  const bridged = overBridge(known, p);
+  return (way) => leavesStreets(way.tags) && !bridged(way);
 }
 
 /** The same footbridges for `heightsAlong`, as if each were a model with a measured road. `low` is the map's zero above the sea. */
@@ -96,6 +120,8 @@ export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
 /** Whether the smallest of those blocks keep four corners. Without it, some come out as thin triangles. */
 export const squareBlocks = (center) => Boolean(cityAt(center)?.square);
+/** How far those blocks may be made plainer, for a wide city that would take too much graphics memory. */
+export const lighterBlocks = (center) => cityAt(center)?.lighter;
 
 /** How many mapped trees are drawn, where that is more than usual. */
 export const mostTreesIn = (center) => cityAt(center)?.mostTrees;
@@ -223,8 +249,8 @@ export function towers(tags, line, m) {
 
 /** Adds the city's height to buildings without one. Returns the city's credit line, or null if nothing was added. */
 export async function addRecords(buildings, center, box, country, say, drawn = [], ground = []) {
-  if (country === "fr") return addFrance(buildings, center, box);
   const city = cityAt(center);
+  if (country === "fr") { const got = await addFrance(buildings, center, box); city?.houseRoofs?.(buildings); return got; }
   if (!city) return null;
   if (city.clay) for (const b of buildings) b.clay = city.clay(b.tags ?? {}, lineOf(b), b.id);
   // Heights measured inside each outline on the map.
