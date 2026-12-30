@@ -369,7 +369,6 @@
     "use": "restaurant"
   },
   "w177911481": {
-    "name": "Naresh Giri",
     "use": "residential"
   },
   "w177949336": {
@@ -619,12 +618,10 @@
     "use": "hospital"
   },
   "w181675679": {
-    "name": "Raju Gajurel",
     "height": 10.8,
     "use": "residential"
   },
   "w181675688": {
-    "name": "Binod Gajurel",
     "use": "residential"
   },
   "w181689163": {
@@ -1137,9 +1134,6 @@
     "name": "Al Zarafa Human Resource Consultant",
     "website": "http://alzarafagroup.com/home.html"
   },
-  "w193293240": {
-    "name": "Shreyam adhikari"
-  },
   "w193295133": {
     "name": "International College Of Hotel Management And Tourism",
     "use": "college"
@@ -1505,9 +1499,6 @@
   "w198133266": {
     "name": "Nextmorse Technologies Pvt. Ltd.",
     "use": "office"
-  },
-  "w198405604": {
-    "name": "Shambhu Ghar"
   },
   "w198407521": {
     "name": "JHS Analytic",
@@ -2654,7 +2645,6 @@
     "use": "house"
   },
   "w206579346": {
-    "name": "Rajendra",
     "use": "house"
   },
   "w206617725": {
@@ -3219,7 +3209,6 @@
   "w208812198": {
     "name": "Natural History Museum",
     "use": "museum",
-    "website": "http://nhmnepal@edu.np",
     "wikidata": "Q6980524"
   },
   "w208822782": {
@@ -3246,7 +3235,6 @@
     "website": "https://pranamaya-yoga.com/"
   },
   "w209310484": {
-    "name": "kr shakya",
     "use": "house"
   },
   "w209312007": {
@@ -3453,7 +3441,6 @@
     "use": "cafe"
   },
   "w210323388": {
-    "name": "Khokhali_Residence",
     "height": 2.7,
     "use": "residential"
   },
@@ -3467,9 +3454,6 @@
     "name": "Raju Kanaiya Shop",
     "height": 3,
     "use": "retail"
-  },
-  "w210324774": {
-    "name": "Shyam_Das_Shrestha_Residence_1"
   },
   "w210327998": {
     "name": "KMC Ward no.7 office",
@@ -3519,10 +3503,6 @@
   },
   "w210579733": {
     "name": "Kathmandu B&B Inn"
-  },
-  "w210579744": {
-    "name": "Karna Raj Singh Dongol",
-    "website": "http://www.dongol.site50.net/"
   },
   "w210579756": {
     "name": "Buddha Tea Shop",
@@ -8840,9 +8820,6 @@
   "w238272285": {
     "name": "Eastern Networks Pvt. Ltd"
   },
-  "w238274246": {
-    "name": "Khatri 1"
-  },
   "w238274262": {
     "name": "Sagar notary club"
   },
@@ -9879,7 +9856,6 @@
     "use": "school"
   },
   "w252420891": {
-    "name": "Rumah Rai Villa",
     "height": 14.2,
     "use": "house"
   },
@@ -9902,7 +9878,6 @@
     "website": "https://www.photocircle.com.np/"
   },
   "w255353228": {
-    "name": "Mr. Ramesh Acharya",
     "use": "house"
   },
   "w255634474": {
@@ -10085,7 +10060,6 @@
     "name": "GunGun Bazzar"
   },
   "w293272935": {
-    "name": "Suman Parajuli lives here",
     "use": "house"
   },
   "w293841355": {
@@ -10230,7 +10204,6 @@
     "use": "school"
   },
   "w301227620": {
-    "name": "Megha's Temporary Huse",
     "use": "house"
   },
   "w301606731": {
@@ -10333,7 +10306,6 @@
     "name": "bike repair shop"
   },
   "w304674449": {
-    "name": "Amatya homes",
     "use": "house"
   },
   "w304684945": {
@@ -10484,12 +10456,10 @@
     "use": "residential"
   },
   "w319082281": {
-    "name": "Rajan",
     "height": 7.4,
     "use": "residential"
   },
   "w320633515": {
-    "name": "Mathura Aawas",
     "use": "house"
   },
   "w322192577": {
@@ -10603,7 +10573,6 @@
     "use": "public"
   },
   "w326499217": {
-    "name": "Kunwar Bhawan",
     "use": "residential"
   },
   "w326870562": {
@@ -10931,7 +10900,6 @@
     "use": "place_of_worship"
   },
   "w340376842": {
-    "name": "Akal Das Maharjan",
     "height": 10.8,
     "use": "house"
   },
@@ -10952,7 +10920,6 @@
     "name": "Office Dealers Pvt Ltd"
   },
   "w340481000": {
-    "name": "Pappu",
     "height": 10.8
   },
   "w340488314": {
@@ -11065,7 +11032,6 @@
     "name": "Berry Beautik"
   },
   "w341121345": {
-    "name": "kale",
     "use": "house"
   },
   "w341121352": {
@@ -11240,14 +11206,12 @@
     "use": "restaurant"
   },
   "w341962691": {
-    "name": "चुतिया",
     "height": 10.8
   },
   "w341964792": {
     "name": "Dhokasi Galincha Karkhana"
   },
   "w342157368": {
-    "name": "House of Dr. Kamal K. Joshi",
     "use": "house"
   },
   "w342273190": {
@@ -11567,7 +11531,6 @@
     "use": "house"
   },
   "w372154346": {
-    "name": "Anish",
     "height": 14.2,
     "use": "house"
   },
@@ -11702,7 +11665,6 @@
     "name": "Nepal SBI Bank Limited, Corporate Office"
   },
   "w435178473": {
-    "name": "pradeep puri",
     "use": "house"
   },
   "w435178992": {
@@ -11720,7 +11682,6 @@
     "use": "house"
   },
   "w435232617": {
-    "name": "geeta limbu",
     "use": "house"
   },
   "w435283897": {
@@ -12480,7 +12441,6 @@
     "use": "college"
   },
   "w618705588": {
-    "name": "Ishu Mainali",
     "height": 11,
     "use": "house"
   },
@@ -12780,14 +12740,12 @@
     "use": "college"
   },
   "w663776948": {
-    "name": "Prabati Laudari",
     "height": 14.2
   },
   "w668394839": {
     "name": "Ranjana Trade Center"
   },
   "w671965327": {
-    "name": "Maskey Sadan",
     "use": "house"
   },
   "w673703510": {
@@ -12823,7 +12781,6 @@
     "use": "garage"
   },
   "w697105923": {
-    "name": "Alin C. Shakya",
     "height": 6,
     "use": "house"
   },
@@ -13089,9 +13046,6 @@
     "name": "Thela wala",
     "use": "food_court"
   },
-  "w914682241": {
-    "name": "niraula nivas"
-  },
   "w914682853": {
     "name": "Hotel International",
     "use": "commercial"
@@ -13197,9 +13151,6 @@
   "w917444726": {
     "name": "Bishnudevi Hospital",
     "use": "hospital"
-  },
-  "w917638898": {
-    "name": "Poudel's"
   },
   "w919635350": {
     "name": "Ideal Corporate Solutions Pvt. Ltd",
@@ -13429,12 +13380,10 @@
     "use": "house"
   },
   "w1092110154": {
-    "name": "sathi ko ghar",
     "height": 21,
     "use": "house"
   },
   "w1092115760": {
-    "name": "Pushpa Bhawan",
     "height": 15.9,
     "use": "house"
   },
@@ -13512,11 +13461,9 @@
     "use": "house"
   },
   "w1135895905": {
-    "name": "ipshahome",
     "use": "house"
   },
   "w1147309105": {
-    "name": "Samir",
     "height": 7.4,
     "use": "house"
   },
@@ -13680,7 +13627,6 @@
     "height": 30
   },
   "w1209466038": {
-    "name": "RK_H3",
     "height": 13.5,
     "use": "house"
   },
@@ -13733,7 +13679,6 @@
     "height": 10.8
   },
   "w1279552991": {
-    "name": "Bajracharya Residency",
     "height": 17.6,
     "use": "house"
   },
@@ -14086,7 +14031,6 @@
     "use": "school"
   },
   "r2750457": {
-    "name": "Shashi Bhawan",
     "use": "house"
   },
   "r2783649": {
