@@ -16,7 +16,7 @@ import type { Part } from "./parts.ts";
 import { applyEdits, type Business, type Edits, type Facts, flatten, howKnown, type Landmark, type Place, type Sight } from "./data.ts";
 import { readFacts } from "./facts.ts";
 import { HOURS, type Time } from "./light.ts";
-import { hourAt, moved, nameOf, type Sun, sunAt } from "./sun.ts";
+import { hourAt, moonAt, moved, nameOf, nightAt, type Sun, sunAt } from "./sun.ts";
 import { apart, beside, blocksOf, holds, only, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
 import { awaited, caughtUp, drawing, prepare as prepareFor, taking } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
@@ -1519,14 +1519,14 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     },
     /** Tints every building by how much is known about it. */
     needsHelp(show: boolean) { city.setHelp(show); next?.setHelp(show); wake(); },
-    /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
+    /** Moves the sun, or brings out the city's lights and the moon in the phase it has today. Places open in the afternoon. */
     /** A date brings the sun, or the night, that this place has at that moment. Give a new one every minute to follow the sun. It says which time of day that is most like. */
     time(t: Time | Date): Time {
       const sun = t instanceof Date ? sunAt(t, ...place.center) : null;
       // It moves a degree in four minutes, and every step draws all shadows again.
       if (sun && followed && moved(sun, followed) < 1) return nameOf(sun);
       followed = sun;
-      const hour = sun ? hourAt(sun) : HOURS[t as Time];
+      const hour = sun ? hourAt(sun, moonAt(t as Date, ...place.center)) : t === "night" ? nightAt(new Date()) : HOURS[t as Time];
       city.setTime(hour); next?.setTime(hour); wake();
       return sun ? nameOf(sun) : t as Time;
     },

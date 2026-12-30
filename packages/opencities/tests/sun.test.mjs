@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildLight, HOURS } from "../src/engine/light.ts";
-import { hourAt, moved, overcast, sunAt } from "../src/engine/sun.ts";
+import { hourAt, moonAt, moved, nightAt, overcast, sunAt } from "../src/engine/sun.ts";
 
 const near = (got, high, way, name) => { assert.ok(Math.abs(got.high - high) < 0.3, `${name}: ${got.high}`); if (way !== null) assert.ok(Math.abs(((got.way - way + 540) % 360) - 180) < 0.6, `${name}: ${got.way}`); };
 test("the sun stands where geometry says it must", () => {
@@ -50,4 +50,27 @@ test("a sun that creeps never fades out, and one that jumps does", () => {
 test("only a nearly closed sky turns gray", () => {
   assert.deepEqual([null, 0, 0.5, 0.75].map(overcast), [0, 0, 0, 0]);
   assert.ok(overcast(0.9) > 0.3 && overcast(1) === 0.8);
+});
+const ball = (lamp, disc) => { const size = Math.hypot(...disc) * Math.hypot(...lamp); return (1 - (lamp[0] * disc[0] + lamp[1] * disc[1] + lamp[2] * disc[2]) / size) / 2; };
+test("the moon is where the almanac says, and as full", () => {
+  // Total eclipses put the moon in front of the sun, or right across from it: April 8, 2024 in Mazatlán, and March 14, 2025.
+  const eclipse = new Date("2024-04-08T18:09:00Z"), dark = new Date("2025-03-14T06:59:00Z");
+  assert.ok(moved(sunAt(eclipse, 23.24, -106.42), moonAt(eclipse, 23.24, -106.42)) < 0.6);
+  assert.ok(moved(sunAt(dark, 0, 0), moonAt(dark, 0, 0)) > 178);
+  // Quarters: first on January 6, 2025 at 23:56 and last on January 21 at 20:31.
+  for (const [day, side] of [["2025-01-06T23:56:00Z", -1], ["2025-01-21T20:31:00Z", 1]]) {
+    const night = nightAt(new Date(day)), share = ball(night.lamp, night.disc);
+    assert.ok(Math.abs(share - 0.5) < 0.02, `${day}: ${share}`);
+    assert.equal(Math.sign(night.lamp[0]), side, "a growing moon is lit from the west, a shrinking one from the east");
+  }
+  assert.ok(ball(nightAt(dark).lamp, HOURS.night.disc) > 0.99);
+  assert.ok(ball(nightAt(eclipse).lamp, HOURS.night.disc) < 0.01);
+});
+test("a live night has the real moon, or none", () => {
+  const full = hourAt({ high: -40, way: 0 }, { high: 40, way: 180 }), none = hourAt({ high: -40, way: 0 }, { high: -20, way: 90 });
+  assert.ok(full.disc[1] > 0.6 && ball(full.lamp, full.disc) > 0.99);
+  assert.ok(none.disc[1] < 0 && none.glare.every((v) => v === 0));
+  assert.deepEqual([none.beam, none.shade], [HOURS.night.beam, HOURS.night.shade], "streets stay as light as they were");
+  // The moon's light never comes from below, or from so low that shadows cross the city.
+  assert.ok(hourAt({ high: -40, way: 0 }, { high: 2, way: 90 }).sun[1] > 0.4);
 });

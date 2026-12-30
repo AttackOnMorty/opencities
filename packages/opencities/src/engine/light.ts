@@ -21,6 +21,8 @@ export type Hour = {
   lit: number;
   /** The disc is the moon. */
   moon?: boolean;
+  /** Where the sun stands that shines on the moon, which gives the moon its phase. Without it the moon is full. */
+  lamp?: Spot;
   /** The sun's height in degrees, when the disc doesn't say it, as at night. */
   rise?: number;
   morning?: boolean;
@@ -45,7 +47,7 @@ export function buildLight() {
   const start = HOURS.afternoon;
   const uniforms = {
     uSky: { value: color(start.sky) }, uMid: { value: color(start.mid) }, uHorizon: { value: color(start.horizon) },
-    uSun: { value: at(start.sun).normalize() }, uDisc: { value: at(start.disc).normalize() },
+    uSun: { value: at(start.sun).normalize() }, uDisc: { value: at(start.disc).normalize() }, uLamp: { value: at(start.disc).normalize().negate() },
     uBeam: { value: at(start.beam) }, uShade: { value: at(start.shade) }, uGround: { value: at(start.ground) }, uGlare: { value: at(start.glare) },
     uDark: { value: start.dark }, uNight: { value: start.night },
     uDome: { value: null as THREE.Texture | null }, uAir: { value: 0 },
@@ -54,7 +56,7 @@ export function buildLight() {
   let hour: Hour = start, turned = true, up = 1, dark = start.dark;
   const u = uniforms;
   let crept = false;
-  const place = () => { u.uSun.value.set(...hour.sun).normalize(); u.uDisc.value.set(...hour.disc).normalize(); beam.set(...hour.beam); glare.set(...hour.glare); dark = hour.dark; crept = false; };
+  const place = () => { u.uSun.value.set(...hour.sun).normalize(); u.uDisc.value.set(...hour.disc).normalize(); if (hour.lamp) u.uLamp.value.set(...hour.lamp).normalize(); else u.uLamp.value.copy(u.uDisc.value).negate(); beam.set(...hour.beam); glare.set(...hour.glare); dark = hour.dark; crept = false; };
   return {
     uniforms,
     /** Takes the color of the air from the drawn sky, so what is far away fades into the sky behind it. */
