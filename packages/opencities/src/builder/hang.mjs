@@ -16,20 +16,27 @@ const holds = (ring, [x, y]) => ring.reduce((inside, [a, b], i) => { const [c, d
 
 /** A road that hangs this much lower than its bridge says, in meters, was only a guess. */
 const LOW = 8;
+/** Bridges count their heights from the map's lowest ground. After `npm run measure`, everything on a map counts from the sea, so this is how high its lowest ground is then, in meters. */
+export function floorOf(hills) {
+  if (hills?.low !== 0) return 0;
+  let up = 0, least = Infinity;
+  for (const step of hills.steps) { up += step; if (up < least) least = up; }
+  return Math.max(0, least / 10);
+}
 /** The steepest that a road comes down from a bridge that was raised. */
 const SLOPE = 0.04;
 /** Lifts the roads of a bridge that a map without heights drew too low, as over a deep valley or a wide river. They come down again beyond both ends. */
 export function liftRoads(scene, b, center) {
   const { to } = project(center), at = beside(b, to), [, , long] = at([0, 0]), mid = b.ends.map(([lat, lon]) => to({ lat, lon })).reduce((p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
-  const road = roadHeights(scene.decks ?? [])(mid, b.width / 2 + 20);
-  if (road === null || road > b.deck - LOW) return 0;
+  const high = b.deck + floorOf(scene.hills), road = roadHeights(scene.decks ?? [])(mid, b.width / 2 + 20);
+  if (road === null || road > high - LOW) return 0;
   let lifted = 0;
   for (const d of scene.decks) {
     const points = Array.from({ length: (d.length - 1) / 3 }, (_, i) => at([d[1 + i * 3], d[2 + i * 3]]));
     // Its own road runs along most of it. One that passes below it doesn't.
     const own = points.slice(1).reduce((n, [s, m], i) => { const [r, k] = points[i]; return Math.max(m, k) < b.width / 2 + 20 ? n + Math.max(0, Math.min(long, Math.max(r, s)) - Math.max(0, Math.min(r, s))) : n; }, 0);
     if (d[0] < 2 || own < long / 2) continue;
-    points.forEach(([s], i) => { const z = Math.round((b.deck - Math.max(0, -s, s - long) * SLOPE) * 2); if (z > d[3 + i * 3]) d[3 + i * 3] = z; });
+    points.forEach(([s], i) => { const z = Math.round((high - Math.max(0, -s, s - long) * SLOPE) * 2); if (z > d[3 + i * 3]) d[3 + i * 3] = z; });
     lifted++;
   }
   return lifted;
@@ -38,7 +45,7 @@ export function liftRoads(scene, b, center) {
 /** The scene with these bridges drawn on it. What stood there for them goes: their old cables and ropes, and the plain blocks of their towers. */
 export function hang(scene, bridges, center) {
   for (const b of bridges) liftRoads(scene, b, center);
-  const { to } = project(center), heightAt = roadHeights(scene.decks ?? []), made = bridges.map((b) => shapeBridge(b, center, heightAt)), counts = { ropes: 0, blocks: 0 };
+  const { to } = project(center), floor = floorOf(scene.hills), roads = roadHeights(scene.decks ?? []), heightAt = (q, within) => { const z = roads(q, within); return z === null ? null : z - floor; }, made = bridges.map((b) => shapeBridge(b, center, heightAt)), counts = { ropes: 0, blocks: 0 };
   const over = bridges.map((b) => { const at = beside(b, to), wide = Math.max(b.width, b.towerWidth ?? 0) / 2 + 8; return (q) => { const [s, m, long] = at(q); return s > -30 && s < long + 30 && m < wide; }; });
   // One old cable can run over two bridges in a row, with an anchorage between them.
   const mine = (points) => points.filter((q) => over.some((on) => on(q))).length > points.length * 0.8;
@@ -57,7 +64,10 @@ export function hang(scene, bridges, center) {
   // No longer plain roads.
   if (scene.unhung) scene.unhung = scene.unhung.filter(([, , lat, lon]) => !over.some((on) => on(to({ lat, lon }))));
   if (!scene.unhung?.length) delete scene.unhung;
+  const raise = Math.round(floor * 20) / 10;
   made.forEach((m, i) => {
+    for (const r of m.beams) { r[4] = Math.round((r[4] + raise) * 10) / 10; r[7] = Math.round((r[7] + raise) * 10) / 10; }
+    for (const c of m.cables) for (let k = 3; k < c.length; k += 3) c[k] = Math.round(c[k] + raise);
     scene.beams.push(...m.beams);
     for (const c of m.cables) { scene.decks.push(c); scene.deckColors.push(bridges[i].color); }
     counts.ropes += m.beams.length;
