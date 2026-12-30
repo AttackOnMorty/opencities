@@ -143,8 +143,8 @@
   ],
   "private": ["w488795906", "w490412605", "w798999566", "w1356512613"],
   "unfinished": [
-    {"id":"w1358433717","why":"Not a house. A flat concrete roof of about 7 by 5 m on Diamond Head's rim, by the 2020 laser scan. The map says only that it is a building, so it was drawn with windows and a tiled roof.","source":"https://www.usgs.gov/3d-elevation-program","checked":"2026-12-30"},
-    {"id":"w1358433718","why":"Not a house. A flat concrete roof of about 7 by 5 m on Diamond Head's rim, by the 2020 laser scan. The map says only that it is a building, so it was drawn with windows and a tiled roof.","source":"https://www.usgs.gov/3d-elevation-program","checked":"2026-12-30"},
+    {"id":"w1358433717","why":"Not a house. A flat roof of about 7 by 5 m on Diamond Head's rim, by the 2020 laser scan. The map says only that it is a building, so it was drawn with windows and a tiled roof.","source":"https://www.usgs.gov/3d-elevation-program","checked":"2026-12-30"},
+    {"id":"w1358433718","why":"Not a house. A flat roof of about 7 by 5 m on Diamond Head's rim, by the 2020 laser scan. The map says only that it is a building, so it was drawn with windows and a tiled roof.","source":"https://www.usgs.gov/3d-elevation-program","checked":"2026-12-30"},
     {"id":"w310146324","why":"An underground garage, drawn as a building 11 m tall. The 2020 laser scan shows open ground here.","source":"https://www.openstreetmap.org/way/310146324","checked":"2026-12-30"},
     {"id":"w441381362","why":"The map drew this before the 2020 laser scan, which shows open ground here.","source":"https://www.usgs.gov/3d-elevation-program","checked":"2026-12-30"},
     {"id":"w310570209","why":"The map drew this before the 2020 laser scan, which shows open ground here.","source":"https://www.usgs.gov/3d-elevation-program","checked":"2026-12-30"},
