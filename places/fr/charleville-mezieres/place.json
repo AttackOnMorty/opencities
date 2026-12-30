@@ -134,79 +134,11 @@
     "rise": -0.03
   },
   "landmarks": [
-    {
-      "id": "w158230826",
-      "name": "Place Ducale",
-      "wikidata": "Q2097842",
-      "shape": [
-        {
-          "ends": [
-            [
-              49.773705,
-              4.720091
-            ],
-            [
-              49.77334,
-              4.721702
-            ]
-          ],
-          "width": 86,
-          "low": 14,
-          "high": 15
-        }
-      ],
-      "names": {
-        "zh": "公爵广场",
-        "fr": "Place Ducale",
-        "de": "Place Ducale",
-        "ko": "듀깔레 광장",
-        "ru": "Герцогская площадь",
-        "tr": "Ducale Meydanı"
-      }
-    },
-    {
-      "id": "w91146071",
-      "name": "Musée Arthur Rimbaud",
-      "names": {
-        "zh": "兰波博物馆",
-        "fr": "Musée Rimbaud",
-        "id": "Musée Rimbaud"
-      }
-    },
-    {
-      "id": "w91156264",
-      "name": "Basilique Notre-Dame d'Espérance",
-      "names": {
-        "zh": "梅济耶尔圣母圣殿",
-        "fr": "Basilique Notre-Dame d'Espérance de Charleville-Mézières",
-        "de": "Basilika Notre-Dame-d’Espérance",
-        "it": "Basilica di Nostra Signora della Speranza",
-        "hi": "नोत्र-दाम देस्पेरांस",
-        "id": "Basilika Bunda dari Mézières, Charleville-Mézières",
-        "tr": "Notre-Dame d’Espérance Kilisesi"
-      }
-    },
-    {
-      "id": "w91156849",
-      "name": "Hôtel de Ville de Mézières",
-      "names": {
-        "zh": "沙勒维尔-梅济耶尔市政厅",
-        "fr": "Hôtel de ville de Charleville-Mézières",
-        "de": "Rathaus"
-      }
-    },
-    {
-      "id": "w91144090",
-      "name": "Gare de Charleville-Mézières",
-      "names": {
-        "zh": "沙勒维尔-梅济耶尔站",
-        "fr": "Charleville-Mézières",
-        "it": "Stazione di Charleville-Mézières",
-        "hi": "गारे दे शार्लेविल-मेज़िएर",
-        "pl": "Gare de Charleville-Mézières",
-        "ru": "Шарлевиль-Мезьер"
-      }
-    }
+    {"id":"w158230826","name":"Place Ducale","wikidata":"Q2097842","shape":[{"ends":[[49.773705,4.720091],[49.77334,4.721702]],"width":86,"low":14,"high":15}],"names":{"zh":"公爵广场","fr":"Place Ducale","de":"Place Ducale","ko":"듀깔레 광장","ru":"Герцогская площадь","tr":"Ducale Meydanı"}},
+    {"id":"w91146071","name":"Musée Arthur Rimbaud","names":{"zh":"兰波博物馆","fr":"Musée Rimbaud","id":"Musée Rimbaud"}},
+    {"id":"w91156264","name":"Basilique Notre-Dame d'Espérance","names":{"zh":"梅济耶尔圣母圣殿","fr":"Basilique Notre-Dame d'Espérance de Charleville-Mézières","de":"Basilika Notre-Dame-d’Espérance","it":"Basilica di Nostra Signora della Speranza","hi":"नोत्र-दाम देस्पेरांस","id":"Basilika Bunda dari Mézières, Charleville-Mézières","tr":"Notre-Dame d’Espérance Kilisesi"}},
+    {"id":"w91156849","name":"Hôtel de Ville de Mézières","names":{"zh":"沙勒维尔-梅济耶尔市政厅","fr":"Hôtel de ville de Charleville-Mézières","de":"Rathaus"}},
+    {"id":"w91144090","name":"Gare de Charleville-Mézières","names":{"zh":"沙勒维尔-梅济耶尔站","fr":"Charleville-Mézières","it":"Stazione di Charleville-Mézières","hi":"गारे दे शार्लेविल-मेज़िएर","pl":"Gare de Charleville-Mézières","ru":"Шарлевиль-Мезьер"}}
   ],
   "sources": [
     {
