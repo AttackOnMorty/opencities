@@ -132,3 +132,10 @@ test("on a map that counts from the sea, a bridge still counts from the lowest g
   assert.equal(high.beams.length, flat.beams.length);
   assert.ok(high.beams.every((r, i) => Math.abs(r[4] - flat.beams[i][4] - 400) < 0.01 && Math.abs(r[7] - flat.beams[i][7] - 400) < 0.01));
 });
+
+test("a tower that the map drew as a building goes, and a low house beside it stays", () => {
+  const spec = { type: "suspension", deck: 40, width: 20, color: "#999999", towers: [-250, 250].map((x) => ({ at: [at(x).lat, at(x).lon], top: 100 })), ends: [at(-500), at(500)].map((q) => [q.lat, q.lon]) };
+  const ring = [-506, -20, -494, -20, -494, 20, -506, 20], scene = { decks: structuredClone(decks), beams: [], buildings: [["w5", 198, ...ring], ["w6", 20, ...ring]] };
+  assert.deepEqual(hang(scene, [spec], center).ids, ["w5"]);
+  assert.deepEqual(scene.buildings.map((r) => r[0]), ["w6"]);
+});

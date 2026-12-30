@@ -55,9 +55,12 @@ export function hang(scene, bridges, center) {
   scene.deckColors = colors.filter((_, i) => keep[i]);
   scene.beams = (scene.beams ?? []).filter((r) => !mine([[r[2], r[3]], [r[5], r[6]]]));
   // Small and right where a tower stands, so it is that tower.
-  const towers = bridges.flatMap((b) => b.towers.map((t) => ({ at: to({ lat: t.at[0], lon: t.at[1] }), wide: (b.towerWidth ?? b.width) + 16 })));
+  const towers = bridges.flatMap((b) => b.towers.map((t) => ({ at: to({ lat: t.at[0], lon: t.at[1] }), top: t.top, wide: (b.towerWidth ?? b.width) + 16 })));
   const isTower = (ring) => towers.some(({ at, wide }) => ring.every(([x, y]) => Math.hypot(x - at[0], y - at[1]) < wide));
   if (scene.parts) { const before = scene.parts.length; scene.parts = scene.parts.filter((r) => !isTower(pairs(r.slice(10)))); counts.blocks = before - scene.parts.length; }
+  // The map can also have a tower as a building of its own, about as high as the real one.
+  const ids = new Set((scene.buildings ?? []).filter((r) => r[0] !== 0 && towers.some(({ at, top, wide }) => r[1] / 2 > top * 0.8 && r[1] / 2 < top * 1.2 && pairs(r.slice(2)).every(([x, y]) => Math.hypot(x - at[0], y - at[1]) < wide))).map((r) => r[0]));
+  if (ids.size) { scene.buildings = scene.buildings.filter((r) => !ids.has(r[0])); if (scene.parts) scene.parts = scene.parts.filter((r) => !ids.has(r[9])); counts.blocks += ids.size; counts.ids = [...ids]; }
   // A laser scan can draw an anchorage as a tall block without a name, and the viewer gives it office windows.
   const spots = bridges.flatMap((b) => (b.clear ?? []).map(([lat, lon]) => to({ lat, lon })));
   if (spots.length) { const before = scene.buildings.length; scene.buildings = scene.buildings.filter((r) => r[0] !== 0 || !spots.some((q) => holds(pairs(r.slice(2)), q))); counts.blocks += before - scene.buildings.length; }
@@ -81,5 +84,8 @@ export function hangBridges(folder, say = () => {}) {
   const read = (f) => JSON.parse(readFileSync(f, "utf8")), bridges = readdirSync(from).filter((f) => f.endsWith(".json")).sort().map((f) => read(join(from, f)));
   const place = read(join(folder, "place.json")), file = join(folder, "scene.json"), scene = read(file), counts = hang(scene, bridges, place.center);
   writeFileSync(file, JSON.stringify(scene));
+  // Nothing on the map has these any more, so the search must not find them.
+  const known = join(folder, "facts.json");
+  if (counts.ids && existsSync(known)) { const facts = read(known); for (const id of counts.ids) delete facts[id]; writeFileSync(known, `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`); }
   say(`Bridges of ${folder}: ${bridges.length}, with ${counts.ropes} towers, ropes and bars. ${counts.blocks} plain blocks of their towers are gone.`);
 }
