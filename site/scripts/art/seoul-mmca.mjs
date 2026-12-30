@@ -152,6 +152,17 @@ try {
     notes: `A simple shape, because the building is recent. Outline from OpenStreetMap. Bands of glass, clear windows, slope and path from the author's own photo of 2026-12-30. Height, 9.7 m over the lowest ground beside it, measured from that photo and the architects'. The wing's material and dark glass strip from the architects' page: ${source}. Estimated: the width of the panels, the slope's exact shape, the south wall and the trees' spots. The courtyards below the street are left out.`,
   }, console.log);
 } finally { for (const f of [file, plain]) unlinkSync(f); }
+
+// People stand on the map's own ground, under the slope, so strips along the glass hold them up. A strip reaches 1.8 m from its middle line. Each lies as low as the grass is anywhere under it, so nobody floats.
+const REACH = 1.8, top = (u, o) => foot + base + grass(u, max(0, o)), strips = [];
+for (let o = -REACH; o < MOUND.wide - 1; o += 0.5) {
+  const strip = [2];
+  for (let u = MOUND.south + 1; u < MOUND.north; u += 1.5) strip.push(...map(u, o).map((v) => +v.toFixed(1)), +(2 * min(...[-REACH, -REACH / 2, 0, REACH / 2, REACH].map((d) => top(u, o + d)))).toFixed(2));
+  strips.push(strip);
+}
+/** Only this slope has strips this close to the glass, so a second run replaces them. */
+const mine = ([, x, y]) => hypot(x - SE[0], y - SE[1]) < 90, laid = json("scene.json");
+writeFileSync(`${folder}/scene.json`, JSON.stringify({ ...laid, floors: [...(laid.floors ?? []).filter((f) => !mine(f)), ...strips] }));
 const place = json("place.json");
 writeFileSync(`${folder}/place.json`, withLandmarks(`${JSON.stringify(place, null, 2)}\n`, place.landmarks));
 
