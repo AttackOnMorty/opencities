@@ -105,7 +105,7 @@ BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-m
 
 Run it again after a rebuild, because it stands on the ground in `scene.json` and plants six trees in `trees.bin`.
 
-- The glass box is the east end of way 517933798. Its rows of glass, 34 panes and five clear bays were counted in the author's photo and the architects' photos. The slope's shape, the room behind the windows, the path and the benches are estimated.
+- **It stays a simple shape.** The museum opened in 2013. Korea's exception for works in public places leaves out copies made for sale ([article 35](https://www.copyright.or.kr/eng/laws-and-treaties/copyright-law/chapter02/section04.do)), which this project's open license allows. So the glass box, the east end of way 517933798, has plain bands of glass in panels of a made-up width, and no rooms or furniture. This is our careful reading, not legal advice.
+- The bands, the clear windows, the slope and the path are from the author's own photo. The architects' page gave the clay walls, the dark glass strip and the brick building's height, and confirmed the height of the box. The panels' width, the slope's exact shape and the trees' spots are estimated.
 - **Milky glass that glows evenly is a picture that is lit after dark,** with `withPictures` from `masonry.mjs`. The material `lamp` came out too yellow, `neon` is white by day, and `glass` lights single windows at random.
-- **A floor inside a glass hall must follow the map's ground.** A level one let the ground come through at the back.
 - **Look at a landmark's neighbors too.** The map gives no height for the museum's other wings, and the builder's guess for such wide buildings in the center was 47 to 57 m. They are at most 12 m. Okcheopdang, a hall of one floor, was 38 m. Other wide buildings here without a height may be just as wrong.
