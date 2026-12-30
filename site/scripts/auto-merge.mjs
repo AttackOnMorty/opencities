@@ -109,8 +109,8 @@ async function readFiles(pr) {
   if (files.length) known.set(key, files);
   return files;
 }
-/** What only programs make and `npm run check` judges. Nobody types a word in them, and they are large, so they aren't read as text. */
-const MADE = /^places\/[^/]+\/[^/]+\/(?:(?:scene|road-facts|border|sites|rails)\.json|.*\.(?:bin|webp|jpg|glb))$/;
+/** What only programs make and `npm run check` judges. Nobody types a word in them, so they aren't read as text. A scene, the facts of the roads and the rails are, although they are large, because they can hold a name that people see. */
+const MADE = /^places\/[^/]+\/[^/]+\/(?:(?:border|sites)\.json|.*\.(?:bin|webp|jpg|glb))$/;
 async function loadFiles(pr) {
   const cwd = mkdtempSync(join(tmpdir(), "auto-merge-"));
   try {

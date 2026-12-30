@@ -4,7 +4,7 @@
 import { closed } from "./buildings-lane.mjs";
 import { privateIn } from "./findings.mjs";
 import { asks, kindsOf, readRules, readTakenBack, textAsks } from "./kinds.mjs";
-import { dataReasons, namedAnew } from "./place-words.mjs";
+import { dataReasons, factsPath, LARGE, namedAnew } from "./place-words.mjs";
 import { must } from "./pull-request.mjs";
 import { odd } from "./train.mjs";
 
@@ -34,7 +34,7 @@ export function insideAsks(files, old, author) {
       const now = parsed(after.text), key = before && now ? PERSONAL.find((k) => JSON.stringify(before[k]) !== JSON.stringify(now[k])) : "text";
       if (key) return `it changes "${key}" in ${path}`;
     }
-    const no = dataReasons(place, { id, fresh: false, author, country, before, old })[0] ?? namedAnew(place, old);
+    const no = dataReasons(place.filter((f) => !LARGE.test(f.path)), { id, fresh: false, author, country, before, old })[0] ?? namedAnew(place, old);
     if (no) return no;
   }
   if (rest.reduce((n, f) => n + Buffer.byteLength(f.text ?? ""), 0) > BYTES) return "its files are large";
@@ -51,7 +51,8 @@ export function insideAsks(files, old, author) {
 
 /** Main's text of those files that it has at `main`, for those that `files` have as text. */
 async function textsAt(cwd, main, files) {
-  const paths = files.filter((f) => f.text !== null).map((f) => f.path), out = new Map();
+  // With main's facts of the place, because a name that they have isn't new.
+  const texts = files.filter((f) => f.text !== null).map((f) => f.path), paths = [...new Set([...texts, ...texts.filter((p) => PLACE.test(p)).map(factsPath)])], out = new Map();
   if (!paths.length) return out;
   const there = (await must("git", ["ls-tree", "-r", "-z", "--name-only", main, "--", ...paths], { cwd })).split("\0").filter(Boolean);
   for (const p of there) out.set(p, await must("git", ["show", `${main}:${p}`], { cwd }));

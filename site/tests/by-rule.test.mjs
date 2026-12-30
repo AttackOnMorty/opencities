@@ -85,7 +85,8 @@ test("what is inside the files of a place can ask a person", () => {
   assert.equal(inside(`${at}models/tower.json`, by("mia"), by("mia")), null);
   assert.equal(inside(`${at}models/tower.json`, by("Cat")), null);
   for (const old of [undefined, by("cat")]) assert.match(inside(`${at}models/tower.json`, by("mia"), old), /isn't the pull request's author/);
-  assert.equal(insideAsks([{ path: `${at}scene.json`, text: null }], new Map(), "cat"), null);
+  assert.equal(insideAsks([{ path: `${at}border.json`, text: null }], new Map(), "cat"), null);
+  assert.match(insideAsks([{ path: `${at}scene.json`, text: null }], new Map(), "cat"), /scene\.json can't be read/);
 });
 test("a name, an address or other free text that main doesn't have for a building asks a person, whoever the author is, and never says it", () => {
   const at = "places/us/boston/", NAME = "The Zebulon Quimby House", STREET = "7 Made-up Lane";
@@ -115,6 +116,22 @@ test("a name, an address or other free text that main doesn't have for a buildin
   assert.match(inside(`${at}about.json`, JSON.stringify(main[`${at}about.json`])), /new name, address or description/);
   assert.equal(inside(`${at}about.json`, JSON.stringify({ buildings: {} })), null);
   assert.match(insideAsks([{ path: `${at}street.json`, text: null }], new Map(), "cat"), /street\.json can't be read/);
+});
+test("a new name asks a person in every file of a place that can hold one, unless main's facts have it", () => {
+  const at = "places/us/boston/", NAME = "The Zebulon Quimby House", facts = new Map([[`${at}facts.json`, JSON.stringify({ w1: { name: "Town Hall" } })]]);
+  const place = { name: "Boston", country: "us", sources: [], landmarks: [1, 2, 3, 4, 5].map((i) => ({ id: `w${i}`, name: `Sight ${i}` })) };
+  const says = (name, now, old) => insideAsks([{ path: `${at}${name}.json`, text: JSON.stringify(now) }], new Map([...facts, ...(old ? [[`${at}${name}.json`, JSON.stringify(old)]] : [])]), "cat");
+  const landmark = (name) => ({ ...place, landmarks: [{ id: "w1", name }, ...place.landmarks.slice(1)] }), NEW = /has a new name or other text/;
+  for (const [name, now, old] of [
+    ["place", landmark(NAME), place], ["place", { ...place, name: NAME }, place], ["place", { ...place, completed: [{ id: "w9", why: NAME }] }, place],
+    ["models/tower", { id: "w1", name: NAME, by: "cat" }], ["signs", { names: ["Main St", NAME] }, { names: ["Main St"] }], ["road-facts", { names: [NAME] }, { names: [] }],
+    ["scene", { labels: [NAME] }, { labels: [] }], ["lights", { verticals: [NAME] }, {}], ["rails", { lines: [{ name: NAME }] }, { lines: [] }], ["christmas", { [NAME]: 1 }, {}], ["scene", { labels: ["+1 555 123 4567"] }, {}],
+  ]) { const no = says(name, now, old); assert.match(no, NEW, name); assert.doesNotMatch(no, /Quimby/); }
+  for (const [name, now, old] of [
+    ["place", landmark("Town Hall"), place], ["place", { ...place, sources: [{ name: "Ann Example", used: "A photo" }] }, place],
+    ["models/tower", { id: "w1", name: "Town Hall", by: "cat", notes: "Drawn from the plans", faces: [["#cdc3b1", "stone", 0, 1, 2]] }],
+    ["scene", { models: [{ name: "town-hall" }, { name: "w-123-456-7890" }], deckPaths: [1], wall: "#cdc3b1" }, {}], ["signs", { names: ["Main St"] }, { names: ["Main St", "Elm St"] }],
+  ]) assert.equal(says(name, now, old), null, name);
 });
 test("words and code can ask a person too, but not for what main had before", () => {
   assert.match(inside("BUILDING.md", "a\nSee https://www.google.com/maps/x", "a"), /closed map/);

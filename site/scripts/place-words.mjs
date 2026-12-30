@@ -60,6 +60,31 @@ function namesIn(data, all = new Map(), id = "", field = "") {
   else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) namesIn(x, all, MAP_ID.test(k) ? k : typeof data.id === "string" ? data.id : id, k);
   return all;
 }
+/** The files where people write names by hand, with the fields that hold them. Everything else there is checked by `npm run check` or has rules of its own. */
+const WRITTEN = [[/^places\/[^/]+\/[^/]+\/place\.json$/, new Set(["name", "names", "why", "also", "landmarks", "completed", "unfinished", "named"])], [/^places\/[^/]+\/[^/]+\/models\/[^/]+\.json$/, new Set(["name"])]];
+/** The files that a command or a drawing script makes and that can hold words that people see, such as the names of streets, lines and signs. */
+const DRAWN = /^places\/[^/]+\/[^/]+\/(?:signs|road-facts|scene|lights|rails|christmas)\.json$/;
+/** Text that somebody could read as a name, or a phone number. Colors, map ids and the words that only our own code reads, such as `opera-garnier` or `deckPaths`, aren't. */
+const wordy = (s) => /^\+\d[\d ()-]{7,}$/.test(s) || /\p{L}/u.test(s) && !/^#[0-9a-f]{3,8}$/i.test(s) && !MAP_ID.test(s) && !/^[a-z0-9][A-Za-z0-9-]*$/.test(s);
+/** Every text in a file, also the names of its fields, because a name can be one. */
+function textsIn(data, all = new Set()) {
+  if (typeof data === "string") { if (wordy(data)) all.add(data); }
+  else if (Array.isArray(data)) for (const x of data) textsIn(x, all);
+  else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) { if (wordy(k)) all.add(k); textsIn(x, all); }
+  return all;
+}
+const parse = (text) => { try { return JSON.parse(text ?? "null"); } catch { return undefined; } };
+/** The names in a file that people write. `inside` says that a field around it holds names. Who took a photo or made a map is a credit, so `sources` stays out. */
+function writtenIn(data, fields, all = new Set(), inside = false) {
+  if (typeof data === "string") { if (inside && wordy(data)) all.add(data); }
+  else if (Array.isArray(data)) for (const x of data) writtenIn(x, fields, all, inside);
+  else if (data && typeof data === "object") for (const [k, x] of Object.entries(data)) if (!PLAIN.has(k) && k !== "sources") writtenIn(x, fields, all, inside || fields.has(k));
+  return all;
+}
+/** The largest of those. Its models have ids that can look like a phone number, so only new text in it counts. */
+export const LARGE = /^places\/[^/]+\/[^/]+\/(?:scene|road-facts|rails)\.json$/;
+/** Main's own facts of the place, whose names are known already. by-rule.mjs hands them over even when the pull request leaves that file alone. */
+export const factsPath = (path) => /^places\/[^/]+\/[^/]+\//.exec(path)?.[0] + "facts.json";
 /** Why the names of buildings and shops need a person: one gains a name, an address or other free text that main doesn't have for it, and only somebody who looks can tell whether that is a home. The answer has its map id and never the name, because everybody can read it. */
 export function namedAnew(files, old) {
   const had = new Map(), mine = files.filter((f) => NAMED.test(f.path));
@@ -68,6 +93,16 @@ export function namedAnew(files, old) {
     let now;
     try { now = namesIn(JSON.parse(text ?? "")); } catch { return `${path} can't be read`; }
     for (const [id, names] of now) if ([...names].some((n) => !had.get(id)?.has(n))) return `${path} has a new name, address or description${MAP_ID.test(id) ? ` for ${id}` : ""}, and somebody has to see that it isn't a private home`;
+  }
+  // What the other files say may be anywhere in main's files of that place.
+  const known = new Set();
+  for (const text of old.values()) textsIn(parse(text), known);
+  for (const { path, text } of files) {
+    const fields = WRITTEN.find(([file]) => file.test(path))?.[1];
+    if (!fields && !DRAWN.test(path)) continue;
+    const data = typeof text === "string" ? parse(text) : undefined;
+    if (data === undefined) return `${path} can't be read`;
+    if ([...(fields ? writtenIn(data, fields) : textsIn(data))].some((t) => !known.has(t))) return `${path} has a new name or other text, and somebody has to see that it isn't a private home`;
   }
   return null;
 }
