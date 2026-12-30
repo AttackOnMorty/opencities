@@ -671,7 +671,7 @@ const sand = /* glsl */ `
 `;
 
 /** Rain on the ground as seen from farther off: everything a little darker, and streets most, with the sky on them when they are seen from low down. A steep one sheds the water, so it shines less. */
-const rained = /* glsl */ `
+export const rained = /* glsl */ `
   vec3 rained(vec3 c, float street, float up, vec3 at, float far) {
     float rain = uRain * (1.0 - frostAt(at.y));
     if (rain < 0.01) return c;

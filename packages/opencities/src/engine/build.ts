@@ -26,6 +26,7 @@ import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
 import type { BoatFile, buildBoats } from "./boats.ts";
+import type { buildFootpaths, FootpathFile } from "./footpaths.ts";
 import type { buildPiers, PierFile } from "./piers.ts";
 import type { buildRails, Rails } from "./rails.ts";
 import { FREEWAY, type Walks } from "./freeways.ts";
@@ -317,7 +318,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
   /** Tells the light from windows that a building came or went. */
   let spilling = () => {};
-  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null;
+  let paveWalks: (is: ((road: number[]) => boolean) | null) => void = () => {};
+  /** Tells which streets are only for walking, once the footpaths are there. */
+  const walkways = new Promise<((road: number[]) => boolean) | null>((done) => { paveWalks = done; });
+  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null, footpaths: Awaited<ReturnType<typeof buildFootpaths>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
@@ -800,6 +804,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       traffic.visible = distance < 3500;
       rails?.follow(distance);
       piers?.follow(distance);
+      if (footpaths?.follow(target.x, target.z, distance)) nudge();
       boats?.follow(distance, eye);
     },
     terrainStatus: () => hills?.status() ?? null,
@@ -823,6 +828,17 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       if (closed || piers) return made.dispose();
       piers = made;
       scene.add(made.group);
+    },
+    walkways,
+    /** Adds the footpaths of a place that has them, after the first view. */
+    async addFootpaths(file: FootpathFile, center: [number, number], rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildFootpaths } = await import("./footpaths.ts"), made = await buildFootpaths(file, center, ground, this.skin, detail.small, data.hills?.pits ?? [], rest);
+      if (!closed) await ready(made.group);
+      if (closed || footpaths) return made.dispose();
+      footpaths = made;
+      paveWalks(made.follows);
+      scene.add(made.group);
+      nudge();
     },
     /** Adds the boats in the marinas, after the piers. */
     async addBoats(file: BoatFile, ready: (what: THREE.Object3D) => Promise<void>) {
@@ -1126,6 +1142,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       leave();
       surfaces.dispose();
       rails?.dispose();
+      footpaths?.dispose();
       piers?.dispose();
       boats?.dispose();
       for (const unload of mounted) unload();

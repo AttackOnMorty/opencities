@@ -344,6 +344,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   const own: Headlights = { x: 0, y: 0, z: 0, sin: 0, cos: 1, pitch: 0, long: 2.25 };
   const fronts = frontages(stage, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
+  void city.walkways.then((is) => { if (is && !closed()) streets.walking(is); });
   if (sides) void sides.then(() => { if (!closed() && sidewalk) streets.sidewalks(sidewalk); });
   if (cobbles) void roadFacts().then((facts) => { if (!closed() && facts) streets.cobbles((i) => facts.road(i)?.surface === "setts", cobbles); }).catch(() => {});
   const leaves = leavesOf(city, renderer, prepare), who: Body[] = [];
