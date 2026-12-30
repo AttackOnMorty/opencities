@@ -159,12 +159,12 @@ const vertex = /* glsl */ `
     #ifdef PHOTO
     ground = mix(ground, fromAbove(aRoot.xz), uPhoto);
     #endif
-    vBeyond = mix(ground, vec3(0.90, 0.92, 0.95), uSnow * 0.8) * uGround;
+    vBeyond = mix(ground, vec3(0.90, 0.92, 0.95), uSnow * 0.9) * uGround;
     gl_Position = projectionMatrix * mv;
   }`;
 const fragment = /* glsl */ `
   varying vec4 vStem; varying vec3 vOut; varying float vTone, vPrairie, vWild, vOpen, vDist, vFull, vRatio;
-  varying vec3 vBeyond; uniform float uGold;
+  varying vec3 vBeyond; uniform float uGold; uniform vec3 uGround;
   ${light}
   /** Three dice at once, without a sine, because this runs for every stem in every pixel. */
   vec3 dice(vec2 p) { vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
@@ -179,9 +179,10 @@ const fragment = /* glsl */ `
     return mix(c * (0.86 + 0.32 * y), c * vec3(1.32, 1.22, 1.08) + vec3(0.03, 0.025, 0.01), seeds * 0.7) * shade * (0.9 + 0.2 * vTone);
   }
   void show(vec3 c, float cover, float snow) {
-    c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * snow);
+    // Snow has the light of the ground it lies on. The shade between the stems would turn it gray.
+    c = mix(lit(c, normalize(vOut), vOpen), vec3(0.90, 0.92, 0.95) * uGround * (0.92 + 0.08 * vOpen), uSnow * snow);
     // Where the last tufts stand, they take the color of the ground beyond them.
-    c = mix(lit(c, normalize(vOut), vOpen), vBeyond, smoothstep(0.35, 0.95, vRatio) * 0.9);
+    c = mix(c, vBeyond, smoothstep(0.35, 0.95, vRatio) * 0.9);
     gl_FragColor = vec4(far(c, vDist), cover);
   }
   void main() {
@@ -194,7 +195,7 @@ const fragment = /* glsl */ `
       vec3 straw = dice(vec2(row + 50.0, floor(g.y * 5.0 + 3.0 * dice(vec2(row + 50.0, 1.0)).x) + 50.0 * vStem.w));
       if (r > 0.45 + 0.5 * straw.y || vFull < 0.02) discard;
       float dark = 0.8 + 0.4 * mix(straw.x, 0.5, smoothstep(4.0, 14.0, vDist));
-      show(vWild > 0.5 ? straws(0.35, 0.0, dark) : paint(0.35, 0.0, dark), 1.0, 0.8);
+      show(vWild > 0.5 ? straws(0.35, 0.0, dark) : paint(0.35, 0.0, dark), 1.0, 0.95);
       return;
     }
     float x = vStem.x * 46.0, y = vStem.y, fine = max(fwidth(x), 0.001), cover = 0.0, seeds = 0.0, shade = 1.0;
@@ -215,13 +216,15 @@ const fragment = /* glsl */ `
       much = min(much, mix(1.0, min(1.0, 2.4 * thick), smoothstep(0.7, 2.0, fine)));
       if (much > cover) { cover = much; seeds = up > from ? 1.0 : 0.0; shade = 0.82 + 0.36 * b; }
     }
-    // Low down the stems stand so close that nothing shows between them, so what is behind never has to be drawn.
-    if (cover < 0.9 && y < 0.55 && vFull > 0.98 && vStem.w < 1.6) {
-      vec3 d = dice(vec2(floor(x * 0.7 + 0.8 * y) + 200.0, vStem.z + 5.0));
-      if (y < (0.2 + 0.35 * d.x) * (1.0 - smoothstep(1.0, 1.6, vStem.w))) { cover = 1.0; seeds = 0.0; shade = 0.7 + 0.4 * d.y; }
+    // Low down, two rows of short leaves close the gaps, so what is behind hardly ever has to be drawn.
+    if (cover < 0.9 && y < 0.6 && vFull > 0.98 && vStem.w < 1.6) for (float row = 0.0; row < 2.0; row++) {
+      float u = x * (1.7 + 0.6 * row) + (1.1 - 2.0 * row) * y + 0.37 * row, one = floor(u), off = abs(u - one - 0.5);
+      vec3 d = dice(vec2(one + 200.0, vStem.z + 5.0 + 9.0 * row));
+      float up = y / ((0.2 + 0.4 * d.x) * (1.0 - 0.99 * smoothstep(1.0, 1.6, vStem.w)));
+      if (up < 1.0 && off < 0.56 * (1.0 - up * up)) { cover = 1.0; seeds = 0.0; shade = (0.5 + 0.35 * d.y + 0.25 * up) * (1.0 - 0.5 * off); break; }
     }
     if (cover < 0.08) discard;
-    show(vWild > 0.5 ? straws(y, seeds, shade) : paint(y, seeds, shade), cover, 0.25 + 0.6 * smoothstep(0.15, 0.8, y));
+    show(vWild > 0.5 ? straws(y, seeds, shade) : paint(y, seeds, shade), cover, 0.95 - 0.35 * smoothstep(0.15, 0.6, y) + 0.2 * seeds);
   }`;
 
 /** The tall grass around a person. It is only drawn, so people walk through it. */
