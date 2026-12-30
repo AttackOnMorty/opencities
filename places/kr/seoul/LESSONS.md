@@ -96,3 +96,10 @@ Run it again after a rebuild or `npm run roads`, because it follows the street's
 - **Paving on a street needs `floors` too.** People stand on the map's ground, so their shoes sank into the blocks 8 cm above it. The script writes three strips along the street into `floors` in `scene.json`, which hold them up. One strip wasn't enough, because the street leans sideways.
 - **Paving needs a point every meter.** With one every 2.5 m, the street came through where the ground bends.
 - The street's map id, way 215843535, came from the sources that Overture Maps lists for its roads.
+
+## Heights that nobody recorded
+
+- **The first map guessed too tall.** Most recorded heights here are towers, and the usual height came from them: 41 m for 250 to 900 square meters, 52 m above that. The map was built hours before the builder learned to allow for that.
+- `npm run guesses -- places/kr/seoul` now gives each one the height of its lower neighbors, at most 24 m. It changes no recorded height and none that a script here set by hand.
+- **Satellite surface heights don't help.** In the free 30 m Copernicus model, a tower of 131 m reads 3 m. Google's Open Buildings doesn't cover Seoul.
+- The national building register would be better than any guess. It is under KOGL Type 1, which asks for credit: https://www.data.go.kr/data/15029175/standard.do . Nobody has connected it yet.
