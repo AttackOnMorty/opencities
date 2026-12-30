@@ -18,6 +18,7 @@ import type { Piece } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { furnishRoofs, holds, plantOf, type Stood } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
+import { Stage } from "./stage.ts";
 import { type Model, modelGeometry } from "./models.ts";
 import type { Box } from "./own-lines.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
@@ -701,11 +702,14 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const solid = cars.map(spotOf);
   let place: ReturnType<typeof placement> | undefined;
   let fleet: Awaited<ReturnType<typeof import("./explore/vehicles.ts").vehiclesOf>> | undefined, wanting = false, visit = 0;
-  const leave = () => { visit++; wanting = false; fleet?.dispose(); fleet = undefined; };
+  /** The models of the cars, once the graphics chip is ready for them. */
+  let garage: Stage | undefined;
+  const leave = () => { visit++; wanting = false; fleet?.dispose(); fleet = undefined; garage?.removeFromParent(); garage = undefined; };
   const loadFleet = async (url: string, turn: number) => {
     const { vehiclesOf } = await import("./explore/vehicles.ts");
     if (turn !== visit) return;
-    const made = await vehiclesOf(scene, traffic, solid, light.uniforms, uFar, storm, detail.small, url);
+    if (!garage) scene.add(garage = new Stage((what) => getReady(what)));
+    const made = await vehiclesOf(garage, traffic, solid, light.uniforms, uFar, storm, detail.small, url);
     if (turn !== visit) made.dispose(); else fleet = made;
   };
   const drive = (dt: number) => {
@@ -798,6 +802,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
+    /** Gets the graphics chip ready for the cars that `close` shows. */
+    async readyClose() {
+      if (!cars.length || closed) return;
+      const twin = new THREE.InstancedMesh(near.body, near.paint, 0);
+      twin.instanceColor = traffic.instanceColor;
+      await getReady(twin);
+    },
     /** Draws things at their real size, for someone standing in the street. */
     close(on: boolean) {
       if (on === real) return;
