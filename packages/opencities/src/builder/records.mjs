@@ -45,6 +45,9 @@ export const finerIn = (center) => cityAt(center)?.finer ?? null;
 /** Whether tall trees lean over this city's homes, and its scan doesn't tell them from roofs. */
 export const isWooded = (center) => Boolean(cityAt(center)?.wooded);
 
+/** Buildings that a scan only sees as branches, by map id, where the map's own height is better. Only `npm run measure` uses it. */
+export const underTreesIn = (center) => new Set(cityAt(center)?.underTrees);
+
 /** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
 export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 

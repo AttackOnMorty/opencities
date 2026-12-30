@@ -5,6 +5,7 @@ import type { Ground } from "../hills.ts";
 import { inPit, type Pit } from "../pit.ts";
 import type { Solid } from "../pick.ts";
 import type { RoadFacts, Sides } from "../road-facts.ts";
+import type { Junctions } from "./boxes.ts";
 import { type Piece, roadsOf } from "./roads.ts";
 import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
 import { lieOf, mirrorOf, nearbyLights, nightSources, type NightSource } from "./puddles.ts";
@@ -42,7 +43,7 @@ export function armsOf(roads: Road[]) {
 }
 
 /** Real streets around a person: asphalt or concrete, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are typical. */
-export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, concrete = false) {
+export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, junctions: (x: number, z: number) => Junctions = () => ({ boxes: new Map(), middles: [] }), concrete = false) {
   const cut = inPit(pits), mirror = mirrorOf(small);
   const parks = green.map((g) => { const ring = pairs(g); return { ring, box: new THREE.Box2().setFromPoints(ring) }; });
   const inPark = (p: THREE.Vector2) => parks.some(({ ring, box }) => { if (!box.containsPoint(p)) return false; let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; });
@@ -92,7 +93,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     const center=vec(cx,-cz)
     // A single broad pass keeps each original road object for junction keys.
     const close = (line: Road) => nearRoad(line, cx, cz, REACH);
-    const local=roads.filter(close)
+    const local=roads.filter(close), { boxes, middles } = junctions(cx, cz);
     // On the quays, long stretches of the two carriageways run side by side
     // at different heights. Stop the paving at the next roadway on each side.
     // This index is just for the streets being drawn, in their original order.
@@ -278,6 +279,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           points.length=0
           for(const a of rows)points.push(a)
         }
+        // Between the carriageways of a divided road there is only asphalt.
+        const inner = layer === 1 && !country ? boxes.get(id) : undefined;
         const mapped = layer === 1 ? sidewalks?.get(id) : undefined;
         const strip = (into: (typeof sets)[number], half: number) => {
           const curb=into===sets[0], stepCount=Math.max(2,Math.ceil(half/3))*2
@@ -289,7 +292,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           for (const point of points) {
             const { p, side, s: at } = point;
             if (Math.hypot(p.x - cx, -p.y - cz) > REACH + 20) { before = -1; continue; }
-            const free = meets.reduce((m, [j, h]) => Math.min(m, Math.abs(at - j) - h), 99), start = into.position.length / 3;
+            const free = Math.min(inner?.reduce((m, [from, to]) => Math.min(m, Math.max(from - at, at - to)), 99) ?? 99, meets.reduce((m, [j, h]) => Math.min(m, Math.abs(at - j) - h), 99)), start = into.position.length / 3;
             const [east, south, sunken] = (point.lie ??= lieOf(ground, p.x, -p.y)), turn = Math.hypot(side.x, side.y) || 1;
             if (nearby && widths) fit(road, p, side, widths);
             // A strip that falls a storey would run down the retaining wall.
@@ -335,6 +338,20 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       }
     };
     draw(local, 1);
+    if (!country) for (const [a, b, c, d] of middles) {
+      if (Math.hypot(a[0] - cx, a[1] - cz) > REACH) continue;
+      // Small squares follow the ground. The middle is far from any curb, and plain.
+      const n = Math.ceil(Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(a[0] - d[0], a[1] - d[1])) / STEP), { position, road, lie, way, index } = sets[1], first = position.length / 3;
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
+        const u = i / n, v = j / n, [x, z] = [0, 1].map((k) => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v);
+        position.push(x, ground(x, z) + 0.03, z);
+        road.push(0, 0, 60, 0);
+        lie.push(...lieOf(ground, x, z));
+        way.push(0, 0, 0);
+        const k = first + i * (n + 1) + j;
+        if (i && j) index.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1);
+      }
+    }
     if (paths) {
       const rows = paths.setts;
       if (rows) { draw(paths.walk.slice(0, rows[0]), 2, 0); draw(paths.walk.slice(rows[0]), 2, 1); }
