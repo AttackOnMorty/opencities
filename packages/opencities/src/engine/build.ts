@@ -839,6 +839,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** How high the deck of a pier or a boat is at a spot, or -Infinity. Null while there are none. */
     afloat: () => (piers || boats ? (x: number, z: number) => Math.max(piers?.top(x, z) ?? -Infinity, boats?.top(x, z) ?? -Infinity) : null),
+    /** The same for piers alone. */
+    docks: () => piers?.top ?? null,
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
     /** The light on people and cars. */

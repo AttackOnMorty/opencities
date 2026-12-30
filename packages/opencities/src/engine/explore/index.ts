@@ -17,7 +17,7 @@ import { glintsOf, type Headlights } from "./glints.ts";
 import { type Host, ME, type Other, othersOf } from "./others.ts";
 import { isGear, isRide, type PaintName, type RideName, type Way } from "./kit.ts";
 import { loadRide, type Ride } from "./rides/index.ts";
-import { pavedOn, worldOf } from "./collide.ts";
+import { ontoDock, pavedOn, worldOf } from "./collide.ts";
 import { roofsNear } from "./roofs.ts";
 import { frontageBays, takesShops, type WallSign } from "./frontage.ts";
 import { driveOf } from "./drive.ts";
@@ -320,6 +320,8 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   // A link with only a spot often names a building. From deep inside a large one the walls can lead to another blank corner, so begin on its street.
   if (start.hold && start.high === undefined && Math.hypot(at.x - start.x, at.z - start.z) > step + 2 && !await go(start.x, start.z)) { avatar.dispose(); return null; }
   pitch = start.rise ?? pitch;
+  // Not for those whom the nearest street has moved.
+  let berth = start.high === undefined && Math.hypot(at.x - start.x, at.z - start.z) <= step + 2 ? { x: at.x, z: at.z } : null;
   if (start.hold) {
     // On the ground they stand where the other person walked, and look the same way.
     if (start.high !== undefined && start.high - at.y > 2) aloft(start.high, start.facing, true);
@@ -722,6 +724,12 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
         if (pressed || air || driving || skis || trip || roam || aboard) retryArrival = undefined;
         else if (sidewalk && safe) { retryArrival(); retryArrival = undefined; }
       }
+      // The docks load after the streets. Whoever has not moved since they arrived beside one stands on it then.
+      if (berth) {
+        const dock = city.docks();
+        if (pressed || air || driving || skis || trip || roam || aboard || at.x !== berth.x || at.z !== berth.z) berth = null;
+        else if (dock && safe) { const spot = ontoDock(at, dock, city.ground); if (spot) { at.x = spot.x; at.z = spot.z; } berth = null; }
+      }
       let floor = at.y;
       if (trip && pressed) finish(false);
       if (roam) { if (safe && dt > 0) tread(dt, roam); }
@@ -740,6 +748,8 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
         sideways = forward = 0;
         held.clear();
         floor = driving ? drive.floor(at, turn) : world.floor(at.x, at.y, at.z);
+        // A dock that loads after they came lifts them out of the water.
+        if (!air && !skis && floor > at.y) at.y = floor;
         if (driving) poseCar(dt, floor, air && pack, false, 0);
         // Skis stay as they were.
         else if (skis) avatar.play("idle");
