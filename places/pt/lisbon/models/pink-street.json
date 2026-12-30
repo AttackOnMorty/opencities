@@ -15,6 +15,6 @@
   "open": true,
   "notes": "The pink asphalt of Rua Nova do Carvalho. It covers the part without cars on the map, through the arch under Rua do Alecrim. Openly licensed photos show pink on both sides of the arch and under it. The color is from them too. The width of the pink, 3.8 m between two white bands, is estimated from people in them and from the 8 m between the houses. The sidewalks are the map's own. Left out: the white lines across it, which only older photos show, and the umbrellas, terraces, signs and posts.",
   "terrainFit": true,
-  "corners": [-424,3,234,291,1,-138,-315,-6,89,292,2,-138,97,0,-47,22,4,49,93,1,-39,-11,-5,-53,108,9,55,5,-5,-55,210,12,62,-12,4,53,101,6,30,8,-2,-26,8,-2,-26],
-  "faces": [["#d6608f","plain",0,1,2,2,1,3,1,4,3,1,5,4,5,6,4,4,6,7,6,8,9,6,9,7,8,10,9,8,11,10,11,12,13,11,14,10,11,13,14]]
+  "corners": [-424,5,234,291,1,-138,-315,-6,89,292,1,-138,97,0,-47,22,5,49,82,-4,-92,11,4,53,102,0,-53,-5,4,55,215,8,7,-12,4,53,101,5,30,8,-2,-26,8,-2,-26],
+  "faces": [["#d6608f","plain",0,1,2,2,1,3,1,4,3,5,6,1,5,7,6,1,6,4,7,8,6,7,9,8,9,10,8,9,11,10,11,12,13,11,14,10,11,13,14]]
 }
