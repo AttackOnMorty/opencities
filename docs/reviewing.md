@@ -43,7 +43,7 @@ The order matters: when two of them pull against each other, the higher one wins
 
 - [ ] You read every changed line of code before it ran, scripts too, because they are someone else's code
 - [ ] `npm run check`, `npm run neighbors`, `npm test` and `npm run typecheck -w site` pass. They don't depend on each other
-- [ ] The checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code. Vercel skips a preview unless the newest commit message holds `[preview]` or the branch starts with `preview/`, so a skipped preview is normal. To see a pull request live, push a commit with `[preview]`, or use Redeploy in Vercel
+- [ ] The checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code; there is no Vercel check on a pull request, because Vercel builds only `slim`. To see a change live, run it locally with `npm run dev`
 - [ ] The tour works up to the badge
 - [ ] A shared change leaves the other cities unchanged, and a test covers it. "What you can decide yourself" below says when a small improvement that other cities feel is fine too
 
