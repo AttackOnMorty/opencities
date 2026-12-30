@@ -406,6 +406,13 @@ While the repository variable `SECOND_READ` is `on`, a stronger Claude, Sonnet, 
 - **It costs up to about $0.72 for each version,** with at most 10 in one round. We expect about $50 to $100 a month
 - **It needs `on` in the repository's variables and in Vercel,** as `RULES` does. Without it, the page says that site and map code asks a person
 
+### The names of homes
+
+While the repository variable `NAMES_READ` is `on`, Claude also reads the new names of homes and shops, which the review itself never sees. A name that may say who lives in a home leaves the pull request to a person. The comment gives only map ids, never the names, and yours shouldn't either.
+
+- **It can't tell for sure,** so expect a few names that are fine in a large new place
+- **It costs about 10 cents for a new place,** by our estimate, and nothing for a change without new names
+
 ## The fast lane for buildings
 
 **This is only for buildings that didn't [merge by themselves](#small-changes-merge-by-themselves):** one that Claude isn't sure about, one with a detailed 3D model, or one that a person has started on. If Claude found something to change, wait for the contributor instead.
