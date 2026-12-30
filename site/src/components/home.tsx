@@ -464,7 +464,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
               <>
                 {/* On a phone the headline stays under the bar, whether the panel is open, closed or scrolled. */}
                 <div className="max-lg:contents lg:grid lg:gap-3">
-                  <h1 className={`max-lg:visible max-lg:sticky max-lg:top-0 max-lg:z-1 max-lg:-mt-1 max-lg:bg-page max-lg:py-1 ${height === "closed" ? "max-lg:truncate" : ""} text-[clamp(1.15rem,5.2vw,1.4rem)] leading-[1.08] lg:text-[clamp(1rem,6.6cqi,2.2rem)]`}>{t("tagline")}</h1>
+                  <h1 className={`max-lg:visible max-lg:sticky max-lg:top-0 max-lg:z-1 max-lg:-mt-1 max-lg:bg-page max-lg:py-1 ${height === "closed" ? "max-lg:truncate max-lg:text-nowrap!" : ""} text-[clamp(1.15rem,5.2vw,1.4rem)] leading-[1.08] lg:text-[clamp(1rem,6.6cqi,2.2rem)]`}>{t("tagline")}</h1>
                   <p className="label max-lg:-mt-3">{t("home.open")}</p>
                 </div>
                 <div className="grid content-start gap-2 pt-1 max-sm:gap-2.5 max-sm:pt-0 lg:gap-3 lg:pt-0">
