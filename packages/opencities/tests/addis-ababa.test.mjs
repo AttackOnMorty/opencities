@@ -74,3 +74,20 @@ test("a new place anywhere gets the satellite's heights, and one without them sa
   assert.match(said.at(-1), /stay estimated: no answer/);
   await assert.rejects(addRecords([house()], center, box, "xx", () => {}, [], [], { look: lost, must: true }));
 });
+
+test("less than a floor says nothing about a building, and a correction keeps the limits", () => {
+  assert.equal(topIn(square(0, 0, 50), () => 2.8), null);
+  // Twice as high as the satellite says, so its heights are multiplied by the most that is allowed.
+  const known = Array.from({ length: 120 }, (_, i) => ({ ring: square(i * 40, 0, 12), m: 20 })), tops = corrected(known, (_, lon) => (lon > LON + 0.09 ? 30 : 10));
+  assert.equal(tops.by[0], 1.65);
+  // A house 12 m wide beside a tower still gets at most three times its width.
+  assert.ok(Math.abs(tops(square(11000, 0, 12)) - 36) < 0.2);
+  const low = Array.from({ length: 120 }, (_, i) => ({ ring: square(i * 80, 0, 50), m: 3 }));
+  assert.equal(corrected(low, () => 3.9)(square(0, 0, 50)), 3);
+});
+
+test("a block of apartments that reads one floor was still a building site", () => {
+  const list = [building(1, square(0, 0, 50), { building: "apartments" }), building(2, square(0, 0, 50), {})];
+  assert.equal(addTops(list, () => 4), 1);
+  assert.deepEqual(list.map((b) => b.tags.height), [undefined, "4"]);
+});

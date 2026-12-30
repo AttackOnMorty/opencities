@@ -45,9 +45,9 @@
   "counts": {
     "mapped": 433,
     "drawn": 433,
-    "recorded": 378,
+    "recorded": 360,
     "floors": 7,
-    "guessed": 48,
+    "guessed": 66,
     "sections": 14,
     "bridges": 10,
     "trees": 60000,
