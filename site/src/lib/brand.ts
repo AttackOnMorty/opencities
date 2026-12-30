@@ -12,9 +12,8 @@ export const BUILDERS: (Person & { photo: string; linkedin: string })[] = [
 ];
 /** The people who review and merge with them, in a second row on the About page. */
 export const REVIEWERS: Person[] = [
-  { name: "Andy Szybalski", github: "https://github.com/andyszy", x: "https://x.com/andyszy", website: "https://cove.ai" },
-  { name: "Sze Wong", github: "https://github.com/szewong", website: "https://szewong.com" },
-  { name: "Anushk", github: "https://github.com/AnushkCoder" },
+  { name: "Sze Wong", photo: "/brand/builders/sze-wong.webp", linkedin: "https://www.linkedin.com/in/szeywong/", github: "https://github.com/szewong", website: "https://www.szewong.com" },
+  { name: "Anushk Pokharna", photo: "/brand/builders/anushk-pokharna.webp", linkedin: "https://www.linkedin.com/in/anushk05", github: "https://github.com/AnushkCoder", x: "https://x.com/pokharna_anushk", website: "https://anushk.tech" },
 ];
 const [a, b, c, d] = BUILDERS;
 /** Their names and links, for a sentence with `<a>{a}</a>`, `<b>{b}</b>`, `<c>{c}</c>` and `<d>{d}</d>`. */
