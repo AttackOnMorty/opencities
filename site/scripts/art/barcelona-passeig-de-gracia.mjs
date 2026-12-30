@@ -37,8 +37,8 @@ function lay({ far, pictures, put }, way, from, end, u0, n) {
   const [band] = tiles.bands, at = (s, u, h = UP) => put(...way.at(s, u), h), uv = (v) => (MORE + v) / (1 + 2 * MORE);
   let one = pictures.find((p) => p.band === band);
   if (!one) pictures.push(one = { ...band, band, position: [], uv: [] });
-  for (let s = from; s < end - 0.01; s += LONG) for (let j = 0; j < n; j++) for (const t of [[[0, 0], [1, 1], [0, 1]], [[0, 0], [1, 0], [1, 1]]]) for (const [a, b] of t) { one.position.push(...at(s + a * LONG, u0 + (j + b) * WIDE)); one.uv.push(uv(a), uv(b)); }
-  for (let s = from; s < end - 0.01; s += 8 * LONG) { const [a, b, c, d] = [[s, u0], [s, u0 + n * WIDE], [Math.min(end, s + 8 * LONG), u0 + n * WIDE], [Math.min(end, s + 8 * LONG), u0]].map(([p, q]) => at(p, q, UP + 0.08)); far.tri("stone #8a9395", a, c, b); far.tri("stone #8a9395", a, d, c); }
+  for (let s = from; s < end - 0.01; s += LONG) for (let j = 0; j < n; j++) for (const t of [[[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 1], [1, 0]]]) for (const [a, b] of t) { one.position.push(...at(s + a * LONG, u0 + (j + b) * WIDE)); one.uv.push(uv(a), uv(b)); }
+  for (let s = from; s < end - 0.01; s += 8 * LONG) { const [a, b, c, d] = [[s, u0], [s, u0 + n * WIDE], [Math.min(end, s + 8 * LONG), u0 + n * WIDE], [Math.min(end, s + 8 * LONG), u0]].map(([p, q]) => at(p, q, UP + 0.08)); far.tri("stone #8a9395", a, b, c); far.tri("stone #8a9395", a, c, d); }
 }
 
 // Each block: from where to where, how far from the middle the inner strips end, and where the outer ones begin.
