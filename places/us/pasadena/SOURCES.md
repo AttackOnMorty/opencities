@@ -8,7 +8,7 @@ Checked on December 28 and 29, 2026. Photos were only looked at for shapes and c
 
 ## Landmarks
 
-All models are original geometry, drawn by `site/scripts/art/pasadena-landmarks.mjs` and `pasadena-bridge.mjs`.
+All models are original geometry, drawn by `site/scripts/art/pasadena-landmarks.mjs` and `pasadena-bridge.mjs`. They start from OpenStreetMap's outlines and roads, so each model is under ODbL 1.0, although the scan is in the public domain.
 
 - **[City Hall](https://www.openstreetmap.org/way/37741479).** The [Pacific Coast Architecture Database](https://pcad.lib.washington.edu/building/2385) gives 206 feet (62.8 m), and the scan 62.4 m. The [Water and Power Associates](https://www.waterandpower.org/Museum2/Pasadena_City_Hall.html) describe the tower and its dome. The shape of the tower, the pylons and the roofs is from the scan. The west front, arches, columns, carving, lantern and colors follow [a photo by RBerteig](https://commons.wikimedia.org/wiki/File:Pasadena_City_Hall_Day.jpg), CC BY 2.0. The south front, the cut-off corner and the stair towers' lanterns follow [a photo by Ken Lund from Reno, Nevada, USA](https://commons.wikimedia.org/wiki/File:Pasadena_City_Hall,_Pasadena,_California_(14331223728).jpg), CC BY-SA 2.0.
 - **[Colorado Street Bridge](https://www.openstreetmap.org/way/1188175312).** The [National Register nomination](https://npgallery.nps.gov/GetAsset/e11f37f9-bfe4-47a4-a457-699acb7bd3f8) gives the spans, ribs, piers and lamps. The line, the road's height and the arches are from the scan. The open bays, the solid crowns, the brackets and the five lights of each lamp follow [a photo by Mike Dillon](https://commons.wikimedia.org/wiki/File:Pasadena_Colorado_Street_Bridge_2005.jpg), CC BY-SA 3.0.
