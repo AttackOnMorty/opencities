@@ -274,3 +274,24 @@ test("a borough comes before the city around it, whichever is listed first", () 
     assert.equal(mapFor(areas, null, at(9500)), "town");
   }
 });
+
+test("where three borders hold a spot, the order of the list changes nothing", () => {
+  const box = (x0, x1, y0, y1) => [[at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]];
+  const city = { ...map("city", 0, 30000), border: box(-8000, 8000, -8000, 8000) }, borough = { ...map("borough", 5000, 30000), border: box(3000, 8000, -3000, 3000) }, town = { ...map("town", 12000, 30000), border: box(4000, 20000, -8000, 8000) };
+  for (const areas of [[city, borough, town], [city, town, borough], [borough, city, town], [borough, town, city], [town, city, borough], [town, borough, city]]) {
+    assert.equal(areas[ownerOf(areas, at(5500, 2900))].id, "town"); assert.equal(mapFor(areas, null, at(5500, 2900)), "town");
+  }
+});
+
+test("someone keeps a borough for 100 m past its border, as between two cities", () => {
+  const box = (x0, x1, y0, y1) => [[at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]];
+  const city = { ...map("city", 0, 9000), border: box(-8000, 8000, -8000, 8000) }, borough = { ...map("borough", 5000, 4000), border: box(3000, 8000, -3000, 3000) }, areas = [city, borough];
+  assert.equal(mapFor(areas, borough, at(2950)), "borough"); assert.equal(mapFor(areas, borough, at(2850)), "city");
+  assert.equal(mapFor(areas, city, at(3050)), "city"); assert.equal(mapFor(areas, city, at(3150)), "borough");
+});
+
+test("a town that a city only wraps around does not lie inside it", () => {
+  const city = [[at(-9000, -9000), at(9000, -9000), at(9000, 9000), at(3000, 9000), at(3000, 0), at(-3000, 0), at(-3000, 9000), at(-9000, 9000)]];
+  const town = [[at(-3010, -10), at(3010, -10), at(3010, 9000), at(-3010, 9000)]];
+  assert.ok(!nested(town, city));
+});
