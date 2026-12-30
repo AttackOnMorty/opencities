@@ -73,7 +73,7 @@ export const COUNTRIES: Record<string, Own> = {
   hu: { walk: ["bars", "none"] },
   // S.I. 181/1997: lines of 100 mm, stripes of 0.5 to 0.7 m, and centre line RRM 002
   ie: { walk: ["lines", "none"], line: 0.1, bars: [0.6, 0.6], centre: white(dashed(3, 3)) },
-  // IRC:35-2015: yellow where nobody may overtake, on undivided roads with four lanes
+  // IRC:35-2015. It paints the double line yellow, but doesn't say so for two lanes, and one place has one color here
   in: { centre: { paint: "white", two: dashed(3, 6), four: double } },
   // Shizuoka police, standards for road markings: solid where each side has 6 m or more
   jp: { walk: ["bars", "none"], bars: [0.45, 0.45], centre: white(dashed(5, 5), solid), lane: [5, 5] },
