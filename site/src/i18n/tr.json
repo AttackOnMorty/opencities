@@ -613,7 +613,7 @@
   "dev.decisions": "Kararlar",
   "dev.decisions.about": "Bir proje sorumlusunun kararını bekleyen pull request'ler: beklemede olanlar, otomatik incelemenin bir kişiye bıraktıkları ve bir proje sorumlusunun ajanının kart yazdıkları. Her biri için seçim yap, sonra kararlarını kopyalayıp kendi ajanına yapıştır.",
   "dev.decisions.private": "Bu sayfadan hiçbir şey gönderilmez. Seçimlerin ve notların bu tarayıcıda kalır, yani sayfa yenilense de durur; ta ki sen kopyalayana ya da unutturana kadar.",
-  "dev.decisions.trusted": "Kartlar yalnızca “Who can merge” listesindeki biri yazdığında sayılır: {people}. Claude kartları işaretlidir ve yalnızca öneridir.",
+  "dev.decisions.trusted": "Kart, bir pull request'i özetler ve ne yapılacağını önerir. Burada yalnızca proje sorumlularının ve Claude'un kartları görünür.",
   "dev.decisions.format": "<a>Bir ajan kartı nasıl yazar</a>.",
   "dev.decisions.token": "Sitenin bu kopyasında kararların ihtiyaç duyduğu GitHub jetonu yok.",
   "dev.decisions.group.decide": "Karar verilecekler",

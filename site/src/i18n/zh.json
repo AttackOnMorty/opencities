@@ -613,7 +613,7 @@
   "dev.decisions": "决定",
   "dev.decisions.about": "等待维护者决定的 pull request：搁置中的、自动审核留给人来决定的，以及维护者的智能体写了卡片的。逐个做出选择，然后复制你的决定，粘贴到你自己的智能体里。",
   "dev.decisions.private": "本页面不会发送任何内容。你的选择和备注保存在这个浏览器里，刷新后仍然保留，直到你复制或清除它们。",
-  "dev.decisions.trusted": "只有 “Who can merge” 中的人写的卡片才算数：{people}。Claude 写的卡片会标明，而且只是建议。",
+  "dev.decisions.trusted": "卡片概括一个 pull request，并建议怎么做。这里只显示维护者和 Claude 写的卡片。",
   "dev.decisions.format": "<a>智能体如何写卡片</a>。",
   "dev.decisions.token": "这份网站副本没有 GitHub 令牌，而决定页面需要它。",
   "dev.decisions.group.decide": "待决定",

@@ -613,7 +613,7 @@
   "dev.decisions": "Décisions",
   "dev.decisions.about": "Les pull requests qui attendent la décision d’un membre de l’équipe de maintenance : celles en pause, celles que la relecture automatique a laissées à une personne, et celles pour lesquelles l’agent d’un membre de l’équipe a écrit une fiche. Choisis pour chacune, puis copie tes décisions et colle-les dans ton propre agent.",
   "dev.decisions.private": "Rien n’est envoyé depuis cette page. Tes choix et tes notes restent dans ce navigateur, et survivent donc à un rechargement, jusqu’à ce que tu les copies ou les oublies.",
-  "dev.decisions.trusted": "Les fiches ne comptent que si une personne de “Who can merge” les a écrites : {people}. Celles de Claude sont signalées et ne sont que des suggestions.",
+  "dev.decisions.trusted": "Une fiche résume une pull request et recommande quoi faire. Seules les fiches de l’équipe de maintenance et de Claude apparaissent ici.",
   "dev.decisions.format": "<a>Comment un agent écrit une fiche</a>.",
   "dev.decisions.token": "Cette copie du site n’a pas de jeton GitHub, dont les décisions ont besoin.",
   "dev.decisions.group.decide": "À décider",
