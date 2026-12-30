@@ -4,7 +4,7 @@ Checked on December 30, 2026.
 
 - **Ground, roofs and shapes:** IGN, LiDAR HD, bare ground ([MNT](https://www.data.gouv.fr/datasets/mnt-lidar-hd)) and surface ([MNS](https://www.data.gouv.fr/datasets/mns-lidar-hd)), Licence Ouverte 2.0.
 - **Heights and materials of ordinary buildings:** [IGN, BD TOPO](https://geoservices.ign.fr/bdtopo), Licence Ouverte 2.0.
-- **Aerial photos:** [IGN, BD ORTHO](https://geoservices.ign.fr/bdortho), Licence Ouverte 2.0.
+- **Aerial photos, and the colors of ordinary roofs:** [IGN, BD ORTHO](https://geoservices.ign.fr/bdortho), Licence Ouverte 2.0.
 - **Outlines and names:** [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 
 Windows, doors and wall colors of the landmarks were estimated by eye from these photos on Wikimedia Commons. No photo is part of the map.

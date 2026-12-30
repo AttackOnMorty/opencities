@@ -5,4 +5,5 @@
 - **Ditches need finer ground.** They are 8 to 13 m deep between upright walls. One spot of 400 m in `finer` covers the whole fortress.
 - **There are two town halls.** The one with the pediment on Place Darche is the old one. Today's is in the lower town, and OpenStreetMap has the name on its grounds and not on the building, `w81539677`, so its name is set in `facts.json`.
 - **Cuts through a roof are enough to draw it.** `site/scripts/art/longwy.mjs` sets a frame along each building's long wall and draws hips, gables and mansards from heights read every meter. It prints how far each shape is from the scan. Trees over the guardhouses make the gate look worse there than it is.
-- **After a rebuild,** run `node site/scripts/art/longwy.mjs`.
+- **"Tile" in the national map doesn't mean red.** In the aerial photo, 29% of the 5,543 roofs whose material the map knew or guessed are gray. `site/scripts/art/longwy-roofs.mjs` takes the photo's haze off and gives each its own color. It also prints the lists for `tiles` and `roofs` in `style.json`, for the plain buildings that have no color of their own.
+- **After a rebuild,** run `node site/scripts/art/longwy.mjs`, then `node site/scripts/art/longwy-roofs.mjs`.
