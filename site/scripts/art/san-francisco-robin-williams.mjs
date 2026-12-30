@@ -29,7 +29,7 @@ const HALF = [16.4, 16.4];
 const RAINBOW = [["#e28a58", 0.6], ["#fff3c8", 0.35], ["#b3e2c8", 0.35], ["#9ad4f6", 0.35], ["#dde3f5", 0.35]];
 /** The south and the north walls, and the panels that stand out beside the rainbows. */
 const BLUE = "#b4d3df", GREEN = "#cbe6d3", WALLS = [BLUE, GREEN], CAP = "#bfd6de", EDGE = "#5f706f", INSIDE = "#5c564d", LAMP = "#ef9a35", FLOOR = "#4c4d50";
-const NOTES = "The ends, the grade and the height of the walls come from the USGS bare ground of 2018, 1 m apart. The half-round openings, the four lanes in each tube and the rainbows on the south ends only are described by the Sausalito Historical Society and KQED. The five bands, the walls, the panels and the amber lamps follow a photo of the south end by Andy. The size of the opening and all shades are estimated, and so is how the north ends look beyond their green walls.";
+const NOTES = "The ends, the grade and the height of the walls come from the USGS bare ground of 2018, 1 m apart. The half-round openings, the four lanes in each tube and the rainbows on the south ends only are described by the Sausalito Historical Society and KQED. The five bands, the walls, the panels and the amber lamps follow a public domain photo of the south end. The size of the opening and all shades are estimated, and so is how the north ends look beyond their green walls.";
 const tunnels = TUBES.map(({ id, building, bore, tall, from, to }) => {
   const { long } = bore, body = shape(bore);
   putRoads(bore, 14, from, to);
