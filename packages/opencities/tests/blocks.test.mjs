@@ -7,7 +7,7 @@ import { PerspectiveCamera, Vector3, Vector4 } from "three";
 import { buildingGeometry } from "../src/engine/build.ts";
 import { deckGeometry } from "../src/engine/hills.ts";
 import { partGeometry } from "../src/engine/parts.ts";
-import { BEHIND, buildingVertex } from "../src/engine/shaders.ts";
+import { APART, BEHIND, buildingVertex } from "../src/engine/shaders.ts";
 
 const box = (x, y, w, d = w) => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], turn = (r, a) => r.map(([x, y]) => [Math.round(x * Math.cos(a) - y * Math.sin(a)), Math.round(x * Math.sin(a) + y * Math.cos(a))]);
 
@@ -49,7 +49,7 @@ test("stacked sections share a wall only up to the next floor, even when the upp
 
 test("where two buildings touch, the front of the taller one's wall is closer than the back of the lower one's", () => {
   // The same rule as in the shader, for the corners of real walls and a real camera.
-  assert.match(buildingVertex, new RegExp(`if \\(aWall\\.y >= 0\\.0 && dot\\(mat3\\(modelViewMatrix\\) \\* aTurn\\.xyz, mv\\.xyz\\) > 0\\.0\\) gl_Position\\.z -= ${BEHIND} \\* projectionMatrix\\[3\\]\\[2\\];`));
+  assert.match(buildingVertex, new RegExp(`if \\(aWall\\.y >= 0\\.0 && dot\\(mat3\\(modelViewMatrix\\) \\* aTurn\\.xyz, mv\\.xyz\\) > 0\\.0\\) late \\+= ${BEHIND};\\s+gl_Position\\.z -= late \\* projectionMatrix\\[3\\]\\[2\\];`));
   const none = { stadiums: [] }, city = (...buildings) => buildingGeometry({ ...none, buildings }, () => 0, () => 0).attributes;
   // Green Street in Urbana-Champaign: 9 m and 11 m high, with a wall in common.
   const low = city(["w1", 18, ...box(0, 0, 40).flat()]), tall = city(["w2", 22, ...box(40, 0, 40).flat()]);
@@ -68,6 +68,27 @@ test("where two buildings touch, the front of the taller one's wall is closer th
     // At least three steps of a 24-bit depth buffer.
     for (const c of own) assert.ok(c.depth - c.plain > (3 * 2) / 2 ** 24, `${away} m away: ${(c.depth - c.plain) * 2 ** 23} steps`);
   }
+});
+
+test("two buildings in the same place never tie, and one always wins", () => {
+  assert.ok(buildingVertex.includes(`float late = ${APART} * fract(aLow.x * 0.6180339);`));
+  // The front of any building still beats the back of any other.
+  assert.ok(APART < BEHIND / 2);
+  // Leonard Hall in Urbana-Champaign is on the map twice, with the same walls and the same height.
+  const late = (seed) => APART * ((seed * 0.6180339) % 1), ring = box(0, 0, 40).flat();
+  const { position, aBuild } = buildingGeometry({ stadiums: [], buildings: [["w1", 28, ...ring], ["r2", 28, ...ring]] }, () => 0, () => 0).attributes;
+  const seeds = new Map();
+  for (let i = 0; i < position.count; i++) {
+    const at = [position.getX(i), position.getY(i), position.getZ(i)].join();
+    seeds.set(at, (seeds.get(at) ?? new Set()).add(aBuild.getX(i)));
+  }
+  const walls = [...seeds.values()].filter((s) => s.size > 1);
+  assert.ok(walls.length >= 8 && walls.every((s) => new Set([...s].map(late)).size === 2), "each corner that both have is at two depths");
+  // Any two of a city's buildings, 20 m away and seen on foot, differ by at least a step of a 24-bit depth buffer nearly always.
+  const step = 2 ** -23, depth = (l) => (l * 2 * 0.3 * 60_000) / (60_000 - 0.3) / 20, all = Array.from({ length: 3000 }, (_, i) => late((i * 7.31) % 97));
+  let tied = 0, pairs = 0;
+  for (let i = 0; i < all.length; i += 7) for (let j = i + 1; j < all.length; j += 11, pairs++) if (Math.abs(depth(all[i] - all[j])) < step) tied++;
+  assert.ok(tied / pairs < 0.05, `${tied} of ${pairs} pairs tie`);
 });
 
 test("raised roads and flat roofs store each corner once", () => {
