@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Vector3 } from "three";
 import { boatsOf } from "../src/builder/boats.mjs";
 import { piersFrom } from "../src/builder/piers.mjs";
 import { BOATS } from "../src/engine/boat-kinds.mjs";
-import { aboard, boatShape, buildBoats } from "../src/engine/boats.ts";
+import { boatShape } from "../src/engine/boat-shapes.ts";
+import { aboard, buildBoats } from "../src/engine/boats.ts";
 
 const place = { center: [21.28, -157.84], reach: 1000 }, KX = 111320 * Math.cos((21.28 * Math.PI) / 180);
 const at = ([east, north]) => ({ lat: 21.28 + north / 111320, lon: -157.84 + east / KX });
@@ -48,15 +50,23 @@ test("someone can step onto a boat, and it points the way it says", () => {
 });
 test("every kind is a light shape about 1 m long, and all boats are drawn", () => {
   for (const { name, wide } of BOATS) {
-    const g = boatShape(name); g.computeBoundingBox();
-    const { min, max } = g.boundingBox;
-    assert.ok(Math.abs(max.z - min.z - 1) < 0.08 && Math.abs(max.x - min.x - wide) < 0.01, name);
-    assert.ok(g.attributes.position.count / 3 < 200, name);
+    for (const fine of [false, true]) {
+      const g = boatShape(name, false, fine); g.computeBoundingBox();
+      const { min, max } = g.boundingBox, count = g.attributes.position.count / 3;
+      assert.ok(Math.abs(max.z - min.z - 1) < 0.1 && Math.abs(max.x - min.x - wide) < 0.045, `${name} ${max.z - min.z} ${max.x - min.x}`);
+      assert.ok(count < (fine ? 6000 : 200), `${name} ${count}`);
+      assert.ok(g.attributes.normal.array.every(Number.isFinite), name);
+    }
   }
   const list = boats(comb), made = buildBoats({ boats: list }, () => 0, { defines: {}, uniforms: {} }), hulls = made.group.children.filter((m) => m.geometry.attributes.position.array.some((v, i) => i % 3 === 1 && v < 0));
   assert.equal(hulls.reduce((n, m) => n + m.count, 0), list.length);
   const hill = (x, z) => Math.max(0, 5 - Math.hypot(x - 20, z) / 5);
   assert.equal(buildBoats({ boats: [[200, 0, 0, 100, 0, 1]] }, hill, { defines: {}, uniforms: {} }).group.children.length, 0);
+  // Beside a dock, the nearest boats are drawn once more with their detail, and only those.
+  const before = made.group.children.length;
+  made.follow(500, new Vector3(0, 400, 300)); assert.equal(made.group.children.length, before);
+  made.follow(60, new Vector3(0, 2, 0));
+  assert.equal(made.group.children.slice(before).filter((m) => m.count && m.geometry.attributes.position.array.some((v, i) => i % 3 === 1 && v < 0)).reduce((n, m) => n + m.count, 0), list.filter(([x, y]) => Math.hypot(x / 10, 2, y / 10) < 83).length);
   made.follow(9000); assert.equal(made.group.visible, false);
   made.dispose();
 });

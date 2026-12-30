@@ -322,7 +322,7 @@ The piers and floating docks of a place come from OpenStreetMap, and `npm run ne
 - **What to put on the map:** `man_made=pier` along the middle of a pier or around it, with `floating=yes` for a dock that floats, and `leisure=marina` around the whole harbor. `width` in meters makes it look right.
 - **Broad piers** drawn as an outline, 6 m or more, are part of the ground in `scene.json`, so `npm run piers` leaves them out.
 - **What is estimated:** a pier's width without a `width`, its height over the water, and its posts.
-- **The boats are made up.** The map doesn't say which boats lie in a harbor, so `builder/boats.mjs` puts some at the docks inside each marina when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real. What they look like is in `engine/boats.ts`.
+- **The boats are made up.** The map doesn't say which boats lie in a harbor, so `builder/boats.mjs` puts some at the docks inside each marina when the site is prepared. They are the same for everybody and are never saved in a place. Never call them real. What they look like is in `engine/boat-shapes.ts`, and `engine/boats.ts` draws them.
 
 ## Postboxes
 
