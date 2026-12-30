@@ -5,7 +5,7 @@ Checked on December 28, 2026. Photos were references for shapes and colors, and 
 - **Outlines:** [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL 1.0.
 - **Heights of nearly all buildings, and the shapes of the five landmarks:** the USGS 3D Elevation Program scan [USGS_LPC_CA_SoCal_Wildfires_B3_2018_LAS_2019](https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_CA_SoCal_Wildfires_B3_2018_LAS_2019/ept.json), flown in 2018, and `CA_LosAngeles_1_B23` of 2023 in the southeast corner. Both are in the public domain.
 - **Heights of homes under trees:** the same scan's even points, or OpenStreetMap, which has them from Los Angeles County.
-- **Buildings newer than the scan:** seen in the public domain [aerial photo](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip) of the USDA. Swenson Science Center's height is [OpenStreetMap's](https://www.openstreetmap.org/way/1037828444). Conejo Spectrum Gateway's is estimated from the 30 ft clear height on its [leasing page](https://www.commercialsearch.com/commercial-property/us/ca/thousand-oaks/conejo-spectrum-gateway-1489-lawrence-drive-1/). The others are estimates.
+- **Buildings newer than the scan:** seen in the public domain [aerial photo](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip) of the USDA. Swenson Science Center's height is [OpenStreetMap's](https://www.openstreetmap.org/way/1037828444). The others are estimates.
 - **Roof and ground colors:** the same aerial photo.
 
 ## Photos
