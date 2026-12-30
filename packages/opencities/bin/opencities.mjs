@@ -59,6 +59,7 @@ const HELP = `OpenCities: build our cities in 3D, together.
   opencities areas places/jp/tokyo        Find the neighborhood of each named building, where streets have no names ("new" already does this)
   opencities sights places/us/yosemite   Read what each named peak and waterfall in a park says when tapped ("new" already does this)
   opencities tree-shapes places/us/portland  Give each tree the shape of its species, from the city's own list or the map ("new" already does this)
+  opencities famous-trees places/jp/kyoto    Name and plant only the trees listed as "famousTrees" in its place.json
   opencities languages places/us/portland  Add names in the languages it doesn't have yet, and change nothing else
   opencities border places/us/portland   Read its real border, where roaming changes to the next city ("new" already does this)
   opencities elevation places/us/chicago Work out how high above the sea the map's zero is, for a map whose heights don't say ("new" already does this)
@@ -182,7 +183,7 @@ async function create(query) {
   const about = {
     id, name: place.name, region: old?.region ?? place.region, country: place.country, ...(names && { names }), kind: place.kind, center, reach, ...(flat && { elevation: elevationOf(flat.up, flat, scene) }), ...(old?.completed && { completed: old.completed }),
     population: place.population, populationSource: place.populationSource, qualifies: rule.ok ? rule.why : `Approved in ${values.approved}`,
-    osm: place.osm, wikidata: place.wikidata, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }),
+    osm: place.osm, wikidata: place.wikidata, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.blossoms && { blossoms: old.blossoms }), ...(old?.famousTrees && { famousTrees: old.famousTrees }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }),
     sources: [
       { name: "OpenStreetMap contributors", license: "ODbL-1.0", url: "https://www.openstreetmap.org/copyright", used: "Buildings, streets, water, parks" },
       // A city whose own ground covers the whole map uses none of these, unless mountains stand around it.
@@ -222,6 +223,7 @@ async function create(query) {
   await (await import("../src/builder/trains.mjs")).addTrains(folder, say, { extract: values.extract }).catch((e) => say(`The map is saved, but not its trains (${e.message}). To try again: npm run trains -- ${folder}`));
   if (place.kind === "city") await import("../src/builder/furniture.mjs").then((m) => m.addFurniture(folder, say, true)).catch((e) => say(`Street furniture couldn't be read (${String(e.message ?? e).replace(/\s+/g, " ")}). To try again: npm run furniture -- ${folder}`));
   if (place.kind === "city") await (await import("../src/builder/signs.mjs")).addSigns(folder, say, true);
+  await (await import("../src/builder/famous.mjs")).addFamousTrees(folder, say).catch((e) => say(`The trees it is known for couldn't be named (${e.message}). To try again: npm run famous-trees -- ${folder}`));
   await (await import("../src/builder/about.mjs")).addAbout(folder, say, { extract: values.extract }).catch((e) => say(`The building panel still works, with less to say (${e.message}). To try again: npm run about -- ${folder}`));
   if (place.kind === "park") await (await import("../src/builder/sights.mjs")).addSights(folder, say).catch((e) => say(`Peaks and waterfalls have no page yet (${e.message}). To try again: npm run sights -- ${folder}`));
   if (!old?.landmarks) say(`Next, list its top five landmarks for the tour, as "landmarks" in ${folder}/place.json. AGENTS.md says how, under "List its five landmarks".`);
@@ -275,6 +277,7 @@ try {
   else if (command === "about" && target) await (await import("../src/builder/about.mjs")).addAbout(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "sights" && target) await (await import("../src/builder/sights.mjs")).addSights(target.replace(/\/$/, ""), say);
   else if (command === "areas" && target) await (await import("../src/builder/about.mjs")).addAreas(target.replace(/\/$/, ""), say);
+  else if (command === "famous-trees" && target) await (await import("../src/builder/famous.mjs")).addFamousTrees(target.replace(/\/$/, ""), say);
   else if (command === "tree-shapes" && target) await (await import("../src/builder/tree-shapes.mjs")).addTreeShapes(target.replace(/\/$/, ""), say);
   else if (command === "languages" && target) {
     const folder = target.replace(/\/$/, "");

@@ -120,6 +120,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/interiors/<map id>.json` and `.glb` | **Contributed insides of public buildings.** See [docs/interiors.md](docs/interiors.md) |
 | `places/<country>/<place>/road-facts.json` | What OpenStreetMap says about each street in `scene.json`: its name, which way traffic goes, lanes, speed limit, sidewalks and bike lanes. Made by a command. To correct one, fix it on OpenStreetMap and run the command again. See "What the map says about a street" in `BUILDING.md` |
 | `packages/opencities/src/plants/<id>.json` | **Contributed plants**, shared by every place. See "Add a plant" |
+| `packages/opencities/src/stand-ins.json` | Plants without an entry of their own, and the one each should look like. See "Add a plant" |
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/postboxes.json` | Where the place's postboxes stand, from OpenStreetMap. Made by a command, so never edit it by hand. See "Postboxes" |
 | `places/<country>/<place>/gardens.json` | Hedges, shrubs and flower beds, from OpenStreetMap. Made by a command, so never edit it by hand. See "Hedges and flower beds" |
@@ -357,13 +358,13 @@ The map draws a tree by its species. The catalog of plants says how each one loo
 ```
 
 - **A genus, a species and a garden variety are all one kind of entry.** `parent` is the `id` of the wider one: a Kanzan is a `flowering-cherry`, and that is a `prunus`. Leave it out at the top.
-- `shape` is `round`, `cone`, `palm`, `column`, `slender`, `spreading`, `oval`, `layered`, `open`, `umbrella`, `parasol`, `banyan`, `liveoak`, `cherry` or `kanzan`, and `leaves` is `green` or `red`. A plant takes what it doesn't say from its parent, so add them only when it looks different. Without any, it is round and green. Red leaves are drawn only on a round tree. The last two shapes flower in spring, `cherry` nearly white and `kanzan` pink.
+- `shape` is `round`, `cone`, `palm`, `column`, `slender`, `spreading`, `oval`, `layered`, `open`, `umbrella`, `parasol`, `banyan`, `liveoak`, `cherry`, `kanzan`, `evergreen`, `olive`, `bottlebrush`, `weeping` or `strawberry`, and `leaves` is `green` or `red`. A plant takes what it doesn't say from its parent, so add them only when it looks different. Without any, it is round and green. Red leaves are drawn only on a round tree. Two shapes flower in spring, `cherry` nearly white and `kanzan` pink. `evergreen` is dense, dark and glossy, like a street magnolia.
 - `alsoCalled` lists other names that cities use, as they write them. Capital letters, quotes, `x` and `var.` make no difference. The longest name that matches wins, so "Prunus 'Kanzan' Select" finds this entry, and a cherry that the catalog doesn't know finds `prunus`.
-- **Add a plant when it looks different from its parent, or when a list uses a name that the catalog misses.** A tree without an entry is drawn round, so nothing breaks.
+- **Add a plant when it looks different from its parent, or when a list uses a name that the catalog misses.** If it only looks much like one we have, add its name to `packages/opencities/src/stand-ins.json` instead, under the `id` it should look like: `"gleditsia": ["Koelreuteria"]`. A misspelled genus finds the right one if a single letter is off. A name that nothing matches is drawn round, so nothing breaks.
 - Never change an `id`, even when botanists rename the plant. Put the new name in `scientific` and the old one in `alsoCalled`.
 - `npm run check` names a broken entry, a missing parent and a name that two entries claim.
 - **A change shows on the map only after the trees are made again,** with `npm run tree-shapes -- places/us/new-york` for each place it matters to. Washington uses `node site/scripts/art/washington-trees.mjs` instead.
-- **To connect a city's own tree list,** add `trees` to its file in `packages/opencities/src/builder/cities/`, and give each tree `shape: shapeOf(name)` from `builder/plants.mjs`. `us-washington.mjs` is a short example. If the list also holds a genus alone or empty planting sites, use `speciesShape(name)`, as `us-honolulu.mjs` does.
+- **To connect a city's own tree list,** add `trees` to its file in `packages/opencities/src/builder/cities/`, and give each tree `shape: shapeOf(name)` from `builder/plants.mjs`. `us-washington.mjs` is a short example. If the list also holds empty planting sites, use `speciesShape(name)`, as `us-honolulu.mjs` does.
 
 ### Let the cherry trees flower
 

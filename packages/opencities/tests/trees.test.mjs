@@ -4,7 +4,7 @@ import test from "node:test";
 import sharp from "sharp";
 import * as THREE from "three";
 import { shapeOf, speciesShape } from "../src/builder/plants.mjs";
-import { BANYAN, CHERRY, KANZAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, shapeIn, PALM, PARASOL, SPREADING, RED, ROUND, tallOf, SHAPES, UMBRELLA, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
+import { BANYAN, CHERRY, KANZAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, shapeIn, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, tallOf, SHAPES, UMBRELLA, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
 import { shapeTrees } from "../src/builder/tree-shapes.mjs";
 import { treeGeometry, treeShapes } from "../src/engine/detail.ts";
 import { middle } from "../src/engine/explore/grow.ts";
@@ -33,7 +33,8 @@ test("wide crowns and stone pines keep their shape through a tree file", () => {
   }
   assert.equal(shapeOf("Ficus carica"), ROUND);
   assert.equal(shapeOf("Albizia julibrissin"), LAYERED);
-  for (const missing of ["NA", "Arecaceae", "Tilia spec.", "Pinus spp", "Planting site (cut)"]) assert.equal(speciesShape(missing), USUAL);
+  for (const missing of ["NA", "Planting site (cut)", "Notaplant", "Notaplant spp", "Pinus?"]) assert.equal(speciesShape(missing), USUAL);
+  for (const [genus, shape] of [["Arecaceae", PALM], ["Tilia spec.", OVAL], ["Pinus spp", CONE]]) assert.equal(speciesShape(genus), shape);
   assert.equal(speciesShape("Populus nigra", "Italica"), COLUMN);
 });
 
