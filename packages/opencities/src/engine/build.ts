@@ -13,6 +13,8 @@ import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
+import type { buildSolar } from "./solar.ts";
+import type { SolarFile } from "./solar-sheets.ts";
 import { furnishRoofs, holds, plantOf } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
 import { type Model, modelGeometry } from "./models.ts";
@@ -293,7 +295,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let roofRevision=-2;
   let pendingRoof:ReturnType<typeof dressRoofs>|undefined;
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
-  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
+  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, solar: ReturnType<typeof buildSolar> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
@@ -768,6 +770,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       gates = made.cross(Array.from(streets, (s) => s ?? { points: [] }));
       if (gates) lanes = lanesOf(cars);
     },
+    /** Adds the solar panels of a place that has them. They come after the first view too. */
+    async addSolar(data: SolarFile, bySquare: boolean, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildSolar } = await import("./solar.ts"), made = buildSolar(data, this.skin, bySquare);
+      if (!closed) await ready(made.group);
+      if (closed || solar) return made.dispose();
+      solar = made;
+      scene.add(made.group);
+      // Roofs with panels get nothing else, so the small things near the camera are laid out again.
+      roofRevision = -2;
+    },
+    /** Shows only the panels whose buildings are up, where the map comes in squares. */
+    showSolar(has: (square: string) => boolean) { solar?.show(has); return !!solar; },
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
     /** Draws things at their real size, for someone standing in the street. */
@@ -837,7 +851,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         for(const {box:b,rows:r} of roofTiles){
           if(b[0]<=2*x+400 && b[2]>=2*x-400 && b[1]<=-2*z+400 && b[3]>=-2*z-400)rows.push(r)
         }
-        pendingRoof=dressRoofs(rows,ground,x,z,district,look,walking)
+        pendingRoof=dressRoofs(rows,ground,x,z,district,look,walking,solar?.on)
       }
       if(!pendingRoof)return
       const start=performance.now()
@@ -1029,6 +1043,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       leave();
       surfaces.dispose();
       rails?.dispose();
+      solar?.dispose();
       for (const unload of mounted) unload();
       for (const own of standing) takeDown(own);
       hidden.clear();
@@ -1052,10 +1067,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
 }
 // Local camera study. Decorative pieces do not become walking surfaces.
-function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean) {
+function* dressRoofs(rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean, panels?:Set<number>) {
  const mesh=cornersOf({position:3,normal:3,aWall:2,aBuild:4,aPaint:3})
  const dressed=district>=0 && (yield* dressDistrict(mesh,rows,ground,x,z,district,look,walking))
- return (yield* furnishRoofs(mesh,rows,ground,x,z,look)) || dressed ? mesh.done() : null
+ return (yield* furnishRoofs(mesh,rows,ground,x,z,look,panels)) || dressed ? mesh.done() : null
 }
 function* dressDistrict(mesh:ReturnType<typeof cornersOf>, rows: Rows[], ground:Ground, x:number,z:number, district:number, look:Look, walking:boolean) {
  const near:{p:Part,d:number,all:Part[]}[]=[]

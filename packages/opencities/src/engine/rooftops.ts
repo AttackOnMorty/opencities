@@ -54,7 +54,7 @@ const SAME = [-1, -1, -1];
 const PLANTED = 0.14;
 
 /** Edges, stair huts, water tanks, air conditioners and plants on the ordinary flat roofs near the camera. It stops often, so it never holds up a picture. Says whether it drew any. */
-export function* furnishRoofs(mesh: ReturnType<typeof cornersOf>, rows: Rows[], ground: Ground, x: number, z: number, look: Look) {
+export function* furnishRoofs(mesh: ReturnType<typeof cornersOf>, rows: Rows[], ground: Ground, x: number, z: number, look: Look, panels?: Set<number>) {
   const near: { row: Rows["b"][number]; d: number }[] = [];
   for (const { b } of rows) {
     yield;
@@ -101,6 +101,8 @@ export function* furnishRoofs(mesh: ReturnType<typeof cornersOf>, rows: Rows[], 
       const ix = (-(b.y - a.y) / len) * turn, iy = ((b.x - a.x) / len) * turn;
       quad([a.x, y, -a.y], [b.x, y, -b.y], [b.x + ix, y, -(b.y + iy)], [a.x + ix, y, -(a.y + iy)], [0, 1, 0], paint);
     });
+    // Solar panels need the whole roof.
+    if (panels?.has(index)) continue;
     // Everything else stands along the walls, where it leaves the middle free.
     const taken = boxes.map(([bx, by, long, wide]) => [bx, by, Math.hypot(long, wide) / 2]);
     const seat = (long: number, wide: number, salt: number, gap = 0.5): [number, number] | undefined => {

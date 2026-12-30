@@ -14,9 +14,11 @@ import { tilesOf } from "../../packages/opencities/src/engine/house-roofs.ts";
 import { planLights } from "../../packages/opencities/src/engine/open-plan.ts";
 import { pack, packRows } from "../../packages/opencities/src/engine/pack.ts";
 import { zeroOf } from "../../packages/opencities/src/engine/sea.mjs";
+import { planSolar } from "../../packages/opencities/src/engine/solar-plan.ts";
 import { cut } from "../../packages/opencities/src/engine/squares.ts";
 import { lookOf } from "../../packages/opencities/src/engine/styles.ts";
 import { withLook } from "../../packages/opencities/src/look.mjs";
+import { shareOf } from "../../packages/opencities/src/solar-shares.mjs";
 import { STREAMED } from "../../packages/opencities/src/streamed.mjs";
 import { sizeOf } from "../../packages/opencities/src/weight.mjs";
 import { shopList } from "../src/lib/shops.ts";
@@ -66,6 +68,14 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   const stream = preview || STREAMED.has(place.id);
   const drawn = applyEdits(data, edits, place.center);
   const { base, spots, rows, details } = cut(drawn, place.center, tilesOf(lookOf(place)), (id) => howKnown(id, facts, edits), stream);
+  // Solar panels lie on the roofs as they are drawn, so they are laid here, before the squares are taken apart.
+  const sunny = existsSync(join(folder, "solar.json")) ? json(join(folder, "solar.json")) : { panels: [] }, share = shareOf(place)?.share;
+  let solar = false;
+  if (!preview && (sunny.panels.length || share)) {
+    const { file } = planSolar({ map: sunny, center: place.center, spots, rows, details, ground: groundOf(data.hills), look: lookOf(place), facts, landmarks: (place.landmarks ?? []).flatMap((l) => [l.id, ...(l.also ?? [])]), share, models: drawn.models });
+    solar = Object.keys(file.squares).length > 0;
+    if (solar) files.set("solar.json", JSON.stringify(file));
+  }
   // The smallest pieces of detailed houses wait until the first view is up.
   const later = [];
   if (!stream) for (const [key, own] of rows) {
@@ -101,7 +111,7 @@ export async function makePlace({ id, folder, near, spans, touches, preview, sha
   const landmarks = placeLandmarks(place, drawn, existsSync(join(folder, "sights.json")) ? json(join(folder, "sights.json")).sights : {});
   // Only what the search needs: roaming still reads the whole street.json.
   if (existsSync(join(folder, "street.json"))) files.set("shops.json", JSON.stringify(shopList(json(join(folder, "street.json")).shops)));
-  files.set("place.json", JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "lights.json")) && { lit: true }), ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(existsSync(join(folder, "gardens.json")) && { gardens: true }), ...(existsSync(join(folder, "furniture.json")) && { furniture: true }), ...(existsSync(join(folder, "signs.json")) && { signs: true }), ...(lights && { clock: lights.zone }) }));
+  files.set("place.json", JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "lights.json")) && { lit: true }), ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(existsSync(join(folder, "gardens.json")) && { gardens: true }), ...(solar && { solar: true }), ...(existsSync(join(folder, "furniture.json")) && { furniture: true }), ...(existsSync(join(folder, "signs.json")) && { signs: true }), ...(lights && { clock: lights.zone }) }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   piecesOf(folder).forEach((p, i) => files.set(`about/${i}.json`, JSON.stringify(p)));
   // The viewer draws as many neighbors as fit into its memory limit, so it has to know their sizes before it loads them.
