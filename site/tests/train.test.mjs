@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { bothAdded, everChanged, MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readAs, readTrain, readWord, sinceRead, skillLink, stillRead } from "../scripts/train.mjs";
+import { bothAdded, everChanged, joinOf, MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readAs, readTrain, readWord, sinceRead, skillLink, stillRead } from "../scripts/train.mjs";
 import { joinMain } from "../scripts/auto-merge.mjs";
 import { byMain, land, mainSays, ours, stands, whileRed } from "../scripts/run-train.mjs";
 import { bodyOf, standing, undo } from "../scripts/take-back.mjs";
@@ -682,7 +682,7 @@ test("a take-back goes only while the failed run that it mends stands as it was,
 test("two lists that each gained their own lines are joined with both, only for one that a person cleared", () => repo(async ({ here, make, pull, onMain }) => {
   const list = (...more) => `import { A } from "./a.mjs";\n${more.map((m) => `import { ${m} } from "./${m.toLowerCase()}.mjs";\n`).join("")}\nexport const ALL = {\n  a: A,\n${more.map((m) => `  // Only around ${m}.\n  ${m.toLowerCase()}: ${m},\n`).join("")}};\n`;
   const start = onMain({ "list.mjs": list(), "data.json": "[\n  1\n]\n" }), from = (number, files) => pull(number, files, start);
-  const cars = [from(1, { "list.mjs": list("Brussels") }), from(2, { "list.mjs": list("Florence") }), from(3, { "list.mjs": list().replace("a: A", "a: B") })].map((c) => ({ ...c, cleared: true }));
+  const cars = [from(1, { "list.mjs": list("Brussels") }), from(2, { "list.mjs": list("Florence") }), from(3, { "list.mjs": list().replace("a: A", "a: B") }), from(4, { "list.mjs": Buffer.from(list("Málaga"), "latin1") })].map((c) => ({ ...c, cleared: true }));
   const main = onMain({ "list.mjs": list("Berlin") }), join1 = async (car) => joinCars(here, { base: main, cars: [car], at });
   assert.equal((await fetchCars(here, cars)).size, 0);
   const { train, changed } = await join1(cars[0]), joined = git(here, "show", `${train.tip}:list.mjs`);
@@ -692,8 +692,14 @@ test("two lists that each gained their own lines are joined with both, only for 
   await confirm(here, readTrain(JSON.stringify(train)));
   assert.match((await join1({ ...cars[0], cleared: undefined })).out.get(1), /cleanly/, "nobody cleared it");
   assert.match((await join1(cars[2])).out.get(3), /cleanly/, "an edited line is left to a person");
+  assert.match((await join1(cars[3])).out.get(4), /cleanly/, "letters that aren't UTF-8 would be lost");
   assert.equal((await land(here, train, { go: true, why: async () => null, stops: async () => null, last: async () => null })).size, 1);
 }));
+test("a join whose program failed or was stopped halfway never counts, and never empties a file", () => {
+  assert.equal(joinOf({ code: 0, said: "a\nb\n" }), "a\nb\n");
+  assert.equal(joinOf({ code: 2, said: "a\n" }), "a\n");
+  for (const m of [{ code: 255, said: "" }, { code: 255, said: "a\n" }, { code: 128, said: "a\n" }, { code: null, said: "a\n" }, { said: "" }, { code: 0, said: "" }, { code: 1, said: "a\nhal" }]) assert.equal(joinOf(m), null, JSON.stringify(m));
+});
 test("both sides are kept only where both added something of their own", () => {
   const m = (c) => c.repeat(60), said = (ours, base, theirs) => [`top`, `${m("<")} a`, ...ours, `${m("|")} b`, ...base, m("="), ...theirs, `${m(">")} c`, "end", ""].join("\n");
   assert.equal(bothAdded(said(["  be: B,"], [], ["  // Florence.", "  it: F,"])), "top\n  be: B,\n  // Florence.\n  it: F,\nend\n");

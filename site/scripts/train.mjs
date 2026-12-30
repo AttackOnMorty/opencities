@@ -180,6 +180,8 @@ export function bothAdded(said) {
   }
   return part ? null : out.join("\n");
 }
+/** The same for what the program answered. Its code is the number of conflicts, up to 127. After any other end the text can be empty or cut short, so it never counts. */
+export const joinOf = ({ code, said }) => (Number.isInteger(code) && code >= 0 && code <= 127 && said.endsWith("\n") ? bothAdded(said) : null);
 /** The joined files of a pull request that a person cleared, where every conflict is one that `bothAdded` solves, or null. As when two cities each add their own line to one list. Data is never joined this way, because a map or a list in JSON can stay readable and still be wrong. The checks of the train run on what comes out. */
 export async function solved(cwd, tip, sha) {
   const r = await run("git", args(["merge-tree", "--write-tree", "-z", "--no-messages", tip, sha]), { cwd, env: PLAIN }), [tree, ...rows] = r.said.split("\0").filter(Boolean), files = new Map();
@@ -195,8 +197,8 @@ export async function solved(cwd, tip, sha) {
     await must("git", args(["read-tree", tree]), { cwd, env });
     for (const [path, f] of files) {
       const texts = await Promise.all([f[2], f[1], f[3]].map(async (blob, i) => { const at = join(dir, String(i)); const text = (await must("git", args(["cat-file", "blob", blob]), { cwd, env: PLAIN, whole: true })); await writeFile(at, text); return text; }));
-      if (texts.some((t) => !t.endsWith("\n") || t.includes("\r") || t.includes("\0") || /^([<|=>])\1{59}/m.test(t))) return null;
-      const m = await run("git", args(["merge-file", "-p", "--diff3", `--marker-size=${LINE}`, ...[0, 1, 2].map((i) => join(dir, String(i)))]), { cwd, env: PLAIN, whole: true }), text = bothAdded(m.said);
+      if (texts.some((t) => !t.endsWith("\n") || t.includes("\r") || t.includes("\0") || t.includes("\uFFFD") || /^([<|=>])\1{59}/m.test(t))) return null;
+      const m = await run("git", args(["merge-file", "-p", "--diff3", `--marker-size=${LINE}`, ...[0, 1, 2].map((i) => join(dir, String(i)))]), { cwd, env: PLAIN, whole: true }), text = joinOf(m);
       if (text === null) return null;
       await writeFile(join(dir, "joined"), text);
       const blob = await must("git", args(["hash-object", "-w", "--no-filters", join(dir, "joined")]), { cwd, env: PLAIN });
