@@ -372,19 +372,19 @@ test("a slow GitHub leaves time to check every mark again", async () => {
   assert.ok(Object.values(await send(h, numbers.map((n) => said(n)))).every((a) => a.ok === "train" || a.why === "down")); assert.equal(h.wrote.length, 10, "the second time does the rest, and nothing twice");
 });
 
-test("no mark comes later than three minutes after its request, however long the wait right before it was", async () => {
+test("no mark comes later than two and a half minutes after its request, however long the wait right before it was", async () => {
   for (const slow of ["marks", "wait"]) {
     const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], at = [], h = hub(numbers.map((number) => ({ number })), { refuse: (_, __, body, { at: { now } }) => { if (body.state === "success") at.push(now - start); return 0; } }), start = h.at.now, was = h.tools[slow];
-    h.tools[slow] = async (x) => { if (x) h.at.now += 21_000; return was(x); };
+    h.tools[slow] = async (x) => { if (x) h.at.now += 17_500; return was(x); };
     await send(h, numbers.map((n) => said(n)));
     assert.ok(at.length > 3 && at.length < 10 && Math.max(...at) <= LATEST, `${slow}: ${at}`);
   }
 });
 
 test("ten Goes get their marks in one Submit, at the pace that GitHub had on December 31", async () => {
-  // Eight were sent then. Comments and marks came 3 to 4 seconds apart, and the old limit of a minute left five of them without a mark.
+  // Comments and marks came 3 to 4 seconds apart then, and with a limit of a minute, most of the eight that were sent got no mark.
   const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], h = hub(numbers.map((number) => ({ number, claude: ["PENDING", "Claude isn't sure, so a person decides"] }))), { ask } = h.tools;
-  h.tools.ask = async (query) => { h.at.now += 3500; return ask(query); };
+  h.tools.ask = async (query) => { h.at.now += 2200; return ask(query); };
   const got = await send(h, numbers.map((n) => said(n)));
   assert.deepEqual(numbers.map((n) => got[n].ok), numbers.map(() => "train"));
 });
@@ -408,9 +408,9 @@ test("what goes wrong with one is told, leaves the others alone, and never skips
   assert.equal(h.state.get(1).state, "OPEN");
   // Somebody speaks right after the first mark, and from then on GitHub needs ten seconds to say that it can't list the marks.
   const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], slow = hub(numbers.map((number) => ({ number }))), { marks } = slow.tools, start = slow.at.now; let asked = 0;
-  slow.tools.marks = async (sha) => { if (!asked++) return marks(sha); if (asked === 2) slow.state.get(1).comments.push({ ...card(1), body: "Wait.", createdAt: iso(slow.at.now), updatedAt: iso(slow.at.now) }); slow.at.now += 10_000; throw new Error("timeout"); };
+  slow.tools.marks = async (sha) => { if (++asked < 3) return marks(sha); if (asked === 3) slow.state.get(1).comments.push({ ...card(1), body: "Wait.", createdAt: iso(slow.at.now), updatedAt: iso(slow.at.now) }); slow.at.now += 10_000; throw new Error("timeout"); };
   const got = await send(slow, numbers.map((n) => said(n)));
-  assert.ok(numbers.every((n) => got[n].why === "down")); assert.equal(slow.train(1), "no mark"); assert.ok(slow.at.now - start < 210_000, `${slow.at.now - start}`);
+  assert.deepEqual(slow.wrote.map((w) => w.split(" ").at(-1)), ["success", "failure"], "the first got its mark and lost it again"); assert.ok(numbers.every((n) => got[n].why === "down")); assert.equal(slow.train(1), "no mark"); assert.ok(slow.at.now - start < 210_000, `${slow.at.now - start}`);
 });
 
 test("every mark counts, also behind a hundred newer ones", async () => {
