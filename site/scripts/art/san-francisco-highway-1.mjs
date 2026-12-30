@@ -9,7 +9,9 @@ const ground = await survey("CA_SanFrancisco_B23", [418, 419].map((n) => [`USGS_
 const bore = tube([37.79257, -122.469615], [37.79615, -122.469546]), { a, b, way, long } = bore;
 await putGround([[37.7912, -122.46989, 75], [37.792, -122.46966, 75], [37.79257, -122.46961, 60], [37.79615, -122.46954, 60], [37.7968, -122.46953, 60]], evened(ground, [bore], 8.3));
 
-const from = roadHeight(ground, [a[0] - way[0] * 4, a[1] - way[1] * 4]), to = roadHeight(ground, [b[0] + way[0] * 4, b[1] + way[1] * 4]);
+/** At a portal the survey already climbs a little, so the floor there follows the road outside. Lower than that road, it would show a gap under the asphalt. */
+const floorOf = (p, way) => { const [near, far] = [4, 12].map((m) => roadHeight(ground, [p[0] + way[0] * m, p[1] + way[1] * m])); return near + (near - far) / 2; };
+const from = floorOf(a, way.map((v) => -v)), to = floorOf(b, way);
 // Two lanes each way, as wide as on the bridges at either end.
 putRoads(bore, 8.5, from, to);
 narrow(bore, 8.5);
