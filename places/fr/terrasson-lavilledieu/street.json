@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-28","timeZone":"Europe/Paris","raised":{},"buried":[],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-30","timeZone":"Europe/Paris","raised":{},"buried":[],"shops":[
 {"id":"n10900318624","name":"Le jardin d'Antoine et Pauline","kind":"farm","at":[45.13334,1.30757],"address":"229 Route des Maraîchers","hours":"Fr 17:00-19:00","checked":"2025-03-15"},
 {"id":"n10958283732","name":"Marie Blachère","kind":"bakery","at":[45.1283,1.31642],"website":"https://boulangeries.marieblachere.com/terrasson-lavilledieu/","hours":"Mo-Sa 07:00-19:30","level":"0","checked":"2026-10-09"},
 {"id":"n10958283733","name":"Mangeons Frais","kind":"greengrocer","at":[45.12827,1.31671],"website":"https://magasins.mangeonsfrais.com/fr/france-FR/395/mangeons-frais-terrasson-lavilledieu/details","hours":"Mo-Sa 08:30-19:30; Su off","checked":"2026-10-09"},
