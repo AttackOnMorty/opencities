@@ -7,7 +7,7 @@ import { picture, treeShapes } from "./detail.ts";
 import { frontOf, pairs } from "./facades.ts";
 import { tileOf } from "./grid.ts";
 import { type Deck, decksOf, type Ground, paintFlat } from "./hills.ts";
-import { buildLight, type Time } from "./light.ts";
+import { buildLight, HOURS, type Time } from "./light.ts";
 import { skyPictures } from "./sky.ts";
 import { type Part, partGeometry } from "./parts.ts";
 import { treeVariation } from "./scenery-format.mjs";
@@ -101,13 +101,14 @@ export function mountWorld(el: HTMLElement, { base = "/world", camera: start, on
   blank.needsUpdate = true;
   const uFar = { value: 6000 }, grown = { value: 1 }, still = { value: 0 }, shaded = { value: 0 }, time = { value: 0 };
   const shared: Record<string, THREE.IUniform> = {
-    ...light.uniforms, uFar, uSnow: still, uStorm: still, uBloom: still, uHelp: still, uTime: time, uShaded: shaded,
+    ...light.uniforms, uFar, uSnow: still, uStorm: still, uRain: still, uBloom: still, uHelp: still, uTime: time, uShaded: shaded,
     uTone: { value: Array.from({ length: 4 }, () => new THREE.Color()) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) },
     uSunMap: { value: blank }, uWideMap: { value: blank }, uSunView: { value: new THREE.Matrix4() }, uWideView: { value: new THREE.Matrix4() },
   };
   const defines = { PHOTO: 1, HILLS: 1, TILED: 1 }, colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) }), looks: Record<string, Look> = {}, tileLook = (style: string) => lookOf({ style, look: looks[style] });
 
   const pictures = skyPictures(), reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  pictures.set(HOURS.afternoon);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(40_000, 32, 16), new THREE.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: { ...shared, ...pictures.uniforms }, side: THREE.BackSide, depthWrite: false }));
   sky.renderOrder = -10;
   sky.frustumCulled = false;
@@ -377,7 +378,7 @@ export function mountWorld(el: HTMLElement, { base = "/world", camera: start, on
   return {
     pose: () => ({ at: [lat0 - goal.z / M, lon0 + goal.x / across0], facing: (-goal.angle * 180) / Math.PI, rise: goal.rise, distance: goal.distance }),
     status,
-    setTime: (t) => { light.set(t); pictures.set(t); wake(); },
+    setTime: (t) => { light.set(HOURS[t]); pictures.set(HOURS[t]); wake(); },
     remove() {
       closed = true;
       life.abort();
