@@ -20,6 +20,7 @@
     "languages": "node packages/opencities/bin/opencities.mjs languages",
     "street": "node packages/opencities/bin/opencities.mjs street",
     "postboxes": "node packages/opencities/bin/opencities.mjs postboxes",
+    "lifts": "node packages/opencities/bin/opencities.mjs lifts",
     "gardens": "node packages/opencities/bin/opencities.mjs gardens",
     "furniture": "node packages/opencities/bin/opencities.mjs furniture",
     "signs": "node packages/opencities/bin/opencities.mjs signs",

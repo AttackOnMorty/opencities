@@ -20,6 +20,7 @@ import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
+import type { Lifts } from "./gondolas.ts";
 import type { Gate } from "./gates.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
 import { sandOnIslands } from "./islets.ts";
@@ -755,9 +756,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       rails?.follow(distance);
     },
     terrainStatus: () => hills?.status() ?? null,
-    /** Adds the tracks and trains of a place that has them. They come after the first view, in a file of their own. */
-    async addRails(data: Rails, rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
-      const { buildRails } = await import("./rails.ts"), made = await buildRails(data, ground, this.skin, rest);
+    /** Adds the tracks, trains and aerial lifts of a place that has them. They come after the first view, in a file of their own. */
+    async addRails(data: Rails | null, lifts: Lifts | null, center: [lat: number, lon: number], rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildRails, withLifts } = await import("./rails.ts"), made = await buildRails(withLifts(data, lifts, center), ground, this.skin, rest);
       if (!closed) await ready(made.group);
       if (closed || rails) return made.dispose();
       rails = made;
