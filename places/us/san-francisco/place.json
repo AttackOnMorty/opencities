@@ -103,5 +103,8 @@
       "url": "https://data.sf.gov/d/tkzw-k3nq",
       "used": "Species of street trees"
     }
+  ],
+  "mosaics": [
+    {"name": "16th Avenue Tiled Steps", "flights": ["w39333460", "w1526166844", "w1526166855", "w1526166852", "w1526166859", "w1526166856", "w1526166853", "w1526166860", "w1526166857", "w1526166862", "w1526166863", "w1526166861"], "colors": ["#484a72", "#4b5278", "#4f6f76", "#555b80", "#717892", "#87797e", "#9c7a58"], "ribbons": ["#bdb8a8", "#b8baad", "#c0b9a6", "#b5b7b5", "#c6bba0", "#c8a772"], "garden": 7, "source": "https://commons.wikimedia.org/wiki/File:Inner_Sunset,_San_Francisco,_CA,_USA_-_panoramio_(cropped).jpg"}
   ]
 }

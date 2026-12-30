@@ -611,6 +611,7 @@ export function checkMosaics(mosaics, file) {
   const known = new Set(file?.flights?.map((f) => f[0]));
   return mosaics.flatMap((m) => [
     !m?.name && '"mosaics" needs a "name" for each', !(m?.colors?.length > 1 && m.colors.every((c) => HEX.test(c))) && `${m?.name}: "colors" needs two or more, from the lowest step to the highest`,
+    m?.ribbons !== undefined && !(m.ribbons?.length > 1 && m.ribbons.every((c) => HEX.test(c))) && `${m?.name}: "ribbons" needs two or more colors, from the lowest step to the highest`, m?.garden !== undefined && !(m.garden >= 1 && m.garden <= 12) && `${m?.name}: "garden" is how many meters are planted on both sides, from 1 to 12`,
     !/^https:\/\//.test(m?.source ?? "") && `${m?.name}: needs a "source", a page that describes it`, ...(m?.flights?.length ? m.flights.filter((f) => !known.has(f)).map((f) => `${m.name}: ${f} isn't in stairs.json`) : [`${m?.name}: needs "flights", their map ids`]),
   ].filter(Boolean));
 }

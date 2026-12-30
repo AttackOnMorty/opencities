@@ -360,8 +360,13 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
   let mail: ReturnType<typeof postboxesOf> | null = null;
   void postboxes?.then((f) => { if (f && !closed()) mail = postboxesOf(city.scene, net, walls, surface, id, f, spot, things.box); });
   let garden: ReturnType<typeof gardenOf> | null = null;
-  void gardens?.then((f) => { if (f && !closed()) garden = gardenOf(city.scene, net, walls, surface, f, spot, city.closeUp.small, things.hedge); });
-  void stairs?.then((f) => { if (f && !closed()) climbs = stairsOf(city.scene, net, walls, surface, f, spot, city.closeUp.small, mosaics, floors?.length ? (x, z) => laid(x, z) > -Infinity : undefined); });
+  // The slopes beside tiled stairs are planted, so the stairs come first.
+  void Promise.all([gardens, stairs]).then(([g, f]) => {
+    if (closed()) return;
+    if (f) climbs = stairsOf(city.scene, net, walls, surface, f, spot, city.closeUp.small, mosaics, floors?.length ? (x, z) => laid(x, z) > -Infinity : undefined);
+    const planted = climbs?.planted ?? [];
+    if (g || planted.length) garden = gardenOf(city.scene, net, walls, surface, g ?? { plants: [] }, spot, city.closeUp.small, things.hedge, planted);
+  });
   let items: ReturnType<typeof streetFurniture> | undefined;
   if (furniture) void Promise.all([import("./street-furniture.ts"), furniture.read(), file]).then(([{ streetFurniture }, f, street]) => {
     // Walking streets come first, because `walks` counts them.
