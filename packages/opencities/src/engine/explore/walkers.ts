@@ -15,6 +15,8 @@ export type MapData = Pick<SceneData, "water" | "islands" | "land" | "inland" | 
 type Clearance = (x: number, z: number, r: number) => boolean;
 type Walker = { path: Path; who: number; way: string; rest: string; speed: number; along: number; side: number; dir: number; yaw: number; distance: number; pause: number; offset: number };
 const RANGE = 100, AGAIN = 16;
+/** Milliseconds of each frame that looking for new walks may take. */
+const SEARCH = 1;
 
 /** Index edges by latitude so testing a sidewalk doesn't walk the whole coastline. */
 export function withinRings(rings: number[][]) {
@@ -90,12 +92,21 @@ export function residents(paths: Path[], count: number, most: number, lawn: Clea
   return people;
 }
 
-/** Pause at a kerb and turn back rather than stepping into unsignaled traffic. */
-export function advance(p: Walker, dt: number, x: number, z: number) {
+const spotOf = ({ path, side }: Walker, along: number) => ({ x: path.x + path.dx * along - path.dz * side, z: path.z + path.dz * along + path.dx * side });
+
+/** Pause at a kerb or in front of someone, and turn back rather than stepping into unsignaled traffic. `others` are the people nearby. */
+export function advance(p: Walker, dt: number, x: number, z: number, others: Walker[] = []) {
   if (!p.speed) return p.way;
   const { path, dir } = p, margin = p.way === "leash" || p.way === "push" ? 1.6 : 0.4;
   const ahead = p.along + dir * (dt * p.speed + margin);
-  const blocked = Math.hypot(path.x + path.dx * ahead - path.dz * p.side - x, path.z + path.dz * ahead + path.dx * p.side - z) < 0.85;
+  const next = spotOf(p, ahead), now = spotOf(p, p.along);
+  // People on walks that cross or touch. Only somebody they are getting closer to is in the way, so they can always turn and leave.
+  const meets = (q: Walker) => {
+    if (q.path === path) return false;
+    const u = q.path, x = u.x + u.dx * q.along - u.dz * q.side, z = u.z + u.dz * q.along + u.dx * q.side, near = Math.hypot(next.x - x, next.z - z);
+    return near < 0.85 && near < Math.hypot(now.x - x, now.z - z);
+  };
+  const blocked = Math.hypot(next.x - x, next.z - z) < 0.85 || others.some(meets);
   if (p.pause > 0 || blocked || ahead < 0 || ahead > path.long) {
     if (!p.pause) p.pause = 0.8;
     p.pause = Math.max(0, p.pause - dt);
@@ -125,7 +136,7 @@ export async function walkers({ url, signal, scene, map: data, roads, paths, gro
   };
   const matrix = new THREE.Matrix4(), most = small ? LIMIT / 2 : LIMIT;
   const view = new THREE.Frustum(), bounds = new THREE.Sphere(new THREE.Vector3(), 1.8);
-  let cx = Infinity, cz = Infinity, heading = 0, raining = false, people: Walker[] = [], time = 0;
+  let cx = Infinity, cz = Infinity, heading = 0, raining = false, people: Walker[] = [], time = 0, search: ReturnType<typeof find.search> | null = null;
   /** Whoever is drawn now, so animals and vehicles can keep away from them. */
   const who: Body[] = [];
   addTraveler(scene, crowd.group);
@@ -136,21 +147,27 @@ export async function walkers({ url, signal, scene, map: data, roads, paths, gro
       who.length = 0;
       if (!crowd.group.visible) return;
       time += dt;
-      if (rain !== raining || Math.hypot(at.x - cx, at.z - cz) >= AGAIN || Math.cos(yaw - heading) < 0.7) {
+      if (!search && (rain !== raining || Math.hypot(at.x - cx, at.z - cz) >= AGAIN || Math.cos(yaw - heading) < 0.7)) {
         cx = at.x; cz = at.z; raining = rain; heading = yaw;
+        search = find.search(cx, cz, most * 2, camera ? yaw : undefined);
+      }
+      for (const until = performance.now() + SEARCH; search && performance.now() < until;) {
+        const { done, value } = search.next();
+        if (!done) continue;
+        search = null;
         const distance = (p: Path) => Math.hypot(p.x + p.dx * p.long / 2 - cx, p.z + p.dz * p.long / 2 - cz);
-        const paths = find(cx, cz, most * 2, camera ? yaw : undefined).sort((a, b) => distance(a) - distance(b));
+        const paths = value.sort((a, b) => distance(a) - distance(b));
         // Keep people moving outside the frame, but reserve the draw budget for those in view.
-        const next = residents(paths, crowd.count, most * 6, lawn, rain);
+        const next = residents(paths, crowd.count, most * 6, lawn, raining);
         people = next.map((p) => people.find((old) => old.path.seed === p.path.seed && old.way === p.way && old.side === p.side && old.path.long === p.path.long) ?? p);
       }
       crowd.begin();
       if (camera) view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       let drawn = 0;
       for (const p of people) {
-        const pose = advance(p, dt, at.x, at.z), { path, along, side } = p;
+        const pose = advance(p, dt, at.x, at.z, people);
         if (drawn >= most) continue;
-        const x = path.x + along * path.dx - side * path.dz, z = path.z + along * path.dz + side * path.dx;
+        const { x, z } = spotOf(p, p.along);
         const y = floor(x, z);
         if (Math.hypot(x - at.x, y - at.y, z - at.z) > RANGE) continue;
         bounds.center.set(x, y + 1, z);

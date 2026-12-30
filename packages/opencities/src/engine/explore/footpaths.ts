@@ -89,7 +89,8 @@ export function footpaths(roads: Roads, paths: Paths | undefined, ground: Ground
       last = y;
       if (level) {
         if (room(x, z, wide === max ? radius : 0.8)) continue;
-        if (wide > 0.2 && room(x, z, 0.8)) { wide = 0.2; continue; }
+        // A narrow walk only has room down its middle.
+        if (wide > 0 && room(x, z, 0.8)) { wide = 0; continue; }
       }
       finish(t - 1);
       start = t + 1; wide = max;
@@ -97,7 +98,8 @@ export function footpaths(roads: Roads, paths: Paths | undefined, ground: Ground
     finish(to);
   }
 
-  function find(x: number, z: number, limit = Infinity, facing?: number) {
+  /** Finds the walks around a spot one at a time, so a crowded street can be searched over several frames. */
+  function* search(x: number, z: number, limit = Infinity, facing?: number) {
     const out: Path[] = [];
     const fx = facing === undefined ? 0 : -Math.sin(facing), fz = facing === undefined ? 0 : -Math.cos(facing);
     const candidates: { p: Piece; side: number; a: number; b: number; distance: number; plaza: boolean }[] = [];
@@ -128,10 +130,16 @@ export function footpaths(roads: Roads, paths: Paths | undefined, ground: Ground
     for (const { p, side, a, b, plaza } of candidates) {
       if (out.length >= limit) break;
       trace(out, p, side, a, b, plaza, limit);
+      yield;
     }
     return out;
   }
+  function find(...spot: Parameters<typeof search>) {
+    const steps = search(...spot);
+    for (;;) { const { done, value } = steps.next(); if (done) return value; }
+  }
   return Object.assign(find, {
+    search,
     offPath(x: number, z: number, r: number) {
       return (!walks || walks.edge(x, z) >= r) && (!bikes || bikes.edge(x, z) >= r);
     },

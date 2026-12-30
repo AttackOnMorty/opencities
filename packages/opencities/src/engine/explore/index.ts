@@ -414,7 +414,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
     crowd = null;
     if (!url || closed()) return;
     const mine = calling = new AbortController(), { signal } = mine, sunken = nearPit(pits ?? []);
-    const clear = (x: number, z: number, r: number) => { const p = { x, y: ground(x, z), z }; return !sunken(x, z) && !things.push(p, r, TALL) && !walls.push(p, r, TALL); };
+    const clear = (x: number, z: number, r: number) => { const y = ground(x, z); return !sunken(x, z) && !things.push({ x, y, z }, r, TALL) && walls.fits(x, y, z, r, TALL); };
     try {
       const [{ walkers }, f] = await Promise.all([import("./walkers.ts"), file]);
       if (signal.aborted) return;
