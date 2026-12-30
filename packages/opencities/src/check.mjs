@@ -17,7 +17,7 @@ import { NORTHMOST } from "./engine/grid.ts";
 import { EDGES } from "./engine/pit.ts";
 import { onFloor } from "./engine/room.ts";
 import { fingerprint } from "./engine/road-facts.ts";
-import { KINDS as PLANTS, LIMITS as SIZES, unpack } from "./engine/garden-kinds.mjs";
+import { KINDS as PLANTS, LIMITS as SIZES, TALL, unpack } from "./engine/garden-kinds.mjs";
 import { STYLES } from "./engine/styles.ts";
 import { checkOtherStyles, checkStyle, checkStyleName } from "./look.mjs";
 import { KINDS as BOXES, postOf } from "./engine/postbox-kinds.mjs";
@@ -586,15 +586,34 @@ export function checkGardens({ source, read, plants }, { center, reach }) {
   const bad = [], ids = new Set(), { exact } = project(center), within = (v, [least, most]) => v === undefined || v === 0 || (v >= least && v <= most);
   for (const [id, kind, line, high, wide, ...rest] of plants) {
     const say = (m) => bad.push(`${id}: ${m}`);
-    if (!/^[nw]\d{1,15}$/.test(id ?? "") || ids.has(id)) say("needs its own map id");
+    if (!(TALL.includes(kind) ? /^[wr]\d{1,15}$/ : /^[nw]\d{1,15}$/).test(id ?? "") || ids.has(id)) say("needs its own map id");
     ids.add(id);
-    const least = { hedge: 2, block: 3, bed: 3, shrub: 1 }[kind];
+    const least = { hedge: 2, shrub: 1 }[kind] ?? 3;
     if (!PLANTS.includes(kind) || rest.length || !within(high, SIZES.high) || !within(wide, SIZES.wide)) { say("has a kind or a size we don't use"); continue; }
     if (!Array.isArray(line) || line.length % 2 || line.length < least * 2 || !line.every(Number.isInteger)) { say(`needs a line of ${least} or more corners`); continue; }
     const far = unpack(line).map(([lat, lon]) => Math.max(...exact({ lat, lon }).map(Math.abs)) / 2);
     if (Math.min(...far) > reach + 5) say("is outside this map");
     else if (!(Math.max(...far) <= reach + 3000) || far.length > 2000) say("is too long for one plant");
   }
+  return bad;
+}
+
+/** Grass that is left to grow tall, in place.json. `planted` is what `gardens.json` has. */
+export function checkTallGrass(list, planted = []) {
+  if (!Array.isArray(list) || !list.length) return ["\"tallGrass\" must be a list of meadows"];
+  const bad = [], ids = new Set();
+  list.forEach((g, i) => {
+    const say = (m) => bad.push(`tall grass ${g?.id ?? i + 1} ${m}`);
+    if (!/^[wr]\d{1,15}$/.test(g?.id ?? "") || ids.has(g.id)) say("needs the \"id\" of its own outline on the map, such as w771241208");
+    ids.add(g?.id);
+    if (!TALL.includes(g?.kind)) say(`needs a "kind": ${TALL.join(" or ")}`);
+    if (!(g?.high >= 0.25 && g.high <= 2.5)) say("needs \"high\", its usual height from 0.25 to 2.5 meters");
+    const at = link(g?.source, "its source"), when = day(g?.checked);
+    if (at) say(at);
+    if (when) say(when);
+    if (!planted.some(([id, kind, , high]) => id === g?.id && kind === g?.kind && high === g?.high)) say("isn't in gardens.json yet. Run \"npm run gardens\"");
+  });
+  for (const [id, kind] of planted) if (TALL.includes(kind) && !ids.has(id)) bad.push(`tall grass ${id} is in gardens.json but not in the list. Run "npm run gardens"`);
   return bad;
 }
 
@@ -731,6 +750,7 @@ export function checkPlace(folder) {
   if (ownStyle) try { for (const m of checkStyle(read("style.json"))) say("style.json", m); } catch (e) { say("style.json", e.message); }
   for (const m of checkStyleName(place, ownStyle, Object.keys(STYLES), placeFolders().filter((f) => existsSync(join(f, "place.json")) && JSON.parse(readFileSync(join(f, "place.json"), "utf8")).style === place.style))) say("place.json", m);
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
+  if (place.tallGrass) for (const m of checkTallGrass(place.tallGrass, existsSync(join(folder, "gardens.json")) ? read("gardens.json").plants : [])) say("place.json", m);
   if (place.blossoms) for (const m of checkBlossoms(place.blossoms)) say("place.json", m);
   if (place.named) for (const m of checkNamed(place.named)) say("place.json", m);
   if (place.mappedSidewalks !== undefined) for (const m of checkMappedSidewalks(place.mappedSidewalks)) say("place.json", m);

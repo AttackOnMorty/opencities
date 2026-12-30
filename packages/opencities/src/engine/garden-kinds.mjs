@@ -1,5 +1,7 @@
+/** Tall grass, from "tallGrass" in `place.json`: a `meadow` is hay before it is cut, and a `prairie` stands in clumps. */
+export const TALL = ["meadow", "prairie"];
 /** What stands in `gardens.json`. A `hedge` follows its line, and a `block` fills the outline it is given. */
-export const KINDS = ["hedge", "block", "bed", "shrub"];
+export const KINDS = ["hedge", "block", "bed", "shrub", ...TALL];
 /** Meters, for a hedge whose height or width isn't on the map. */
 export const USUAL = { high: 1, wide: 0.8 };
 export const LIMITS = { high: [0.2, 6], wide: [0.3, 5] };
