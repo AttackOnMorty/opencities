@@ -26,6 +26,19 @@ test("an L-shaped house is cut into its two wings", () => {
   assert.ok(parts.length > 1); assert.ok(parts.every((p) => p.kind === 3 || p.kind === 0 || p.kind === 1 || p.kind === 4)); near(parts.reduce((s, p) => s + size(p.ring), 0), size(ring), 1);
 });
 
+test("a cut along a house's own wall gives that wall to one part only", () => {
+  const around = (ring) => ring.reduce((s, [x, y], i) => { const [a, b] = ring[(i + 1) % ring.length]; return s + Math.hypot(a - x, b - y); }, 0);
+  for (const degrees of [0, 3, 10, 27, 45, 62, 80]) {
+    // The lower wing is 20 by 7 meters and the upper one 7 by 11. The map keeps corners in half meters.
+    const c = Math.cos(degrees * Math.PI / 180), s = Math.sin(degrees * Math.PI / 180), turn = ([x, y]) => [x * c - y * s, x * s + y * c], round = (q) => turn(q).map((v) => Math.round(v * 2) / 2);
+    const ring = [[0, 0], [20, 0], [20, 7], [7, 7], [7, 18], [0, 18]].map(round), spots = scan([[0, 0, 20, 7], [0, 7, 7, 18]], (_, y) => (y < 7 ? 5 : 9)).map(([x, y, h]) => [...turn([x, y]), h]);
+    const parts = roofParts(ring, spots); assert.equal(parts.length, 2, `${degrees} degrees`);
+    near(parts.reduce((sum, p) => sum + size(p.ring), 0), size(ring), 0.1);
+    near(parts.reduce((sum, p) => sum + around(p.ring), 0), around(ring) + 2 * 7, 2);
+    near(around(parts.find((p) => p.eaves > 7).ring), 36, 2);
+  }
+});
+
 test("the wall of a taller neighbor isn't taken for a steep roof", () => {
   const parts = roofParts([[0, 0], [6, 0], [6, 6], [0, 6]], scan([[0, 0, 6, 6]], (x) => (x > 5 ? 20 : 5)));
   assert.ok(parts.every((p) => p.rise < 10));

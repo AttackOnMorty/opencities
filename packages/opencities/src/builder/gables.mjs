@@ -48,12 +48,18 @@ function best(ring, spots, { typical, hips }) {
   if (typical && plain.off > 0.9 && size(ring) < 200) { const top = sorted[Math.floor(n * 0.9)], rise = min(half(w) * 0.8, top - sorted[Math.floor(n * 0.1)]); if (rise >= 0.7) return { kind: hips && full(ring) < 0.75 ? HIP : GABLE, turn: 0, eaves: top - rise, rise, off: plain.off, score: plain.off }; }
   return { ...plain, score: plain.off };
 }
+/** How far from a cut a corner may lie and still count as on it, in meters. A cut along one of the house's own walls misses it by a little, because stops and the map's corners are rounded. */
+const NEAR = 0.5;
 /** The two parts of an outline on both sides of a line, or none where a side would fall apart, as when the line crosses both arms of a U. */
 function part(ring, u, at) {
-  const side = ring.map((q) => Math.sign(q[0] * u[0] + q[1] * u[1] - at)), pieces = (s) => side.filter((v, i) => v === s && side.at(i - 1) !== s).length;
-  if (pieces(1) > 1 || pieces(-1) > 1) return [];
-  const cut = (s) => tidy(ring.flatMap((a, i) => { const b = ring[(i + 1) % ring.length], p = (a[0] * u[0] + a[1] * u[1] - at) * s, q = (b[0] * u[0] + b[1] * u[1] - at) * s, out = p >= 0 ? [a] : []; if (p * q < 0) { const t = p / (p - q); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return out; }));
-  return [cut(-1), cut(1)];
+  const off = (q) => { const v = q[0] * u[0] + q[1] * u[1] - at; return abs(v) < NEAR ? 0 : v; }, spot = (q, v) => ({ q, side: Math.sign(v) });
+  const all = ring.flatMap((a, i) => { const b = ring[(i + 1) % ring.length], p = off(a), q = off(b), t = p / (p - q); return p * q < 0 ? [spot(a, p), spot([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], 0)] : [spot(a, p)]; });
+  const starts = (s) => all.flatMap((v, i) => (v.side === s && all.at(i - 1).side !== s ? [i] : [])), [from, ...more] = starts(1); if (from === undefined || more.length || starts(-1).length !== 1) return [];
+  // Around the house come one side, the corners on the cut, the other side and the corners on the cut again. The parts meet between the two closest of those corners, so a wall along the cut belongs to one part only.
+  const turned = [...all.slice(from), ...all.slice(0, from)], cut = (a, b) => turned.slice(a, b).map((v) => v.q), one = turned.findIndex((v) => v.side < 1), two = turned.findIndex((v) => v.side < 0), three = turned.findLastIndex((v) => v.side < 0) + 1;
+  let least = Infinity, i = one, j = three;
+  for (let k = one; k < two; k++) for (let m = three; m < turned.length; m++) { const d = hypot(turned[k].q[0] - turned[m].q[0], turned[k].q[1] - turned[m].q[1]); if (d < least) [least, i, j] = [d, k, m]; }
+  return [tidy(cut(i, j + 1)), tidy([...cut(0, i + 1), ...cut(j)])];
 }
 const full = (ring) => { const { l, w } = frame(ring); return size(ring) / ((l[1] - l[0]) * (w[1] - w[0]) || 1); };
 /**
