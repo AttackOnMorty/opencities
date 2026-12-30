@@ -20,6 +20,7 @@ import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { furnishRoofs, holds, plantOf, type Stood } from "./rooftops.ts";
 import { roofTones } from "./styles.ts";
 import { Stage } from "./stage.ts";
+import { lampOf } from "./explore/lamp.ts";
 import { type Model, modelGeometry } from "./models.ts";
 import type { Box } from "./own-lines.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
@@ -267,6 +268,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
+  // The light on people and cars. It is there from the start, because the number of lights is part of every program: adding it later made the graphics chip prepare the whole city again.
+  const lamp = lampOf(light.uniforms);
+  lamp.off();
+  scene.add(lamp.group);
   const storm = { value: 0 }, falling = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(flowers(extras.blossoms, null)) }, merry = { value: 0 };
   /** What stands on each square, kept so that Christmas lights can be hung on it. */
   const homes: Rows[] = [];
@@ -836,6 +841,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     afloat: () => (piers || boats ? (x: number, z: number) => Math.max(piers?.top(x, z) ?? -Infinity, boats?.top(x, z) ?? -Infinity) : null),
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
+    /** The light on people and cars. */
+    lamp,
     /** Gets the graphics chip ready for the cars that `close` shows. */
     async readyClose() {
       if (!cars.length || closed) return;
