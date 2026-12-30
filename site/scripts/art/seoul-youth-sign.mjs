@@ -10,7 +10,7 @@ const by = process.env.BY, { PI, sin, cos } = Math;
 if (!by) throw new Error("Say whose work this is: BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-youth-sign.mjs");
 const FONTS = JSON.parse(readFileSync(new URL("seoul-youth-sign.json", import.meta.url), "utf8"));
 const STEEL = "metal #8d908e", DARK = "metal #3f4345", HEAD = "metal #4c5053";
-// The colors by day. All letters glow a little after dark, because they are deep boxes with pale faces like lit ones. That is a guess: the photo is from the daytime.
+// The colors by day. All letters glow a little after dark, because andyszy says that the sign lights up at night. The photo is from the daytime, so how bright and in which color is a guess.
 // The gold is redder than on the sign, because blue skylight on this shaded side turns it green.
 const GOLD = "neon #e98c4a", CREAM = "neon #e6d6b4", WHITE = "neon #e6e0d2", SIDE = "paint #4a4637", EDGE = "paint #5b5a50";
 
@@ -77,6 +77,6 @@ try {
   await addLandmark("places/kr/seoul", file, {
     plain, building: "r8063761", id: "avenue-of-youth-sign", name: "Avenue of Youth", at: [37.569964, 126.985753], by,
     source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/seoul-youth-sign.mjs", credit: "andyszy", license: "MIT",
-    notes: "The street's name sign at its Jongno end, facing Jongno. Shape, wording and colors are from the author's own photo, taken there on 2026-12-30. The board's lower edge is 7 feet up, as the author says from the spot. All other sizes, about 6.8 m to the top, are estimated from the photo, and so is the spot in the middle of the street. The letters are open fonts close to the real ones. That they glow after dark is a guess. OpenStreetMap has no object for the sign, so it uses the id of its neighborhood, Gwancheol-dong. The roof and stalls behind it are left out.",
+    notes: "The street's name sign at its Jongno end, facing Jongno. Shape, wording and colors are from the author's own photo, taken there on 2026-12-30. The board's lower edge is 7 feet up, as the author says. All other sizes, about 6.8 m to the top, are estimated, and so is the spot. The letters are open fonts close to the real ones. It lights up at night, as the author says, in colors that are a guess. OpenStreetMap has no object for the sign, so it uses the id of its neighborhood, Gwancheol-dong. The roof and stalls behind it are left out.",
   }, console.log);
 } finally { for (const f of [file, plain]) unlinkSync(f); }

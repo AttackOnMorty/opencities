@@ -1,6 +1,6 @@
-// The red paving of Supyo-ro in Seoul, from Jongno past the cafe on its corner to the first cross street, with the yellow line along each side.
+// The red paving of Supyo-ro in Seoul, from Jongno to the road beside the Cheonggyecheon stream, with the yellow line along each side.
 //   BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-supyo-paving.mjs
-// Drawn from two photos that andyszy took there on 2026-12-30. The street's line and width are the map's own. The size of the blocks, about 30 cm, is estimated from the photos.
+// Drawn from two photos that andyszy took there on 2026-12-30. The street's line and width are the map's own. The size of the blocks, about 30 cm, is estimated from the photos. They show the first 60 m or so, and andyszy says that the red goes on to the stream.
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
@@ -13,10 +13,10 @@ if (!by) throw new Error("Say whose work this is: BY=your-github-username node -
 const read = (file) => JSON.parse(readFileSync(`${folder}/${file}`, "utf8")), { center } = read("place.json"), scene = read("scene.json"), ground = groundOf(scene.hills);
 const KY = 111320, KX = KY * Math.cos((center[0] * Math.PI) / 180), flat = ([lat, lon]) => [(lon - center[1]) * KX, (lat - center[0]) * KY];
 
-// The map's own line of the street, which starts at the middle of Jongno. The paving starts at Jongno's curb.
+// The map's own line of the street, which starts at the middle of Jongno. The paving starts at Jongno's curb and stops at that of Cheonggyecheon-ro.
 const [jx, jy] = flat([37.5702, 126.98948]), street = scene.roads.map(([wide, ...p]) => ({ wide, line: Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2] / 2, p[i * 2 + 1] / 2]) })).find(({ wide, line: [a, b] }) => wide === 9 && Math.hypot(a[0] - jx, a[1] - jy) < 6 && b[1] < a[1]);
 if (!street) throw new Error("Supyo-ro isn't where it was. Look for it in scene.json again.");
-const START = 7, END = 62, WIDE = street.wide / 2, BLOCK = 0.3, TILE = 8 * BLOCK;
+const START = 7, END = 207, WIDE = street.wide / 2, BLOCK = 0.3, TILE = 8 * BLOCK;
 /** The point `s` meters down the street and `u` meters to its left, facing south. */
 function at(s, u) {
   let from = 0;
@@ -51,7 +51,9 @@ function strip(from, to, step, u0, u1, parts, up, add) {
   }
 }
 strip(START, END, 1, -WIDE, WIDE, 9, 0.08, (p, c) => { picture.position.push(...p.flat()); picture.uv.push(...c.flatMap(([s, u]) => [(u + WIDE) / TILE, (s - START) / TILE])); });
-for (const side of [-1, 1]) strip(START, END, 1, side * (WIDE - 0.3) - 0.07, side * (WIDE - 0.3) + 0.07, 1, 0.105, (p) => near.tri("paint #d8a23c", ...p));
+// The yellow lines stop where a side street comes in, as meters down the street: on the west side, then on the east.
+const OPEN = { [-1]: [58.5, 105], 1: [40, 110] };
+for (const side of [-1, 1]) for (const [i, from] of [START, ...OPEN[side].map((s) => s + 4)].entries()) strip(from, OPEN[side][i] ? OPEN[side][i] - 4 : END, 1, side * (WIDE - 0.3) - 0.07, side * (WIDE - 0.3) + 0.07, 1, 0.105, (p) => near.tri("paint #d8a23c", ...p));
 strip(START, END, 2.5, -WIDE, WIDE, 4, 0.15, (p) => far.tri("stone #9c5047", ...p));
 
 const file = ".cache/seoul-supyo-paving.glb", plain = ".cache/seoul-supyo-paving-far.glb";
@@ -61,6 +63,6 @@ try {
   await addLandmark(folder, file, {
     plain, open: true, building: "w215843535", id: "supyo-ro-paving", name: "Supyo-ro", at: spot, by,
     source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/seoul-supyo-paving.mjs", credit: "andyszy", license: "MIT",
-    notes: "The red block paving of the street that runs south from Jongno, and the yellow line along each side. Color and pattern are from the author's own photos, taken there on 2026-12-30. The line and width of the street are the map's. The blocks, about 30 cm, are estimated from the photos, and so is where the paving is drawn to end, at the first cross street: the photos show red at least that far. The white lettering, arrows and speed limit on the paving are left out.",
+    notes: "The red block paving of the street that runs south from Jongno, and the yellow line along each side. Color and pattern are from the author's own photos, taken there on 2026-12-30. The line and width of the street are the map's. The blocks, about 30 cm, are estimated from the photos. The photos show the first 60 m or so, and the author says that the red goes on to the stream. The white lettering, arrows and speed limit on the paving are left out.",
   }, console.log);
 } finally { for (const f of [file, plain]) unlinkSync(f); }
