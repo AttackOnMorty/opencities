@@ -45,6 +45,11 @@ export const HOUSES: { [name: string]: HouseStyle } = {
   "french-quarter": { walls: ["#e3cfa3", "#d9a98a", "#c98f72", "#efe6d0", "#a8614a", "#93513f", "#d8c3b0", "#b9c4b4", "#e7bf8d", "#cdb79a"], roofs: ["#5b5d60", "#66686a", "#6f5f57", "#53565a"], roof: "along", pitch: 0.6, most: 3.2, within: 4, row: 8.6 },
   "creole-cottage": { walls: ["#e9d9a9", "#c7d6c9", "#e5b99b", "#b6cdd8", "#efe9da", "#d7a7a0", "#dcc588", "#c5b9d0", "#f0d3b8", "#a9c0a4"], roofs: ["#66625f", "#75706b", "#6e4f43", "#5b5a5a"], roof: "along", pitch: 0.8, most: 3.6, within: 3.4, row: 8.6 },
   shotgun: { walls: ["#f1ecdf", "#bcd4dc", "#f0d58f", "#d8a3a6", "#b9d2b0", "#e8b98d", "#cbbbd8", "#dfe3e4", "#9dbcc0", "#ecd9c4"], roofs: ["#6a6663", "#7a746f", "#5c5a59"], roof: "street", pitch: 0.6, most: 2.4, within: 3.6, row: 8 },
+  "art-deco": { walls: ["#f6ede0", "#f7d9cf", "#d6ebe4", "#f6e7b8", "#d9e6f2", "#f3f1ec", "#f4cfae", "#e3dcf0", "#fbe3d9"], roofs: ["#d9d5cc", "#cbc7bf", "#e2dfd8"], roof: "flat", pitch: 0, most: 0 },
+  craftsman: { walls: ["#8d9a7c", "#a58b6a", "#d8c9a6", "#7f8f94", "#b7a68a", "#6f7f6a", "#c9b48c", "#9a7a60", "#dfd6c2", "#8a9aa0"], roofs: ["#5f5a55", "#6d6259", "#54524f", "#74665a"], roof: "street", pitch: 0.4, most: 2.2, within: 2.9 },
+  plantation: { walls: ["#8fa58c", "#d9cfae", "#a9bfc0", "#e6ddc6", "#6f8f7c", "#c9b083", "#b7c6a9", "#efe8d8", "#a4695a"], roofs: ["#7d4238", "#5d6f63", "#77726c", "#8a8f90"], roof: "along", pitch: 0.55, most: 2.4, within: 2.7 },
+  "tokyo-concrete": { walls: ["#cfc8ba", "#b9b2a4", "#d9d4c8", "#a89a88", "#c4a88e", "#e2ded4", "#9d958a", "#bdb9b2", "#8f6f5c", "#d0c0a8"], roofs: ["#a9a8a3", "#9a9a96", "#b3b1aa"], roof: "flat", pitch: 0, most: 0 },
+  "two-flat": { walls: ["#8f4d3b", "#a4614a", "#7a4335", "#b98a63", "#9c5a44", "#6b4033", "#c2a077", "#87594a"], roofs: ["#6b6863", "#77736c", "#5d5b58"], roof: "flat", pitch: 0, most: 0, row: 7.4 },
 };
 
 /** Kinds of building that may be an ordinary house. Anything else, such as a church, a school or an office, keeps its own look. */
@@ -168,8 +173,8 @@ export function styleHouses(data: SceneData, center: [number, number], { rules }
     const pick = (list: string[], salt: number) => list[Math.floor(rollOf(number, salt) * list.length)], wall = painted || pick(style.walls, 31), tile = tiled || pick(style.roofs, 37), mark = [seen.front, seen.free, seen.gap, seen.shop] as const;
     // A ridge only fits an outline close to a rectangle.
     const { x, y, length, width } = lie(ring), area = Math.abs(THREE.ShapeUtils.area(ring)), fits = style.roof !== "flat" && area > length * width * 0.72 && Math.min(length, width) < 26;
-    // A half-timbered house with a flat top would look wrong, and an odd outline is seldom one.
-    if (style.plaster && !fits) return;
+    // A half-timbered house or a bungalow with a flat top would look wrong, and an odd outline is seldom one.
+    if ((style.plaster || (style.within && !style.row)) && !fits) return;
     const a = ring[seen.front], b = ring[(seen.front + 1) % ring.length], beside = Math.abs((b.x - a.x) * x + (b.y - a.y) * y) > seen.len * 0.7, longer = length >= width;
     // The viewer runs the ridge along the longer side, unless `turn` is 1.
     const frontLong = beside === longer, turn = (style.roof === "street") === frontLong ? 1 : 0;

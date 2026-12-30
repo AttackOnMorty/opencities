@@ -5,13 +5,17 @@ import { pairs, rollOf } from "./facades.ts";
 import { footing, type Ground } from "./hills.ts";
 import { HOUSES, type Mark } from "./houses.ts";
 import { ROOF, type Part } from "./parts.ts";
+import { artDeco } from "./fronts/art-deco.ts";
 import { brownstone } from "./fronts/brownstone.ts";
+import { craftsman, plantation } from "./fronts/bungalow.ts";
 import { halfTimbered } from "./fronts/half-timbered.ts";
+import { flats } from "./fronts/chicago.ts";
 import { type House, kit, rgb } from "./fronts/kit.ts";
 import { littleBox } from "./fronts/little-box.ts";
 import { cottage, quarter, shotgun } from "./fronts/new-orleans.ts";
 import { italianate, queenAnne, stick, sunset } from "./fronts/san-francisco.ts";
 import { shophouse } from "./fronts/shophouse.ts";
+import { tokyoConcrete } from "./fronts/tokyo.ts";
 import type { Rows, Spot as Square } from "./squares.ts";
 
 /** How far from the middle of the view houses get their fronts, in meters, and how many triangles all of them may have. */
@@ -21,7 +25,7 @@ const FINE = 90;
 /** One mesh holds about this many triangles, so none takes long to finish. */
 const BATCH = 12_000;
 
-const FRONTS: { [style: string]: (house: House) => void } = { brownstone, "half-timbered": halfTimbered, shophouse, italianate, stick, "queen-anne": queenAnne, "sunset-row": sunset, "little-box": littleBox, "french-quarter": quarter, "creole-cottage": cottage, shotgun };
+const FRONTS: { [style: string]: (house: House) => void } = { brownstone, "half-timbered": halfTimbered, shophouse, italianate, stick, "queen-anne": queenAnne, "sunset-row": sunset, "little-box": littleBox, "french-quarter": quarter, "creole-cottage": cottage, shotgun, "art-deco": artDeco, craftsman, plantation, "tokyo-concrete": tokyoConcrete, "two-flat": flats };
 /** The styles whose fronts exist, for the tests. */
 export const DRAWN = Object.keys(FRONTS);
 
@@ -74,7 +78,7 @@ export function* houseFronts(squares: Rows[], ground: Ground, x: number, z: numb
       const a = ring[i], b = ring[(i + 1) % ring.length], len = a.distanceTo(b), street = !!way && (b.x - a.x) * way.x + (b.y - a.y) * way.y > len * 0.9;
       if (len < 0.4 || (i !== front && (!(HOUSES[style].around || (HOUSES[style].wings && street)) || Math.floor(free / 2 ** i) % 2 === 0))) continue;
       const k = kit(mesh, { a, dx: (b.x - a.x) / len, dy: (b.y - a.y) / len, len, foot }, seed);
-      draw({ k, len, eaves, wall: rgb(part[6] || HOUSES[style].walls[0]), roll: (salt) => rollOf(group, salt), front: i === front, street, gap: gap / 10, shop: shop === 1, fine: away < FINE, walk: walk / 10, gable: gableOn(ring, part, i, eaves) });
+      draw({ k, len, eaves, wall: rgb(part[6] || HOUSES[style].walls[0]), roof: rgb(part[7] || HOUSES[style].roofs[0]), roll: (salt) => rollOf(group, salt), front: i === front, street, gap: gap / 10, shop: shop === 1, fine: away < FINE, walk: walk / 10, gable: gableOn(ring, part, i, eaves) });
     }
     if (mesh.used() < Math.min(left, BATCH * 3)) continue;
     left -= mesh.used();
