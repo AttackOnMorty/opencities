@@ -11,7 +11,8 @@ their drawings change. For just the five throne halls, run
 Run `node --experimental-strip-types site/scripts/art/seoul-palace.mjs`
 after rebuilding to correct the automatic tower heights on the old palace,
 shrine and school grounds, and to give each wing of a court its own roof.
-A second run changes nothing. `node --experimental-strip-types site/scripts/art/seoul-metro.mjs`
+A second run changes nothing. It also colors every bare roof on those grounds,
+or the city's green roof paint would cover the palace galleries. `node --experimental-strip-types site/scripts/art/seoul-metro.mjs`
 regenerates the station entrances from `.cache/Seoul.osm.pbf`.
 Run `node --experimental-strip-types` with `site/scripts/art/seoul-plain.mjs` to
 regenerate Orakai and Nakwon, and with `seoul-sejong.mjs`, `seoul-jongno.mjs` or
@@ -103,3 +104,17 @@ Run it again after a rebuild or `npm run roads`, because it follows the street's
 - `npm run guesses -- places/kr/seoul` now gives each one the height of its lower neighbors, at most 24 m. It changes no recorded height and none that a script here set by hand.
 - **Satellite surface heights don't help.** In the free 30 m Copernicus model, a tower of 131 m reads 3 m. Google's Open Buildings doesn't cover Seoul.
 - The national building register would be better than any guess. It is under KOGL Type 1, which asks for credit: https://www.data.go.kr/data/15029175/standard.do . Nobody has connected it yet.
+
+## The museum with the glass box (MMCA Seoul)
+
+```sh
+BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-mmca.mjs
+```
+
+Run it again after a rebuild, because it stands on the ground in `scene.json` and plants six trees in `trees.bin`.
+
+- **It stays a simple shape.** The museum opened in 2013. Korea's exception for works in public places leaves out copies made for sale ([article 35](https://www.copyright.or.kr/eng/laws-and-treaties/copyright-law/chapter02/section04.do)), which this project's open license allows. So the glass box, the east end of way 517933798, has plain bands of glass in panels of a made-up width, and no rooms or furniture. This is our careful reading, not legal advice.
+- The bands, the clear windows, the slope and the path are from the author's own photo. The architects' page gave the clay walls, the dark glass strip and the brick building's height, and confirmed the height of the box. The panels' width, the slope's exact shape and the trees' spots are estimated.
+- **Milky glass that glows evenly is a picture that is lit after dark,** with `withPictures` from `masonry.mjs`. The material `lamp` came out too yellow, `neon` is white by day, and `glass` lights single windows at random.
+- **A slope of grass in a model needs `floors` to hold people up.** On its outer parts they stood on the map's own ground, up to 90 cm under the grass. The script lays strips along the slope into `scene.json`, each as low as the grass anywhere under it. People now stand within 10 cm of the grass.
+- **Look at a landmark's neighbors too.** The map gives no height for the museum's other wings, and the builder's guess for such wide buildings in the center was 47 to 57 m. They are at most 12 m. Okcheopdang, a hall of one floor, was 38 m. The rest is fixed too: see "Heights that nobody recorded".
