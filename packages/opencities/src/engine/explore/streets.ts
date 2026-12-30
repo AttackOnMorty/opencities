@@ -7,7 +7,8 @@ import { inPit, type Pit } from "../pit.ts";
 import type { Solid } from "../pick.ts";
 import type { RoadFacts, Sides } from "../road-facts.ts";
 import type { Junctions } from "./boxes.ts";
-import { MOTORWAY, type Piece, roadsOf } from "./roads.ts";
+import { type Piece, roadsOf } from "./roads.ts";
+import { FREEWAY, sidesOf, type Walks } from "../freeways.ts";
 import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
 import { lieOf, mirrorOf, nearbyLights, nightSources, type NightSource } from "./puddles.ts";
 import type { Lights } from "../neon.ts";
@@ -41,7 +42,7 @@ export function armsOf(roads: Road[]) {
     const k = key(l[i], l[i + 1]), a: Arms = arms.get(k) ?? { n: 0, half: 0 };
     a.n += i === 1 || i === l.length - 2 ? 1 : 2; a.half = Math.max(a.half, w / 2);
     // The same rule as the traffic lights in posts.ts: main streets, but no freeways, that really cross.
-    if (w >= 9 && w !== MOTORWAY && !a.signals) {
+    if (w >= 9 && w !== FREEWAY && !a.signals) {
       const from = i > 1 ? i - 2 : i, to = i + 3 < l.length ? i + 2 : i, x = l[to] - l[from], y = l[to + 1] - l[from + 1], long = Math.hypot(x, y) || 1, way: [Road, number, number] = [l, x / long, y / long];
       if (a.main?.some(([road, X, Y]) => road !== l && Math.abs(X * way[2] - Y * way[1]) >= 0.5)) a.signals = true;
       else (a.main ??= []).push(way);
@@ -52,7 +53,7 @@ export function armsOf(roads: Road[]) {
 }
 
 /** Real streets around a person: asphalt, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are the usual ones of the place, from `road-marks.ts`. `single` holds the one-way roads. */
-export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, junctions: (x: number, z: number) => Junctions = () => ({ boxes: new Map(), middles: [] }), marks: Marks = PLAIN, single: ReadonlySet<Road> = new Set()) {
+export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], ground: Ground, skin: Skin, country = false, pits: Pit[] = [], arms = armsOf(roads), small = false, junctions: (x: number, z: number) => Junctions = () => ({ boxes: new Map(), middles: [] }), marks: Marks = PLAIN, single: ReadonlySet<Road> = new Set(), walks: Walks = []) {
   const cut = inPit(pits), mirror = mirrorOf(small), painted = markUniforms(marks);
   const parks = green.map((g) => { const ring = pairs(g); return { ring, box: new THREE.Box2().setFromPoints(ring) }; });
   const inPark = (p: THREE.Vector2) => parks.some(({ ring, box }) => { if (!box.containsPoint(p)) return false; let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; });
@@ -68,6 +69,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   const layers = [sides, asphalt];
   let paths: Paths | undefined;
   let sidewalks: Map<Road, Sidewalk> | undefined;
+  const freeways = new Map(walks.map(([i, left, right]) => [roads[i], { left: !!left, right: !!right }]));
+  const beside = (road: Road): Sidewalk | undefined => sidesOf(road[0], sidewalks?.get(road) ?? freeways.get(road));
   let cobbled: Set<Road> | undefined;
   let cx = Infinity, cz = Infinity, mirrored: Solid[] | undefined;
   let sourceFile: Lights | null = null, sources: NightSource[] = [], fixed: NightSource[] = [], lastLights = -Infinity;
@@ -109,7 +112,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     const nearby = sidewalks && roadsOf(local);
     const widest = nearby && local.reduce((max, r) => Math.max(max, r[0] / 2), 0);
     let around: V | undefined, candidates: Set<Piece>;
-    const read = (road: number) => sidewalks?.get(local[road]);
+    const read = (road: number) => beside(local[road]);
     function fit(road: number, p: V, side: V, widths: number[]) {
       if (!nearby || !widest) return;
       // Reuse a search for several sections, allowing for bends up to twice
@@ -174,7 +177,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       const t=sign===1?0:b.len,dir=b.d.clone().multiplyScalar(sign),side=Math.sign(a.d.cross(dir))
       // The rounded pair needs both corners. Otherwise keep a plain opening
       // on each mapped side, including where the side street has no sidewalk.
-      const main = sidewalks?.get(a.id), branch = sidewalks?.get(b.id);
+      const main = beside(a.id), branch = beside(b.id);
       if (main?.[side > 0 ? "left" : "right"] === false || branch?.left === false || branch?.right === false) return false;
       const n=normal(a.d).multiplyScalar(side),origin=offset(a.o,a.d,s)
       const reach=b.h+Math.max(a.wide,b.wide)+3,depth=a.h+Math.max(a.wide,b.wide)+3
@@ -291,7 +294,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         }
         // Between the carriageways of a divided road there is only asphalt.
         const inner = layer === 1 && !country ? boxes.get(id) : undefined;
-        const mapped = layer === 1 ? sidewalks?.get(id) : undefined;
+        const mapped = layer === 1 ? beside(id) : undefined;
         const oneWay = single.has(id);
         const strip = (into: (typeof sets)[number], half: number) => {
           const curb=into===sets[0], stepCount=Math.max(2,Math.ceil(half/3))*2

@@ -22,6 +22,7 @@ import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
+import { FREEWAY, type Walks } from "./freeways.ts";
 import type { Gate } from "./gates.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
 import { MEADOW } from "./garden-kinds.mjs";
@@ -71,6 +72,8 @@ export type SceneData = {
   banks?: number[];
   /** Which of the main roads, and of the raised ones, are one-way. Their lines run the way the traffic goes. Places built before this have none. */
   oneWay?: { roads: number[]; decks: number[] };
+  /** Freeways with a sidewalk. */
+  walks?: Walks;
   /** What holds up the others, each as [east, north, height of the road, direction, width of the road]. */
   posts?: number[][];
   /** Landmarks redrawn from a laser scan. */
@@ -187,13 +190,15 @@ async function flatInSteps(rings: number[][], pause: () => Promise<void> | undef
   return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
 }
 
-export function roadGeometry(roads: SceneData["roads"], sidewalks = false) {
+/** With `sidewalks`, each street is as wide as with its sidewalks. A freeway has none, unless it is one of `walks`. */
+export function roadGeometry(roads: SceneData["roads"], sidewalks = false, walks: Walks = []) {
+  const beside = new Set(walks.map(([i]) => i));
   let count = 0;
   for (const road of roads) count += Math.max(0, (road.length - 3) >> 1);
   const position = new Float32Array(count * 18);
   let at = 0;
-  for (const road of roads) {
-    const width = sidewalks ? road[0] + (road[0] >= 9 ? 7 : 5) : road[0];
+  for (const [n, road] of roads.entries()) {
+    const width = sidewalks && (road[0] !== FREEWAY || beside.has(n)) ? road[0] + (road[0] >= 9 ? 7 : 5) : road[0];
     for (let i = 1; i + 3 < road.length; i += 2) {
       const x = road[i] / 2, y = road[i + 1] / 2, u = road[i + 2] / 2, v = road[i + 3] / 2;
       const east = u - x, north = v - y, square = east * east + north * north;
@@ -339,7 +344,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     // The layers and the ground each take a while on a phone, so the page gets a moment between them.
     await rest();
     // The sharper picture of the middle also has sidewalks, as wide as those that someone sees on foot.
-    const WALK = "#b9b1a2", close = look.close ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
+    const WALK = "#b9b1a2", close = look.close ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true, data.walks), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
     hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small);
     scene.add(hills.mesh);
     // From low down, a rim of the flat land shows between the hills and the water. On a beach it is sand too.
