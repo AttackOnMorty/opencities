@@ -514,7 +514,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           {/* Hidden rather than removed, so the tour keeps its place. */}
           <div hidden={photo}>
           {/* One row across the top: the way into the city or back to the map, the city, its tour, and the map's tools in the corner, all as tall as each other. Its ends line up with the header's, and nothing in it moves while the city loads. On a phone the buttons share the room that is left. Where it is tight, the walking figure goes first, and then the end of the city's name. It is the same row while someone roams, so nothing changes places, and what only they need comes at its end. */}
-          <div hidden={worn} className="pointer-events-none absolute top-3 right-17.5 left-4 flex gap-2 *:pointer-events-auto rtl:flex-row-reverse sm:right-18.5 sm:left-5 [&[hidden]]:hidden">
+          <div hidden={worn} className="pointer-events-none absolute top-3 right-17.5 left-4 flex gap-2 max-[359px]:gap-1.5 *:pointer-events-auto rtl:flex-row-reverse sm:right-18.5 sm:left-5 [&[hidden]]:hidden">
           {(walk === "walk" || !world) && <div ref={roam} className="z-20 max-sm:grow max-xl:min-w-min max-xl:shrink-[100000] xl:min-w-0">{walk === "walk" ? <MapButton onClick={toMap} /> : <WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} />}</div>}
           <button onClick={() => show("explore")} aria-label={t("map.choose", { place: fullName(under) })} className={`z-20 ${BAR} min-w-16! shrink-[100] glass rounded-lg max-sm:grow`}>
             <span className="max-lg:hidden"><Ball /></span>
@@ -530,13 +530,13 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           <FreeHint show={guide === "free" && walk === "walk" && !worn && (wide || !reading)} onDone={() => setGuide(null)} />
           {cheer && walk === "walk" && <Cheer {...cheer} next={reading ? undefined : cheer.next} onNext={lead} />}
           </div>
-          <div hidden={photo} onMouseDown={(e) => e.preventDefault()} className={`absolute top-3 right-4 z-30 glass grid rounded-lg sm:right-5 [&[hidden]]:hidden ${walk === "walk" ? `tips-below max-lg:flex max-lg:max-w-[calc(100%-6.75rem)] max-lg:flex-wrap ${folded === false ? "max-lg:[&_button.size-11]:w-[min(2.75rem,calc((100vw-7rem)/6))]" : ""}` : ""}`}>
-            {/* It stays in the corner, so folding and opening happen in the same spot. On a phone, all six buttons share one row. */}
-            <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="map-tools" aria-label={t(folded ? "tool.show" : "tool.hide")} data-tip={t(folded ? "tool.show" : "tool.hide")} className={`grid size-11 place-items-center ${walk === "walk" ? "max-lg:order-last" : ""}`}>
-              <svg className={folded === false && walk === "walk" ? "max-lg:rotate-90" : ""} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{folded !== false && <path className={folded === null ? "lg:hidden" : ""} d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />}{!folded && <path className={folded === null ? "max-lg:hidden" : ""} d="M5 15l7-7 7 7" />}</svg>
+          <div hidden={photo} onMouseDown={(e) => e.preventDefault()} className="absolute top-3 right-4 z-30 glass grid rounded-lg sm:right-5 [&[hidden]]:hidden">
+            {/* It stays in the corner, so folding and opening happen in the same spot. */}
+            <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="map-tools" aria-label={t(folded ? "tool.show" : "tool.hide")} data-tip={t(folded ? "tool.show" : "tool.hide")} className="grid size-11 place-items-center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{folded !== false && <path className={folded === null ? "lg:hidden" : ""} d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />}{!folded && <path className={folded === null ? "max-lg:hidden" : ""} d="M5 15l7-7 7 7" />}</svg>
             </button>
-            {/* Hidden rather than removed, so the place for the VR button stays. On the map of a phone they open under the button, so the row beside it keeps its room. */}
-            <div id="map-tools" className={folded === null ? "contents max-lg:hidden" : folded ? "hidden" : walk === "walk" ? "contents" : "lg:contents max-lg:absolute max-lg:top-[calc(100%+.375rem)] max-lg:-right-px max-lg:grid max-lg:w-max max-lg:rounded-lg max-lg:glass short:grid-cols-2 landscape:max-lg:grid-flow-col landscape:max-lg:grid-cols-none"}>
+            {/* Hidden rather than removed, so the place for the VR button stays. On a phone they open under the button, so the row beside it keeps its room. */}
+            <div id="map-tools" className={folded === null ? "contents max-lg:hidden" : folded ? "hidden" : "lg:contents max-lg:absolute max-lg:top-[calc(100%+.375rem)] max-lg:-right-px max-lg:grid max-lg:w-max max-lg:rounded-lg max-lg:glass short:grid-cols-2 landscape:max-lg:grid-flow-col landscape:max-lg:grid-cols-none"}>
             <Tool name={t(full ? "tool.leave" : "tool.full")} d={full ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} onClick={() => fill(!full)} />
             {walk !== "walk" && <>
             <Tool name={t("tool.in")} d="M12 5v14M5 12h14" onClick={() => city.current?.zoom(0.7)} />
