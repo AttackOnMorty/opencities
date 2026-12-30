@@ -34,7 +34,7 @@ await place.model({
     let u = LINE + GAP;
     for (const [c, n] of [...colors, ...colors]) {
       const v = u + n * PITCH, hex = "#" + c.map((x, i) => Math.round(x * 0.62 + [66, 67, 70][i] * 0.38).toString(16).padStart(2, "0")).join(""), at = (s, w) => to.put(...way.at(s, w), UP + 0.08);
-      for (const [a, b] of [[0, HALF], [HALF, 2 * HALF]]) { to.far.tri(`stone ${hex}`, at(a, u), at(b, v), at(a, v)); to.far.tri(`stone ${hex}`, at(a, u), at(b, u), at(b, v)); }
+      for (const [a, b] of [[0, HALF], [HALF, 2 * HALF]]) { to.far.tri(`stone ${hex}`, at(a, u), at(a, v), at(b, v)); to.far.tri(`stone ${hex}`, at(a, u), at(b, v), at(b, u)); }
       u = v;
     }
   }
