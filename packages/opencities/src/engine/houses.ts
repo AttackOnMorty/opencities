@@ -50,6 +50,11 @@ export const HOUSES: { [name: string]: HouseStyle } = {
   plantation: { walls: ["#8fa58c", "#d9cfae", "#a9bfc0", "#e6ddc6", "#6f8f7c", "#c9b083", "#b7c6a9", "#efe8d8", "#a4695a"], roofs: ["#7d4238", "#5d6f63", "#77726c", "#8a8f90"], roof: "along", pitch: 0.55, most: 2.4, within: 2.7 },
   "tokyo-concrete": { walls: ["#cfc8ba", "#b9b2a4", "#d9d4c8", "#a89a88", "#c4a88e", "#e2ded4", "#9d958a", "#bdb9b2", "#8f6f5c", "#d0c0a8"], roofs: ["#a9a8a3", "#9a9a96", "#b3b1aa"], roof: "flat", pitch: 0, most: 0 },
   "two-flat": { walls: ["#8f4d3b", "#a4614a", "#7a4335", "#b98a63", "#9c5a44", "#6b4033", "#c2a077", "#87594a"], roofs: ["#6b6863", "#77736c", "#5d5b58"], roof: "flat", pitch: 0, most: 0, row: 7.4 },
+  georgian: { walls: ["#8f5a48", "#9a6450", "#85503f", "#a06e58", "#7b4a3c", "#94664f"], roofs: ["#5d6167", "#686c71", "#53575c"], roof: "flat", pitch: 0, most: 0, row: 7.6 },
+  "canal-house": { walls: ["#7a4637", "#5c4038", "#8b5442", "#4d3d38", "#94614c", "#6b4a3f", "#3f3b3a", "#a5735a", "#d9cfb8"], roofs: ["#9a5644", "#7f4a3d", "#55575a", "#8a5041"], roof: "flat", pitch: 0, most: 0, row: 6.2 },
+  machiya: { walls: ["#d9cfb9", "#c9b48f", "#e4dfd2", "#b89a72", "#cdbfa4", "#a68a66"], roofs: ["#55595d", "#5f6367", "#4c5054"], roof: "along", pitch: 0.45, most: 2.6, within: 4.9 },
+  "spanish-revival": { walls: ["#f3ead8", "#efe0c4", "#f6f1e6", "#ead2b0", "#f0d9c4", "#e8dcc6", "#f4e6cf"], roofs: ["#a8573d", "#b5654a", "#98503a", "#b0735a"], roof: "along", pitch: 0.36, most: 1.9, within: 3 },
+  whitewashed: { walls: ["#f6f4ee", "#f3efe5", "#faf8f3", "#f1e9da", "#f7f2e8"], roofs: ["#a9765a", "#b58466", "#9a6a52", "#bb8f70"], roof: "along", pitch: 0.35, most: 1.8, within: 3 },
 };
 
 /** Kinds of building that may be an ordinary house. Anything else, such as a church, a school or an office, keeps its own look. */

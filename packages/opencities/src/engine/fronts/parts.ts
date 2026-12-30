@@ -83,3 +83,27 @@ export function crest(k: Kit, line: [u: number, h: number][], h0: number, out: n
     k.quad([u, h0, v0], [u, h0, v1], [u, h + 0.22, v1], [u, h + 0.22, v0], edge, [s, 0, 0]);
   }
 }
+
+/** A porch roof that leans on the wall. `h` is its height at the wall. */
+export function lean(k: Kit, u0: number, u1: number, h: number, drop: number, deep: number, roof: Color, under: Color) {
+  const l = Math.hypot(deep, drop);
+  k.quad([u0, h - drop, deep], [u1, h - drop, deep], [u1, h, 0], [u0, h, 0], roof, [0, deep / l, drop / l]);
+  k.quad([u0, h - drop - 0.1, 0], [u1, h - drop - 0.1, 0], [u1, h - drop - 0.1, deep], [u0, h - drop - 0.1, deep], shade(under, 0.75), [0, -1, 0]);
+  k.panel(u0, u1, h - drop - 0.14, h - drop + 0.04, deep, under);
+}
+
+/** The top of a front that stands up like a screen, such as a stepped gable. `profile` goes up from the eaves, as a height and half the width there. */
+export function screen(k: Kit, u: number, profile: [h: number, half: number][], v: number, wall: Color, edge: Color) {
+  const back = -0.3;
+  for (let i = 0; i + 1 < profile.length; i++) {
+    const [h0, a] = profile[i], [h1, b] = profile[i + 1], l = Math.hypot(h1 - h0, a - b) || 1;
+    if (h1 > h0) { k.quad([u - a, h0, v], [u + a, h0, v], [u + b, h1, v], [u - b, h1, v], wall); k.quad([u + a, h0, back], [u - a, h0, back], [u - b, h1, back], [u + b, h1, back], shade(wall, 0.85), [0, 0, -1]); }
+    const n = [(h1 - h0) / l, (a - b) / l] as const;
+    k.quad([u + a, h0, v + 0.08], [u + a, h0, back], [u + b, h1, back], [u + b, h1, v + 0.08], edge, [n[0], n[1], 0]);
+    k.quad([u - a, h0, back], [u - a, h0, v + 0.08], [u - b, h1, v + 0.08], [u - b, h1, back], edge, [-n[0], n[1], 0]);
+    // A pale stone edge.
+    if (l > 0.05) for (const s of [-1, 1]) k.strip(u + s * (a - 0.07), h0, u + s * (b - 0.07), h1, 0.16, v + 0.08, edge);
+  }
+  const [h, w] = profile[profile.length - 1];
+  if (w > 0.05) k.quad([u - w, h, v + 0.08], [u + w, h, v + 0.08], [u + w, h, back], [u - w, h, back], edge, [0, 1, 0]);
+}

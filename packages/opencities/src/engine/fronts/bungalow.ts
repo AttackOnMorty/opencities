@@ -1,15 +1,7 @@
 import { type Color, type House, type Kit, rgb, shade } from "./kit.ts";
-import { pick, steps } from "./parts.ts";
+import { lean, pick, steps } from "./parts.ts";
 
 const CREAM = rgb("#f0e8d6"), SHADE = rgb("#4b463f");
-
-/** A porch roof that leans on the wall. `h` is its height at the wall. */
-function lean(k: Kit, u0: number, u1: number, h: number, drop: number, deep: number, roof: Color, under: Color) {
-  const l = Math.hypot(deep, drop);
-  k.quad([u0, h - drop, deep], [u1, h - drop, deep], [u1, h, 0], [u0, h, 0], roof, [0, deep / l, drop / l]);
-  k.quad([u0, h - drop - 0.1, 0], [u1, h - drop - 0.1, 0], [u1, h - drop - 0.1, deep], [u0, h - drop - 0.1, deep], shade(under, 0.75), [0, -1, 0]);
-  k.panel(u0, u1, h - drop - 0.14, h - drop + 0.04, deep, under);
-}
 
 /** A low gable over a porch, with a wide overhang, boards in its triangle and beams that show. */
 function porchGable(k: Kit, u0: number, u1: number, h: number, rise: number, deep: number, wall: Color, roof: Color, trim: Color, fine: boolean) {
