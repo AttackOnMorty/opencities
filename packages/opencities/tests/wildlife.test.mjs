@@ -9,6 +9,7 @@ import { crownTop } from "../src/engine/explore/bird-seats.ts";
 import { birdShape } from "../src/engine/explore/bird-shape.ts";
 import { membersOf } from "../src/engine/explore/bird-ways.ts";
 import { animalsOf, wildlifeOf } from "../src/engine/explore/wildlife.ts";
+import { Stage } from "../src/engine/stage.ts";
 import { SQUIRRELS } from "../src/engine/explore/squirrel.ts";
 
 // The same chances in every run.
@@ -23,8 +24,8 @@ const trees = Array.from({ length: 40 }, (_, i) => ({ x: -40 + (i % 8) * 6, z: -
 const things = { clear: (x, z, half = 0) => trees.every((t) => Math.hypot(t.x - x, t.z - z) > 1.2 + half), treesNear: (x, z) => trees.filter((t) => Math.hypot(t.x - x, t.z - z) < 32), standing: Array.from({ length: 10 }, (_, i) => ({ x: -4.5, z: i * 20 - 100, r: 0.1, tall: 8 })) };
 const land = { green: [square(0, 0, 200)], water: [square(-50, 0, 20)], land: [], islands: [], inland: true };
 const uniforms = (night = 0) => Object.fromEntries(["uSun", "uBeam", "uShade", "uHorizon", "uStorm", "uFar", "uNight"].map((k) => [k, { value: k === "uNight" ? night : 1 }]));
-function here(animals, night = 0) {
-  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000), life = wildlifeOf(new THREE.Scene(), world, { edge: (x) => Math.abs(x) - 4 }, things, uniforms(night), land, false, animals);
+function here(animals, night = 0, scene = new THREE.Scene()) {
+  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 1000), life = wildlifeOf(scene, world, { edge: (x) => Math.abs(x) - 4 }, things, uniforms(night), land, false, animals);
   camera.position.set(0, 2, 0); camera.updateMatrixWorld();
   const me = { x: -10, y: 0, z: 0 };
   return { life, me, run(seconds, each, others) { for (let i = 0; i < seconds * 30; i++) { life.follow(1 / 30, me, 0, camera, others); each?.(life.flocks.filter((l) => l.on)); } return life.flocks.filter((l) => l.on); } };
@@ -77,6 +78,17 @@ test("chickens run first, and owls come out only at night", () => {
 });
 test("a treetop is on the crown", () => {
   for (let shape = 0; shape < 17; shape++) { const tops = Array.from({ length: 40 }, (_, k) => crownTop({ x: 5, z: 5, r: 0.2, tall: 4, high: 10, shape, turn: 20 }, 2, k)).filter(Boolean); assert.ok(tops.length, `${shape}`); for (const t of tops) assert.ok(t.y > 5 && t.y <= 12.6 && Math.hypot(t.x - 5, t.z - 5) < 7, `${shape}: ${t.y}`); }
+});
+test("a bird keeps its far shape until its near one is ready", async () => {
+  // A near shape has over 1,000 corners.
+  let near;
+  const stage = new Stage((what) => what.children.some((o) => o.geometry.attributes.position.count > 1000) ? new Promise((done) => { near = done; }) : Promise.resolve());
+  const waiting = () => { let n = 0; for (const part of stage.children) if (!part.visible) part.traverse((o) => { n += o.count ?? 0; }); return n; };
+  const { run, me, life } = here({ birds: [["pigeon", 1]] }, 0, stage), wait = () => new Promise(setImmediate);
+  run(3); await wait(); run(1 / 30);
+  // Whoever stands beside a bird that the camera sees gets its near shape.
+  for (let i = 0; i < 200 && !near; i++) { const b = life.flocks.filter((l) => l.on).flatMap((l) => l.birds).find((b) => b.z < -6 && Math.abs(b.x) < -b.z * 0.5); if (b) Object.assign(me, { x: b.x + 5, z: b.z }); run(1 / 30); await wait(); }
+  assert.ok(near, "no near shape was made"); assert.equal(waiting(), 0, "birds are drawn with a shape that nobody sees yet");
 });
 test("it stays light: under a millisecond a frame", () => {
   const { run, life } = here({ birds: [["pigeon", 5], ["starling", 4], ["great-tit", 4], ["swift", 4]] }); run(10);

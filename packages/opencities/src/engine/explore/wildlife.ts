@@ -53,6 +53,8 @@ function many(scene: THREE.Scene, geometry: THREE.BufferGeometry, material: THRE
   mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.count = 0; mesh.visible = false;
   scene.add(mesh);
   return {
+    /** False while the stage still gets it ready, out of sight. */
+    get ready() { return mesh.parent?.visible !== false; },
     begin() { mesh.count = 0; },
     add(matrix: THREE.Matrix4, x: number, y: number, z: number, w: number, coat?: number[]) {
       if (mesh.count >= most) return;
@@ -95,7 +97,7 @@ export function wildlifeOf(scene: THREE.Scene, world: Pick<World, "ground" | "fl
     rows.set(id, row);
     return row;
   };
-  const nearOf = (id: string, row: Row) => { if (!row.near && !built) { built = true; row.near = many(scene, birdShape(id, LOOKS[id], false).geometry, row.paint, small ? 8 : 20); } return row.near ?? row.far; };
+  const nearOf = (id: string, row: Row) => { if (!row.near && !built) { built = true; row.near = many(scene, birdShape(id, LOOKS[id], false).geometry, row.paint, small ? 8 : 20); } return row.near?.ready ? row.near : row.far; };
 
   const flock = (slot: Flock["slot"], i: number): Flock => ({ id: "", habit: null!, birds: [], on: false, wait: i * 0.05, stay: 0, ring: { x: 0, y: 0, z: 0, r: 20, way: 1, at: 0 }, left: 0, gone: false, slot });
   const flocks = [...Array.from({ length: small ? 8 : 17 }, (_, i) => flock("land", i)), ...Array.from({ length: small ? 1 : 3 }, (_, i) => flock("sky", i)), ...Array.from({ length: small ? 1 : 2 }, (_, i) => flock("night", i))].filter(({ slot }) => lists[0][slot].length || lists[1][slot].length);
