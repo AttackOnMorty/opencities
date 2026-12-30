@@ -223,6 +223,8 @@ export const buildingFragment = /* glsl */ `
     return ((floor(p.y)-floor(p.x))*vec2(split,end-split)+vec2(lo.y-lo.x,hi.y-hi.x))/w;
   }
   float band(float x, float a, float b, float w) { w = max(w, 0.001); return (upTo(x + w * 0.5, a, b) - upTo(x - w * 0.5, a, b)) / w; }
+  // Soft uneven patches, one to a unit.
+  float mottle(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1.0, 0.0), 1.0)), f.x), mix(hash(vec3(i + vec2(0.0, 1.0), 1.0)), hash(vec3(i + 1.0, 1.0)), f.x), f.y); }
   void main() {
     float seed = vBuild.x, kind = vBuild.y, facade = vBuild.z, tall = vBuild.w;
     vec3 n = normalize(vNormal2), eye = normalize(cameraPosition - vPos);
@@ -230,9 +232,11 @@ export const buildingFragment = /* glsl */ `
     // The back of a parapet, seen across the roof.
     bool inner = !roof && dot(n, eye) < 0.0;
     if (inner) n = -n;
-    float sun = max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75);
+    // The dirt, rubble and steel of a building site, see YARD in models.ts.
+    bool yard = roof && vWall.x < -1.5;
+    float sun = max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75), open = 1.0;
     #ifdef PHOTO
-    if (sun > 0.0) sun *= reached(vPos, n);
+    if (sun > 0.0) { open = reached(vPos, n); sun *= open; }
     #endif
     float pick = hash(vec3(seed, 1.7, 4.2));
     vec3 paint = roof ? uRoofs[0] : uWalls[0];
@@ -338,7 +342,14 @@ export const buildingFragment = /* glsl */ `
       #ifdef SURFACES
       else paint *= grain;
       #endif
-      paint = mix(paint, vec3(1.14, 1.13, 1.12), uSnow * 0.92);
+      if (yard) {
+        // People and trucks churn the snow on a building site, so mud shows in patches and a few wheel tracks, and it slides off steep heaps.
+        vec2 at = vPos.xz, way = at + 3.0 * sin(at.yx * 0.06 + seed);
+        float worn = smoothstep(0.42, 0.78, 0.62 * mottle(at / 9.0) + 0.38 * mottle(at / 2.6 + 7.0)), w = fwidth(way.x) / 17.0;
+        float ruts = (band(way.x / 17.0, 0.30, 0.335, w) + band(way.x / 17.0, 0.42, 0.455, w)) * (0.35 + 0.65 * mottle(at / 4.0 + 31.0));
+        float cover = 0.86 * (1.0 - 0.7 * max(worn, 0.8 * ruts)) * smoothstep(0.3, 0.95, n.y);
+        paint = mix(paint, mix(paint * 0.62, vec3(0.90, 0.92, 0.95), cover), uSnow);
+      } else paint = mix(paint, vec3(1.14, 1.13, 1.12), uSnow * 0.92);
     } else if (inner) paint *= 0.9;
     else if (facade > 3.5) {
       float w = fwidth(vWall.y / 0.6);
@@ -542,6 +553,8 @@ export const buildingFragment = /* glsl */ `
     float over = vPos.y;
     #endif
     lit *= mix(0.72, 1.0, smoothstep(0.0, 14.0, over));
+    // Snow in a yard lies in the same light as the snow on the ground around it, see terrainFragment.
+    if (yard) lit = mix(lit, mix(paint * mix(1.0, clamp(dot(n, uSun) / uSun.y, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6)), vec3(0.13, 0.16, 0.24), uDark * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround, uSnow);
     // Sunny streets throw warm light back up the walls.
     if (!roof) lit += paint * uBeam * vec3(0.12, 0.10, 0.07) * exp(-max(over, 0.0) / 24.0) * (1.0 - pane) * (1.0 - uNight) * (1.0 - uStorm);
     // Street lamps wash the lowest floors.
@@ -1477,7 +1490,7 @@ export const streetFragment = /* glsl */ `
   ${fog}
   ${photo}
   ${sunlight}
-  uniform float uWalk; uniform float uStorm;
+  uniform float uWalk; uniform float uStorm; uniform vec2 uSett; uniform vec3 uSettDark; uniform vec3 uSettLight;
   varying vec4 vRoad; varying vec3 vPos; varying float vDist;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
@@ -1500,6 +1513,21 @@ export const streetFragment = /* glsl */ `
     float aa = max(fwidth(p.x), fwidth(p.y));
     return 1.0 - smoothstep(0.032 - aa, 0.032 + aa, r);
   }
+  // Stones laid by hand, with their long side across the street: rows wander a little, each is set off from the last by a different amount, and the stones differ in width.
+  // Their corners are round, so the joints widen where four meet. From far away they blend into their average.
+  vec3 setts(float across, float along, float grain) {
+    vec2 sett = vec2(across, along) / uSett, most = uSett / min(uSett.x, uSett.y);
+    // How much of a stone one pixel covers. Joints soften with it and are gone before they are finer than a pixel, or they would form rings.
+    float pixel = max(fwidth(sett.x), fwidth(sett.y)), fine = 1.0 - smoothstep(0.2, 0.7, pixel), blur = 0.4 * pixel;
+    sett.y += 0.3 * (soft(vec2(across, along) * 0.9) - 0.5);
+    float row = floor(sett.y);
+    sett.x += hash(vec2(row, 7.0)) + 0.25 * soft(vec2(sett.x * 0.7, row * 3.1));
+    vec2 corner = (abs(fract(sett) - 0.5) - 0.5) * most + 0.18;
+    float seam = 0.18 - length(max(corner, 0.0)) - min(max(corner.x, corner.y), 0.0);
+    float gap = mix(0.24, 1.0 - smoothstep(0.03 - blur, 0.09 + blur, seam), fine), head = mix(0.45, smoothstep(0.04 - blur, 0.3 + blur, seam), fine);
+    float stone = mix(0.5, hash(floor(sett)), fine) * 0.7 + 0.3 * soft(vec2(across, along) * 1.3);
+    return mix(uSettDark, uSettLight, stone) * (1.0 + 0.12 * grain + 0.10 * (head - 0.45) - 0.42 * gap);
+  }
   void main() {
     #ifdef PITS
     cutPits(vPos.xz);
@@ -1519,18 +1547,7 @@ export const streetFragment = /* glsl */ `
       float mark = bicycle(vec2(mod(along + 24.0, 29.0) - 0.5, across)) * close;
       c = mix(c, vec3(0.90, 0.89, 0.84), max(rim, mark));
     } else if (rows && free < 0.5) {
-      // Setts of about 14 cm laid by hand: rows wander a little, each is set off from the last by a different amount, and the stones differ in width.
-      // Their corners are round, so the joints widen where four meet. From far away they blend into their average.
-      vec2 sett = vec2(across, along) / 0.14;
-      float fine = 1.0 - smoothstep(0.3, 0.9, max(fwidth(sett.x), fwidth(sett.y)));
-      sett.y += 0.3 * (soft(vec2(across, along) * 0.9) - 0.5);
-      float row = floor(sett.y);
-      sett.x += hash(vec2(row, 7.0)) + 0.25 * soft(vec2(sett.x * 0.7, row * 3.1));
-      vec2 corner = abs(fract(sett) - 0.5) - 0.32;
-      float seam = 0.18 - length(max(corner, 0.0)) - min(max(corner.x, corner.y), 0.0);
-      float gap = mix(0.24, 1.0 - smoothstep(0.03, 0.09, seam), fine), head = mix(0.45, smoothstep(0.04, 0.3, seam), fine);
-      float stone = mix(0.5, hash(floor(sett)), fine) * 0.7 + 0.3 * soft(vec2(across, along) * 1.3);
-      c = mix(vec3(0.40, 0.40, 0.405), vec3(0.62, 0.60, 0.57), stone) * (1.0 + 0.12 * grain + 0.10 * (head - 0.45) - 0.42 * gap);
+      c = setts(across, along, grain);
     } else if (uWalk > 1.5) {
       vec2 block = (rows ? vec2(across, along) : vPos.xz) / vec2(0.65, 0.36);
       block.x += 0.5 * mod(floor(block.y), 2.0);
@@ -1556,6 +1573,9 @@ export const streetFragment = /* glsl */ `
         float upright=1.0-smoothstep(.1,.6,abs(face.y));
         c*=1.0-upright*(.31-.09*face.x);
       }
+    } else if (free > 110.0) {
+      // COBBLED in explore/streets.ts. No lines are painted on cobbles.
+      c = setts(across, along, grain);
     } else {
       float gutter = half_-off;
       float track = abs(abs(off-half_*0.5)-0.86);
