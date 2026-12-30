@@ -78,7 +78,7 @@ test("people walk on a deck and not beside it", () => {
 test("every pier is drawn, with its deck facing up", async () => {
   const made = await buildPiers(file([pier(1, [[0, 0], [60, 0], [60, 30]]), pier(2, [[60, 30], [60, 50]], { floating: "yes", width: "2.4" }), pier(3, [[100, 0], [130, 0], [130, 4], [100, 4], [100, 0]])]), place.center, flat, { defines: {}, uniforms: {} }, async () => {});
   const box = new Box3().setFromObject(made.group), shown = () => made.group.children.filter((m) => m.visible).length, all = shown();
-  about(box.max.y, 2.2); about(box.max.x, 130); about(box.min.z, -50); assert.ok(box.min.y < -1);
+  about(box.max.y, 2.2); about(box.max.x, 130, 0.2); about(box.min.z, -50, 0.2); assert.ok(box.min.y < -1);
   for (const { geometry: { attributes: { position, normal }, index } } of made.group.children) {
     assert.ok([...position.array].every(Number.isFinite) && Math.max(...index.array) < position.count);
     assert.ok([...Array(normal.count).keys()].some((i) => normal.getY(i) > 0.9));

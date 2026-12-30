@@ -76,7 +76,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   });
   const avatar = await loadAvatar(folder, name, renderer, city.light);
   if (cancelled()) { avatar.dispose(); return null; }
-  const ground = pavedOn(city.ground, floors), walls = worldOf(solids, ground, decks, roofsNear(street ? [] : city.pieces()), tunnels, pits, deckPaths, () => city.rails()?.footing ?? null, () => city.piers()?.top ?? null);
+  const ground = pavedOn(city.ground, floors), walls = worldOf(solids, ground, decks, roofsNear(street ? [] : city.pieces()), tunnels, pits, deckPaths, () => city.rails()?.footing ?? null, () => city.afloat());
   const pauseEntry = async () => {
     await streetFrame();
     if (!cancelled()) return false;
