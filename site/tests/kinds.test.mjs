@@ -103,6 +103,7 @@ test("code that reads the computer's settings asks, and so do words about privac
   assert.ok(words({}, { "privacy.live": "x" }));
   assert.ok(words({ "dev.submit.live": "y" }, { "dev.submit.live": "x" }));
   assert.ok(words({ "privacy.live": "y" }, null));
+  for (const key of ["privacyNotice", "accountSettings", "dev_queue", "prompts.clone"]) assert.ok(words({ [key]: "b" }), key);
   assert.ok(textAsks("site/src/i18n/fr.json", "{", "{}"));
   assert.equal(textAsks("BUILDING.md", "process.env", ""), null);
 });

@@ -259,7 +259,7 @@ While the repository variable `RULES` is `on`, more than small changes can land 
 | Kind | What it changes | Until somebody chooses |
 | --- | --- | --- |
 | Small changes to one place | What the rules above allow | Lands by itself |
-| The site's words by anybody, and guides by people who can merge everything | `site/src/i18n/`, except the lines about privacy, signing in, decisions and the prompts for coding agents. `docs/` and the guides in the main folder | Asks a person |
+| The site's words by anybody, and guides by people who can merge everything | `site/src/i18n/`, except the lines about privacy, signing in, decisions and the prompts for coding agents. `docs/`, `README.md`, `BUILDING.md` and `STYLE.md`, except the pages that always ask, such as this one | Asks a person |
 | Tests and drawing scripts, by people who can merge everything | `tests/` and `site/scripts/art/`, except the tests of whatever decides what lands | Asks a person |
 | Detailed 3D models | `models/`, `near/` and `interiors/` of one live place | Asks a person |
 | A live place's map and facts | Its other files | Asks a person |
@@ -268,7 +268,7 @@ While the repository variable `RULES` is `on`, more than small changes can land 
 
 - **The kind comes from the list of files,** never from the title or the description. One of several kinds needs all of them to land by themselves. One that deletes or renames a file or changes two places asks, and so does any file that `site/scripts/kinds.mjs` doesn't know
 - **Everything else stays as for small changes:** GitHub's checks, Claude's review, `hold`, and that no maintainer has written on it. Only the limit of 40 files doesn't count. `site/scripts/by-rule.mjs` also looks inside: a link to a closed map, a phone number, an email address, a private home, a place's `maintainers` or code that reads the computer's settings asks a person. The page doesn't read files, so such a pull request is under "Automatic" for an hour, and then under "Needs a person"
-- **Guides, tests and code land by themselves only when their author can merge everything,** because people and coding agents run them, or do what they say, on their own computers. For the same reason, a change to a prompt in the site's texts asks, whoever made it
+- **Guides, tests and code land by themselves only when their author can merge everything,** because people and coding agents run them, or do what they say, on their own computers. For the same reason, a change to a line of the site's texts whose name starts with `prompt` asks, whoever made it
 - **When one is taken back,** its kinds ask again until somebody chooses again. Small changes don't, as before. Two among the last ten stop everything, as above
 - **"Ask me first"** keeps a single pull request until somebody gives it a Go
 - **"Only this question"** gives Claude one sentence, such as "A road that moves less than a meter is fine." Claude reads the newest 50 with every pull request. They never change what always asks

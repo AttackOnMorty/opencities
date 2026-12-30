@@ -176,6 +176,8 @@ function placed(p: QueuePull, card: Shown | null): Pick<Item, "tab" | "ask" | "g
   const group = !card ? "plain" : card.sha !== p.head ? "stale" : card.claude ? "claude" : "decide", own = group === "decide" && !p.draft && p.state !== "train" && !p.why.some((w) => w.k === "changes" && !!w.at && w.at > card!.at), tab = own ? "person" : tabOf(p), approved = p.why.flatMap((w) => (w.k === "approved" ? [w.who] : []))[0];
   return { tab, group, ask: tab !== "person" ? null : own ? { k: "card", who: card!.by } : p.slow ? { k: "slow" } : p.claude === "unsure" ? { k: "unsure" } : approved ? { k: "approved", who: approved } : p.kind === "building" && p.helper ? { k: "started", who: p.helper } : { k: "kind" } };
 }
+/** What the files of a pull request say about it. New commits can bring other files, so none of it counts for them until the whole list has been read again. */
+const filesOf = (p: QueuePull, head: string): Pick<QueuePull, "small" | "kinds"> => (p.head === head ? { small: p.small, kinds: p.kinds } : { small: false, kinds: undefined });
 /**
  * Every open pull request for main, each in its tab. Those that need a person come first, by how good their card is and then the oldest first.
  * `raw` are GitHub's answers with the comments and pictures, read at `at`, and `queue` is the reading of checks and labels, read at `asked`. The newer one says which commit is the newest. One that only the queue has is shown without a card.
@@ -187,7 +189,7 @@ export function boardOf(raw: RawPull[], queue: QueuePull[], trusted: string[], a
     if (r && (r.baseRefName !== "main" || (r.state && r.state !== "OPEN") || !SHA.test(r.headRefOid))) continue;
     // The two are read at different moments. Claude's card shows only beside its own commit and the answer of the very review that wrote it, never beside another's.
     const last = r && asked <= at ? r : null, head = last?.headRefOid ?? q.head, comments = r?.comments?.nodes ?? [], own = newestCard(comments, trusted, q.number), written = r && (r.claude !== undefined ? r.claude : claudeCardOf(r)), claude = !own && q.head === head && written?.review === q.review && written?.says === q.claude ? written : null, card = own ?? (claude && { ...claude, evidence: [...claude.evidence, ...wordsOf(comments, trusted)] }) ?? null;
-    const p = { ...q, head, draft: last?.isDraft ?? q.draft };
+    const p = { ...q, ...filesOf(q, head), head, draft: last?.isDraft ?? q.draft };
     items.push({ ...p, ...placed(p, card), card, pictures: [card?.pictures ?? [], r?.pictures ?? picturesIn(r?.body ?? null)].map((l) => l.filter((x) => ours(x.url, q.author))).find((l) => l.length) ?? [] });
   }
   const at0 = new Map(queue.map((q, n) => [q.number, n])), rank = (i: Item) => TABS.indexOf(i.tab) * 10 + (i.tab === "person" ? ORDER.indexOf(i.group) : 0);
@@ -199,7 +201,7 @@ export type Review = Board & { queue: Omit<Queue, "pulls"> };
 /** An item as GitHub says it is now. Its card stays, with a word that it is older when new commits came, but Claude's goes once Claude answered again. */
 export function refreshed(i: Item, l: LiveAnswer["pulls"][number] | undefined): Item {
   if (!l) return i;
-  const { landing: _, closed: __, ...now } = l, p = { ...i, ...now }, card = i.card?.claude && l.head === i.card.sha && (l.review !== i.card.review || l.claude !== i.card.says) ? null : i.card;
+  const { landing: _, closed: __, ...now } = l, p = { ...i, ...now, kinds: filesOf(i, l.head).kinds }, card = i.card?.claude && l.head === i.card.sha && (l.review !== i.card.review || l.claude !== i.card.says) ? null : i.card;
   return { ...p, card, ...placed(p, card) };
 }
 /** The pull requests as they stand this minute, so that the question before a choice names the right ones. Without an answer, as the page has them. */
