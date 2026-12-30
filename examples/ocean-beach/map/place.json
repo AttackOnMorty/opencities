@@ -53,7 +53,7 @@
       "name": "USDA NAIP",
       "license": "Public domain",
       "url": "https://naip-usdaonline.hub.arcgis.com/",
-      "used": "Aerial photos"
+      "used": "Aerial photos, and treetops seen in infrared"
     },
     {
       "name": "San Francisco Public Works, Street Tree List",

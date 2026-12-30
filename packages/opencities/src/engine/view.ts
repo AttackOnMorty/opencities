@@ -300,6 +300,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     return mapSolids;
   };
   const flat = flatten(place.center), here: Rows[] = [], roofTiles:{box:Spot["box"],rows:Rows}[]=[];
+  /** The squares with houses of a local style. */
+  const styled: { box: Spot["box"]; rows: Rows }[] = [];
   const landmarks = new Set(place.landmarks?.flatMap((l) => [l.id, ...(l.also ?? [])]));
   const solidIn = (rows: Rows, all = false) => {
     const ordinary = (id: string | 0) => !id || (!landmarks.has(id) && !edits.buildings[id] && rows.k?.[id] !== 3);
@@ -892,9 +894,12 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     city.breathe(city.pictures.uniforms);
     if(streaming && !shadeAfter && roofVersion!==heldVersion){
       roofTiles.length=0
+      styled.length = 0;
+      for (const [key, { rows }] of held) if (rows.h) styled.push({ box: squareByKey.get(key)!.box, rows });
       for(const [key,{rows}] of held)if(rows.p.length||rows.b.length)roofTiles.push({box:squareByKey.get(key)!.box,rows})
       roofVersion=heldVersion
     }
+    if ((streaming || (coming && !coming.busy())) && city.face(styled, look.x, look.z, person ? 60 : cam.distance, roofVersion, !!person) && still) wake();
     if((streaming || (coming && !coming.busy())) && city.dress(roofTiles,look.x,look.z,person?60:cam.distance,roofVersion,!!person) && still)wake();
     if (vehicle?.frame) clearVehicle(vehicle.frame);
     city.showTraffic(camera, trafficUrl, headset?.far);
@@ -1298,6 +1303,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       })().finally(() => { handing = undefined; });
       const steps = (spot: Spot, rows: Rows) => [...city.square(spot, rows, shown && revealed && !still, shown), () => {
         here.push(rows);
+        if (rows.h) styled.push({ box: spot.box, rows });
         if(rows.p.length||rows.b.length)roofTiles.push({box:spot.box,rows});
         closeUp(rows);
         if (!shown) return;
