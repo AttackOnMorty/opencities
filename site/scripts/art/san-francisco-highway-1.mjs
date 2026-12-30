@@ -62,14 +62,17 @@ const SPOTS = [[37.7912, -122.46989, 75], [37.792, -122.46966, 75], [37.79257, -
 if (!scene.hills.fine) scene.hills = await finerGround(scene.hills, place.center, SPOTS, ([lat, lon]) => { const [x0, y0] = at([lat, lon]); return (x, y) => even(x0 + x, y0 + y); });
 
 // ---------------------------------------------------------------- the tunnel
-const floorOf = (p, way) => road([p[0], p[1] - way * 4]), from = floorOf(SOUTH, 1), to = floorOf(NORTH, -1);
+/** At a portal the survey already climbs a little, so the floor there follows the road outside. Lower than that road, it would show a gap under the asphalt. */
+const floorOf = (p, way) => { const [near, far] = [4, 12].map((m) => road([p[0], p[1] - way * m])); return near + (near - far) / 2; }, from = floorOf(SOUTH, 1), to = floorOf(NORTH, -1);
 /** Four lanes in one tube. */
 const tunnel = { from: [...latlon(SOUTH), round(from * 100) / 100], to: [...latlon(NORTH), round(to * 100) / 100], levels: [0], width: 17, approach: 5 };
 const WIDE = 8.5, [south, north] = ends, long = hypot(NORTH[0] - SOUTH[0], NORTH[1] - SOUTH[1]);
 for (const side of [0, 1]) {
-  const [a, b] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], deck = [WIDE], high = ([, y]) => from + ((to - from) * (y - SOUTH[1])) / (NORTH[1] - SOUTH[1]), parts = round(long / 40);
+  // It goes on for 1.5 m over the road outside. If both ended at the same spot, a strip of the ground would show between them.
+  const [start, stop] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], over = 1.5 / hypot(stop[0] - start[0], stop[1] - start[1]);
+  const [a, b] = [[start, stop], [stop, start]].map(([p, q]) => [p[0] + (p[0] - q[0]) * over, p[1] + (p[1] - q[1]) * over]), deck = [WIDE], high = ([, y]) => from + ((to - from) * (y - SOUTH[1])) / (NORTH[1] - SOUTH[1]), parts = round(long / 40);
   for (let i = 0; i <= parts; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / parts, a[1] + ((b[1] - a[1]) * i) / parts]; deck.push(round(p[0] * 2), round(p[1] * 2), round((high(p) + 0.1) * 20) / 10); }
-  const old = scene.decks.findIndex((d) => d[1] === deck[1] && d[2] === deck[2] && d.at(-3) === deck.at(-3) && d.at(-2) === deck.at(-2));
+  const near = (d, k) => hypot(d.at(k) - deck.at(k), d.at(k + 1) - deck.at(k + 1)) < 8, old = scene.decks.findIndex((d) => near(d, 1) && near(d, -3));
   if (old >= 0) scene.decks[old] = deck;
   else scene.decks.push(deck);
 }
