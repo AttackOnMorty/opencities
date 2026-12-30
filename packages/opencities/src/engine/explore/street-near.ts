@@ -1,5 +1,7 @@
 import type { Deck } from "../hills.ts";
+import { sidesOf } from "../freeways.ts";
 import type { Sides } from "../road-facts.ts";
+import { laneCenter } from "../traffic.ts";
 import { roadsOf } from "./roads.ts";
 import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
 
@@ -19,8 +21,8 @@ function walkingOffset(roads: number[][], road: number, x: number, z: number, nx
     local.push(line);
     indices.push(i);
   }
-  const ends = sidewalkEnds(indices.indexOf(road), width, x, z, nx, nz, roadsOf(local).pieces, i => read(indices[i]));
-  const sides = read(road), left = ends.left - curb, right = ends.right - curb;
+  const ends = sidewalkEnds(indices.indexOf(road), width, x, z, nx, nz, roadsOf(local).pieces, i => sidesOf(roads[indices[i]][0], read(indices[i])));
+  const sides = sidesOf(width, read(road)), left = ends.left - curb, right = ends.right - curb;
   const useLeft = sides?.left !== false && (sides?.right === false || (right < INSET && left > right));
   return useLeft ? -(curb + Math.min(INSET, left / 2)) : curb + Math.min(INSET, right / 2);
 }
@@ -34,7 +36,7 @@ export function streetNear(roads: number[][], decks: Deck[], px: number, pz: num
       if (d >= near) continue;
       // On foot, prefer a nearby street with room to walk. Limit the detour
       // to one road width so an isolated road still gives a local arrival.
-      const sides = !lane && road >= 0 ? sidewalk?.(road) : undefined;
+      const sides = !lane && road >= 0 ? sidesOf(width, sidewalk?.(road)) : undefined;
       const rank = sides?.left === false && sides.right === false ? d + width : d;
       if (rank >= near) continue;
       near = rank;
@@ -42,7 +44,7 @@ export function streetNear(roads: number[][], decks: Deck[], px: number, pz: num
         const length = Math.sqrt(long), along = Math.atan2(-dx, -dz);
         // The other lane, for someone who faces the other way or drives on the left.
         const other = lane && Math.cos(along - lane.facing) < 0 !== lane.left ? -1 : 1;
-        const offset = pedestrian ? 0 : lane ? other * width / 4 : step === 3 ? Math.max(0, width / 2 - 0.8)
+        const offset = pedestrian ? 0 : lane ? other * laneCenter(width) : step === 3 ? Math.max(0, width / 2 - 0.8)
           : sidewalk ? walkingOffset(roads, road, x, z, dz / length, -dx / length, sidewalk) : width / 2 + INSET;
         const k = offset / length;
         return { x: x - dz * k, z: z + dx * k, y: step === 3 ? (l[i + 2] + (l[i + 5] - l[i + 2]) * t) / 2 : undefined, along, far: d };

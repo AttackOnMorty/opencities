@@ -61,6 +61,20 @@ OpenStreetMap footprints and the mapped roof heights for
 The [gate view](https://commons.wikimedia.org/wiki/File:Gwanghwamun_20240413.jpg)
 and [heritage description of the hall](https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1111102230000.html)
 guide the estimated arch widths, roof curves, painted timbers and brackets.
+
+The five throne halls use the local OpenStreetMap extract above (footprints
+checked against the Seoul scene on 2026-12-29). The other four are
+[Injeongjeon at Changdeokgung](https://www.openstreetmap.org/way/380863259),
+[Myeongjeongjeon at Changgyeonggung](https://www.openstreetmap.org/way/380863260),
+[Junghwajeon at Deoksugung](https://www.openstreetmap.org/way/181574577) and
+[Sungjeongjeon at Gyeonghuigung](https://www.openstreetmap.org/way/196072052).
+Their heights of 21.5, 11, 13 and 11 m respectively are the existing
+[palace estimates](../../../site/scripts/art/seoul-palace.mjs), not measurements.
+The two tiers at Gyeongbokgung and Changdeokgung and single roofs elsewhere
+follow the existing map. Bay spacing, gable profiles, tile ribs, screens,
+brackets, columns and stone stairs are original approximations based on the
+existing Geunjeongjeon drawing, not surveyed details or copies of modern artwork.
+
 For [Myeongdong Cathedral](https://www.openstreetmap.org/way/210335697),
 the [heritage record](https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1331102580000.html)
 gives 23 m for the nave and 45 m for the tower, rather than the 47 m
@@ -124,3 +138,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Avenue of Youth sign
+
+Drawn from andyszy's own photo of December 30, 2026. The letters are outlines from Noto Sans KR, Noto Sans SC, Noto Sans JP and Open Sans, under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
+## Red paving of Supyo-ro
+
+Drawn from andyszy's own photos of December 30, 2026. The street's line and width are from OpenStreetMap (ODbL). Its pattern is made in code.
