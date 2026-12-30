@@ -1,5 +1,5 @@
 // node site/scripts/art/portland-occ-plaza.mjs
-// Local study. Oregon Convention Center public paths north and east of the hall.
+// Oregon Convention Center public paths north and east of the hall.
 // Node 24 at repository root. Measured plan in metres east / north of Portland's center.
 /*
 ## Oregon Convention Center public paths
@@ -387,8 +387,33 @@ for(let i=0;i<4;i++){
 // visual estimates. Model a shallow walking surface under the whole lawn,
 // including both rails. The stock walker adds 0.8 m to either side of a strip.
 const floors=[]
-function floorStrip(points,width){
- floors.push([width,...points.flatMap(p=>p.map(v=>round(v*2000)/1000))])
+// These lines are in the opening scene even when the plaza is out of view.
+// Skip intermediate samples on straight grades only. In half-metre units
+// .001 is half a millimetre. Keep every turn and both rounded ends.
+function floorStrip(points,width,straight=false){
+ const path=points.map(p=>p.map(v=>round(v*2000)/1000))
+ // Keep all samples on the diagonal terrace strips. Their rounded edges
+ // overlap and merging segments can change which strip wins a tie.
+ if(!straight){floors.push([width,...path.flat()]);return}
+ const axis=path[0][0]===path.at(-1)[0]?1:0
+ assert(path.every(p=>p[1-axis]===path[0][1-axis]))
+ const kept=[path[0]]
+ for(let i=0;i<path.length-1;){
+  const start=path[i]
+  let end=i+1
+  while(end+1<path.length){
+   const stop=path[end+1]
+   const level=path.slice(i+1,end+1).every(p=>{
+    const t=(p[axis]-start[axis])/(stop[axis]-start[axis])
+    return t>0&&t<1&&abs(start[2]+(stop[2]-start[2])*t-p[2])<.001
+   })
+   if(!level)break
+   end++
+  }
+  kept.push(path[end])
+  i=end
+ }
+ floors.push([width,...kept.flat()])
 }
 const stair=(u,v)=>mix(row(v)[0],row(v)[1],u)
 for(let j=0;j<4;j++){
@@ -426,13 +451,13 @@ for(let i=0;i<3;i++){
 // street. No walking strip, wall or furniture crosses a lane or track.
 function walkway(a,b,width){
  const n=ceil(dist(a,b)/3)
- floorStrip(Array.from({length:n+1},(_,i)=>lift(mix(a,b,i/n),.061)),width)
+ floorStrip(Array.from({length:n+1},(_,i)=>lift(mix(a,b,i/n),.061)),width,true)
 }
 walkway([1110,1106.45],[1260.7,1106.45],3.55)
 walkway([1259.85,1106.45],[1259.85,958.5],3.72)
 for(const y of [971.55,974.65,977.75]){
  const pts=Array.from({length:15},(_,i)=>lift([1246+i,y],.088))
- floorStrip(pts,2)
+ floorStrip(pts,2,true)
 }
 const insideSite=f=>f[1]/2>1107&&f[1]/2<1265&&f[2]/2>955&&f[2]/2<1110
 const earlier=(scene.floors??[]).filter(insideSite)
@@ -471,8 +496,13 @@ for(const [x,y,h,style]of trees){
  for(let i=0;i<old.length;i+=3)if(abs(x-old[i]/2)<1.5&&abs(y-old[i+1]/2)<1.5){exists=true;break}
  if(!exists)add.push(2*x,2*y,withShape(h,style))
 }
+// Only a post and the two globes need to travel with the city at a distance.
+// The full cast-iron fittings remain in both close-up files.
 target=far
-lamp([1244.95,1108.55])
+const post=lift([1244.95,1108.55],.025)
+lathe(post,[[0,.14],[4.05,.1]],iron,5,4)
+beam(plus(post,[-.51,0,4]),plus(post,[.51,0,4]),.1,.12,iron)
+for(const side of [-1,1])lathe(plus(post,[.51*side,0,4.05]),[[0,.1],[.22,.21],[.56,0]],0xffeed4,9,4)
 const model={id,building,name,source,license:'ODbL-1.0',by:'modeselektr',at,open:true,partly:true,terrainFit:true,replaces:[],near:true,
  notes:'2026-12-29. Holladay and NE MLK public paths from OpenStreetMap, fitted to Portland ground. General 2019 plaza materials from Mayer/Reed. Estimated paving, curb heights, plantings, lamps, furniture and lawn terraces. No art or graphics.',
  ...await lightShape(far)}
@@ -507,9 +537,11 @@ else{
  placeText=placeText.replace('  "sources": [', '  "sources": [\n'+JSON.stringify(credit,null,2).split('\n').map(l=>'    '+l).join('\n')+',')
 }
 assert.deepEqual(JSON.parse(placeText),place)
+const newForest=Buffer.concat([forest,Buffer.from(Int16Array.from(add).buffer)])
+assert.equal(newForest.length,place.counts.trees*6)
 saveModel(root.pathname,model)
 save('near/'+id+'.bin',full);save('near/'+id+'-small.bin',small)
 save('scene.json',JSON.stringify(data))
 save('gardens.json',gardenText)
-save('trees.bin',Buffer.concat([forest,Buffer.from(Int16Array.from(add).buffer)]))
+save('trees.bin',newForest)
 save('place.json',placeText)
