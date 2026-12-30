@@ -22,6 +22,9 @@ test("a map with more houses than it can draw joins them, so no street far from 
   const joined = build(60);
   assert.equal(streets(joined), 18);
   assert.ok(joined.buildings.some((b) => b[0] === 0));
+  // Those around the center keep their own shape, as they always did.
+  const near = new Set(joined.buildings.map((b) => b[0]));
+  assert.ok(town(180).filter(([, x, y]) => Math.hypot(x + 5, y + 5) < 390).every(([i]) => near.has(`w${i}`)));
   // A few too many: the smallest go, and every other house keeps its shape.
   const spare = build(160);
   assert.equal(spare.joinedFrom, undefined);
@@ -85,6 +88,8 @@ test("a tree beside a house stays", () => {
 test("Overture's copy of OpenStreetMap gives each building its map id, and its bucket lists its files", () => {
   const ring = [[0, 0], [1, 0], [1, 1], [0, 0]], from = (record_id, more) => mappedOf({ sources: [{ dataset: "OpenStreetMap", record_id }], geometry: { type: "Polygon", coordinates: [ring] }, ...more });
   assert.deepEqual(from("w123@4", { height: 7, num_floors: 2 }), [{ id: "w123", ring: ring.slice(0, -1), m: 7, floors: 2 }]);
+  // A height that Overture took from elsewhere isn't the map's.
+  assert.deepEqual(mappedOf({ sources: [{ dataset: "OpenStreetMap", record_id: "w5@1" }, { dataset: "Microsoft ML Buildings", property: "/properties/height" }], height: 7, geometry: { type: "Polygon", coordinates: [ring] } }), [{ id: "w5", ring: ring.slice(0, -1) }]);
   assert.deepEqual(from("w123@4", { is_underground: true }), []);
   assert.deepEqual(mappedOf({ sources: [{ dataset: "Google Open Buildings", record_id: "x" }], geometry: { type: "Polygon", coordinates: [ring] } }), []);
   assert.deepEqual(listed("<Key>a/b.parquet</Key><Key>a/c.txt</Key><Prefix>release/2026-12-16.0/</Prefix><NextContinuationToken>q</NextContinuationToken>"), { folders: ["2026-12-16.0"], files: ["a/b.parquet"], next: "q" });

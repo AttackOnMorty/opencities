@@ -100,8 +100,10 @@ export async function overturePieces(box, say = () => {}) {
 export function mappedOf(r) {
   const source = r.sources?.find((s) => s.dataset === "OpenStreetMap"), id = source?.record_id?.split("@")[0];
   if (!/^[wr]\d+$/.test(id ?? "") || r.is_underground) return [];
+  // Overture sometimes takes a height from someone else, and says so.
+  const theirs = r.sources.some((s) => s.dataset !== "OpenStreetMap" && /height|floors/.test(s.property ?? ""));
   const g = r.geometry, rings = g?.type === "Polygon" ? [g.coordinates[0]] : g?.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : [], m = Number(r.height), floors = Number(r.num_floors);
-  return rings.filter((ring) => ring.length > 3).map((ring) => ({ id, ring: ring.slice(0, -1), ...(m >= 2 && m <= 830 && { m }), ...(floors >= 1 && floors <= 200 && { floors }) }));
+  return rings.filter((ring) => ring.length > 3).map((ring) => ({ id, ring: ring.slice(0, -1), ...(!theirs && m >= 2 && m <= 830 && { m }), ...(!theirs && floors >= 1 && floors <= 200 && { floors }) }));
 }
 
 /** Every building inside a box that comes from OpenStreetMap, for a network or a map that can't ask OpenStreetMap itself. In order of map id, because the files arrive in any order. */

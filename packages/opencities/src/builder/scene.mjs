@@ -56,6 +56,8 @@ export const MOST = 26000;
 const MAPPED = 40000;
 /** The most trees added from the photo. */
 const CANOPY = 60000;
+/** Past this many times more buildings than can be drawn, there is no room to keep every house around the center itself. */
+const DENSE = 10;
 /** When a map has only this much more than it can draw, the smallest sheds and garages are left out, and every other house keeps its own shape. Much further over, those would be real homes and whole districts would stand empty, so they are joined into blocks. */
 const SPARE = 0.2;
 /** A mountain park has far more, on slopes that would look bare without them. */
@@ -307,7 +309,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   if (dense) {
     // The largest and tallest stay themselves, and so does everything with a name of its own, or close to a well-known sight.
     const sights = [[0, 0], ...found.filter((b) => b.t.wikidata && (b.t.tourism === "attraction" || b.t.historic)).map((b) => middle(b.ring))];
-    const keepsShape = ownSpots(own, p);
+    const chosen = ownSpots(own, p), packed = more.length > 0 || joinsHouses(center) || mapped > most * DENSE;
+    // People look at the middle of the map, or at a wide map's few spots, so the houses there stay themselves too.
+    const keepsShape = (q) => chosen(q) || (!packed && (eyes.length ? fromEyes(q) <= 1400 : Math.hypot(...q) <= far * 0.4));
     const worth = (b) => { const [x, y] = middle(b.ring), d = sights.reduce((n, q) => Math.min(n, Math.hypot(q[0] - x, q[1] - y)), Infinity); return apart(b) || keepsShape([x, y]) ? Infinity : b.size * Math.max(1, (number(b.t.height) ?? 8) / 8) ** 1.5 * (1 + 3 * Math.exp(-((d / 500) ** 2))); };
     const rank = found.map((b) => [worth(b), b]).sort((a, b) => b[0] - a[0]).map(([, b]) => b), named = rank.findIndex((b) => worth(b) < Infinity);
     // Named buildings can use up the room, but large plain ones make the skyline too.
