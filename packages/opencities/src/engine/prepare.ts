@@ -62,10 +62,11 @@ export const taking = (gl: WebGL2RenderingContext) => {
  * Waits until the graphics chip has finished everything it was asked for so far, while the page keeps answering.
  * A picture sent while it still draws the first view would freeze the page until that is done, up to 0.2 s on a phone. After `most` milliseconds it goes on anyway.
  * It waits a second time for a picture that was drawn meanwhile, and no more, because a slow chip gets a new one during every wait.
+ * The map draws fewer pictures meanwhile, unless `still` is false.
  */
-export async function caughtUp(gl: WebGL2RenderingContext, most = 1500) {
+export async function caughtUp(gl: WebGL2RenderingContext, most = 1500, still = true) {
   const since = performance.now(), late = () => performance.now() - since >= most;
-  queue.set(gl, (queue.get(gl) ?? 0) + 1);
+  if (still) queue.set(gl, (queue.get(gl) ?? 0) + 1);
   let before: number | undefined, waits = 0;
   do {
     before = pictures.get(gl);
@@ -76,7 +77,7 @@ export async function caughtUp(gl: WebGL2RenderingContext, most = 1500) {
     while (busy(gl, fence) && !late());
     gl.deleteSync(fence);
   } while (++waits < 2 && pictures.get(gl) !== before && !gl.isContextLost() && !late());
-  queue.set(gl, queue.get(gl)! - 1);
+  if (still) queue.set(gl, queue.get(gl)! - 1);
 }
 
 /** A scheduler yield can run the next task before the browser draws. Leave the

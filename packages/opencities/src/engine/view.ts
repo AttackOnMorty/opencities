@@ -86,6 +86,8 @@ export type Gaze = { cam: Pose; goal: Pose; lift: number };
 const NEAREST = 90;
 /** How long the first picture waits, in milliseconds, for the graphics chip to be ready for it. */
 const PREPARE = 700;
+/** How many bytes of buildings the graphics chip gets at a time. A large map has about 50 million. */
+const HANDFUL = 4_000_000;
 /** How far people see at least in a park, where the mountains are the point. */
 const CLEAR = 11_000;
 /** How far the haze sits, so the city stays clear however far out the view is. */
@@ -1264,32 +1266,34 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         if (!rows) throw new Error(`${key} is missing.`);
         return rows;
       };
-      let handing = false;
-      /** Gives the squares that arrived to the graphics chip once it is free. While it still takes in a photo, the page would freeze until that is done. */
-      const handOver = () => {
-        if (handing) return;
-        handing = true;
-        void caughtUp(renderer.getContext() as WebGL2RenderingContext, 400).then(() => {
-          handing = false;
-          if (gone()) return;
-          city.send();
-          if (performance.now() - shadedAt > 2500) { city.shade(); shadedAt = performance.now(); }
+      let handing: Promise<void> | undefined;
+      /**
+       * Gives the graphics chip what was built, a few buildings at a time, and each time only once it is free. Until then they aren't drawn.
+       * The chip is busy for up to 0.7 s with the first view, and anything sent meanwhile would freeze the page until it is done.
+       */
+      const handOver = () => handing ??= (async () => {
+        const chip = renderer.getContext() as WebGL2RenderingContext;
+        for (;;) {
+          await caughtUp(chip, 1500, false);
+          if (gone() || !city.holding()) break;
+          // Nobody watches a hidden page, and its timers are slow.
+          city.release(document.hidden ? Infinity : HANDFUL);
           wake();
-        });
-      };
-      const steps = (spot: Spot, rows: Rows) => [...city.square(spot, rows, shown && revealed && !still), () => {
+        }
+        if (!gone() && performance.now() - shadedAt > 2500) { city.shade(); shadedAt = performance.now(); wake(); }
+      })().finally(() => { handing = undefined; });
+      const steps = (spot: Spot, rows: Rows) => [...city.square(spot, rows, shown && revealed && !still, shown), () => {
         here.push(rows);
         if(rows.p.length)roofTiles.push({box:spot.box,rows});
         closeUp(rows);
         if (!shown) return;
-        handOver();
-        wake();
+        void handOver();
       }];
       await breath();
       // Estimate the far edge of the opening view from its upper ray. Keep the skyline at low angles.
       const edgeAngle = goal.rise - fovFor(width,height) * Math.PI / 360;
       const openingReach = edgeAngle > 0 ? (goal.distance * Math.sin(goal.rise) + 80) / Math.tan(edgeAngle) : Infinity;
-      coming = bringIn({ openingReach, firstDraw, onCovered: wake, focusFirst: [goal.x,goal.z], spots: spots!, load, steps, small: (rows, small) => [...city.small(rows, small, !still), wake], first: city.first(), eye: () => eyeOf(goal, width, height), gone });
+      coming = bringIn({ openingReach, firstDraw, onCovered: wake, focusFirst: [goal.x,goal.z], spots: spots!, load, steps, small: (rows, small) => [...city.small(rows, small, !still, true), () => void handOver()], first: city.first(), eye: () => eyeOf(goal, width, height), settled: () => city.holding() ? handOver() : handing, gone });
       await coming.opening;
       shown = true;
       shadedAt = performance.now();
