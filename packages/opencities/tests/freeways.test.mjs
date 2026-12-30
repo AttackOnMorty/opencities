@@ -11,7 +11,7 @@ const freeway = [FREEWAY, -120, 0, 120, 0], trunk = [ROADS.trunk, -120, 0, 120, 
 
 /** How high the sidewalk is at a spot, on level ground at 0. */
 function floorOf(roads, walks) {
-  const streets = streetsOf(new THREE.Scene(), roads, [], () => 0, { defines: {}, uniforms: {} }, false, [], undefined, false, undefined, walks);
+  const streets = streetsOf(new THREE.Scene(), roads, [], () => 0, { defines: {}, uniforms: {} }, false, [], undefined, false, undefined, undefined, undefined, walks);
   streets.follow(0, 0, []);
   return (x, z) => streets.floor(x, 0, z);
 }
