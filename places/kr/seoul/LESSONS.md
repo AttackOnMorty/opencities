@@ -68,3 +68,17 @@ delete `.cache/avenue-of-youth.json` and `.cache/seoul-floors.json` to read the 
 - A business that the map has twice within 60 m gets no second sign, also when the other one is at street level.
 - No business on the avenue itself has a floor on the map, so its boards carry no writing yet. One in a lane east of it does, and it has its name.
 - The roof over the middle of the avenue, its stalls and the signs on the pavement aren't on the map, so they are left out.
+
+## The sign at the Jongno end of the Avenue of Youth
+
+```sh
+BY=your-github-username node --experimental-strip-types site/scripts/art/seoul-youth-sign.mjs
+```
+
+Run it again after a rebuild. It reads the outlines of its letters from `seoul-youth-sign.json` beside it, so it needs no fonts.
+
+- The shape is from one photo by the author, taken from Jongno. The Sulbing and the buildings beside it in that photo match the map, and place the sign about 13 m south of the curb, facing north. The sizes and the spot are estimated, within a few meters.
+- The letters glow after dark. That is a guess from how they are built.
+- It carries the id of the neighborhood, relation 8063761, because OpenStreetMap has no object for the sign.
+- **Merge overlapping outlines before you turn letters into triangles.** Korean and Chinese letters in open fonts are drawn from strokes that cross, and every crossing became a hole.
+- **Give raised letters a simple shape for far away,** with `plain` in `addLandmark`. Simplified letters turn into splinters, and people see them for a moment before the detail arrives.
