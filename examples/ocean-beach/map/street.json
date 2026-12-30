@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-30","timeZone":"America/Los_Angeles","raised":{"w1203314114":3},"buried":["w1373227434"],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-30","timeZone":"America/Los_Angeles","raised":{"w1203314114":3},"buried":[],"shops":[
 {"id":"n10003199351","name":"The Art Bistro","kind":"cafe","at":[37.78188,-122.49116],"cuisine":"sandwich","address":"2960 Clement Street"},
 {"id":"n10003229918","name":"Koolah Cafe","kind":"cafe","at":[37.7795,-122.49372],"cuisine":"coffee_shop;sandwich","address":"6909 Geary Boulevard","website":"https://www.koolahcafe.com/","hours":"Mo-Su 07:00-16:00"},
 {"id":"n10897742860","name":"Taste of Fusion Kitchen","kind":"restaurant","at":[37.77565,-122.49611],"cuisine":"chinese","address":"3497 Balboa Street","hours":"Mo-Fr 10:30-15:00,17:00-21:00; Sa-Su 10:00-15:00,17:00-21:00","level":"0","checked":"2023-05-14"},

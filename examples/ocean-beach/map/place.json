@@ -69,18 +69,18 @@
     }
   ],
   "counts": {
-    "mapped": 12184,
-    "drawn": 12184,
+    "mapped": 12183,
+    "drawn": 12183,
     "recorded": 11518,
     "floors": 17,
-    "guessed": 649,
+    "guessed": 648,
     "sections": 219,
     "bridges": 9,
     "trees": 11313,
     "mappedTrees": 7149,
     "canopy": 30118,
-    "measured": 12081,
-    "notMeasured": 97
+    "measured": 12078,
+    "notMeasured": 99
   },
   "relief": 103,
   "built": "2026-12-30",
