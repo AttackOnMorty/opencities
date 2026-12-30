@@ -99,6 +99,8 @@ test("a phone grows only nearby kinds, keeping unfinished trees plain and both r
   assert.deepEqual(full.map((m) => m.geometry.instanceCount), [1, 1, 14]);
   assert.equal(scene.children.length, 6); // one more batch for each of round, cone and palm
   assert.ok(first.material.alphaToCoverage && first.material.uniforms.uWind.value > 0);
+  // The edge of a leaf must not make the canvas see-through, or the page behind it shows as pale specks at night.
+  for (const { material: m } of scene.children) assert.deepEqual([m.blending, m.blendSrc, m.blendDst, m.blendSrcAlpha, m.blendDstAlpha], [THREE.CustomBlending, THREE.OneFactor, THREE.ZeroFactor, THREE.ZeroFactor, THREE.OneFactor]);
   const buffers = scene.children.map((m) => m.geometry.attributes.aTree);
   const versions = buffers.map((a) => a.version);
   clock.mock.resetCalls();
