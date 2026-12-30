@@ -4,4 +4,5 @@
 - **A laser scan can't draw a bridge like this.** It gave the towers rows of office windows, made the cables wobble and missed the vertical ropes. Take the sizes from the bridge district's page, and only the line, the road's height and the cables' curve from the scan.
 - **A part that hangs over water needs `terrainFit`.** Without it, the lowest corners of a model are drawn down to the ground, so the middle of the bridge grew two false piers.
 - **Lane lines go 0.12 m above the map's road.** The builder also lowers a bridge's model by 0.2 m, so the script adds that back.
-- **The Bay Bridge still has the old cables from the scan,** without vertical ropes.
+- **The Bay Bridge is drawn from `bridges/`,** three suspension bridges and the anchorage in the middle. The scan had only noisy main cables. After a change of `scene.json`, run `npm run bridges -- places/us/san-francisco`, and then the Golden Gate's script.
+- **A block under a bridge can have the bridge's height in a scan,** such as the Torpedo Assembly Building, drawn 53 m high under the eastern bridge.
