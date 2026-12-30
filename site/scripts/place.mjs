@@ -1,5 +1,6 @@
 // Makes one place's files for the site, from its own folder and what `prepare.mjs` hands in, and nothing else.
 // `kept.mjs` relies on that: it reuses a place's files until one of these changes. So never read anything else here, such as another place, the clock or the environment.
+// Every file that this imports is a part of every place: a change to one makes all of them again, which takes a build about 16 minutes. So never import the site's words or pages. `kept.test.mjs` checks that.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +19,7 @@ import { lookOf } from "../../packages/opencities/src/engine/styles.ts";
 import { withLook } from "../../packages/opencities/src/look.mjs";
 import { STREAMED } from "../../packages/opencities/src/streamed.mjs";
 import { sizeOf } from "../../packages/opencities/src/weight.mjs";
-import { shopList } from "../src/lib/find.ts";
+import { shopList } from "../src/lib/shops.ts";
 import { shareDecks } from "./shared-decks.mjs";
 
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
