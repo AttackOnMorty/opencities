@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { area, project } from "./geo.mjs";
 import { mappedBuildings } from "./overture.mjs";
+import { GOOGLE_TOPS } from "./openbuildings.mjs";
 import { addRecords, comparesKinds } from "./records.mjs";
 import { forNearby, HIGHEST, nearbyHeight, typicalBy, varied } from "./scene.mjs";
 import { heightOf, LOCAL } from "./sections.mjs";
@@ -14,14 +15,16 @@ const asMapped = ({ id, kind, ring, m, floors }) => ({ type: id[0] === "w" ? "wa
 
 /**
  * New heights in meters for the blocks of a scene whose heights were guesses: `heights` by their place in `scene.buildings`, and `parts` by their place in `scene.parts`, which holds buildings with a roof or a color of their own.
+ * Without a map id a row is a block of small houses, or a house that the map lacks. Those get a height only from `tops`, which gives the satellite's height of a roof by its outline.
+ * `seen` counts the heights that came from the satellite, and `named` those among them on a building with a map id.
  * `mapped` are today's buildings on the map, with the heights of the city's own source if it has one. `known` says which map ids have a recorded height on the site.
  */
-export function guessesFor(scene, mapped, { center, code, known = () => false }) {
+export function guessesFor(scene, mapped, { center, code, known = () => false, tops = null }) {
   const p = project(center), home = LOCAL[code]?.home, all = new Map(), heights = new Map(), parts = new Map();
   for (const e of mapped) {
     const id = e.type[0] + e.id, ring = (e.geometry ?? e.members[0].geometry).map(p.to), size = Math.abs(area(ring));
     // The largest piece stands for a building in several.
-    if (size >= 12 && !(all.get(id)?.size >= size)) all.set(id, { id, n: e.id, t: e.tags, ring, size });
+    if (size >= 12 && !(all.get(id)?.size >= size)) all.set(id, { id, n: e.id, t: e.tags, ring, size, rough: e.middle === "rough" });
   }
   const list = [...all.values()], told = list.flatMap((b) => { const [height, how] = heightOf(b.t, 0, home); return how ? [forNearby(b, height)] : []; });
   const near = nearbyHeight(told), typical = LOCAL[code]?.towers || comparesKinds(center) ? typicalBy(list, home) : null;
@@ -30,13 +33,15 @@ export function guessesFor(scene, mapped, { center, code, known = () => false })
   const below = (v) => { let lo = 0, hi = sorted.length; while (lo < hi) { const k = (lo + hi) >> 1; if (sorted[k] < v) lo = k + 1; else hi = k; } return lo; };
   /** Heights are kept in half meters, so equal guesses differ by up to a quarter of a meter, give or take 15%. */
   const shared = (m) => below(m + 0.3) - below(m - 0.3) > many;
-  let left = 0;
+  let left = 0, seen = 0, named = 0;
+  const top = (ring) => tops?.(ring.map((q) => { const { lat, lon } = p.from(q); return [lon, lat]; })) ?? null;
   const again = (id, high, corners, out, i) => {
-    if (!id || known(id) || !shared(evened(id, high))) return;
+    if (!id) { const m = top(pairs(corners)); if (m !== null) { out.set(i, m); seen++; } return; }
+    if (known(id) || !shared(evened(id, high))) return;
     // One that is newer than Overture's copy of the map has only its outline here.
     const ring = pairs(corners), b = all.get(id) ?? { id, n: number(id), t: { building: "yes" }, ring, size: Math.abs(area(ring)) };
     const [height, how] = heightOf(b.t, 0, home);
-    if (how) { out.set(i, height); return; }
+    if (how) { out.set(i, height); if (b.rough) { seen++; named++; } return; }
     const guess = near(forNearby(b)) ?? typical?.(b);
     if (guess) out.set(i, varied(Math.min(HIGHEST, guess), b.n)); else left++;
   };
@@ -45,7 +50,18 @@ export function guessesFor(scene, mapped, { center, code, known = () => false })
   const sections = new Map();
   for (const r of scene.parts ?? []) sections.set(r[8], (sections.get(r[8]) ?? 0) + 1);
   for (const [i, r] of (scene.parts ?? []).entries()) if (!r[1] && sections.get(r[8]) === 1) again(r[9], r[0], r.slice(10), parts, i);
-  return { heights, parts, left };
+  return { heights, parts, left, seen, named };
+}
+
+/** `place.json` as text, so its layout stays, with some of its guessed buildings counted as recorded. */
+export const recounted = (text, now) => { const at = (k) => Number(text.match(new RegExp(`"${k}": ?(\\d+)`))?.[1]), move = Math.min(now, at("guessed") || 0); return move ? text.replace(/("guessed": ?)\d+/, `$1${at("guessed") - move}`).replace(/("recorded": ?)\d+/, `$1${at("recorded") + move}`) : text; };
+
+/** The same text with one more source at the end of its list, unless it is there. */
+export function credited(text, source) {
+  if (text.includes(source.url)) return text;
+  const from = text.indexOf("[", text.search(/^ {2}"sources":/m)), to = text.indexOf("\n  ]", from);
+  if (from < 0 || to < 0) throw new Error("place.json lists no sources.");
+  return `${text.slice(0, to)},\n    ${JSON.stringify(source, null, 2).replaceAll("\n", "\n    ")}${text.slice(to)}`;
 }
 
 /** Guesses again for a place's files. */
@@ -54,8 +70,8 @@ export async function addGuesses(folder, say = console.log, { read = mappedBuild
   if (place.kind === "park") throw new Error("In a park, the usual heights stay as they are.");
   const code = folder.split(/[\\/]/).at(-2), half = Math.round(reach * 1.05), p = project(center), a = p.from([-half * 2, -half * 2]), b = p.from([half * 2, half * 2]), box = [a.lat, a.lon, b.lat, b.lon];
   const mapped = (await read(box, say)).map(asMapped);
-  await addRecords(mapped, center, box, code, say);
-  const { heights, parts, left } = guessesFor(scene, mapped, { center, code, known: (id) => facts[id]?.height !== undefined });
+  const records = await addRecords(mapped, center, box, code, say, [], [], { must: true });
+  const { heights, parts, left, seen, named } = guessesFor(scene, mapped, { center, code, tops: records?.tops, known: (id) => facts[id]?.height !== undefined });
   if (!heights.size && !parts.size) throw new Error(`${place.name} has no guesses that can be told apart from its other heights. A map made since December 30, 2026 already guesses this way.`);
   let changed = 0;
   const set = (row, at, m) => { const v = Math.max(4, Math.round(m * 2)); if (v !== row[at]) { row[at] = v; changed++; } };
@@ -63,6 +79,11 @@ export async function addGuesses(folder, say = console.log, { read = mappedBuild
   // A pitched roof never takes up more than two fifths of a building, as in `rowOf`.
   for (const [i, m] of parts) { const r = scene.parts[i]; set(r, 0, m); r[3] = Math.min(r[3], Math.round(r[0] * 0.4)); }
   writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
-  say(`${place.name}: ${changed} heights changed, of ${heights.size + parts.size} guesses.${left ? ` ${left} stay, because too little is known around them.` : ""}`);
-  return { changed, guessed: heights.size + parts.size, left };
+  if (seen) {
+    // A map that joins small houses into blocks counts only the other buildings.
+    const now = place.counts?.blocks ? named : seen, text = readFileSync(join(folder, "place.json"), "utf8");
+    writeFileSync(join(folder, "place.json"), credited(recounted(text, now), GOOGLE_TOPS));
+  }
+  say(`${place.name}: ${changed} heights changed, of ${heights.size + parts.size} guesses.${seen ? ` ${seen} now come from the satellite.` : ""}${left ? ` ${left} stay, because too little is known around them.` : ""}`);
+  return { changed, guessed: heights.size + parts.size, left, seen };
 }

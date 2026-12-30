@@ -1,7 +1,9 @@
 // Building outlines from the Overture Maps Foundation, for cities where the map lacks most houses. Overture joins OpenStreetMap with outlines that Microsoft and Google found in aerial and satellite photos, all under the ODbL.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { parquetMetadataAsync, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
-import { getBytes, getJson, RECENT } from "./net.mjs";
+import { cacheDir, getBytes, getJson, RECENT } from "./net.mjs";
 
 const STAC = "https://stac.overturemaps.org", BUCKET = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com";
 /** How many files are read at once. */
@@ -72,21 +74,30 @@ async function buildingsIn([s, w, n, e], take, say, more = []) {
   const { release, urls, all } = await filesFor(over).catch(() => filesInBucket());
   say(`Reading buildings from ${urls.length} of Overture's ${all} files (release ${release})...`);
   const found = urls.map(() => []), queue = urls.map((_, i) => i);
+  // The bucket doesn't say where its files are, and opening all of them takes most of a minute. So the first run writes it down.
+  const kept = join(cacheDir, `overture-${release}-boxes.json`), whole = new Map(existsSync(kept) ? JSON.parse(readFileSync(kept, "utf8")) : []), before = whole.size;
   await Promise.all(Array.from({ length: CREW }, async () => {
     for (let i; (i = queue.shift()) !== undefined; ) {
+      const known = whole.get(urls[i]);
+      if (known && !over(...known)) continue;
       const file = await remote(urls[i]), metadata = await parquetMetadataAsync(file);
       const stat = (g, name) => g.columns.find((c) => c.meta_data.path_in_schema.join(".") === name)?.meta_data.statistics;
-      let start = 0;
+      let start = 0, box = [Infinity, Infinity, -Infinity, -Infinity];
       for (const g of metadata.row_groups) {
         const rows = Number(g.num_rows), [x0, y0, x1, y1] = ["xmin", "ymin", "xmax", "ymax"].map((k) => stat(g, `bbox.${k}`)), lo = (t) => Number(t?.min_value ?? t?.min), hi = (t) => Number(t?.max_value ?? t?.max);
-        if (over(lo(x0), lo(y0), hi(x1), hi(y1))) for (const r of await parquetReadObjects({ file, metadata, compressors, rowStart: start, rowEnd: start + rows, columns: ["bbox", "sources", "height", "is_underground", "geometry", ...more] })) {
+        // A part that says nothing about its box is always read, and so is its file.
+        const at = [lo(x0), lo(y0), hi(x1), hi(y1)].map((v, k) => (Number.isFinite(v) ? v : k < 2 ? -Infinity : Infinity));
+        box = box.map((v, k) => (k < 2 ? Math.min : Math.max)(v, at[k]));
+        if (over(...at)) for (const r of await parquetReadObjects({ file, metadata, compressors, rowStart: start, rowEnd: start + rows, columns: ["bbox", "sources", "height", "is_underground", "geometry", ...more] })) {
           const b = r.bbox;
           if (over(b.xmin, b.ymin, b.xmax, b.ymax)) found[i].push(...take(r));
         }
         start += rows;
       }
+      if (box.every(Number.isFinite)) whole.set(urls[i], box);
     }
   }));
+  if (whole.size > before) { mkdirSync(cacheDir, { recursive: true }); writeFileSync(kept, JSON.stringify([...whole])); }
   return found.flat();
 }
 

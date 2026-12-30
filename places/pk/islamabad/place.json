@@ -90,9 +90,9 @@
   "counts": {
     "mapped": 9779,
     "drawn": 9779,
-    "recorded": 10,
+    "recorded": 4443,
     "floors": 66,
-    "guessed": 9703,
+    "guessed": 5270,
     "sections": 66,
     "bridges": 323,
     "trees": 60011,
@@ -213,6 +213,12 @@
       "license": "MIT",
       "url": "https://en.wikipedia.org/wiki/Pakistan_Monument",
       "used": "Shape of Pakistan Monument Museum"
+    },
+    {
+      "name": "Google Research, Open Buildings 2.5D Temporal (2023)",
+      "license": "CC BY 4.0, also offered under ODbL-1.0",
+      "url": "https://sites.research.google/gr/open-buildings/temporal/",
+      "used": "Heights that nobody recorded"
     }
   ]
 }

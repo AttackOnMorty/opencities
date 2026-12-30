@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { guessesFor } from "../src/builder/guesses.mjs";
+import { credited, guessesFor, recounted } from "../src/builder/guesses.mjs";
 import { buildScene, HIGHEST, nearbyHeight, varied } from "../src/builder/scene.mjs";
 
 const at = (x, height, more) => ({ c: [x, 0], size: 1000, height, ...more });
@@ -49,4 +49,26 @@ test("a finished map changes only what nobody recorded", () => {
   // A school or a church has a color of its own, so it is a part. One in several sections was measured.
   assert.deepEqual([...parts.keys()], [0]);
   assert.ok(Math.abs(parts.get(0) - varied(10, 400)) < 0.01);
+});
+
+test("where a satellite looked, its heights replace the guesses, also for blocks without a map id", () => {
+  const row = (id, i, high) => [id ? `w${id}` : 0, Math.round(high * 2), ...square(i).flatMap(({ lat, lon }) => [Math.round(lon / M * 2), Math.round(lat / M * 2)])];
+  const old = Array.from({ length: 60 }, (_, i) => way(200 + i, i)), scene = { buildings: [...old.map((b, i) => row(b.id, i, varied(52, b.id))), row(0, 60, 8), row(0, 61, 8), row(300, 62, 33)] };
+  // Nothing stood at the last block's spot in the satellite's year.
+  const tops = (ring) => (ring[0][0] / M > 61 * 40 - 4 ? null : 12), mapped = old.map((b, i) => (i ? { ...b, tags: { ...b.tags, height: "12" }, middle: "rough" } : b));
+  const { heights, seen, named } = guessesFor(scene, mapped, { center: [0, 0], code: "xx", tops });
+  assert.equal(heights.get(1), 12);
+  assert.equal(heights.get(60), 12);
+  assert.ok(!heights.has(61) && !heights.has(62));
+  assert.deepEqual([seen, named], [60, 59]);
+});
+
+test("place.json keeps its layout when heights come from the satellite", () => {
+  const text = '{\n  "center": [1, 2],\n  "counts": {\n    "recorded": 5,\n    "guessed": 10\n  },\n  "sources": [\n    {\n      "url": "https://a.example"\n    }\n  ],\n  "private": ["w1", "w2"]\n}\n', source = { name: "Satellite", url: "https://b.example" };
+  const now = credited(recounted(text, 8), source), place = JSON.parse(now);
+  assert.deepEqual(place.counts, { recorded: 13, guessed: 2 });
+  assert.deepEqual(place.sources.map((q) => q.url), ["https://a.example", "https://b.example"]);
+  assert.ok(now.includes('"private": ["w1", "w2"]'));
+  assert.equal(credited(now, source), now);
+  assert.equal(JSON.parse(recounted(text, 50)).counts.guessed, 0);
 });
