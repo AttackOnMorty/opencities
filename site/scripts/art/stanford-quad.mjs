@@ -22,6 +22,11 @@ function quad(part) {
 /** How high the arcades' floor lies over the Quad's zero, and its pieces as [west, east, south, north]. */
 const PAVED = 0.1, walked = [];
 
+/** The court's eight round planters as [x, y, radius], from their outlines on OpenStreetMap. Their surrounds stand 18 inches over the paving and double as benches. */
+const PLANTERS = [[-68.4, 12.95, 8.25], [-67.73, -18.13, 8.17], [-23.48, 11.86, 8.23], [-23.64, -17.93, 8.28], [21.67, -17.3, 8.15], [21.99, 12.51, 8.71], [66.95, -16.87, 9.0], [66.06, 12.3, 8.37]];
+/** How high the paving lies around them, over the Quad's zero. The seat is level, and as wide as a bench. */
+const COURT = -0.18, SEAT = COURT + 0.457, WIDE = 0.46;
+
 function pieces(c, fine) {
   const { k, s, o } = c;
   /** The west half as it is, or mirrored for the east. */
@@ -133,9 +138,17 @@ function pieces(c, fine) {
 }
 
 /** The court with its arcades, the low halls around it, both towers and the gate to Memorial Court. */
-const court = quad(({ half, fine, k, o }) => {
+const court = quad(({ half, fine, k, o, s }) => {
   half(-1).gate(face([-10.4, 34.1], [10.4, 34.1]), 7.7);
   o.ridge("v", 33.7, 42.2, [[-10.9, 5.5], [0, 10.85], [10.9, 5.5]], { mat: OLD, thick: 0.22 });
+  for (const [x, y, r] of PLANTERS) {
+    const n = fine ? 48 : 16;
+    if (!fine) { k.turned(CARVED, x, y, [[r, FOOT / 2], [r, SEAT], [r - WIDE, SEAT]], n); k.turned("planting #5d6b45", x, y, [[r - WIDE, SEAT]], n); continue; }
+    // A wall set back a little under a seat with a soft edge, and the ground cover just below it.
+    k.turned(CUT, x, y, [[r - 0.05, FOOT / 2], [r - 0.05, SEAT - 0.1]], n);
+    s.skin(CARVED, [[r - 0.05, SEAT - 0.1], [r, SEAT - 0.08], [r, SEAT - 0.02], [r - 0.02, SEAT], [r - WIDE, SEAT], [r - WIDE, SEAT - 0.12]].map(([q, h]) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * PI; return [x + q * cos(a), h, -(y + q * sin(a))]; })), { cap: false });
+    k.turned("planting #5d6b45", x, y, [[r - WIDE, SEAT - 0.1], [r - WIDE, SEAT - 0.05]], n);
+  }
   for (const e of [-1, 1]) {
     const h = half(e), { F, low, hall, floor, lamps } = h, arc = (a, b, more) => { const f = F(a, b); h.c.arcade(f, -f.long / 2, f.long / 2, more); };
     // Around the court.
@@ -262,4 +275,6 @@ for (const [name, draw] of Object.entries(parts)) await put(`main-quad-${name}`,
 // The viewer holds people up 0.8 m past a strip's sides, and in a half circle past its ends, so each strip is that much smaller. The steps reach back into the church's wall.
 const STEPS = [[-9.3, 10.1, -43.5, -39.1, 27.7], [-9.7, 10.5, -43.5, -38.7, 27.55]];
 const strips = [...walked.map((b) => [...b, ZERO + PAVED]), ...STEPS].map(([a, b, p, q, height]) => { const long = b - a > q - p, wide = long ? q - p : b - a, mid = long ? (p + q) / 2 : (a + b) / 2, end = wide / 4; return { width: wide - 1.6, height, ends: (long ? [[a + end, mid], [b - end, mid]] : [[mid, p + end], [mid, q - end]]).map((v) => latlon(QUAD, v)) }; });
+// A strip without length is a circle, so people can step onto the planters' seats.
+for (const [x, y, r] of PLANTERS) { const at = latlon(QUAD, [x, y]); strips.push({ width: 2 * (r - 0.8), height: ZERO + SEAT, ends: [at, at] }); }
 walkOn(strips);

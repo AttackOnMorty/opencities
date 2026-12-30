@@ -6,3 +6,4 @@
 - **The laser scan shows roofs better than photos do.** The Quad's low roofs all rise 1 m in 2 from eaves at 5.6 m, so overlapping hipped roofs give the right valleys. Both halves mirror each other, except the wings behind the front halls.
 - **What is estimated:** the arches' width and the windows, from photos. The rounds of the mosaic and the carving are simplified.
 - **The arcades' floor and the church's steps lie over the map's ground,** the floor by up to 1 m at the east end. `stanford-quad.mjs` also writes `floors` in `scene.json`, which hold people up. Without them shoes sink in, so run it after `npm run roads` too.
+- **The eight planters in the court** are raised 18 inches, and their surrounds double as benches. `andyszy` gave the height. The outlines are from OpenStreetMap and match the aerial photo, while the width and color of the surrounds are estimates.
