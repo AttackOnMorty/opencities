@@ -135,7 +135,7 @@ export async function smallOnes({ trains = false, asks = ask } = {}) {
   return open.filter((p) => (trains && p.commits?.nodes[0]?.commit?.status?.context?.state === "SUCCESS") || (p.files?.totalCount && p.files.totalCount <= MOST && p.files.nodes.every((f) => SMALL.test(f.path)))).map((p) => p.number);
 }
 /** Everything about one pull request as it is now. `why` is the reason that a person has to look first, or null. With `quick` it only reads the files ahead, and doesn't ask whose checks and review those are.
- *  Only `trains` look at the mark, so nothing else ever merges a pull request because of it. `table` gives the people in "Who can merge" on the main that a train goes onto. Without it nobody has cleared anything. A mark never counts for one that takes a change back, which has rules of its own.
+ *  Only `trains` count a mark, so nothing else ever merges a pull request because of it. One that a person took off, or said Not yet to, stays off for everybody. `table` gives the people in "Who can merge" on the main that a train goes onto. Without it nobody has cleared anything. A mark never counts for one that takes a change back, which has rules of its own.
  *  `changed` is what joining it changes on main, from git without renames. GitHub's list leaves out where a renamed file was, so without `changed` a rename makes its files unknown.
  *  @returns {Promise<any>} */
 export async function readPull(number, { quick = false, trains = false, table = async () => new Map(), changed = null, main = null, cwd = ".", since = sinceRead, asks = ask, heads = openHeads } = {}) {
@@ -145,8 +145,8 @@ export async function readPull(number, { quick = false, trains = false, table = 
   if (commit?.oid !== pr.headRefOid) return { ...found, why: "it has just changed" };
   // What isn't shown could be the label hold, or a person who said no.
   if ([pr.labels, pr.comments, pr.reviews, commit.statusCheckRollup?.contexts].some((l) => l && l.nodes.length !== l.totalCount) || !pr.labels) return { ...found, why: "it has too many labels, comments, reviews or checks to read" };
-  const said = commit.statusCheckRollup?.contexts.nodes ?? [], claude = said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions"), mark = trains ? commit.status?.context : null;
-  if (mark && mark.state !== "SUCCESS") return { ...found, why: `${mark.creator?.login ?? "somebody"} took it off the train` };
+  const said = commit.statusCheckRollup?.contexts.nodes ?? [], claude = said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions"), given = commit.status?.context, mark = trains ? given : null;
+  if (given && (trains ? given.state !== "SUCCESS" : /^(PENDING|FAILURE)$/.test(given.state))) return { ...found, why: `${given.creator?.login ?? "somebody"} ${given.state === "PENDING" ? "said not yet" : "took it off the train"}` };
   const twins = mark && await twinsFor(pr.number, pr.headRefOid, asks, heads);
   if (twins) return { ...found, why: `${twins}, so the mark can't count` };
   const paths = changed ? changed.map((c) => c.path) : list.length === pr.files?.totalCount ? found.files : null;

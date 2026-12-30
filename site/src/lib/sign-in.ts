@@ -105,16 +105,17 @@ export async function fresh(app: App, s: Session, ask: Ask = fetch, now = Date.n
   return got && { session: { id: s.id, login: s.login, since: s.since, ...got }, renewed: true };
 }
 
-/** Signs somebody out here, and ends the app's access at GitHub, so that a copy of the cookie stops working too. */
+/** Signs somebody out here, and asks GitHub to end the app's access, so that a copy of the cookie stops working too. `ended` says whether GitHub confirmed that. Without it the page has to say so, because the copy may work until GitHub's own time is up. */
 export async function signOut(request: Request, app: App | null, ask: Ask = fetch, now = Date.now()): Promise<Response> {
   if (!app) return none(404);
   if (!ownPage(request)) return none(403);
   const s = sessionOf(request, app, now);
+  let ended = !s?.token;
   try {
     const f = s?.token ? await fresh(app, s, ask, now) : null;
-    if (f) { const r = await end(app, f.session.token!, ask); if (!r.ok && r.status !== 404 && r.status !== 422) throw new Error(`GitHub answered ${r.status}`); }
+    if (f) { const r = await end(app, f.session.token!, ask); ended = r.ok; if (!r.ok) throw new Error(`GitHub answered ${r.status}`); }
   } catch (e) { console.warn(`/api/auth/sign-out: ${(e as Error).message}`); }
-  return new Response(null, { status: 204, headers: { ...QUIET, "Set-Cookie": FORGET } });
+  return Response.json({ ended }, { headers: { ...QUIET, "Set-Cookie": FORGET } });
 }
 
 /** What a page may know: whether there is a sign-in here, and who is signed in. `may` says whether they can submit. The server asks "Who can merge" again each time they do. */

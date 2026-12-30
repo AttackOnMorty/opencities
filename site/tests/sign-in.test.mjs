@@ -90,8 +90,14 @@ test("signing out ends it here and at GitHub, and only our own pages can ask", a
   const sent = keep(APP, { id: 1, login: "andyszy", since: NOW, token: "t", until: NOW + 28800_000 }, NOW).split(";")[0], h = hub();
   assert.equal((await signOut(request("/api/auth/sign-out", sent, { "sec-fetch-site": "cross-site" }), APP, h.ask, NOW)).status, 403);
   const r = await signOut(request("/api/auth/sign-out", sent), APP, h.ask, NOW);
-  assert.match(r.headers.getSetCookie()[0], /Max-Age=0/); assert.equal(h.asked[0].what, `DELETE /applications/${APP.id}/grant`);
-  assert.match((await signOut(request("/", sent), APP, hub({ DELETE: new Error("timeout") }).ask, NOW)).headers.getSetCookie()[0], /Max-Age=0/, "also when GitHub is away");
+  assert.match(r.headers.getSetCookie()[0], /Max-Age=0/); assert.equal(h.asked[0].what, `DELETE /applications/${APP.id}/grant`); assert.deepEqual(await r.json(), { ended: true });
+  // The cookie goes in any case, and the page says when GitHub didn't confirm its part.
+  const old = keep(APP, { id: 1, login: "andyszy", since: NOW, token: "t", until: NOW, refresh: "r1" }, NOW).split(";")[0];
+  for (const [cookie, answers] of [[sent, { DELETE: new Error("timeout") }], [sent, { DELETE: 404 }], [sent, { DELETE: 422 }], [sent, { DELETE: 500 }], [old, { "POST /login": { error: "bad_refresh_token" } }]]) {
+    const left = await signOut(request("/", cookie), APP, hub(answers).ask, NOW);
+    assert.match(left.headers.getSetCookie()[0], /Max-Age=0/); assert.deepEqual(await left.json(), { ended: false }, JSON.stringify(answers));
+  }
+  assert.deepEqual(await (await signOut(request("/", keep(APP, { id: 5, login: "ana", since: NOW }, NOW).split(";")[0]), APP, h.ask, NOW)).json(), { ended: true }, "somebody without a token has nothing to end");
   assert.ok(!ownPage(request("/", "", { "sec-fetch-site": "none" })));
 });
 

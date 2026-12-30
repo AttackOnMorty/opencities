@@ -3,8 +3,9 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { SignIn, useAccount } from "@/components/account";
 import { ago, LINK, MARK, number, TONE, user } from "@/components/dev";
-import { Because, Confirm, decide, MAIN, Name, SECOND, UndoIt, whereTo, type One as Decided, type Sent } from "@/components/submit";
+import { Because, Confirm, decide, First, MAIN, Name, SECOND, UndoIt, whereTo, type One as Decided, type Sent } from "@/components/submit";
 import { T, useText } from "@/components/text";
+import { alone } from "@/lib/ask";
 import { REPO } from "@/lib/brand";
 import { closedSince, doesOf, saidOf } from "@/lib/decide";
 import { answers, cardKeyOf, copied, keptOf, optionsOf, PLAIN, refreshed, restore, shaOf, type Choice, type Item, type Review } from "@/lib/decisions";
@@ -104,15 +105,9 @@ const noteFor = (i: Item, choice: string, note: string) => (toAuthor(choice) ? (
 /** Everything a decision needs: what the card says, its pictures, and the choices. */
 function Body({ i, c, set }: { i: Item; c: Choice | undefined; set: (c: Choice) => void }) {
   const { t } = useText(), may = !!useAccount()?.who?.may, card = i.card, sha = shaOf(i), key = cardKeyOf(i), options = optionsOf(i), chosen = answers(c, i) ? c : undefined, now = `${sha} ${key}`, [saw, setSaw] = useState(now);
-  const fresh: Choice = { sha, card: key, head: i.head, choice: chosen?.choice ?? "", note: c?.note ?? "", settled: chosen?.settled ?? [] }, tells = may && toAuthor(chosen?.choice);
+  const fresh: Choice = { sha, card: key, head: i.head, choice: chosen?.choice ?? "", note: c?.note ?? "" }, tells = may && toAuthor(chosen?.choice);
   // A choice is about what is on screen now. A note alone doesn't renew one that is about something older.
   const put = (more: Partial<Choice>) => { setSaw(now); set({ ...fresh, ...more }); };
-  const tick = (q: string, label?: ReactNode) => (
-    <label key={q} className="flex cursor-pointer items-baseline gap-2 text-base">
-      <input type="checkbox" className="accent-link" checked={!!chosen?.settled?.includes(q)} onChange={(e) => put({ settled: [...(chosen?.settled ?? []).filter((s) => s !== q), ...(e.target.checked ? [q] : [])] })} />
-      <span>{label}<span dir="auto">{q}</span></span>
-    </label>
-  );
   // The plain choices are the site's own words, so they are translated, on a card too. A card's own choices are shown as its agent wrote them.
   const label = (o: string) => (Object.hasOwn(WORD, o) ? t(WORD[o as keyof typeof WORD]) : o);
   return (
@@ -133,12 +128,12 @@ function Body({ i, c, set }: { i: Item; c: Choice | undefined; set: (c: Choice) 
       ) : <p className="text-base text-muted"><T k="dev.decisions.nopicture" /></p>}
       {card && card.evidence.length > 0 && <ul className="list-disc ps-5 text-base">{card.evidence.map((e, n) => <li key={n} dir="auto">{e}</li>)}</ul>}
       {card?.risk && <p className="text-base"><b><T k="dev.decisions.risk" /></b> <span dir="auto">{card.risk}</span></p>}
-      {card?.first && tick(card.first, <><b><T k="dev.decisions.first" /></b> </>)}
+      {card?.first && <First says={card.first} />}
       {card && card.questions.length > 0 && (
-        <fieldset className="m-0 grid gap-1.5 border-0 p-0 text-base">
-          <legend className="mb-1.5 p-0 font-bold"><T k="dev.decisions.questions" /></legend>
-          {card.questions.map((q) => tick(q))}
-        </fieldset>
+        <div className="grid gap-1.5 text-base">
+          <p className="font-bold"><T k="dev.decisions.questions" /></p>
+          <ul className="list-disc ps-5">{card.questions.map((q, n) => <li key={n} dir="auto">{q}</li>)}</ul>
+        </div>
       )}
       {(card?.recommendation || card?.why) && <p className={`text-base ${card.claude ? "" : "text-good"}`}><b><T k={card.claude ? "dev.decisions.suggests" : "dev.decisions.recommendation"} /></b> <span dir="auto">{[card.recommendation, card.why].filter(Boolean).join(". ")}</span></p>}
       {card?.draft && (
@@ -227,7 +222,7 @@ function Happened({ sent, all, landed, live, clock, saw, undone, close }: { sent
           const see = (href: string, k: Key = "dev.submit.see") => <a className={SMALL} href={href} target="_blank" rel="noopener noreferrer" onClick={() => saw(s)}>{t(k)}</a>, undo = (what: "back" | "open") => <UndoIt u={{ number: n, sha: s.said.sha, what }} done={(x) => { if ("ok" in x) undone(s, x); }} />;
           const [state, more, buttons]: [ReactNode, ReactNode?, ReactNode?] = !a ? [<Dot key="s" tone="go">{t("dev.submit.sending")}</Dot>]
             : m && (!("why" in a) || a.why === "still") ? [<Dot key="s" tone={landedLive(m, live) ? "good" : "go"}>{t(landedLive(m, live) ? "dev.landed.live" : "dev.tab.landed")}</Dot>]
-            : "why" in a ? [a.why === "down" || a.why === "still" ? <Dot key="s" tone="unsure"><Because no={a} /></Dot> : <Dot key="s" tone="bad">{t("dev.submit.failed")} <Because no={a} /></Dot>, null, a.why === "still" ? undo("back") : a.why === "down" || a.why === "signin" ? null : see(whereTo(s.said, a, i?.head), a.why === "moved" ? "dev.submit.changed" : undefined)]
+            : "why" in a ? [a.why === "down" || a.why === "still" ? <Dot key="s" tone="unsure"><Because no={a} /></Dot> : <Dot key="s" tone="bad">{t("dev.submit.failed")} <Because no={a} /></Dot>, null, a.why === "still" ? <>{see(whereTo(s.said, a, i?.head))}{undo("back")}</> : a.why === "down" || a.why === "signin" ? null : see(whereTo(s.said, a, i?.head), a.why === "moved" ? "dev.submit.changed" : undefined)]
             : a.ok === "back" || a.ok === "open" ? [<Dot key="s" tone="off">{t(a.ok === "back" ? "dev.submit.taken" : "dev.submit.reopened")}</Dot>]
             : closedSince(a, live?.pulls[n]) ? [<Dot key="s" tone="off">{t("dev.submit.closed")}</Dot>, null, see(whereTo(s.said, { why: "closed" }))]
             // Later GitHub's own word counts, as when somebody pushed, or took it off the train.
@@ -304,15 +299,14 @@ export function ReviewQueue({ b }: { b: Review }) {
     setSent((old) => [...list.map((o) => ({ ...o, answer: null, at: 0, heard: 0 })), ...old.filter((s) => !now.has(s.said.number))]);
     setSaid(""); setText("");
     scrollTo({ top: 0 });
-    // One tab at a time, so that no two of them send the same decision.
-    await (navigator.locks ? navigator.locks.request("opencities-submit", work) : work());
+    await alone(work);
     again();
   };
   const shown = items.filter((i) => !filter || theirs(i)), decided = (i: Item) => answers(choices[i.number], i) && !!choices[i.number].choice;
   const inTab = (x: Tab) => shown.filter((i) => home(i) === x), mine = shown.filter((i) => home(i) === "person" || answered(i)), done = mine.filter(decided).length;
   const take = () => setChoices((all) => {
     const next = { ...all };
-    for (const i of mine) if (i.card?.recommendation && i.group === "decide" && !(answers(next[i.number], i) && next[i.number].choice)) next[i.number] = { sha: shaOf(i), card: cardKeyOf(i), head: i.head, read: b.at, main: b.queue.tip ?? "", choice: i.card.recommendation, note: may ? noteFor(i, i.card.recommendation, next[i.number]?.note ?? "") : next[i.number]?.note ?? "", settled: answers(next[i.number], i) ? next[i.number].settled : [] };
+    for (const i of mine) if (i.card?.recommendation && i.group === "decide" && !(answers(next[i.number], i) && next[i.number].choice)) next[i.number] = { sha: shaOf(i), card: cardKeyOf(i), head: i.head, read: b.at, main: b.queue.tip ?? "", choice: i.card.recommendation, note: may ? noteFor(i, i.card.recommendation, next[i.number]?.note ?? "") : next[i.number]?.note ?? "" };
     keep(KEY, next);
     return next;
   });

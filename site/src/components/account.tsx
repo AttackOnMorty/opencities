@@ -3,7 +3,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HEAD } from "@/components/bar";
-import { useText } from "@/components/text";
+import { T, useText } from "@/components/text";
 
 // "Sign in" in the header, and the small menu of somebody who is signed in. See lib/sign-in.ts.
 // The page asks /api/auth itself, once, because the server's page is the same for everyone. Where the site has no sign-in, nothing shows.
@@ -17,11 +17,15 @@ async function ask() {
   asked = true;
   try { const r = await fetch("/api/auth"); put(r.ok ? await r.json() as Account : NOBODY); } catch { put(NOBODY); }
 }
-/** Forgets who is signed in, here and at GitHub. */
-export async function signOut() {
+/** Where somebody ends the app's access by themselves. */
+const APPS = "https://github.com/settings/apps/authorizations";
+/** Forgets who is signed in, here and at GitHub. It says `here` when GitHub didn't confirm its part, and `no` when nothing happened. */
+export async function signOut(): Promise<"both" | "here" | "no"> {
   const r = await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => null);
-  if (r?.ok) put({ on: true, who: null });
-  return !!r?.ok;
+  if (!r?.ok) return "no";
+  put({ on: true, who: null });
+  const said = await r.json().catch(() => null) as { ended?: boolean } | null;
+  return said?.ended ? "both" : "here";
 }
 /** Whether somebody can sign in here, and who has. Null until the server has answered. */
 export function useAccount() {
@@ -34,26 +38,26 @@ export function SignIn({ className, children }: { className: string; children: R
 }
 
 export function AccountMenu() {
-  const { t } = useText(), account = useAccount(), [open, setOpen] = useState(false), [failed, setFailed] = useState(false), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), who = account?.who;
+  const { t } = useText(), account = useAccount(), [open, setOpen] = useState(false), [failed, setFailed] = useState<"" | "failed" | "kept">(""), box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), who = account?.who;
   useEffect(() => {
     const url = new URL(location.href);
     if (url.searchParams.get("sign-in") !== "failed") return;
     url.searchParams.delete("sign-in");
     history.replaceState(history.state, "", url);
-    setFailed(true);
+    setFailed("failed");
   }, []);
   useEffect(() => {
     if (!open && !failed) return;
-    const outside = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); setFailed(false); } };
+    const outside = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) { setOpen(false); setFailed(""); } };
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
   }, [open, failed]);
   if (!account?.on) return null;
   const close = () => { setOpen(false); button.current?.focus({ preventScroll: true }); };
-  const leave = async () => { const left = await signOut(); setFailed(!left); if (left) setOpen(false); };
-  const sorry = failed && <p role="alert" className="px-3 py-2 text-base text-bad">{t("account.failed")}</p>;
+  const leave = async () => { const left = await signOut(); setFailed(left === "both" ? "" : left === "here" ? "kept" : "failed"); if (left !== "no") setOpen(false); };
+  const sorry = failed && <p role="alert" className="px-3 py-2 text-base text-bad"><T k={`account.${failed}`} links={{ a: APPS }} /></p>;
   if (!who) return (
-    <div className="relative shrink-0">
+    <div ref={box} className="relative shrink-0">
       <SignIn className={HEAD}>{t("account.in")}</SignIn>
       {sorry && <div className="absolute top-full end-0 z-50 mt-2 w-max max-w-64 rounded-lg border border-line bg-page shadow-2xl">{sorry}</div>}
     </div>

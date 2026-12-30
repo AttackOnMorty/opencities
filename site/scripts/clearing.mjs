@@ -23,12 +23,12 @@ export const mayClear = (people, login, author, files) => {
 };
 /** Where a mark points and what it says. Both name the pull request, so a mark for one never counts for another with the same commit. */
 export const pullUrl = (number) => `https://github.com/${REPO}/pull/${number}`;
-/** `main` is the first 12 characters of the main that the person read, so that a train can tell whether main has changed its files since. */
-export const clearWords = (number, login, main) => `#${number} cleared by ${login} for the next merge train, read on main ${main}`;
-/** Who cleared pull request `number`, when, and on which main they `read` it, or null. GitHub gives only the newest mark of a commit, so a later one takes an earlier one back. Whatever is missing or odd doesn't count. */
+/** `main` is the first 12 characters of the main that the person had before them, so that a train can tell whether main has changed its files since. */
+export const clearWords = (number, login, main) => `#${number} cleared by ${login} for the next merge train, on main ${main}`;
+/** Who cleared pull request `number`, when, and on which main they `read` it, or null. GitHub gives only the newest mark of a commit, so a later one takes an earlier one back. Marks from before December 30, 2026 say "read on main", and still count. Whatever is missing or odd doesn't count. */
 export function clearedBy(mark, { number, author, files }, people) {
-  const at = Date.parse(mark?.createdAt), by = mark?.creator, read = /, read on main ([0-9a-f]{12,40})$/.exec(mark?.description ?? "")?.[1];
-  return mark?.context === MARK && mark.state === "SUCCESS" && by?.__typename === "User" && mark.targetUrl === pullUrl(number) && read && mark.description === clearWords(number, by.login, read) && mayClear(people, by.login, author, files) && Number.isFinite(at) ? { login: by.login, at, read } : null;
+  const at = Date.parse(mark?.createdAt), by = mark?.creator, says = mark?.description?.replace(", read on main ", ", on main "), read = /, on main ([0-9a-f]{12,40})$/.exec(says ?? "")?.[1];
+  return mark?.context === MARK && mark.state === "SUCCESS" && by?.__typename === "User" && mark.targetUrl === pullUrl(number) && read && says === clearWords(number, by.login, read) && mayClear(people, by.login, author, files) && Number.isFinite(at) ? { login: by.login, at, read } : null;
 }
 /** Every open pull request with its newest commit, from one complete list. GitHub doesn't name a pull request from another copy of the repository as one of its commit's, so only this list tells. `asks` asks GitHub about the repository. */
 export async function openHeads(asks) {
