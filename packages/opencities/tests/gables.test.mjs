@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { roofParts } from "../src/builder/gables.mjs";
+import { inside } from "../src/builder/geo.mjs";
 
 /** Spots half a meter apart inside boxes [x0, y0, x1, y1], with the height that `up` gives. */
 const scan = (boxes, up) => boxes.flatMap(([x0, y0, x1, y1]) => { const spots = []; for (let x = x0 + 0.25; x < x1; x += 0.5) for (let y = y0 + 0.25; y < y1; y += 0.5) spots.push([x, y, up(x, y)]); return spots; });
@@ -37,6 +38,13 @@ test("a cut along a house's own wall gives that wall to one part only", () => {
     near(parts.reduce((sum, p) => sum + around(p.ring), 0), around(ring) + 2 * 7, 2);
     near(around(parts.find((p) => p.eaves > 7).ring), 36, 2);
   }
+});
+
+test("a cut never leaves the house where a wall has a small step", () => {
+  // The wall along the cut steps back half a meter at [12, 7], and [10.5, 6.9] lies outside it.
+  const ring = [[0, 0], [20, -0.5], [20, 7], [12, 7], [12, 6.5], [6, 7.5], [6, 18], [0, 18]], spots = scan([[0, 0, 20, 18]], (x, y) => (y + x / 40 < 7 ? 5 : 9)).filter((q) => inside(q, ring));
+  const parts = roofParts(ring, spots); assert.equal(parts.length, 2); near(parts.reduce((sum, p) => sum + size(p.ring), 0), size(ring), 0.1);
+  assert.ok(!inside([10.5, 6.9], ring)); assert.ok(parts.every((p) => !inside([10.5, 6.9], p.ring)));
 });
 
 test("the wall of a taller neighbor isn't taken for a steep roof", () => {

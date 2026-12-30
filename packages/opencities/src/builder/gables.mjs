@@ -1,6 +1,6 @@
 // Finds how a roof stands on every part of a house, from a laser scan: two slopes, four slopes, one slope or none. A house with wings is cut where that explains the measured heights best.
 // `fitRoofs` in prague.mjs gives one roof to a whole outline. This is for old towns of steep small roofs, where that would be a flat lid over an L-shaped house.
-import { area, tidy } from "./geo.mjs";
+import { area, inside, tidy } from "./geo.mjs";
 
 const GABLE = 3, HIP = 1, SLOPE = 4, { abs, max, min, hypot, atan2, cos, sin, PI } = Math;
 /** The steepest single slope, as rise over run. A steeper one is a house on two levels or the wall of its neighbor, and would leave a tall wall without windows. */
@@ -55,11 +55,16 @@ function part(ring, u, at) {
   const off = (q) => { const v = q[0] * u[0] + q[1] * u[1] - at; return abs(v) < NEAR ? 0 : v; }, spot = (q, v) => ({ q, side: Math.sign(v) });
   const all = ring.flatMap((a, i) => { const b = ring[(i + 1) % ring.length], p = off(a), q = off(b), t = p / (p - q); return p * q < 0 ? [spot(a, p), spot([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], 0)] : [spot(a, p)]; });
   const starts = (s) => all.flatMap((v, i) => (v.side === s && all.at(i - 1).side !== s ? [i] : [])), [from, ...more] = starts(1); if (from === undefined || more.length || starts(-1).length !== 1) return [];
-  // Around the house come one side, the corners on the cut, the other side and the corners on the cut again. The parts meet between the two closest of those corners, so a wall along the cut belongs to one part only.
-  const turned = [...all.slice(from), ...all.slice(0, from)], cut = (a, b) => turned.slice(a, b).map((v) => v.q), one = turned.findIndex((v) => v.side < 1), two = turned.findIndex((v) => v.side < 0), three = turned.findLastIndex((v) => v.side < 0) + 1;
-  let least = Infinity, i = one, j = three;
-  for (let k = one; k < two; k++) for (let m = three; m < turned.length; m++) { const d = hypot(turned[k].q[0] - turned[m].q[0], turned[k].q[1] - turned[m].q[1]); if (d < least) [least, i, j] = [d, k, m]; }
-  return [tidy(cut(i, j + 1)), tidy([...cut(0, i + 1), ...cut(j)])];
+  // Around the house come one side, the corners on the cut, the other side and the corners on the cut again. The parts meet between the two closest of those corners that see each other, so a wall along the cut belongs to one part only.
+  const turned = [...all.slice(from), ...all.slice(0, from)], cut = (a, b) => turned.slice(a, b).map((v) => v.q), one = turned.findIndex((v) => v.side < 1), two = turned.findIndex((v) => v.side < 0), three = turned.findLastIndex((v) => v.side < 0) + 1, pairs = [];
+  for (let i = one; i < two; i++) for (let j = three; j < turned.length; j++) { const a = turned[i].q, b = turned[j].q; pairs.push([hypot(a[0] - b[0], a[1] - b[1]), i, j]); }
+  const pair = pairs.sort((a, b) => a[0] - b[0]).find(([, i, j]) => open(ring, turned[i].q, turned[j].q)); if (!pair) return [];
+  const [, i, j] = pair; return [tidy(cut(i, j + 1)), tidy([...cut(0, i + 1), ...cut(j)])];
+}
+/** Whether a straight line between two spots on an outline stays inside it, without touching a wall on the way. */
+function open(ring, a, b) {
+  const side = (p, q, r) => { const v = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return abs(v) < 1e-6 ? 0 : Math.sign(v); }, on = (q) => side(a, b, q) === 0 && (q[0] - a[0]) * (q[0] - b[0]) + (q[1] - a[1]) * (q[1] - b[1]) < -1e-6;
+  return inside([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ring) && !ring.some((p, i) => { const q = ring[(i + 1) % ring.length]; return on(p) || (side(a, b, p) * side(a, b, q) < 0 && side(p, q, a) * side(p, q, b) < 0); });
 }
 const full = (ring) => { const { l, w } = frame(ring); return size(ring) / ((l[1] - l[0]) * (w[1] - w[0]) || 1); };
 /**
