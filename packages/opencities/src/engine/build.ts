@@ -306,7 +306,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
-  const extra = { defines: { ...detail.defines, ...darkens(light.uniforms) }, uniforms: detail.uniforms };
+  const extra = { defines: detail.defines, uniforms: detail.uniforms }, dark = darkens(light.uniforms);
 
   // Flat layers are painted in order without depth, so they never flicker against each other.
   const flat = (geometry: THREE.BufferGeometry, color: string, order: number, water = 0, lamp = 0, edge?: string) => {
@@ -371,13 +371,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const district = ["new-york", "washington", "paris", "london"].indexOf(extras.style ?? "");
   const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uDistrict: { value: district }, uWalls: colors(look.walls), uRoofs: colors(roofTones(look.roofs)) };
   const surfaces = buildingSurfaces();
-  type Defines = { PAINT?: number; MODEL?: number; SURFACES?: number };
+  type Defines = { PAINT?: number; MODEL?: number; SURFACES?: number; /** Reaches into a tunnel. */ INSIDE?: number };
   // Decks and landmarks share the building programs but not the surface texture.
   const plain = { uSurfaces: { value: null }, uSurfacesReady: { value: false } };
   // Buildings that stand and buildings that fade in share one program. three.js would make a second one for NormalBlending, and here NoBlending looks the same.
-  const paintOf = ({ PAINT, MODEL, SURFACES }: Defines, show = { value: 1 }) => {
+  const paintOf = ({ PAINT, MODEL, SURFACES, INSIDE }: Defines, show = { value: 1 }) => {
     const material = new THREE.ShaderMaterial({
-      defines: { PAINT: 1, ...(MODEL ? { MODEL: 1 } : { SURFACES: 1 }), ...extra.defines },
+      defines: { PAINT: 1, ...(MODEL ? { MODEL: 1 } : { SURFACES: 1 }), ...((MODEL || INSIDE) && dark), ...extra.defines },
       vertexShader: buildingVertex, fragmentShader: buildingFragment,
       uniforms: { ...lit, ...extra.uniforms, ...(SURFACES ? surfaces.uniforms : plain), uPainted: { value: Boolean(PAINT) }, uShow: show },
       side: THREE.DoubleSide, transparent: show.value < 1, blending: show.value < 1 ? THREE.NormalBlending : THREE.NoBlending,
@@ -388,7 +388,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
   const skins = new Map<string, THREE.ShaderMaterial>(), paintFor = (defines: Defines) => { const key = Object.keys(defines).join(), p = skins.get(key) ?? paintOf(defines); skins.set(key, p); return p; };
   // What buildings are drawn with, on a shape that shows nothing. The graphics chip can prepare it before the first building stands.
-  const nothing = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), kinds: Defines[] = [{}, { PAINT: 1, MODEL: 1 }];
+  const nothing = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), kinds: Defines[] = [{}, { PAINT: 1, MODEL: 1 }, ...(dark.TUNNELED ? [{ PAINT: 1, INSIDE: 1 }] : [])];
   const early = new THREE.Group();
   for (const defines of kinds) early.add(new THREE.Mesh(nothing, paintFor(defines)));
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
@@ -406,8 +406,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const bytes = measure ? (geometry.index?.array.byteLength ?? 0)
         + Object.values(geometry.attributes).reduce((total, a) => total + a.array.byteLength, 0) : 0;
       letGo(geometry);
-      const show = { value: 0 }, settled = paintFor(defines);
-      if (fresh) fade = paintOf(defines, show);
+      const kind = light.tunnels.reach(geometry.boundingBox!) ? { ...defines, INSIDE: 1 } : defines;
+      const show = { value: 0 }, settled = paintFor(kind);
+      if (fresh) fade = paintOf(kind, show);
       const solid = new THREE.Mesh(geometry, fade ?? settled);
       solid.renderOrder = 10;
       if (model !== undefined) solid.visible = !hidden.has(model);
@@ -649,13 +650,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   fitBuses(cars, country);
   // Real car proportions, in the scene's half meters.
   const body: THREE.BufferGeometry = new THREE.BoxGeometry(3.8, 3, 9).translate(0, 1.6, 0);
-  const traffic = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>(body, new THREE.ShaderMaterial({ defines: darkens(light.uniforms), vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }), cars.length);
+  const traffic = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>(body, new THREE.ShaderMaterial({ defines: dark, vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }), cars.length);
   traffic.frustumCulled = false;
   const paints = ["#f1f1ef", "#34363c", "#b8bcc3", "#8f2f28", "#3a557f"].map((c) => new THREE.Color(c));
   cars.forEach((_, i) => traffic.setColorAt(i, paints[i % paints.length]));
   const seat = new THREE.Object3D();
   let real = false;
-  const near = { body: carGeometry(), paint: new THREE.ShaderMaterial({ defines: { CLOSE: 1, ...darkens(light.uniforms) }, vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }) }, far = { body, paint: traffic.material };
+  const near = { body: carGeometry(), paint: new THREE.ShaderMaterial({ defines: { CLOSE: 1, ...dark }, vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }) }, far = { body, paint: traffic.material };
   // High in the mountains there may be no road at all, and an empty list of cars can't be drawn.
   if (cars.length) scene.add(traffic);
 
@@ -819,7 +820,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     nightLights: () => nightLights,
     /** What a landmark's detailed version needs from the city. */
     closeUp: {
-      scene, small: detail.small, skin: { defines: extra.defines, uniforms: { ...lit, ...extra.uniforms } },
+      scene, small: detail.small, skin: { defines: { ...extra.defines, ...dark }, uniforms: { ...lit, ...extra.uniforms } },
       swap(index: number, detailed: boolean) { if (closed) return; if (detailed) hidden.add(index); else hidden.delete(index); const m = landmarks.get(index); if (m) m.visible = !detailed; },
       /** Puts up all sections of a building in place of its simple version. */
       sections(index: number, parts: Part[], known: number) {

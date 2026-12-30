@@ -56,3 +56,13 @@ test("the top of a raised road leans with it, so it is never drawn as an undersi
   assert.ok(top.length);
   for (const i of top) assert.ok(n.getY(i) > 0.99 && n.getX(i) < -0.04);
 });
+
+test("only shapes that reach into a tunnel carry its light, and the shader looks no farther than its box", () => {
+  const light = tunnelLight(), box = (x, y, z) => new THREE.Box3(new THREE.Vector3(x, y, z), new THREE.Vector3(x + 50, y + 5, z + 50));
+  light.dig([bore([0, 0, 10], [400, 0, 18])]);
+  assert.ok(light.reach(box(100, 10, -20)));
+  assert.ok(!light.reach(box(100, 40, -20)), "on the hill above");
+  assert.ok(!light.reach(box(100, 10, 60)), "beside the tunnel");
+  assert.deepEqual(light.uniforms.uTubeBox.value.toArray(), [-16, -16, 416, 16]);
+  for (const unused of light.uniforms.uTubeFrom.value.slice(1)) assert.ok(unused.y > 1e6);
+});

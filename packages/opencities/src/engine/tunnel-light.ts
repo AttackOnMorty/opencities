@@ -49,15 +49,19 @@ export function daylightAt(tubes: Tube[], x: number, y: number, z: number): { da
 /** The part of a city's shared light that belongs to its tunnels. `uTubes` stays 0 in a place without any. */
 export function tunnelLight() {
   const four = () => Array.from({ length: TUBES }, () => new THREE.Vector4()), beams = Array.from({ length: BEAMS }, () => new THREE.Vector4()), ways = Array.from({ length: BEAMS }, () => new THREE.Vector3());
-  const uniforms = { uTubes: { value: 0 }, uTubeFrom: { value: four() }, uTubeTo: { value: four() }, uTubeLamps: { value: four() }, uTubeTint: { value: four() }, uBeams: { value: beams }, uBeamWays: { value: ways }, uBeamCount: { value: 0 } };
+  const uniforms = { uTubes: { value: 0 }, uTubeFrom: { value: four() }, uTubeWay: { value: four() }, /** The least and most x and z of all tubes and the lamplight before them. */ uTubeBox: { value: new THREE.Vector4() }, uTubeLamps: { value: four() }, uTubeTint: { value: four() }, uBeams: { value: beams }, uBeamWays: { value: ways }, uBeamCount: { value: 0 } };
   let all: Tube[] = [], shown: Tube[] = [];
   const away = (t: Tube, x: number, z: number) => { const s = Math.max(0, Math.min(t.length, (x - t.from[0]) * t.dx + (z - t.from[1]) * t.dz)); return Math.hypot(t.from[0] + t.dx * s - x, t.from[1] + t.dz * s - z); };
   const lay = (tubes: Tube[]) => {
     shown = tubes; uniforms.uTubes.value = tubes.length;
     tubes.forEach((t, i) => {
-      uniforms.uTubeFrom.value[i].set(t.from[0], t.from[2], t.from[1], t.half); uniforms.uTubeTo.value[i].set(t.to[0], t.to[2], t.to[1], t.before);
-      uniforms.uTubeLamps.value[i].set(t.lamps.every * Math.ceil(APART / t.lamps.every), t.lamps.across, t.lamps.up, t.after); uniforms.uTubeTint.value[i].set(t.tint.r, t.tint.g, t.tint.b, 0);
+      uniforms.uTubeFrom.value[i].set(t.from[0], t.from[2], t.from[1], t.half); uniforms.uTubeWay.value[i].set(t.dx, (t.to[2] - t.from[2]) / t.length, t.dz, t.length);
+      uniforms.uTubeLamps.value[i].set(t.lamps.every * Math.ceil(APART / t.lamps.every), t.lamps.across, t.lamps.up, t.after); uniforms.uTubeTint.value[i].set(t.tint.r, t.tint.g, t.tint.b, t.before);
     });
+    // Unused places hold a tube that nothing is ever in.
+    for (let i = tubes.length; i < TUBES; i++) { uniforms.uTubeFrom.value[i].set(0, 1e7, 0, 0); uniforms.uTubeWay.value[i].set(1, 0, 0, 1); }
+    const ends = (at: 0 | 1, side: 1 | -1) => side * Math.max(...tubes.flatMap((t) => [side * t.from[at] + t.half + OUT, side * t.to[at] + t.half + OUT]));
+    uniforms.uTubeBox.value.set(ends(0, -1), ends(1, -1), ends(0, 1), ends(1, 1));
   };
   return {
     uniforms,
@@ -66,6 +70,8 @@ export function tunnelLight() {
     /** Set once, before the first material is made, so that a place without tunnels never compiles any of this. */
     dig(tunnels: Tunnel[]) { all = tubesOf(tunnels); lay(all.slice(0, TUBES)); },
     at: (x: number, y: number, z: number) => daylightAt(all, x, y, z),
+    /** Whether any part of a shape may lie in a tunnel. */
+    reach: (box: THREE.Box3) => all.some(({ from: a, to: b, half }) => { const r = half + OUT; return Math.min(a[0], b[0]) - r < box.max.x && Math.max(a[0], b[0]) + r > box.min.x && Math.min(a[1], b[1]) - r < box.max.z && Math.max(a[1], b[1]) + r > box.min.z && Math.min(a[2], b[2]) - 1 < box.max.y && Math.max(a[2], b[2]) + INSIDE > box.min.y; }),
     /** Before each picture: the tubes nearest to the camera, and the headlights nearest to it that are inside one. */
     follow(eye: THREE.Vector3, cars: readonly VehicleSpot[]) {
       if (!all.length) return;
@@ -90,6 +96,7 @@ export function tunnelLight() {
         beams[i].set(x + sin * flat * long, y + 0.7 + rise * long, z + cos * flat * long, Math.min(1, (end - d) / Math.max(1, end * 0.2)));
         ways[i].set(sin * flat, rise, cos * flat);
       }
+      for (let i = near.length; i < BEAMS; i++) beams[i].w = 0;
     },
   };
   /** Lights just outside the mouth already shine in. */
@@ -99,57 +106,66 @@ export type Beam = Pick<VehicleSpot, "x" | "y" | "z" | "sin" | "cos" | "pitch" |
 
 export type Under = ReturnType<typeof daylightAt>;
 
-/** The define for a material that can be inside a tunnel. */
-export const darkens = (light: { uTubes: { value: number } }) => (light.uTubes.value ? { TUNNELED: 1 } : {}) as Record<string, number>;
+/**
+ * The define for a material that can be inside a tunnel: roads, the tunnel itself, cars and close-up models.
+ * Ordinary buildings, trees and water never are, so leave them out. They fill most of the picture, and in Warsaw this light on them made a visit load three times as slowly.
+ */
+export const darkens = (light: Record<string, THREE.IUniform>) => (light.uTubes?.value ? { TUNNELED: 1 } : {}) as Record<string, number>;
 
-/** For the shaders: `daylight(at)` is 1 outside, and `lamplight(at, n)` is the light of the lamps and headlights on a surface that faces `n`. */
+const each = (many: number, line: (i: number) => string) => Array.from({ length: many }, (_, i) => line(i)).join("\n    ");
+/**
+ * For the shaders: `daylight(at)` is 1 outside, and `tunnelAt(at, n)` has the same in `a`, and in `rgb` the light of the lamps and headlights on a surface that faces `n`.
+ * It is written out without loops, and reads the lists only at fixed places, because Apple's chips are slow at the rest. Nearly every spot lies outside the box around the tubes, and is done after one comparison.
+ */
 export const tunneled = /* glsl */ `
   #ifdef TUNNELED
-  uniform int uTubes, uBeamCount;
-  uniform vec4 uTubeFrom[${TUBES}], uTubeTo[${TUBES}], uTubeLamps[${TUBES}], uTubeTint[${TUBES}], uBeams[${BEAMS}];
+  uniform vec4 uTubeBox;
+  uniform vec4 uTubeFrom[${TUBES}], uTubeWay[${TUBES}], uTubeLamps[${TUBES}], uTubeTint[${TUBES}], uBeams[${BEAMS}];
   uniform vec3 uBeamWays[${BEAMS}];
-  /** The tube around a spot, or -1. in: how far along, across and up it lies there, and the tube's length. */
-  int tubeAt(vec3 at, float out_, out vec4 here) {
-    for (int i = 0; i < ${TUBES}; i++) {
-      if (i >= uTubes) break;
-      vec3 way = uTubeTo[i].xyz - uTubeFrom[i].xyz, to = at - uTubeFrom[i].xyz;
-      float size = length(way.xz); vec2 ahead = way.xz / size;
-      here = vec4(dot(to.xz, ahead), to.x * ahead.y - to.z * ahead.x, 0.0, size);
-      here.z = to.y - way.y * here.x / size;
-      if (here.x > -out_ && here.x < size + out_ && abs(here.y) < uTubeFrom[i].w + 0.5 && here.z > -1.0 && here.z < ${INSIDE.toFixed(1)}) return i;
-    }
-    return -1;
+  bool tubesFar(vec3 at) { return at.x < uTubeBox.x || at.z < uTubeBox.y || at.x > uTubeBox.z || at.z > uTubeBox.w; }
+  /** How far along, across and up a spot lies in a tube, and how far beyond its ends. Far off beside, over or under it. */
+  vec4 inTube(vec3 at, vec4 start, vec4 way) {
+    vec3 to = at - start.xyz;
+    float along = to.x * way.x + to.z * way.z, across = to.x * way.z - to.z * way.x, up = to.y - way.y * along;
+    return vec4(along, across, up, abs(across) < start.w + 0.5 && up > -1.0 && up < ${INSIDE.toFixed(1)} ? max(max(-along, along - way.w), 0.0) : 1e6);
   }
   float reaching(float s) { s = max(s, 0.0) / ${HALF.toFixed(1)}; return 1.0 / (1.0 + s * s); }
+  float dayIn(vec4 here, float size, float before, float after) { return here.w > 0.0 ? 1.0 : min(1.0, reaching(here.x + before) + reaching(size - here.x + after)); }
   float daylight(vec3 at) {
-    vec4 here; int i = tubeAt(at, 0.0, here);
-    return i < 0 ? 1.0 : min(1.0, reaching(here.x + uTubeTo[i].w) + reaching(here.w - here.x + uTubeLamps[i].w));
+    if (tubesFar(at)) return 1.0;
+    float day = 1.0;
+    ${each(TUBES, (i) => `day = min(day, dayIn(inTube(at, uTubeFrom[${i}], uTubeWay[${i}]), uTubeWay[${i}].w, uTubeTint[${i}].w, uTubeLamps[${i}].w));`)}
+    return day;
   }
-  vec3 tubelight(vec3 at, vec3 n) {
-    vec4 here; int i = tubeAt(at, ${OUT.toFixed(1)}, here);
-    if (i < 0) return vec3(0.0);
-    vec4 lamps = uTubeLamps[i];
-    vec3 way = normalize(uTubeTo[i].xyz - uTubeFrom[i].xyz), side = vec3(way.z, 0.0, -way.x) / max(length(way.xz), 0.001);
-    vec3 facing = vec3(dot(n, way), dot(n, side), n.y);
-    // Each lamp is wide, so its light falls off gently close by. Rows of lamps add up, and the closer together they hang, the weaker each one is.
-    float sum = 0.0, first = floor(here.x / lamps.x);
-    for (int k = -1; k <= 1; k++) for (int row = -1; row <= 1; row += 2) {
-      float s = (first + float(k) + 0.5) * lamps.x;
-      if (s < 0.0 || s > here.w) continue;
-      vec3 to = vec3(s - here.x, float(row) * lamps.y - here.y, lamps.z - here.z);
-      float d2 = dot(to, to), down = clamp(to.z / sqrt(d2) + 0.35, 0.0, 1.0);
-      sum += max(dot(facing, to) / sqrt(d2), 0.0) * down / (d2 + 6.0);
-    }
-    float ends = smoothstep(-${OUT.toFixed(1)}, 0.0, here.x) * smoothstep(-${OUT.toFixed(1)}, 0.0, here.w - here.x);
+  /** Each lamp is wide, so its light falls off gently close by. */
+  float lampAt(vec3 to, vec3 facing) {
+    float d2 = dot(to, to), near = inversesqrt(d2);
+    return max(dot(facing, to) * near, 0.0) * clamp(to.z * near + 0.35, 0.0, 1.0) / (d2 + 6.0);
+  }
+  float beamAt(vec3 at, vec3 n, vec4 beam, vec3 way) {
+    vec3 to = at - beam.xyz; float d = max(length(to), 0.3); to /= d;
+    float facing = -dot(to, n);
+    return beam.w * smoothstep(0.72, 0.99, dot(to, way)) * (0.2 + 0.8 * max(facing, 0.0)) * step(-0.05, facing) * 2.2 * exp(-d / 28.0) / (1.0 + d * d / 90.0);
+  }
+  vec4 tunnelAt(vec3 at, vec3 n) {
+    if (tubesFar(at)) return vec4(0.0, 0.0, 0.0, 1.0);
+    // The nearest tube, because pieces of one tunnel overlap where they meet.
+    vec4 here = inTube(at, uTubeFrom[0], uTubeWay[0]), way = uTubeWay[0], lamps = uTubeLamps[0], tint = uTubeTint[0], other;
+    ${each(TUBES - 1, (k) => { const i = k + 1; return `other = inTube(at, uTubeFrom[${i}], uTubeWay[${i}]); if (other.w < here.w) { here = other; way = uTubeWay[${i}]; lamps = uTubeLamps[${i}]; tint = uTubeTint[${i}]; }`; })}
+    if (here.w > ${OUT.toFixed(1)}) return vec4(0.0, 0.0, 0.0, 1.0);
+    vec3 facing = vec3(dot(n, normalize(way.xyz)), n.x * way.z - n.z * way.x, n.y);
+    // Rows of lamps add up, and the closer together they hang, the weaker each one is. None hangs outside.
+    float mid = (floor(here.x / lamps.x) + 0.5) * lamps.x, sum = 0.0;
+    vec3 left = vec3(mid - here.x, -lamps.y - here.y, lamps.z - here.z), right = vec3(left.x, lamps.y - here.y, left.z), on = vec3(lamps.x, 0.0, 0.0);
+    vec3 there = step(vec3(0.0), vec3(mid - lamps.x, mid, mid + lamps.x)) * step(vec3(mid - lamps.x, mid, mid + lamps.x), vec3(way.w));
+    sum += there.x * (lampAt(left - on, facing) + lampAt(right - on, facing));
+    sum += there.y * (lampAt(left, facing) + lampAt(right, facing));
+    sum += there.z * (lampAt(left + on, facing) + lampAt(right + on, facing));
     // What the road and walls throw back keeps the ceiling from going black.
-    vec3 light = uTubeTint[i].rgb * (sum * 2.8 * lamps.x + 0.075 * (1.2 - 0.6 * n.y)) * ends;
-    for (int b = 0; b < ${BEAMS}; b++) {
-      if (b >= uBeamCount) break;
-      vec3 to = at - uBeams[b].xyz; float d = max(length(to), 0.3); to /= d;
-      float cone = smoothstep(0.72, 0.99, dot(to, uBeamWays[b]));
-      light += vec3(1.0, 0.94, 0.80) * uBeams[b].w * cone * (0.2 + 0.8 * max(-dot(to, n), 0.0)) * step(-0.05, -dot(to, n)) * 2.2 * exp(-d / 28.0) / (1.0 + d * d / 90.0);
-    }
-    return light;
+    vec3 light = tint.rgb * (sum * 2.8 * lamps.x + 0.075 * (1.2 - 0.6 * n.y)) * smoothstep(${OUT.toFixed(1)}, 0.0, here.w);
+    float beams = 0.0;
+    ${each(BEAMS, (i) => `beams += beamAt(at, n, uBeams[${i}], uBeamWays[${i}]);`)}
+    return vec4(light + vec3(1.0, 0.94, 0.80) * beams, dayIn(here, way.w, tint.w, lamps.w));
   }
   #endif
 `;

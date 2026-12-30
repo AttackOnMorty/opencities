@@ -27,8 +27,8 @@ export const fog = /* glsl */ `
   vec3 haze(vec3 c, float d, vec3 at) {
     // In a tunnel. What works out its own light there says OWN_LIGHT, and the rest is taken to lie flat, like the marks on a road.
     #if defined(TUNNELED) && !defined(OWN_LIGHT)
-    float open = daylight(at);
-    if (open < 1.0) c = c * open + c / mix(1.0, 0.35, uNight) * tubelight(at, vec3(0.0, 1.0, 0.0));
+    vec4 inside = tunnelAt(at, vec3(0.0, 1.0, 0.0));
+    if (inside.a < 1.0) c = c * inside.a + c / mix(1.0, 0.35, uNight) * inside.rgb;
     #endif
     float g = dot(c, vec3(0.3, 0.59, 0.11)), day = 1.0 - uNight;
     c = mix(c, c * c * (3.0 - 2.0 * c), 0.22 * day * step(g, 1.0));
@@ -572,9 +572,9 @@ export const buildingFragment = /* glsl */ `
     // A landmark whose whole frame is lit after dark, in the same light as its detailed version.
     float night = uNight;
     #ifdef TUNNELED
-    float within = daylight(vPos);
-    lit = lit * within + paint * tubelight(vPos, n);
-    night = max(night, 1.0 - within);
+    vec4 inside = tunnelAt(vPos, n);
+    lit = lit * inside.a + paint * inside.rgb;
+    night = max(night, 1.0 - inside.a);
     #endif
     if (facade > 6.5) lit = mix(lit, paint * vec3(0.98, 1.0, 1.03) * (roof ? 0.36 : 0.58 + 0.34 * abs(n.x * 0.8 + n.z * 0.6)) * (0.86 + 0.24 * exp(-max(over, 0.0) / 16.0)), night);
     else if (facade > 5.5) lit = mix(lit, mix(paint, vec3(1.0, 0.76, 0.46), 0.42) * (0.78 + 0.37 * abs(n.x * 0.8 + n.z * 0.6)), night);
@@ -1680,9 +1680,9 @@ export const carFragment = /* glsl */ `
     #endif
     float night = uNight;
     #ifdef TUNNELED
-    float within = daylight(vPos);
-    c = c * within + vColor * tubelight(vPos, vN);
-    night = max(night, 1.0 - within);
+    vec4 inside = tunnelAt(vPos, vN);
+    c = c * inside.a + vColor * inside.rgb;
+    night = max(night, 1.0 - inside.a);
     #endif
     // Headlights in front, tail lights behind.
     if (lamp) c = mix(c, vEnd > 0.0 ? vec3(1.0, 0.93, 0.78) : vec3(0.85, 0.10, 0.06), night);

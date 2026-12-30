@@ -373,7 +373,7 @@ const liningVertex = /* glsl */ `
   varying vec3 vPos, vN; varying float vDist;
   void main() {
     vec3 n = normalize(vN), c = uColor;
-    if (uGlow < 0.5) c = c * (0.62 * uShade + 0.3 * uBeam * max(dot(n, uSun), 0.0)) * daylight(vPos) + c * tubelight(vPos, n);
+    if (uGlow < 0.5) { vec4 inside = tunnelAt(vPos, n); c *= (0.62 * uShade + 0.3 * uBeam * max(dot(n, uSun), 0.0)) * inside.a + inside.rgb; }
     gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }`;
 

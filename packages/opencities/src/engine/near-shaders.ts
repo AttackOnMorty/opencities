@@ -229,8 +229,9 @@ export const nearFragment = /* glsl */ `
     // After dark: lit windows and lamps, and floodlights from below.
     float night = uNight, within = 1.0;
     #ifdef TUNNELED
-    within = daylight(vPos);
-    lit = lit * within + paint * tubelight(vPos, n);
+    vec4 inside = tunnelAt(vPos, n);
+    within = inside.a;
+    lit = lit * within + paint * inside.rgb;
     // Lamps burn in a tunnel at any hour.
     night = max(night, 1.0 - within);
     #endif

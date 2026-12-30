@@ -58,7 +58,8 @@ const fragment = /* glsl */ `
     // In a tunnel the lamps are on at any hour, and what is around is dark.
     float night = uNight, within = 1.0;
     #ifdef TUNNELED
-    within = daylight(at); night = max(night, 1.0 - within);
+    vec4 inside = tunnelAt(at, n);
+    within = inside.a; night = max(night, 1.0 - within);
     #endif
     float sun = max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75), part = floor(vPart + 0.5);
     // Creases and wheel arches are darker, as measured when the shapes were made.
@@ -79,7 +80,7 @@ const fragment = /* glsl */ `
     // Door lines fade into the paint before they are too thin to draw.
     else if (part == 11.0) { float thin = smoothstep(5.0, 17.0, away); c = mix(vec3(0.006), vColor, thin); gloss = 0.075 * thin; rise = 0.5 * thin; spark = thin; }
     #ifdef TUNNELED
-    vec3 lamps = tubelight(at, n);
+    vec3 lamps = inside.rgb;
     light = light * within + lamps;
     #else
     vec3 lamps = vec3(0.0);
