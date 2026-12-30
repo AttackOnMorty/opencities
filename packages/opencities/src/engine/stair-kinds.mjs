@@ -4,3 +4,5 @@ export const KINDS = ["steps", "trail", "landing"];
 export const WIDE = { least: 0.6, most: 30, usual: 2.2 };
 /** The longest path between two flights that is still a landing. */
 export const LANDING = 25;
+/** What the command writes at the top of every `stairs.json`. */
+export const FROM = { source: "OpenStreetMap contributors, by way of Overture Maps", license: "ODbL" };

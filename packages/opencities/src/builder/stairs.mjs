@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pack } from "../engine/garden-kinds.mjs";
-import { LANDING, WIDE } from "../engine/stair-kinds.mjs";
+import { FROM, LANDING, WIDE } from "../engine/stair-kinds.mjs";
 import { project, simplify } from "./geo.mjs";
 import { overtureRows } from "./overture.mjs";
 
@@ -58,7 +58,7 @@ export async function addStairs(folder, say, { read } = {}) {
   if (read) rows.push(...(await read(box))); else await overtureRows("transportation/segment", "stairs", box, COLUMNS, (r) => { if (/^(steps|footway|pedestrian|path)$/.test(r.class)) rows.push(r); }, say);
   const flights = stairsFrom(rows, place);
   if (!flights.some((f) => f[1] !== "landing")) { if (existsSync(file)) rmSync(file); return say(`Stairs: the map has none outdoors in ${place.name}.`); }
-  writeFileSync(file, `{"source":"OpenStreetMap contributors, by way of Overture Maps","license":"ODbL","read":"${new Date().toISOString().slice(0, 10)}","flights":[\n${flights.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
+  writeFileSync(file, `{"source":"${FROM.source}","license":"${FROM.license}","read":"${new Date().toISOString().slice(0, 10)}","flights":[\n${flights.map((p) => JSON.stringify(p)).join(",\n")}\n]}\n`);
   const landings = flights.filter((f) => f[1] === "landing").length;
   say(`Stairs: ${flights.length - landings} flights and ${landings} landings in ${place.name}.`);
 }

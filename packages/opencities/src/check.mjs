@@ -20,7 +20,7 @@ import { fingerprint } from "./engine/road-facts.ts";
 import { KINDS as PLANTS, LIMITS as SIZES, unpack } from "./engine/garden-kinds.mjs";
 import { STYLES } from "./engine/styles.ts";
 import { checkOtherStyles, checkStyle, checkStyleName } from "./look.mjs";
-import { KINDS as STAIRS, WIDE } from "./engine/stair-kinds.mjs";
+import { FROM as STAIRS_FROM, KINDS as STAIRS, WIDE } from "./engine/stair-kinds.mjs";
 import { KINDS as BOXES, postOf } from "./engine/postbox-kinds.mjs";
 import { CLOSED } from "./sources.mjs";
 import { adviseOn, allChangedSince, baseOf, before, changedSince, checkContribution, citesWiki, OWNERS, placesTouched } from "./changed.mjs";
@@ -590,8 +590,9 @@ export function checkPostboxes({ source, read, boxes }, { center, reach, id }) {
 }
 
 /** `stairs.json` is made by a command: [map id, kind, line, width]. The line is in steps of millionths of a degree, and the width is only there when the map has one. */
-export function checkStairs({ source, read, flights }, { center, reach }) {
-  if (!/OpenStreetMap/.test(source ?? "") || !DAY.test(read ?? "") || !Array.isArray(flights)) return ["must be made with npm run stairs"];
+export function checkStairs({ source, license, read, flights, ...more }, { center, reach }) {
+  // Nobody reads these long files line by line, so no words of someone's own can stand in one.
+  if (source !== STAIRS_FROM.source || license !== STAIRS_FROM.license || Object.keys(more).length || !DAY.test(read ?? "") || !Array.isArray(flights)) return ["must be made with npm run stairs"];
   const bad = [], ids = new Set(), { exact } = project(center);
   for (const [id, kind, line, wide, ...rest] of flights) {
     const say = (m) => bad.push(`${id}: ${m}`);

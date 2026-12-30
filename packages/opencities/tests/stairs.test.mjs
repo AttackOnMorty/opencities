@@ -113,12 +113,13 @@ test("a very long flight comes in pieces that meet", () => {
   assert.equal(all[0].open[0], true);
 });
 test("the check names what is wrong", () => {
-  const good = { source: "OpenStreetMap contributors, by way of Overture Maps", read: "2026-12-30", flights: stairsFrom([row("w1", [[0, 0], [12, 0]])], place) };
+  const good = { source: "OpenStreetMap contributors, by way of Overture Maps", license: "ODbL", read: "2026-12-30", flights: stairsFrom([row("w1", [[0, 0], [12, 0]])], place) };
   assert.deepEqual(checkStairs(good, place), []);
   assert.equal(checkStairs({ ...good, flights: [...good.flights, ...good.flights] }, place).length, 1);
   assert.equal(checkStairs({ ...good, flights: [["w1", "ladder", good.flights[0][2]]] }, place).length, 1);
   assert.equal(checkStairs(good, { ...place, center: [38, -122.44] }).length, 1);
   assert.equal(checkStairs({ flights: [] }, place).length, 1);
+  for (const words of [{ note: "Hello" }, { source: `${good.source}. Hello` }, { license: "ODbL, hello" }]) assert.equal(checkStairs({ ...good, ...words }, place).length, 1, "no words of someone's own");
   const tiles = { name: "Tiles", flights: ["w1"], colors: ["#112233", "#445566"], source: "https://example.org" };
   assert.deepEqual(checkMosaics([tiles], good), []);
   assert.deepEqual(checkMosaics(undefined, null), []);
