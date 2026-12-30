@@ -80,3 +80,19 @@ test("a square whose outline is among the paths too is drawn once, and what a mo
   assert.deepEqual([made.paths, made.squares].map((l) => l.map((p) => p[0])), [["w8"], ["w7"]]);
   assert.deepEqual(checkFootpaths(made, place), []);
 });
+test("a footbridge that the map lays on the ground as a street is a path as wide as that street", () => {
+  const line = [[0, 0], [0, 100]], flags = { road_flags: [{ values: ["is_bridge"], between: [0.4, 0.7] }], level_rules: [{ value: 1, between: [0.4, 0.7] }] }, bridge = [5, 0, 80, 0, 140];
+  const paths = pathsFrom([row("w1", line, flags)], place, [bridge]);
+  assert.deepEqual(paths.map((p) => [p[0], p[3], meters(p[2])]), [["w1", 2.4, [[0, 0], [0, 40]]], ["w1-2", 5, [[0, 40], [0, 71]]], ["w1-3", 2.4, [[0, 71], [0, 100]]]]);
+  assert.equal(walkingIn(run(cellsOf(fileOf(paths), place.center)))(bridge), true);
+  const over = [6, -200, 110, 200, 110], crossed = pathsFrom([row("w1", line, flags)], place, [bridge, over]), is = walkingIn(run(cellsOf(fileOf(crossed), place.center)));
+  assert.deepEqual([bridge, over].map(is), [true, false], "also when a street for cars runs under it");
+  const gap = pathsFrom([row("w1", line, flags)], place);
+  assert.deepEqual(gap.map((p) => p[3]), [2.4, 2.4], "one that the map doesn't have is left out");
+});
+test("the outline of a square is no street for cars, and a path that only people on foot may use is open", () => {
+  const ring = [[-30, -30], [30, -30], [30, 30], [-30, 30], [-30, -30]], squares = squaresFrom([{ class: "pedestrian", sources: [{ dataset: "OpenStreetMap", record_id: "w7@1" }], geometry: { type: "Polygon", coordinates: [ring.map(spot)] } }], place);
+  assert.equal(walkingIn(run(cellsOf(fileOf([], squares), place.center)))([5, -60, -60, 60, -60]), true);
+  const closed = { access_type: "denied", when: null, between: null }, foot = (recognized) => ({ access_restrictions: [closed, { access_type: "allowed", when: { mode: ["foot"], recognized } }] });
+  assert.deepEqual([foot(null), foot(["as_private"]), { access_restrictions: [closed] }].map((a) => pathsFrom([row("w1", [[0, 0], [50, 0]], a)], place).length), [1, 0, 0]);
+});

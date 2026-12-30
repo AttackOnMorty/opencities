@@ -13,7 +13,7 @@ const PATHS = /^(footway|path|cycleway|track|bridleway|steps|pedestrian|service)
 export const COLUMNS = ["class", "subclass", "subclass_rules", "sources", "road_surface", "road_flags", "level_rules", "width_rules", "access_restrictions", "geometry"];
 /** The map ids and surfaces of squares are in another of Overture's lists. */
 export const SQUARES = ["class", "sources", "surface", "level", "geometry"];
-const HIDDEN = /tunnel|bridge|indoor|covered|construction|abandoned/, STREETS = /sidewalk|crosswalk|crossing|driveway|alley|parking_aisle|drive_through/;
+const BRIDGE = /bridge/, HIDDEN = /tunnel|indoor|covered|construction|abandoned/, STREETS = /sidewalk|crosswalk|crossing|driveway|alley|parking_aisle|drive_through/;
 /** Meters between the spots of a line that are looked at, how far from the curb a sidewalk may run, and the shortest piece worth drawing. */
 const STEP = 1, SIDEWALK = 4.5, LEAST = 2.5;
 
@@ -28,41 +28,52 @@ export function kindOf(cls, surface = "") {
   if (/pav|concrete/.test(surface) || cls === "footway" || cls === "pedestrian") return "concrete";
   return cls === "track" ? "gravel" : "dirt";
 }
-/** The pieces of a line, as shares of it, that a rule such as a sidewalk or a tunnel doesn't cover. */
+/** The pieces of a line that are bridges, as shares of it. */
+const bridgesOf = (r) => (r.road_flags ?? []).filter((f) => f.values?.some((v) => BRIDGE.test(v))).map((f) => f.between ?? [0, 1]);
+/** Tells which shares of a line a rule such as a sidewalk or a tunnel doesn't cover. A bridge counts as free where the map lays it on the ground, which `laid` says. */
 function freeOf(r) {
-  const off = [];
+  const off = [], bridges = bridgesOf(r), within = (list, at) => list.some(([a, b]) => at >= a && at <= b);
   if (r.subclass_rules?.length) { for (const s of r.subclass_rules) if (STREETS.test(s.value)) off.push(s.between ?? [0, 1]); } else if (STREETS.test(r.subclass ?? "")) off.push([0, 1]);
   for (const f of r.road_flags ?? []) if (f.values?.some((v) => HIDDEN.test(v))) off.push(f.between ?? [0, 1]);
-  for (const l of r.level_rules ?? []) if (l.value) off.push(l.between ?? [0, 1]);
-  return (at) => !off.some(([a, b]) => at >= a && at <= b);
+  const levels = (r.level_rules ?? []).filter((l) => l.value).map((l) => l.between ?? [0, 1]);
+  return (at, laid) => !within(off, at) && ((laid && within(bridges, at)) || (!within(bridges, at) && !within(levels, at)));
 }
-/** Paths behind somebody's gate stay off the map. */
-const isPrivate = (r) => (r.access_restrictions ?? []).some((a) => a.access_type === "denied" && !a.when && !a.between);
+/** Paths behind somebody's gate stay off the map. One that is closed to all but people on foot is open. */
+const isPrivate = (r) => { const rules = r.access_restrictions ?? []; return rules.some((a) => a.access_type === "denied" && !a.when && !a.between) && !rules.some((a) => a.access_type !== "denied" && a.when?.mode?.includes("foot") && !a.when.recognized?.length); };
 
-/** Tells how far a spot is outside the nearest street, and which way that street runs. Everything is in meters. */
+/** The part of a line between two shares of its length. */
+function partOf(line, [a, b]) {
+  const long = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])), all = long.reduce((t, l) => t + l, 0), at = (s) => { let i = 0; while (i < long.length - 1 && s > long[i]) s -= long[i++]; const t = long[i] ? Math.min(1, s / long[i]) : 0; return line[i].map((v, k) => v + (line[i + 1][k] - v) * t); };
+  let gone = 0;
+  return [at(a * all), ...line.slice(1, -1).filter((_, i) => (gone += long[i]) > a * all && gone < b * all), at(b * all)];
+}
+
+/** Tells how far a spot is outside the nearest street, which way that street runs, and how wide the street for walking is that it lies on. Everything is in meters. */
 function streetsOf(roads, walking) {
   const CELL = 40, cells = new Map();
-  // `scene.json` has the streets for walking too. They are paths themselves, so they cut nothing away.
+  // `scene.json` has the streets for walking and the footbridges too. They are paths themselves, so they cut nothing away.
   const own = new Set(walking.flatMap((l) => l.slice(1).flatMap(([x, y], i) => { const [a, b] = l[i], n = Math.ceil(Math.hypot(x - a, y - b)) || 1; return Array.from({ length: n + 1 }, (_, k) => `${Math.round(a + ((x - a) * k) / n)},${Math.round(b + ((y - b) * k) / n)}`); })));
-  const walked = (l) => { let long = -1, at; for (let i = 0; i + 3 < l.length; i += 2) { const d = Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]); if (d > long) { long = d; at = [(l[i] + l[i + 2]) / 4, (l[i + 1] + l[i + 3]) / 4].map(Math.round); } } return [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => own.has(`${at[0] + i},${at[1] + j}`))); };
-  for (const [width, ...l] of roads) if (width >= 9 || !walked(l)) for (let i = 0; i + 3 < l.length; i += 2) {
-    const [ax, ay, bx, by] = [l[i], l[i + 1], l[i + 2], l[i + 3]].map((v) => v / 2), room = width / 2 + SIDEWALK, s = [ax, ay, bx, by, width / 2];
+  // Two spots of its longest piece must lie on a path, because one also does where a path crosses it.
+  const walked = (l) => { let long = -1, at = 0; for (let i = 0; i + 3 < l.length; i += 2) { const d = Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]); if (d > long) { long = d; at = i; } } return [0.3, 0.7].every((t) => { const [x, y] = [0, 1].map((k) => Math.round((l[at + k] + (l[at + 2 + k] - l[at + k]) * t) / 2)); return [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => own.has(`${x + i},${y + j}`))); }); };
+  for (const [width, ...l] of roads) { const foot = width < 9 && walked(l); for (let i = 0; i + 3 < l.length; i += 2) {
+    const [ax, ay, bx, by] = [l[i], l[i + 1], l[i + 2], l[i + 3]].map((v) => v / 2), room = width / 2 + SIDEWALK, s = [ax, ay, bx, by, width / 2, foot];
     for (let x = Math.floor((Math.min(ax, bx) - room) / CELL); x <= Math.floor((Math.max(ax, bx) + room) / CELL); x++) for (let y = Math.floor((Math.min(ay, by) - room) / CELL); y <= Math.floor((Math.max(ay, by) + room) / CELL); y++) { const k = `${x},${y}`, list = cells.get(k); if (list) list.push(s); else cells.set(k, [s]); }
-  }
+  } }
   return ([x, y], [dx, dy]) => {
-    let out = Infinity, beside = false;
-    for (const [ax, ay, bx, by, half] of cells.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`) ?? []) {
+    let out = Infinity, beside = false, laid = 0;
+    for (const [ax, ay, bx, by, half, foot] of cells.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`) ?? []) {
       const ux = bx - ax, uy = by - ay, l = Math.hypot(ux, uy) || 1, t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (l * l))), off = Math.hypot(ax + ux * t - x, ay + uy * t - y) - half;
+      if (foot) { if (off + half < 1) laid = Math.max(laid, half * 2); continue; }
       out = Math.min(out, off);
       if (off < SIDEWALK && Math.abs((ux * dx + uy * dy) / l) > 0.94) beside = true;
     }
-    return { out, beside };
+    return { out, beside, laid };
   };
 }
 
 /** The paths among Overture's rows, in order of their map id: [id, kind, line, width]. The width is left out when it is the usual one of its class. What lies on a street, or runs right beside one as its sidewalk, is cut away. `roads` are the streets of `scene.json`. */
 export function pathsFrom(rows, { center, reach }, roads = [], skip = new Set()) {
-  const { exact: to, from } = project(center), lineOf = (r) => r.geometry.coordinates.map(([lon, lat]) => to({ lat, lon }).map((v) => v / 2)), street = streetsOf(roads, rows.filter((r) => r.class === "pedestrian" && r.geometry?.type === "LineString").map(lineOf)), out = [], count = new Map();
+  const { exact: to, from } = project(center), lineOf = (r) => r.geometry.coordinates.map(([lon, lat]) => to({ lat, lon }).map((v) => v / 2)), street = streetsOf(roads, rows.filter((r) => PATHS.test(r.class) && r.geometry?.type === "LineString").flatMap((r) => (r.class === "pedestrian" ? [lineOf(r)] : bridgesOf(r).map((b) => partOf(lineOf(r), b))))), out = [], count = new Map();
   const sorted = rows.filter((r) => PATHS.test(r.class) && r.geometry?.type === "LineString" && wayOf(r) && !skip.has(wayOf(r)) && !isPrivate(r)).map((r) => [Number(wayOf(r).slice(1)), r.geometry.coordinates[0].join(), r]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).map((r) => r[2]);
   for (const r of sorted) {
     const line = lineOf(r), way = wayOf(r), free = freeOf(r), long = line.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - line[i][0], p[1] - line[i][1]), 0), kind = kindOf(r.class, surfaceOf(r));
@@ -75,8 +86,8 @@ export function pathsFrom(rows, { center, reach }, roads = [], skip = new Set())
       if (!l) continue;
       const d = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], n = Math.max(1, Math.ceil(l / STEP));
       for (let k = i && spots.length ? 1 : 0; k <= n; k++) {
-        const at = [p[0] + (d[0] * l * k) / n, p[1] + (d[1] * l * k) / n], { out: off, beside } = street(at, d);
-        spots.push({ at, corner: k === 0 || k === n, ok: Math.max(Math.abs(at[0]), Math.abs(at[1])) <= reach && free((s + (l * k) / n) / long) && off > 0.2, beside });
+        const at = [p[0] + (d[0] * l * k) / n, p[1] + (d[1] * l * k) / n], { out: off, beside, laid } = street(at, d), share = (s + (l * k) / n) / long;
+        spots.push({ at, corner: k === 0 || k === n, ok: Math.max(Math.abs(at[0]), Math.abs(at[1])) <= reach && free(share, laid) && off > 0.2, beside, wide: Math.max(wide, laid) });
       }
       s += l;
     }
@@ -85,13 +96,14 @@ export function pathsFrom(rows, { center, reach }, roads = [], skip = new Set())
     for (let i = 0; i < spots.length; i++) {
       if (!spots[i].ok) continue;
       let j = i;
-      while (j + 1 < spots.length && spots[j + 1].ok) j++;
-      const kept = simplify(spots.slice(i, j + 1).filter((p, k, all) => p.corner || k === 0 || k === all.length - 1).map((p) => p.at), 0.15), far = kept.slice(1).reduce((t, p, k) => t + Math.hypot(p[0] - kept[k][0], p[1] - kept[k][1]), 0);
+      // A footbridge is as wide as the street that the map lays there, so its path is a piece of its own.
+      while (j + 1 < spots.length && spots[j + 1].ok && spots[j + 1].wide === spots[i].wide) j++;
+      const across = spots[i].wide, kept = simplify(spots.slice(i, j + (spots[j + 1]?.ok ? 2 : 1)).filter((p, k, all) => p.corner || k === 0 || k === all.length - 1).map((p) => p.at), 0.15), far = kept.slice(1).reduce((t, p, k) => t + Math.hypot(p[0] - kept[k][0], p[1] - kept[k][1]), 0);
       i = j;
       if (kept.length < 2 || far < LEAST) continue;
       const n = (count.get(way) ?? 0) + 1;
       count.set(way, n);
-      out.push([n > 1 ? `${way}-${n}` : way, kind, pack(kept.map(([x, y]) => { const p = from([x * 2, y * 2]); return [p.lat, p.lon]; })), wide]);
+      out.push([n > 1 ? `${way}-${n}` : way, kind, pack(kept.map(([x, y]) => { const p = from([x * 2, y * 2]); return [p.lat, p.lon]; })), across]);
     }
   }
   return out;
@@ -125,8 +137,10 @@ export async function addFootpaths(folder, say, { read } = {}) {
   const rowsOf = read ?? (async (kind) => { const rows = [], line = kind === "transportation/segment"; await overtureRows(kind, line ? "footpaths" : "squares", box, line ? COLUMNS : SQUARES, (r) => { if ((line ? PATHS : /^pedestrian$/).test(r.class)) rows.push(r); }, say); return rows; });
   const [lines, areas] = [await rowsOf("transportation/segment", box), await rowsOf("base/land_use", box)];
   const squares = squaresFrom(areas, place, drawn);
+  // A bridge that the map raises is drawn with its deck, and no path belongs on the ground under it.
+  const ends = ([, x, y, ...l]) => [x, y, l.at(-2), l.at(-1)].join(), raised = new Set((scene.decks ?? []).flatMap(([, x, y, ...l]) => [[x, y, l.at(-3), l.at(-2)].join(), [l.at(-3), l.at(-2), x, y].join()]));
   // The outline of a square is often among the paths too.
-  const paths = pathsFrom(lines, place, scene.roads, new Set([...drawn, ...squares.map(([id]) => id.split("-")[0])]));
+  const paths = pathsFrom(lines, place, (scene.roads ?? []).filter((l) => !raised.has(ends(l))), new Set([...drawn, ...squares.map(([id]) => id.split("-")[0])]));
   if (!paths.length && !squares.length) { if (existsSync(file)) rmSync(file); return say(`Footpaths: the map has none in ${place.name}.`); }
   const list = (l) => l.map((p) => JSON.stringify(p)).join(",\n");
   writeFileSync(file, `{"source":"${FROM.source}","license":"${FROM.license}","read":"${new Date().toISOString().slice(0, 10)}","paths":[\n${list(paths)}\n],"squares":[\n${list(squares)}\n]}\n`);

@@ -58,19 +58,22 @@ export function* cellsOf(file: FootpathFile, [lat0, lon0]: [number, number]): Ge
 /** Whether a street of `scene.json`, as [width, east, north, ...] in half meters, is one of the walking streets that are drawn as paths: the middle of its longest piece lies on one. The builder cuts every path away that lies on a street for cars. */
 export function walkingIn(cells: Map<string, Cell>) {
   const known = new WeakMap<number[], boolean>();
-  const on = (x: number, z: number) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => cells.get(`${Math.floor(x / CELL) + i},${Math.floor(z / CELL) + j}`)?.paths.some(({ line, from, to, half }) => {
-    if (half < 1.5) return false;
-    for (let i = from * 2; i < to * 2; i += 2) { const ax = line[i], az = line[i + 1], dx = line[i + 2] - ax, dz = line[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 1) return true; }
-    return false;
-  })));
+  const near = (ax: number, az: number, bx: number, bz: number, x: number, z: number) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z) < 1; };
+  const on = (x: number, z: number) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => {
+    const cell = cells.get(`${Math.floor(x / CELL) + i},${Math.floor(z / CELL) + j}`);
+    if (cell?.paths.some(({ line, from, to, half }) => { if (half >= 1.5) for (let i = from * 2; i < to * 2; i += 2) if (near(line[i], line[i + 1], line[i + 2], line[i + 3], x, z)) return true; return false; })) return true;
+    // The map can have the outline of a square as a street too.
+    return cell?.squares.some(({ rings: [ring] }) => { for (let i = 0, n = ring.length; i < n; i += 2) if (near(ring[i], ring[i + 1], ring[(i + 2) % n], ring[(i + 3) % n], x, z)) return true; return false; }) ?? false;
+  }));
   return (road: number[]) => {
     // No street this wide is only for walking, as in `BUSY` of the builder.
     if (road[0] >= 9) return false;
     let is = known.get(road);
     if (is === undefined) {
-      let long = -1, x = 0, z = 0;
-      for (let i = 1; i + 3 < road.length; i += 2) { const l = Math.hypot(road[i + 2] - road[i], road[i + 3] - road[i + 1]); if (l > long) { long = l; x = (road[i] + road[i + 2]) / 4; z = -(road[i + 1] + road[i + 3]) / 4; } }
-      known.set(road, (is = on(x, z)));
+      let long = -1, at = 1;
+      for (let i = 1; i + 3 < road.length; i += 2) { const l = Math.hypot(road[i + 2] - road[i], road[i + 3] - road[i + 1]); if (l > long) { long = l; at = i; } }
+      // A path stops where it meets a street for cars, so its middle may be missing.
+      known.set(road, (is = [0.5, 0.15, 0.85].some((t) => on((road[at] + (road[at + 2] - road[at]) * t) / 2, -(road[at + 1] + (road[at + 3] - road[at + 1]) * t) / 2))));
     }
     return is;
   };
