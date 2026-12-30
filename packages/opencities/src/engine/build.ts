@@ -892,6 +892,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Where each car is while someone roams, and which way it goes. */
     cars: solid,
     trafficState: cars,
+    /** The seconds that its moving lights go by. */
+    clock: time,
     /** Match the last picture of this map, including which cars can be bumped into. */
     resumeTraffic(previous: Car[]) {
       if (!copyTraffic(cars, previous)) return;
@@ -1053,6 +1055,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     before(renderer: THREE.WebGLRenderer) { garlands?.before(renderer); spill.before(renderer, light.uniforms.uNight.value, around.x, around.z, around.distance); },
     /** After a picture is drawn: the glow that a camera would add around the lights. */
     finish(renderer: THREE.WebGLRenderer) { const festive = Boolean(garlands) && merry.value > 0.02; if (festive) garlands!.finish(renderer); famous?.finish(renderer, !festive); },
+    /** The same for a map beside the open one, whose pictures play on. The glow is the open map's. */
+    play(renderer: THREE.WebGLRenderer) { famous?.finish(renderer, false); },
     update(dt: number) {
       time.value += dt;
       drive(dt);
