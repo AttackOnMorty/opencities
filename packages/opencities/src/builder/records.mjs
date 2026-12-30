@@ -252,7 +252,7 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
   if (!city) return null;
   if (city.clay) for (const b of buildings) b.clay = city.clay(b.tags ?? {}, lineOf(b), b.id);
   // Heights measured inside each outline on the map.
-  if (city.roofs) { const got = await city.roofs(buildings, box, { center, drawn, say }); if (!got) return null; return { ...(typeof got === "number" ? { added: got } : got), source: city.source }; }
+  if (city.roofs) { const got = await city.roofs(buildings, box, { center, drawn, ground, say }); if (!got) return null; return { ...(typeof got === "number" ? { added: got } : got), source: city.source }; }
   if (city.outlines) {
     const pieces = await city.outlines(box, say), heightAt = heightsFrom(pieces.filter((q) => q.m)), differ = [];
     const roofAt = roofsFrom(pieces);
@@ -290,3 +290,6 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
 
 /** Whether trees that stand in a lane move to the curb, for a city whose trees are the tops of crowns that a laser scan found. */
 export const curbsTreesIn = (center) => Boolean(cityAt(center)?.trees?.curb);
+
+/** The usual heights of small, middle and large buildings that nobody measured, in meters, where houses are lower than elsewhere. */
+export const usualIn = (center) => cityAt(center)?.usual ?? [6.5, 9, 12];
