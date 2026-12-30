@@ -31,10 +31,10 @@
   },
   "kind": "city",
   "center": [
-    27.67656,
-    85.31661
+    27.6732,
+    85.3248
   ],
-  "reach": 5000,
+  "reach": 3000,
   "population": 254000,
   "populationSource": "https://www.openstreetmap.org/node/723880699",
   "qualifies": "Lalitpur has about 254,000 people.",
@@ -46,31 +46,124 @@
   ],
   "photos": null,
   "counts": {
-    "mapped": 194422,
-    "drawn": 31665,
-    "recorded": 95,
-    "floors": 2111,
-    "guessed": 29459,
-    "sections": 1873,
-    "bridges": 313,
-    "trees": 48290,
-    "mappedTrees": 276
+    "mapped": 79101,
+    "drawn": 26000,
+    "recorded": 69,
+    "floors": 1673,
+    "guessed": 24258,
+    "sections": 1456,
+    "bridges": 171,
+    "trees": 6822,
+    "mappedTrees": 172
   },
-  "relief": 270,
+  "relief": 71,
   "built": "2026-12-30",
   "added": "2026-12-30",
-  "sources": [
+  "view": {
+    "at": [
+      27.67345,
+      85.32504
+    ],
+    "facing": 0,
+    "distance": 350,
+    "rise": 0.3
+  },
+  "walk": {
+    "at": [
+      27.67325,
+      85.32504
+    ],
+    "facing": 0
+  },
+  "landmarks": [
     {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/copyright",
-      "used": "Buildings, streets, water, parks"
+      "id": "r4557971",
+      "name": "Patan Durbar Square",
+      "wikidata": "Q7144236",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.67335,
+              85.3248
+            ],
+            [
+              27.67355,
+              85.32525
+            ]
+          ],
+          "width": 35,
+          "low": 60,
+          "high": 76
+        }
+      ],
+      "names": {
+        "zh": "帕坦王宫广场",
+        "fr": "Place du Darbâr",
+        "ja": "ダルバール広場",
+        "pt": "Patan Durbar Square",
+        "it": "Piazza Durbar",
+        "ko": "파탄 더르바르 광장",
+        "hi": "पाटन दरबार क्षेत्र",
+        "he": "כיכר פאטן דורבאר",
+        "vi": "Quảng trường Patan Durbar",
+        "ne": "पाटन दरवार क्षेत्र"
+      }
     },
     {
-      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
-      "license": "Various open licenses",
-      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "id": "r4624856",
+      "name": "Hiranya Varna Mahavihar",
+      "wikidata": "Q5769439",
+      "names": {
+        "es": "Hiranya Varna Mahavihar",
+        "ne": "हिरण्यवर्ण महाविहार"
+      }
+    },
+    {
+      "id": "n2230601515",
+      "name": "Kumbheshwar Temple",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.6763,
+              85.3262
+            ],
+            [
+              27.67644,
+              85.32634
+            ]
+          ],
+          "width": 16,
+          "low": 51,
+          "high": 69
+        }
+      ]
+    },
+    {
+      "id": "w439041647",
+      "name": "Mahabuddha Temple",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.66882,
+              85.3272
+            ],
+            [
+              27.66898,
+              85.32736
+            ]
+          ],
+          "width": 16,
+          "low": 63,
+          "high": 81
+        }
+      ]
+    },
+    {
+      "id": "w166915129",
+      "name": "Jyapu Samaj Museum"
     }
   ],
   "private": [
@@ -264,27 +357,18 @@
     "w1279552991",
     "r2750457"
   ],
-  "view": {
-    "at": [
-      27.67345,
-      85.32504
-    ],
-    "facing": 0,
-    "distance": 350,
-    "rise": 0.3
-  },
-  "walk": {
-    "at": [
-      27.67325,
-      85.32504
-    ],
-    "facing": 0
-  },
-  "landmarks": [
-    {"id":"r4557971","name":"Patan Durbar Square","wikidata":"Q7144236","shape":[{"ends":[[27.67335,85.3248],[27.67355,85.32525]],"width":35,"low":72,"high":88}],"names":{"zh":"帕坦王宫广场","fr":"Place du Darbâr","ja":"ダルバール広場","pt":"Patan Durbar Square","it":"Piazza Durbar","ko":"파탄 더르바르 광장","hi":"पाटन दरबार क्षेत्र","he":"כיכר פאטן דורבאר","vi":"Quảng trường Patan Durbar","ne":"पाटन दरवार क्षेत्र"}},
-    {"id":"r4624856","name":"Hiranya Varna Mahavihar","wikidata":"Q5769439","names":{"es":"Hiranya Varna Mahavihar","ne":"हिरण्यवर्ण महाविहार"}},
-    {"id":"n2230601515","name":"Kumbheshwar Temple","shape":[{"ends":[[27.6763,85.3262],[27.67644,85.32634]],"width":16,"low":65,"high":83}]},
-    {"id":"w196809461","name":"Ashoka Ganesha Dyochhen"},
-    {"id":"w166915129","name":"Jyapu Samaj Museum"}
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    }
   ]
 }
