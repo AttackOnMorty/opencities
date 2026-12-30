@@ -375,5 +375,7 @@ save('near/'+id+'.bin',full);save('near/'+id+'-small.bin',small);
 save('scene.json',JSON.stringify(data));
 save('trees.bin',Buffer.concat([Buffer.from(trees.buffer),Buffer.from(Int16Array.from(added).buffer)]));
 save('facts.json','{\n'+Object.entries(facts).map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)).join(',\n')+'\n}\n');
-save('place.json',withLandmarks(JSON.stringify(place,null,2)+'\n',place.landmarks));
+// Preserve the compact Pioneer Square floor coordinates on a Pittock rebuild.
+if(!isDeepStrictEqual(place,read('place.json')))
+  save('place.json',withLandmarks(JSON.stringify(place,null,2)+'\n',place.landmarks));
 console.log({faces,smallFaces,desktop:full.length,phone:small.length,foot,viewpoint:height([95.55,35.87]),areas:plan.areas,shrubs:plan.shrubs.length,reused,added:added.length/3});
