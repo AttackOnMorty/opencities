@@ -10,7 +10,7 @@
   ],
   "reach": 3100,
   "population": 854186,
-  "populationSource": "https://www.openstreetmap.org/node/213601095",
+  "populationSource": "https://github.com/chekos/baja-california-3d/blob/6f4181b0a9718dc08b2d3de2b0494592d437437f/review/opencities-revision/osm/mexicali.json",
   "qualifies": "Mexicali has 854186 residents according to the 2020 population tag.",
   "osm": "node/213601095",
   "wikidata": "Q199440",
@@ -20,12 +20,12 @@
   ],
   "photos": null,
   "counts": {
-    "mapped": 750,
-    "drawn": 26324,
+    "mapped": 751,
+    "drawn": 26325,
     "recorded": 1,
     "floors": 26,
-    "guessed": 26297,
-    "sections": 11,
+    "guessed": 26298,
+    "sections": 15,
     "bridges": 247,
     "trees": 7826,
     "mappedTrees": 29
@@ -75,7 +75,7 @@
       "name": "OpenStreetMap contributors",
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/copyright",
-      "used": "Streets, buildings, land and water"
+      "used": "Streets, buildings, land, water, shops and building information"
     },
     {
       "name": "Mapzen Terrain Tiles via AWS",
@@ -94,12 +94,6 @@
       "license": "CDLA-Permissive-2.0",
       "url": "https://github.com/microsoft/GlobalMLBuildingFootprints",
       "used": "Supplemental building outlines. License in SOURCES.md."
-    },
-    {
-      "name": "Baja California 3D",
-      "license": "MIT",
-      "url": "https://github.com/chekos/baja-california-3d/blob/01ec4238f4f61dea5f27dab58c05866b0e015bc6/models/mexicali.mjs",
-      "used": "Shapes of the five landmarks listed in SOURCES.md"
     }
   ]
 }

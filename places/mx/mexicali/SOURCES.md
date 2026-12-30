@@ -2,54 +2,31 @@
 
 Map: OpenCities, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 Extract by OpenStreetMap France, 2026-12-23T02:18:51Z. The study area covers part of the urban locality.
-Model dimensions are visual estimates unless the reference documents a height. Recorded OSM heights may also be estimates.
+Vertical dimensions are estimates except where a specific source is given. Recorded OSM heights may also be estimates.
 Terrain adapted from Mapzen Terrain Tiles via AWS. Fuente: INEGI, Relieve continental, 2016.
 USGS 3DEP, GMTED2010 and SRTM, NOAA ETOPO1. Terrain was resampled independently of INEGI.
-The display grid levels the foundations of authored models and blends into the original samples over two cells.
-OSM tree points remain. Generated tree symbols are excluded from the modeled foundations.
+The original display grid levels landmark foundations and blends into the surrounding samples over two cells.
+Mapped tree points remain. Generated tree symbols avoid the original landmark sites.
 
-## Landmark references
+## Reproducible map data
 
-### Umbral de La Chinesca
+The [source selection](https://github.com/chekos/baja-california-3d/blob/6f4181b0a9718dc08b2d3de2b0494592d437437f/review/opencities-revision/osm/mexicali.json) gives each public way, its coordinates and the 2020 population tag on node/213601095. Checked 2026-12-30.
+OpenStreetMap France distributed the [Baja California extract](https://download.openstreetmap.fr/extracts/north-america/mexico/).
+Its SHA-256 is `bdde371391c161bc33e26e920392005ae5b508d55f1b9d0ae4a7332f58149458`. The distributor rotates the latest file.
+The official street and about commands read this extract. The read date records processing. Hours and addresses can change.
+Linked records were checked via [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing) under CC0. No website or official record was added to the building panel by that step.
 
-Two columns leave the road open. The mapped footprint spans 17 m north to south and 4 m across. Three upturned eaves, two sign panels and a simplified screen follow the March 2026 frontal view. The gate faces east along Juárez. The lettering is redrawn in straight strokes. Height, roof structure, ridge ornaments and the reverse face are approximate. Low curb islands under the two piers indicate the edge of the crossing. The upstream walk layer treats the canopy as open.
+## Landmark geometry
 
-- https://www.bajacalifornia.gob.mx/rutacentrohistoricomexicali (checked 2026-12-29)
-- https://commons.wikimedia.org/wiki/File:Arco_chino_en_La_Chinesca,_Mexicali.jpg (checked 2026-12-29)
+All section outlines use the referenced OSM ways. Neutral colors and renderer window styles are schematic. No third-party photograph, texture, logo or artwork is included.
+The building totals count unique mapped structures and supplemental outlines. Multiple parts of a single structure share one ID. Contributed sections replace their base building at display time. They do not add another building.
 
-### Catedral de Guadalupe
+- Umbral de La Chinesca (`w1230836990`). Two piers at the ends of the mapped gate and a plain overhead beam keep the street open. Clearance, height and pier thickness are estimates. No lettering or roof ornament.
+- Catedral de Guadalupe (`w558315991`). Single mapped footprint with a simple gable. Roof pitch and height are estimates.
+- Escuela Cuauhtémoc (`w373200189`). The OSM height tag gives 7 m and two levels. This is a mapped value without an independent survey. No ornamental details.
+- Rectoría de la UABC (`w194026755`). One block on the mapped footprint. The height is estimated and the facade is generic.
 
-The east facade on Morelos uses the ochre finish and clock seen in March 2026. The 2008 view has a lighter finish. The north bell tower, its two arched stages and the dome are estimated from proportions. The lower annexes share the mapped outline. The devotional panel is indicated by its setting only. The roof behind the parapet and the side elevations are simplified.
-
-- https://sic.cultura.gob.mx/ficha.php?table=catedral&table_id=2 (checked 2026-12-29)
-- https://diocesisdemexicali.org/locations/catedral-de-nuestra-senora-de-guadalupe/ (checked 2026-12-29)
-- https://commons.wikimedia.org/wiki/File:Catedral_de_Mexicali_01.jpg (checked 2026-12-29)
-- https://commons.wikimedia.org/wiki/File:CdrlSraGdpeMexicali.JPG (checked 2026-12-29)
-
-### Escuela Cuauhtémoc
-
-The historic view and the Madero photograph show two stories, paired veranda columns and the projecting classroom wings. The outline retains the western recess. OSM records 7 m and two levels. That height lacks an independent survey. The study allows about 9 m to the parapet and a slender mast above it. The low red sign and railings are approximate.
-
-- https://sic.gob.mx/ficha.php?table=centro_cultural&table_id=2603 (checked 2026-12-29)
-- https://bajacalifornia.gob.mx/Cultura/Secciones/PatrimonioCultural (checked 2026-12-29)
-- https://commons.wikimedia.org/wiki/File:CasaCulturalMexicali.JPG (checked 2026-12-29)
-- https://commons.wikimedia.org/wiki/File:EscuelaCuauhtemocMexicali.JPG (checked 2026-12-29)
-
-### Rectoría de la UABC
-
-The path toward the Álvaro Obregón monument establishes a western entrance. The mapped block is rotated by roughly four degrees. A central pediment, three rounded balconies and recessed arch doors follow the public photograph. Window spacing, courtyard, shadows and flagpole height are schematic. The crest and flag artwork are omitted.
-
-- https://bajacalifornia.gob.mx/Cultura/Secciones/PatrimonioCultural (checked 2026-12-29)
-- https://www.uabc.mx/acerca-de-rectoria/ (checked 2026-12-29)
-- https://commons.wikimedia.org/wiki/File:Rectoria-uabc.JPG (checked 2026-12-29)
-
-### Plaza Calafia
-
-The stadium and pitch are separate OSM leisure ways. The mapped outer width is about 83 m and the inner ring is about 39 m across. The study retains the open concrete arcade, sloping stands, green lower seats and red barrier visible in the photographs. Arch spacing, seating rows, entrances, lights and heights are illustrative. The model does not represent current operating condition.
-
-- https://commons.wikimedia.org/wiki/File:Plaza_de_Toros_Calafia.jpg (checked 2026-12-29)
-- https://commons.wikimedia.org/wiki/File:Plazacalafia.jpg (checked 2026-12-29)
-- https://www.elimparcial.com/mxl/mexicali/2025/11/16/el-almacen-del-fex-plaza-calafia-en-deterioro/ (checked 2026-12-29)
+Plaza Calafia uses four plain native sections of one structure. The exterior follows OSM `w194043382`. The central opening follows pitch `w610293952` with a 2 m display margin. The 11 m stand height is illustrative. Both ways were checked on 2026-12-30. The sports area is tagged as leisure in OSM, so it is counted here once in addition to the base building extract, with an estimated height.
 
 ## Supplemental building outlines
 
@@ -95,29 +72,3 @@ NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, 
 5.3. "Data Recipient" means any person who receives Data directly or indirectly from a Data Provider and agrees to the terms of this agreement.
 
 5.4. "Results" means any outcome obtained by computational analysis of Data, including for example machine learning models and models' insights.
-
-## Original landmark models
-
-The five procedural designs are original work. The [model source](https://github.com/chekos/baja-california-3d/blob/01ec4238f4f61dea5f27dab58c05866b0e015bc6/models/mexicali.mjs) is licensed under MIT. The surrounding map and underlying OpenStreetMap geometry remain subject to ODbL 1.0. Photographs, diagrams and published renderings served as references only. No pixels or textures from them are included.
-
-MIT License
-
-Copyright (c) 2026 Baja California 3D contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.

@@ -1,0 +1,78 @@
+{
+  "id": "w1230836990",
+  "name": "Umbral de La Chinesca",
+  "by": "chekos",
+  "shapeSources": [
+    "https://github.com/chekos/baja-california-3d/blob/6f4181b0a9718dc08b2d3de2b0494592d437437f/review/opencities-revision/osm/mexicali.json"
+  ],
+  "notes": "Two piers at the ends of the mapped gate and a plain overhead beam keep the street open. Clearance, height and pier thickness are estimates. No lettering or roof ornament.",
+  "sections": [
+    {
+      "outline": [
+        [
+          32.6615185,
+          -115.489695
+        ],
+        [
+          32.6615315,
+          -115.4896947
+        ],
+        [
+          32.6615315,
+          -115.4897361
+        ],
+        [
+          32.6615192,
+          -115.4897364
+        ]
+      ],
+      "top": 6.5,
+      "windows": "none"
+    },
+    {
+      "outline": [
+        [
+          32.6616727,
+          -115.4897324
+        ],
+        [
+          32.6616597,
+          -115.4897327
+        ],
+        [
+          32.6616597,
+          -115.4896914
+        ],
+        [
+          32.661672,
+          -115.4896911
+        ]
+      ],
+      "top": 6.5,
+      "windows": "none"
+    },
+    {
+      "outline": [
+        [
+          32.6616727,
+          -115.4897324
+        ],
+        [
+          32.6615192,
+          -115.4897364
+        ],
+        [
+          32.6615185,
+          -115.489695
+        ],
+        [
+          32.661672,
+          -115.4896911
+        ]
+      ],
+      "top": 9,
+      "base": 6.5,
+      "windows": "none"
+    }
+  ]
+}

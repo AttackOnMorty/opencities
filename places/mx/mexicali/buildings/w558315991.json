@@ -1,0 +1,71 @@
+{
+  "id": "w558315991",
+  "name": "Catedral de Guadalupe",
+  "by": "chekos",
+  "shapeSources": [
+    "https://github.com/chekos/baja-california-3d/blob/6f4181b0a9718dc08b2d3de2b0494592d437437f/review/opencities-revision/osm/mexicali.json"
+  ],
+  "notes": "Single mapped footprint with a simple gable. Roof pitch and height are estimates.",
+  "sections": [
+    {
+      "outline": [
+        [
+          32.6629686,
+          -115.4897308
+        ],
+        [
+          32.6629696,
+          -115.4892794
+        ],
+        [
+          32.6631695,
+          -115.4892801
+        ],
+        [
+          32.6631698,
+          -115.4893031
+        ],
+        [
+          32.6633434,
+          -115.4893031
+        ],
+        [
+          32.6633439,
+          -115.4892746
+        ],
+        [
+          32.6634849,
+          -115.4892777
+        ],
+        [
+          32.6634858,
+          -115.489737
+        ],
+        [
+          32.6634386,
+          -115.4897372
+        ],
+        [
+          32.6633968,
+          -115.4897374
+        ],
+        [
+          32.6633978,
+          -115.4897245
+        ],
+        [
+          32.6631571,
+          -115.4897297
+        ],
+        [
+          32.6631202,
+          -115.4897294
+        ]
+      ],
+      "top": 12.5,
+      "roof": "gable",
+      "roofHeight": 2.5,
+      "windows": "none"
+    }
+  ]
+}
