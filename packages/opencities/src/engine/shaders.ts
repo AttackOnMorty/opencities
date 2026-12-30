@@ -782,7 +782,13 @@ const pitMask = /* glsl */ `
 
 export const grass = /* glsl */ `
   float dots(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  #ifdef GRAINS
+  // One look at a small picture of random numbers, see grains.ts, is far quicker than working out four of them, above all on a phone.
+  uniform highp sampler2D uGrains;
+  float soft(vec2 p) { vec2 i = floor(p), f = fract(p); return texture2D(uGrains, (i + f * f * (3.0 - 2.0 * f) + 0.5) / GRAINS).r; }
+  #else
   float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dots(i), dots(i + vec2(1.0, 0.0)), f.x), mix(dots(i + vec2(0.0, 1.0)), dots(i + vec2(1.0, 1.0)), f.x), f.y); }
+  #endif
   float rough(vec2 p) { return soft(p) * 0.5 + soft(p * 2.1 + 5.0) * 0.27 + soft(p * 4.3 + 11.0) * 0.15 + soft(p * 8.9 + 17.0) * 0.08; }
   float grassDetail(vec2 p, float d) {
     return (0.55 * (rough(p * 3.0) - 0.5) + 0.3 * (rough(p * 0.7) - 0.5)) * (1.0 - smoothstep(20.0, 160.0, d));
@@ -807,7 +813,7 @@ const stones = /* glsl */ `
   /** Rock seen from the side, at a spot along the slope and up it, as a color to multiply the rock's own by. \`px\` is how many meters a pixel covers, so finer marks than that are left out before they flicker. */
   vec3 stone(vec2 p, float px) {
     vec2 q = p + 22.0 * (vec2(soft(p / 90.0), soft(p / 90.0 + 40.0)) - 0.5);
-    float fine = 1.0 - smoothstep(0.8, 5.0, px), mid = 1.0 - smoothstep(4.0, 22.0, px), grit = (rough(q / vec2(3.0, 4.0)) - 0.5) * fine;
+    float fine = 1.0 - smoothstep(0.8, 5.0, px), mid = 1.0 - smoothstep(4.0, 22.0, px), grit = fine > 0.0 ? (rough(q / vec2(3.0, 4.0)) - 0.5) * fine : 0.0;
     #if STONE == 1
     // A sheer wall: pale, with gold patches, long cracks, and dark streaks below the rim.
     vec3 c = mix(vec3(0.95, 0.97, 0.99), vec3(1.08, 1.02, 0.92), smoothstep(0.42, 0.72, rough(q / vec2(130.0, 210.0))));
@@ -987,11 +993,16 @@ export const terrainFragment = /* glsl */ `
     wild *= 1.0 - beach;
     #endif
     // Blades and clumps of grass, close up.
-    real *= 1.0 + wild * grassDetail(vPos.xz, vDist);
+    if (vDist < 160.0 && wild > 0.0) real *= 1.0 + wild * grassDetail(vPos.xz, vDist);
     // A photo from above is only a smear on a wall, so steep rock is drawn, in the color the photo has around it.
     float steep = n.y;
     #ifndef COUNTRY
     // City ground is coarser, so the foot of a rock face is broken up, or it would follow the triangles.
+    #if defined(STONE) && defined(BARE)
+    // Where a satellite looked, it knows better than the slope: under trees there is no rock. Nor is there on level ground.
+    float naked = 1.0 - smoothstep(0.99, 1.09, sky.g / max(max(sky.r, sky.b), 0.001)), level = smoothstep(0.978, 0.996, n.y);
+    if (level < 1.0 && verdant * uSeen * (1.0 - naked) < 1.0)
+    #endif
     steep += 0.34 * (rough(vPos.xz / 14.0) - 0.5);
     #endif
     float wall = 1.0 - smoothstep(0.42, 0.66, steep);
@@ -1000,7 +1011,7 @@ export const terrainFragment = /* glsl */ `
     wall *= 1.0 - beach;
     #endif
     // Brush, stones and grass, where the photo runs out of detail.
-    real *= 1.0 + wild * (0.42 * (rough(vPos.xz / 3.5) - 0.5) + 0.34 * (rough(vPos.xz / 16.0 + 9.0) - 0.5)) * (1.0 - smoothstep(700.0, 3200.0, vDist));
+    if (vDist < 3200.0 && wild > 0.0) real *= 1.0 + wild * (0.42 * (rough(vPos.xz / 3.5) - 0.5) + 0.34 * (rough(vPos.xz / 16.0 + 9.0) - 0.5)) * (1.0 - smoothstep(700.0, 3200.0, vDist));
     #ifdef STONE
     // Where the slope is gentler and the photo shows nothing growing, its own colors stay, and only the marks are drawn on them.
     float leafy = smoothstep(1.02, 1.13, real.g / max(max(real.r, real.b), 0.001)), stony = (1.0 - smoothstep(SHOWS.x, SHOWS.y, steep));
@@ -1013,13 +1024,18 @@ export const terrainFragment = /* glsl */ `
     #ifdef BARE
     // Without a photo to say where rock is bare, it is the steepest ground.
     wall = 1.0 - smoothstep(SHOWS.x - 0.10, SHOWS.y - 0.12, steep);
-    // Where a satellite looked, it knows better: a steep slope under trees stays green, and one without leaves is rock, even if it is gentler.
+    #ifdef COUNTRY
     float naked = 1.0 - smoothstep(0.99, 1.09, sky.g / max(max(sky.r, sky.b), 0.001));
+    #else
+    stony *= 1.0 - level;
+    #endif
+    // Where a satellite looked, a steep slope under trees stays green, and one without leaves is rock, even if it is gentler.
     wall = max(wall * mix(1.0, naked, verdant * uSeen), 0.9 * naked * verdant * uSeen * (1.0 - smoothstep(0.93, 0.975, n.y)));
     #endif
     // The edge of a wall is ragged.
-    wall = smoothstep(0.0, 1.0, wall + (rough(vPos.xz / 21.0 + vPos.y / 33.0) - 0.5) * 1.3 * smoothstep(0.0, 0.3, wall) * (1.0 - smoothstep(0.8, 1.0, wall)));
-    if (max(stony, wall) > 0.0) {
+    if (wall > 0.0 && wall < 1.0) wall = smoothstep(0.0, 1.0, wall + (rough(vPos.xz / 21.0 + vPos.y / 33.0) - 0.5) * 1.3 * smoothstep(0.0, 0.3, wall) * (1.0 - smoothstep(0.8, 1.0, wall)));
+    // Under leaves none of the marks show, and they are the slowest part of the ground.
+    if (max(stony * (1.0 - leafy), wall) > 0.004) {
       vec3 marks = stoneOn(vPos, n, px);
       real *= mix(vec3(1.0), marks, stony * (1.0 - leafy) * (1.0 - wall));
       #ifdef BARE
