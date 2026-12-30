@@ -10,6 +10,7 @@ import { readExtract } from "./extract.mjs";
 import { inside, insideOf, METERS, project } from "./geo.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { viaductsIn } from "./records.mjs";
+import { level } from "./track-levels.mjs";
 import { clearBlocks, layViaducts, onMap } from "./viaducts.mjs";
 
 const { max, min, abs, round, hypot, floor, ceil } = Math;
@@ -76,7 +77,7 @@ export const intervalOf = (t) => { const v = String(t.interval ?? "").split(/[;,
 const speedOf = (v) => { const n = Number.parseFloat(v); return n > 0 ? n / (/mph/.test(v) ? 2.237 : 3.6) : null; };
 
 /** Leaves out the points of a line that lie within `off` meters of it. Heights count a little less. */
-function thin(line, off) {
+export function thin(line, off) {
   const keep = new Uint8Array(line.length), stack = [[0, line.length - 1]];
   keep[0] = keep[line.length - 1] = 1;
   while (stack.length) {
@@ -88,7 +89,7 @@ function thin(line, off) {
   return line.filter((_, i) => keep[i]);
 }
 /** A line as the changes from point to point, in decimeters. */
-const packed = (line) => { let last = [0, 0, 0]; return line.flatMap((p) => { const v = [round(p.x * 10), round(p.y * 10), round(p.up * 10)], d = v.map((q, i) => q - last[i]); last = v; return d; }); };
+export const packed = (line) => { let last = [0, 0, 0]; return line.flatMap((p) => { const v = [round(p.x * 10), round(p.y * 10), round(p.up * 10)], d = v.map((q, i) => q - last[i]); last = v; return d; }); };
 
 /** The tracks as a net of points at most 12 m apart. Tracks meet at the points they share on the map, and end a little past the edge. */
 export function netOf(ways, flat, reach) {
@@ -643,6 +644,8 @@ async function mapOf({ center: [lat, lon], reach }, { extract, read }) {
   const ask = read ?? ((q) => overpass(q, { maxAge: RECENT })), at = `(${box.map((n) => n.toFixed(5)).join(",")});`;
   return extract ? readExtract(extract, ASKED, box) : Promise.all(ASKED.map((l, i) => ask(`[out:json][timeout:180][maxsize:1000000000];(${l.map((f) => f + at).join("")});out body${i === 1 ? "" : " geom"};`)));
 }
+/** The tracks clear of the ground, and level with each other where they share a bed. */
+export const leveled = (rails, scene) => { const ground = groundOf(scene.hills); return level(rails, (x, y) => ground(x, -y)); };
 /** Reads the railways around a place and writes its `rails.json`. `extract` is a downloaded map, which saves asking at all. */
 export async function addTrains(folder, say, { extract, read } = {}) {
   const [place, scene] = ["place.json", "scene.json"].map((f) => JSON.parse(readFileSync(join(folder, f), "utf8"))), file = join(folder, "rails.json");
@@ -657,7 +660,7 @@ export async function addTrains(folder, say, { extract, read } = {}) {
   if (existsSync(join(folder, "bridges"))) for (const f of readdirSync(join(folder, "bridges")).filter((f) => f.endsWith(".json"))) { const { ends } = JSON.parse(readFileSync(join(folder, "bridges", f), "utf8")); models.push({ road: { along: ends } }); }
   const rails = layRails(elements, place, scene, (m) => say(`${folder}: ${m}`), { measured, models });
   if (!rails) return say(`${folder} has no railway above the ground.`);
-  writeFileSync(file, `${JSON.stringify({ made: "npm run trains", ...rails })}\n`);
+  writeFileSync(file, `${JSON.stringify({ made: "npm run trains", ...leveled(rails, scene) })}\n`);
   addViaducts(folder, say);
 }
 
@@ -719,12 +722,12 @@ function surfaced(routes, linkAt) {
 export async function addTracks(folder, say, { extract, read } = {}) {
   const json = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), file = join(folder, "rails.json");
   if (!existsSync(file)) return say(`${folder} has no rails.json. Run npm run trains first.`);
-  const place = json("place.json"), rails = refit(json("rails.json"), await mapOf(place, { extract, read }), place, json("scene.json"));
+  const place = json("place.json"), scene = json("scene.json"), fresh = refit(json("rails.json"), await mapOf(place, { extract, read }), place, scene), rails = fresh.made ? leveled(fresh, scene) : fresh;
   writeFileSync(file, `${JSON.stringify(rails)}\n`);
   say(`${folder}: ${rails.tracks.length} tracks of ${rails.systems.length} kinds.`);
 }
 /** The points of a packed line, in meters. */
-const unpacked = (line) => { const out = []; let x = 0, y = 0, up = 0; for (let i = 0; i + 2 < line.length; i += 3) out.push({ x: (x += line[i]) / 10, y: (y += line[i + 1]) / 10, up: (up += line[i + 2]) / 10 }); return out; };
+export const unpacked = (line) => { const out = []; let x = 0, y = 0, up = 0; for (let i = 0; i + 2 < line.length; i += 3) out.push({ x: (x += line[i]) / 10, y: (y += line[i + 1]) / 10, up: (up += line[i + 2]) / 10 }); return out; };
 /** A line with a point at least every 12 m. */
 const split = (line) => line.flatMap((b, i) => { if (!i) return [b]; const a = line[i - 1], n = max(1, ceil(hypot(b.x - a.x, b.y - a.y) / STEP)); return Array.from({ length: n }, (_, k) => { const t = (k + 1) / n; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, up: a.up + (b.up - a.up) * t }; }); });
 
