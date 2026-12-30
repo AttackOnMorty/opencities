@@ -1,0 +1,137 @@
+// What the scripts of San Francisco's road tunnels share: the ground survey, finer ground at both ends, the road through the hill, and the shapes around the openings.
+// The map's builder leaves tunnels out, and heights 32 m apart have no cutting, so without these scripts the road stops on the hillside.
+import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { Readable } from "node:stream";
+import { finished } from "node:stream/promises";
+import sharp from "sharp";
+import { finerGround } from "../../../packages/opencities/src/builder/finer.mjs";
+import { METERS } from "../../../packages/opencities/src/builder/geo.mjs";
+import { addToScene } from "../../../packages/opencities/src/builder/landmark.mjs";
+import { toUtm } from "../../../packages/opencities/src/builder/lidarbc.mjs";
+
+const { round, hypot, floor, max, min, cos, PI } = Math;
+const root = new URL("../../../", import.meta.url).pathname, folder = `${root}places/us/san-francisco/`;
+let scene = JSON.parse(readFileSync(`${folder}scene.json`, "utf8"));
+const { center } = JSON.parse(readFileSync(`${folder}place.json`, "utf8")), [LAT, LON] = center, KX = METERS * cos((LAT * PI) / 180);
+
+/** A spot as meters east and north of the map's center, and back. */
+export const at = ([lat, lon]) => [(lon - LON) * KX, (lat - LAT) * METERS];
+const latlon = ([x, y]) => [round((LAT + y / METERS) * 1e6) / 1e6, round((LON + x / KX) * 1e6) / 1e6];
+
+/**
+ * The bare ground of the USGS 3D Elevation Program, every meter, between two corners in the southwest and northeast. The survey takes bridges off, so only roads on the ground can be read.
+ * `tiles` are squares of 10 km by name, with the number of their north edge. Each is 10,012 m wide, with its northwest corner 6 m outside the round number.
+ * It answers with a function that gives the height at meters east and north of the map's center.
+ */
+export async function survey(project, tiles, southwest, northeast) {
+  const [[W, S], [E, N]] = [toUtm(...southwest, 10), toUtm(...northeast, 10)].map((p) => p.map(floor)), wide = E - W, up = new Float32Array(wide * (N - S)).fill(NaN);
+  mkdirSync(`${root}.cache`, { recursive: true });
+  for (const [name, edge] of tiles) {
+    const file = `${root}.cache/${name}`, north = edge * 10000 + 6, top = max(0, north - N), high = min(10012, north - S) - top;
+    if (high <= 0) continue;
+    if (!existsSync(file)) {
+      console.log(`Downloading ${name}`);
+      const r = await fetch(`https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/${project}/TIFF/${name}`);
+      if (!r.ok) throw new Error(`${name}: ${r.status}`);
+      await finished(Readable.fromWeb(r.body).pipe(createWriteStream(`${file}.part`)));
+      renameSync(`${file}.part`, file);
+    }
+    const { data, info } = await sharp(file, { limitInputPixels: false }).extract({ left: W - 539994, top, width: wide, height: high }).raw({ depth: "float" }).toBuffer({ resolveWithObject: true });
+    const v = new Float32Array(data.buffer, data.byteOffset, data.length / 4);
+    for (let r = 0; r < high; r++) for (let c = 0; c < wide; c++) { const h = v[(r * wide + c) * info.channels]; if (h > -100) up[(N - north + top + r) * wide + c] = h; }
+  }
+  return (x, y) => { const [e, n] = toUtm(LAT + y / METERS, LON + x / KX, 10), v = up[(N - 1 - floor(n)) * wide + floor(e) - W]; return Number.isNaN(v) ? undefined : v; };
+}
+
+/** The road's own height at a spot on it: the middle one of the survey's heights around, so a car or a sign in the scan doesn't count. */
+export const roadHeight = (ground, [x, y]) => { const near = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) near.push(ground(x + i, y + j)); return near.filter((v) => v !== undefined).sort((a, b) => a - b)[floor(near.length / 2)]; };
+const nearest = ([x, y], l) => l.slice(1).map((b, i) => { const a = l[i], dx = b[0] - a[0], dy = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))), p = [a[0] + dx * t, a[1] + dy * t]; return { p, far: hypot(x - p[0], y - p[1]) }; }).reduce((a, b) => (b.far < a.far ? b : a));
+
+/** One tube, from the spot where the pavement ends in the south to the one in the north. */
+export function tube(south, north) {
+  const [a, b] = [at(south), at(north)], long = hypot(b[0] - a[0], b[1] - a[1]), way = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+  /** How far a spot is along the tube, and to its right. */
+  const along = ([x, y]) => (x - a[0]) * way[0] + (y - a[1]) * way[1], aside = ([x, y]) => (x - a[0]) * way[1] - (y - a[1]) * way[0];
+  /** The map's own roads up to each end, from west to east, with the spot where each meets it. */
+  const ends = [[a, -1], [b, 1]].map(([p, out]) => scene.roads.map((r, i) => ({ i, line: Array.from({ length: (r.length - 1) / 2 }, (_, k) => [r[1 + k * 2] / 2, r[2 + k * 2] / 2]) })).filter(({ line: l }) => l.some((q) => hypot(q[0] - p[0], q[1] - p[1]) < 6) && l.some((q) => (along(q) - along(p)) * out > 60)).map(({ i, line: l }) => ({ i, line: l, end: hypot(l[0][0] - p[0], l[0][1] - p[1]) < 6 ? l[0] : l.at(-1) })).sort((p, q) => p.end[0] - q.end[0]));
+  if (!ends[0].length || ends[0].length !== ends[1].length) throw new Error("The map no longer has the same roads at each end of the tunnel.");
+  return { a, b, long, way, along, aside, ends, south: latlon(a), north: latlon(b) };
+}
+
+/**
+ * The survey's ground, with the road up to the openings as even as the road itself. `half` is how far that reaches from the middle of each of the map's roads.
+ * The heights are 4 m apart, so it has to be 4 m more than half the road, or a bank climbs over its edge. For the same reason the hill behind a front begins one square later.
+ * `clear` is how far from an opening the survey still has the road itself. Nearer than that, it climbs to the ground above, so the road goes on from there at the tunnel's own grade.
+ */
+export const evened = (ground, tubes, half, clear = 0, grades = []) => (x, y) => {
+  let best = { far: Infinity };
+  for (const [n, t] of tubes.entries()) {
+    const s = t.along([x, y]);
+    if (s > 6.5 && s < t.long - 6.5) continue;
+    // Beside a front, the road counts as going straight on into the hill.
+    const past = s < t.long / 2 ? max(0, s) : min(0, s - t.long), q = [x - t.way[0] * past, y - t.way[1] * past];
+    for (const { line } of t.ends.flat()) { const c = nearest(q, line); if (c.far < best.far) best = { ...c, t, grade: grades[n] ?? 0 }; }
+  }
+  if (best.far >= half) return ground(x, y);
+  const { t, p, grade } = best, s = t.along(p), more = s < t.long / 2 ? max(0, s + clear) : min(0, s - t.long - clear);
+  return roadHeight(ground, [p[0] - t.way[0] * more, p[1] - t.way[1] * more]) + grade * more;
+};
+
+/** Cuts the ground around `spots`, each [latitude, longitude, meters], into finer squares, beside the ones that are there. Only once: they also move the corners that they share with the ordinary squares, so a second reading would choose others. */
+export async function putGround(spots, read) {
+  const { fine, ...plain } = scene.hills, { half, across } = plain, cell = (2 * half) / (across - 1), list = (f) => { let k = 0, up = 0; return (f?.squares ?? []).map((s, n) => [(k += s), f.steps.slice(n * f.across ** 2, (n + 1) * f.across ** 2).map((v) => (up += v))]); }, had = list(fine);
+  if (had.some(([k]) => { const [x, y] = [((k % across) + 0.5) * cell - half, half - (floor(k / across) + 0.5) * cell]; return spots.some(([lat, lon, r]) => { const p = at([lat, lon]); return hypot(p[0] - x, p[1] - y) <= r; }); })) return;
+  const now = await finerGround(plain, center, spots, ([lat, lon]) => { const [x0, y0] = at([lat, lon]); return (x, y) => read(x0 + x, y0 + y); }), all = [...had, ...list(now.fine)].sort((p, q) => p[0] - q[0]);
+  let square = 0, last = 0;
+  scene.hills = { ...now, fine: { across: now.fine.across, squares: all.map(([k]) => { const s = k - square; square = k; return s; }), steps: all.flatMap(([, up]) => up.map((v) => { const s = v - last; last = v; return s; })) } };
+}
+
+/** Lays each road through the hill, `wide` meters wide, on an even grade from one end to the other. */
+export function putRoads({ ends: [south, north], along, long }, wide, from, to) {
+  south.forEach((_, side) => {
+    const [a, b] = side ? [south[side].end, north[side].end] : [north[side].end, south[side].end], deck = [wide], parts = round(long / 40);
+    for (let i = 0; i <= parts; i++) { const p = [a[0] + ((b[0] - a[0]) * i) / parts, a[1] + ((b[1] - a[1]) * i) / parts]; deck.push(round(p[0] * 2), round(p[1] * 2), round((from + ((to - from) * along(p)) / long + 0.1) * 20) / 10); }
+    const old = scene.decks.findIndex((d) => d[1] === deck[1] && d[2] === deck[2] && d.at(-3) === deck.at(-3) && d.at(-2) === deck.at(-2)), k = old < 0 ? scene.decks.length : old;
+    scene.decks[k] = deck;
+    // `oneWay` only lists roads of 9 m and wider, which have cars.
+    if (wide >= 9 && !scene.oneWay.decks.includes(k)) scene.oneWay.decks.push(k);
+  });
+}
+
+/** The map draws every freeway 16 m wide. Where it has fewer lanes, that would climb both walls of the cutting. */
+export function narrow({ ends }, wide) {
+  for (const { i } of ends.flat()) scene.roads[i][0] = wide;
+  scene.oneWay.roads = scene.oneWay.roads.filter((i) => scene.roads[i][0] >= 9);
+}
+
+/** Collects a model's faces. A point is [across, up, along] in meters from the south end of a tube, in the direction of traffic going north. */
+export function shape({ way }) {
+  const corners = [], colors = new Map();
+  let last = [0, 0, 0];
+  const point = ([across, up, on]) => { const now = [across * way[1] + on * way[0], up, on * way[1] - across * way[0]].map((v) => round(v * 10)); corners.push(...now.map((v, i) => v - last[i])); last = now; return corners.length / 3 - 1; };
+  const faces = (color, kind = "plain") => { const key = `${color} ${kind}`; if (!colors.has(key)) colors.set(key, [color, kind]); return colors.get(key); };
+  return {
+    /** Four corners that a viewer in front of them sees counterclockwise. */
+    quad(color, points, kind) { const [a, b, c, d] = points.map(point); faces(color, kind).push(a, b, c, a, c, d); },
+    corners, faces: () => [...colors.values()],
+  };
+}
+
+/** Puts a shape on the map, and names it after the way on OpenStreetMap that it stands for. */
+export function putModel(id, name, building, spot, { corners, faces }, notes, page = name) {
+  const model = { id, name, building, by: "andyszy", at: spot, source: "https://www.usgs.gov/3d-elevation-program", license: "CC0-1.0", open: true, notes, corners, faces: faces() };
+  mkdirSync(`${folder}models`, { recursive: true });
+  writeFileSync(`${folder}models/${id}.json`, `${JSON.stringify(model)}\n`);
+  scene = addToScene(scene, model, center);
+  const facts = readFileSync(`${folder}facts.json`, "utf8");
+  if (!JSON.parse(facts)[building]) writeFileSync(`${folder}facts.json`, facts.replace(/\n\}\s*$/, () => `,\n"${building}":${JSON.stringify({ name: page })}\n}\n`));
+}
+
+/** Writes the map, and each tunnel in place.json in place of the one that begins at the same spot. */
+export function save(tunnels) {
+  writeFileSync(`${folder}scene.json`, JSON.stringify(scene));
+  const text = readFileSync(`${folder}place.json`, "utf8"), own = tunnels.map((t) => JSON.stringify(t.from.slice(0, 2))), rest = (JSON.parse(text).tunnels ?? []).filter((t) => !own.includes(JSON.stringify(t.from.slice(0, 2))));
+  const all = [...rest, ...tunnels].sort((a, b) => a.from[0] - b.from[0] || a.from[1] - b.from[1]).map((t) => `    ${JSON.stringify(t)}`).join(",\n");
+  writeFileSync(`${folder}place.json`, text.replace(/ {2}"tunnels": \[\n[^]*?\n {2}\],\n/, "").replace('  "sources": [', () => `  "tunnels": [\n${all}\n  ],\n  "sources": [`));
+}
+export const meters = (v) => round(v * 100) / 100;
