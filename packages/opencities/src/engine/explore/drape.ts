@@ -65,7 +65,10 @@ export function* drape({ position, index }: { position: number[]; index: number[
     const A = a * 3, B = b * 3, C = c * 3;
     return Math.abs(u * (position[A + 1] - lift(a)) + v * (position[B + 1] - lift(b)) + w * (position[C + 1] - lift(c)) - plain(u * position[A] + v * position[B] + w * position[C], u * position[A + 2] + v * position[B + 2] + w * position[C + 2])) > NEAR;
   };
+  const wide = (at: number[], a: number, b: number, c: number) => Math.max(at[a], at[b], at[c]) - Math.min(at[a], at[b], at[c]) > 1;
   const bends = (a: number, b: number, c: number) => {
+    // A paved square can span many folds, and looking at a few spots would miss some.
+    if (wide(east, a, b, c) || wide(south, a, b, c)) return true;
     for (let t = 0.25; t < 0.9; t += 0.25) if (off(a, b, c, t, 1 - t, 0) || off(a, b, c, 0, t, 1 - t) || off(a, b, c, 1 - t, 0, t)) return true;
     return off(a, b, c, 1 / 3, 1 / 3, 1 / 3);
   };

@@ -55,7 +55,8 @@ for (const [name, height, fine] of [["plain", bumpy], ["gentle", (x, z) => bumpy
 });
 
 test("paving on an even slope stays as it is", () => {
-  const ground = groundOf(hills((x, z) => x * 2 + z)), layer = strip(ground);
+  const ground = groundOf(hills((x, z) => x * 2 + z)), at = [[-28, -33], [-15, -31], [-28, -29], [-15, -27]];
+  const layer = { position: at.flatMap(([x, z]) => [x, ground(x, z) + 0.03, z]), index: [0, 1, 2, 1, 3, 2] };
   lay(layer, [], ground.folds);
   assert.deepEqual(layer.index, [0, 1, 2, 1, 3, 2]);
 });
@@ -70,4 +71,14 @@ test("pieces keep the order of their triangles, because a later street covers an
   const order = layer.index.map((i) => layer.mark[i]);
   assert.ok(order.length > 24);
   assert.deepEqual(order, order.toSorted((a, b) => a - b));
+});
+
+test("a wide square follows every bump under it", () => {
+  // One bump, far from the middle of the square and of its sides.
+  const ground = groundOf(hills((x, z) => (x === 2 && z === 7 ? 3 : 0))), at = [[-90, -90], [90, -90], [90, 90], [-90, 90]];
+  const layer = { position: at.flatMap(([x, z]) => [x, ground(x, z) + 0.03, z]), index: [0, 2, 1, 0, 3, 2] };
+  lay(layer, [], ground.folds);
+  const all = triangles(layer), high = Math.max(...all.flat().map(([, y]) => y));
+  assert.ok(Math.abs(high - 3.03) < 1e-9, `${high}`);
+  for (const three of all) for (const [x, y, z] of three) assert.ok(Math.abs(y - ground(x, z) - 0.03) < 1e-9);
 });
