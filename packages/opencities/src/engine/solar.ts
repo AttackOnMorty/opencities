@@ -17,7 +17,9 @@ const vertex = /* glsl */ `
     // Between rows on a flat roof lies a narrow gap. From far away the rows grow together, or they would flicker.
     vFill = aTurn.w * smoothstep(160.0, 520.0, away);
     float up = mix(aSize.y, 1.42, vFill), t = aTurn.y * (1.0 - vFill), s = sin(aTurn.x), c = cos(aTurn.x);
-    vec3 u = vec3(c, 0.0, s), v = vec3(-s * cos(t), sin(t), c * cos(t)), n = vec3(s * sin(t), cos(t), -c * sin(t)), at = position * vec3(aSize.x, mix(0.045, aSize.x, steel), up);
+    vec3 u = vec3(c, 0.0, s), v = vec3(-s * cos(t), sin(t), c * cos(t)), n = vec3(s * sin(t), cos(t), -c * sin(t)), at = position * vec3(aSize.x, aSize.x, up);
+    // A sheet is 4.5 cm thick, and flat from farther away, where its edges would only flicker.
+    if (steel < 0.5) at.y = 0.0225 - (0.5 - position.y) * 0.045 * (1.0 - smoothstep(60.0, 200.0, away));
     vPos = aAt + u * at.x + n * at.y + v * at.z;
     vN = u * normal.x + n * normal.y + v * normal.z;
     vOn = (position.xz + 0.5) * aSize.zw;
@@ -38,7 +40,8 @@ const fragment = /* glsl */ `
   void main() {
     vec3 n = normalize(vN), eye = normalize(cameraPosition - vPos), c; float glass = 0.0;
     if (vKind > 1.5) c = vec3(0.60, 0.62, 0.63);
-    else if (vTop < 0.5) c = vTop < -0.5 ? vec3(0.42, 0.43, 0.44) : mix(vec3(0.09), vec3(0.55, 0.57, 0.58), step(0.5, vKind));
+    else if (vTop > 0.5 && !gl_FrontFacing) c = vec3(0.42, 0.43, 0.44);
+    else if (vTop < 0.5) c = mix(vec3(0.09), vec3(0.55, 0.57, 0.58), step(0.5, vKind));
     else {
       // Black panels have black frames. Blue ones have frames of bare metal, and pale lines between their cells.
       bool blue = vKind > 0.5;
@@ -69,10 +72,10 @@ const fragment = /* glsl */ `
 /** Rows on a flat roof, which grow together from far away. */
 const filled = (s: Sheet) => (s.kind !== KIND.steel && s.rows === 1 && s.up < 1.1 && Math.abs(s.tilt - Math.PI / 18) < 0.002 ? 1 : 0);
 
-/** A box with its top first, so that the rest can be left out. */
+/** A box with its top first, so that the rest can be left out. It has no underside: that lies so close to the top that the two flicker from afar, so from below people see the back of the top. */
 function shape() {
   const box = new THREE.BoxGeometry(1, 1, 1), all = Array.from(box.index!.array);
-  return box.setIndex([...all.slice(12, 18), ...all.slice(0, 12), ...all.slice(18)]);
+  return box.setIndex([...all.slice(12, 18), ...all.slice(0, 12), ...all.slice(24)]);
 }
 
 /** Builds all panels. Where the map comes in squares, `has` says which of them are up. */
@@ -93,7 +96,7 @@ export function buildSolar(data: SolarFile, skin: Skin, bySquare = false) {
     g.boundingSphere = bounds.expandByScalar(40).getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(g, paint);
     const { center, radius } = g.boundingSphere!;
-    mesh.onBeforeRender = (_renderer, _scene, camera) => g.setDrawRange(0, camera.position.distanceTo(center) - radius > FLAT ? 6 : 36);
+    mesh.onBeforeRender = (_renderer, _scene, camera) => g.setDrawRange(0, camera.position.distanceTo(center) - radius > FLAT ? 6 : box.index!.count);
     mesh.renderOrder = 11; meshes.push({ key, mesh }); group.add(mesh);
   }
   return {
