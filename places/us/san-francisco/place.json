@@ -102,6 +102,7 @@
       "license": "Open Data Commons Public Domain Dedication and License",
       "url": "https://data.sf.gov/d/tkzw-k3nq",
       "used": "Species of street trees"
-    }
+    },
+    {"name":"andyszy","license":"MIT","url":"https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/castro-rainbow-crosswalks.mjs","used":"Rainbow crosswalks at Castro and 18th Street"}
   ]
 }
