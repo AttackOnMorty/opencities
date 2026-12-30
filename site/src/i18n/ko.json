@@ -613,7 +613,7 @@
   "dev.decisions": "결정",
   "dev.decisions.about": "관리자의 결정을 기다리는 pull request입니다. 보류 중인 것, 자동 리뷰가 사람에게 맡긴 것, 관리자의 에이전트가 카드를 쓴 것이 있습니다. 각각 선택한 다음, 결정을 복사해 자신의 에이전트에 붙여 넣으세요.",
   "dev.decisions.private": "이 페이지에서는 아무것도 전송되지 않습니다. 선택과 메모는 이 브라우저에 남으므로 새로고침해도 유지되며, 복사하거나 지울 때까지 보관됩니다.",
-  "dev.decisions.trusted": "카드는 “Who can merge”에 있는 사람이 쓴 것만 인정됩니다: {people}. Claude의 카드는 따로 표시되며 제안일 뿐입니다.",
+  "dev.decisions.trusted": "카드는 pull request를 요약하고 어떻게 할지 추천합니다. 여기에는 관리자와 Claude가 쓴 카드만 표시됩니다.",
   "dev.decisions.format": "<a>에이전트가 카드를 쓰는 방법</a>.",
   "dev.decisions.token": "이 사이트 사본에는 결정 페이지에 필요한 GitHub 토큰이 없습니다.",
   "dev.decisions.group.decide": "결정할 것",

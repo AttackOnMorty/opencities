@@ -613,7 +613,7 @@
   "dev.decisions": "Keputusan",
   "dev.decisions.about": "Pull request yang menunggu keputusan pengelola: yang ditahan, yang diserahkan tinjauan otomatis kepada manusia, dan yang dibuatkan kartu oleh agen milik pengelola. Pilih untuk masing-masing, lalu salin keputusanmu dan tempel ke agenmu sendiri.",
   "dev.decisions.private": "Tidak ada yang dikirim dari halaman ini. Pilihan dan catatanmu tetap di browser ini, jadi tidak hilang saat dimuat ulang, sampai kamu menyalinnya atau melupakannya.",
-  "dev.decisions.trusted": "Kartu hanya dihitung jika ditulis oleh seseorang dalam “Who can merge”: {people}. Kartu dari Claude diberi tanda dan hanya berupa saran.",
+  "dev.decisions.trusted": "Kartu merangkum sebuah pull request dan menyarankan apa yang sebaiknya dilakukan. Di sini hanya tampil kartu dari pengelola dan Claude.",
   "dev.decisions.format": "<a>Cara agen menulis kartu</a>.",
   "dev.decisions.token": "Salinan situs ini tidak punya token GitHub, yang dibutuhkan halaman keputusan.",
   "dev.decisions.group.decide": "Perlu diputuskan",
