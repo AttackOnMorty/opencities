@@ -124,7 +124,9 @@ export async function addFootpaths(folder, say, { read } = {}) {
   const dLat = place.reach / 111320, dLon = dLat / Math.cos((lat * Math.PI) / 180), box = [lat - dLat, lon - dLon, lat + dLat, lon + dLon];
   const rowsOf = read ?? (async (kind) => { const rows = [], line = kind === "transportation/segment"; await overtureRows(kind, line ? "footpaths" : "squares", box, line ? COLUMNS : SQUARES, (r) => { if ((line ? PATHS : /^pedestrian$/).test(r.class)) rows.push(r); }, say); return rows; });
   const [lines, areas] = [await rowsOf("transportation/segment", box), await rowsOf("base/land_use", box)];
-  const paths = pathsFrom(lines, place, scene.roads, drawn), squares = squaresFrom(areas, place, drawn);
+  const squares = squaresFrom(areas, place, drawn);
+  // The outline of a square is often among the paths too.
+  const paths = pathsFrom(lines, place, scene.roads, new Set([...drawn, ...squares.map(([id]) => id.split("-")[0])]));
   if (!paths.length && !squares.length) { if (existsSync(file)) rmSync(file); return say(`Footpaths: the map has none in ${place.name}.`); }
   const list = (l) => l.map((p) => JSON.stringify(p)).join(",\n");
   writeFileSync(file, `{"source":"${FROM.source}","license":"${FROM.license}","read":"${new Date().toISOString().slice(0, 10)}","paths":[\n${list(paths)}\n],"squares":[\n${list(squares)}\n]}\n`);

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { kindOf, pathsFrom, squaresFrom } from "../src/builder/footpaths.mjs";
+import { addFootpaths, kindOf, pathsFrom, squaresFrom } from "../src/builder/footpaths.mjs";
 import { project } from "../src/builder/geo.mjs";
 import { checkFootpaths } from "../src/check.mjs";
 import { cellsOf, layCell, walkingIn } from "../src/engine/footpaths.ts";
@@ -67,4 +70,13 @@ test("only a file from the command passes the check", () => {
   assert.equal(checkFootpaths(fileOf([...paths, ...paths]), place).length, 1);
   assert.equal(checkFootpaths(fileOf([["w2", "lava", paths[0][2], 2]]), place).length, 1);
   assert.equal(checkFootpaths(fileOf([["w2", "dirt", [1e6, 1e6, 5, 5], 2]]), place).length, 1);
+});
+test("a square whose outline is among the paths too is drawn once, and what a model draws isn't drawn", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "footpaths-")), ring = [[-30, -30], [30, -30], [30, 30], [-30, 30], [-30, -30]], square = (id, by) => ({ class: "pedestrian", sources: [{ dataset: "OpenStreetMap", record_id: `${id}@1` }], geometry: { type: "Polygon", coordinates: [ring.map(([x, y]) => spot([x + by, y]))] } });
+  writeFileSync(join(folder, "place.json"), JSON.stringify({ ...place, name: "Here" }));
+  writeFileSync(join(folder, "scene.json"), JSON.stringify({ roads: [], models: [{ id: "gate", building: "w9" }] }));
+  await addFootpaths(folder, () => {}, { read: async (kind) => (kind === "base/land_use" ? [square("w7", 0), square("w9", 200)] : [row("w7", ring, { class: "pedestrian" }), row("w8", [[-90, 0], [-40, 0]])]) });
+  const made = JSON.parse(readFileSync(join(folder, "footpaths.json"), "utf8"));
+  assert.deepEqual([made.paths, made.squares].map((l) => l.map((p) => p[0])), [["w8"], ["w7"]]);
+  assert.deepEqual(checkFootpaths(made, place), []);
 });
