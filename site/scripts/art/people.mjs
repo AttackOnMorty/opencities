@@ -1,5 +1,5 @@
 // node --experimental-transform-types site/scripts/art/people.mjs PATH_TO_JETPACK_CITY
-// See public/drive/people-LICENSE.txt for the revision and the two MIT notices.
+// See public/people-LICENSE.txt for the revision and the two MIT notices.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";

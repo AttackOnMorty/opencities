@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { companions } from "./companions.ts";
 
-// Adapted from Jetpack City's people.ts. See site/public/drive/people-LICENSE.txt.
+// Adapted from Jetpack City's people.ts. See site/public/people-LICENSE.txt.
 export const LIMIT = 16;
 /** Closer than this many meters, people get the finer of their two meshes. */
 const NEAR = 17;
