@@ -20,6 +20,8 @@
 - **After a conflict in `scene.json`, `facts.json` or `trees.bin`,** take main's files and run it again.
 - **A wall beside a road cut needs finer ground.** The map's 20 m grid drew the freeway's bank as a slope across the campus, 6 m too high at the wall. With `hills.fine` the ground follows the scan every 2.5 m. The drop itself lies behind the drawn wall, under a slab, so its steps don't show.
 - **Draw a raised floor as part of the model, over level ground.** The lanai, its ramp and the slab at the door stand 0.4 to 0.7 m over the parking lot in the scan. Laid on the ground they came out as a wavy slope. Pulses that slip in under the eaves show such a floor and its rail.
+- **Rails and fences stop people only if the light version has them too.** An outline in `houses` alone does nothing. `addRails` puts a plain strip there for each, 0.8 m thick, over an outline of 0.5 m.
+- **Steps that people climb are a floor with flat stretches,** and each rise between them needs 0.1 m, or rounding joins its two ends.
 - **Average the ground under thin paving.** The scan's noise of a few centimeters came through asphalt that lies 5 cm over it.
 - **OpenStreetMap's outlines lie 3.5 m west of the scan here.** The model is measured in the scan and moved to the outlines, so it fits its neighbors and the streets.
 - OpenStreetMap calls the hall next door The Cole Academy, a school that has left. The script takes that name out.

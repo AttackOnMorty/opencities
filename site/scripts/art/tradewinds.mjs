@@ -252,7 +252,7 @@ function schoolhouse(d, simple) {
   for (let y = 55.48; y < 56.1; y += 0.1) d.bar(DARKRED, G(c - 0.4, y), G(c + 0.4, y), 0.03, 0.05);
   d.bar(WHITE, G(0, 55.05), G(W.long, 55.05), 0.05, 0.16); k.block(WHITE, W, W.long - 0.14, W.long, floor0, eave, 0, 0.04); k.block(WHITE, W, 0, 0.14, floor0, eave, 0, 0.04);
   // The deck and the ramp in front.
-  d.box("paint #bdb8ac", ww + 0.4, 30.6, -6.2, ws, base + 0.8, 52.05); pickets(d, side([ww + 0.4, ws], [ww + 0.4, -6.2]), 52.05, 0.95); pickets(d, side([ww + 0.4, -6.2], [30.6, -6.2]), 52.05, 0.95);
+  d.box("paint #bdb8ac", ww + 0.4, 30.6, -6.2, ws, base + 0.8, 52.05); pickets(d, side([ww + 0.4, ws], [ww + 0.4, -6.2]), 52.05, 0.95); pickets(d, side([ww + 0.4, -6.2], [30.6, -6.2]), 52.05, 0.95); pickets(d, side([30.6, -6.2], [30.6, -4.7]), 52.05, 0.95);
   const ramp = [[30.6, -4.7, 52.05], [30.6, ws - 0.1, 52.05], [35, ws - 0.1, ground(35, ws) + 0.08], [35, -4.7, ground(35, -4.7) + 0.08]]; d.roof("concrete #a9a59b", ...ramp); d.bar(WHITE, [30.6, -4.7, 53], [35, -4.7, ground(35, -4.7) + 1], 0.08); for (let i = 0; i <= 4; i++) { const u = 30.6 + i * 1.1, y = 52.05 + ((ground(35, -4.7) + 0.08 - 52.05) * i) / 4; d.bar(WHITE, [u, -4.7, y - 0.6], [u, -4.7, y + 0.95], 0.08); }
 }
 /** A white rail on thin posts. */
@@ -356,24 +356,52 @@ function draw(simple) {
 }
 
 // ---------------------------------------------------------------- on the map
+/** Half as thick as a rail or a fence is for whoever runs into it. Its shape in the light version is a little thicker, because both are rounded and the map looks for its top 0.4 m past the edge. */
+const THICK = 0.25, SHAPE = 0.4;
+const strip = ([a, b], [c, e], w = THICK) => { const l = hypot(c - a, e - b), x = (-(e - b) / l) * w, y = ((c - a) / l) * w; return [[a - x, b - y], [c - x, e - y], [c + x, e + y], [a + x, b + y]]; };
+/** Every rail and fence: whose it is, its two ends, its top there and its color from far away. */
+const RAILS = (() => {
+  const { w, e, so, n, up, ramp } = LANAI, white = "#eceae3", wires = "#a3a49c", over = (tall) => ([u, v]) => ground(u, v) + tall, level = (y) => () => y, rail = (building, color, a, b, top) => ({ building, color, a, b, top });
+  return [
+    ...[[[e, n], [w, n]], [[w, ramp.so], [w, so]], [[w, so], [e, so]]].map((q) => rail(SCHOOL, white, ...q, level(up + 1.05))),
+    ...[[[23.6, -3.35], [23.6, -6.2]], [[23.6, -6.2], [30.6, -6.2]], [[30.6, -6.2], [30.6, -4.7]]].map((q) => rail(SCHOOLHOUSE, white, ...q, level(53))),
+    rail(SCHOOLHOUSE, white, [30.6, -4.7], [35, -4.7], ([u, v]) => (u < 31 ? 53 : ground(u, v) + 1)),
+    ...FENCES.map((f) => rail(SCHOOL, white, f.from, f.to, over(f.rock + 0.08 + f.tall))), ...WIRES.map((q) => rail(SCHOOL, wires, ...q, over(2.1))),
+    rail(SCHOOL, wires, [-50.9, -9.25], [-50.9, -8.4], level(51)), rail(SCHOOL, white, [-57.4, -9.75], [-55.6, -9.75], level(50.45)), rail(SCHOOL, "#466430", [-58, -13.33], [-53.2, -13.33], over(1.25)),
+  ];
+})();
+/** Adds the rails and fences to the light version, which is what people bump into. Making a shape lighter flattens anything this thin, so they go in afterward. */
+function addRails(model) {
+  const last = [0, 0, 0], [e0, n0] = half(0, 0), put = ([u, y, v]) => { const [e, n] = half(u, v); [(e - e0) * 5, (y - zero) * 10, (n - n0) * 5].forEach((x, k) => { model.corners.push(round(x) - last[k]); last[k] = round(x); }); };
+  model.corners.forEach((d, i) => { last[i % 3] += d; });
+  for (const color of new Set(RAILS.map((q) => q.color))) {
+    const faces = [color, "plain"];
+    for (const { a, b, top } of RAILS.filter((q) => q.color === color)) for (let l = hypot(b[0] - a[0], b[1] - a[1]), n = ceil(l / 4), i = 0; i < n; i++) {
+      const [p, q] = [i, i + 1].map((j) => [0, 1].map((k) => a[k] + ((b[k] - a[k]) * j) / n)), r = strip(p, q, SHAPE), high = [p, q, q, p].map(top), first = model.corners.length / 3;
+      r.forEach((c) => put([c[0], ground(...c) - 0.3, c[1]])); r.forEach((c, j) => put([c[0], high[j], c[1]]));
+      for (const [g, h, j, k] of [[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) faces.push(...[g, h, j, g, j, k].map((x) => x + first));
+    }
+    model.faces.push(faces);
+  }
+}
 /** What stops people: each building, the walls and the fences. */
 function outlines() {
-  const ring = (building, r) => ({ building, outline: r.map((q) => spot(...q)) }), strip = ([a, b], [c, e], w = 0.25) => { const l = hypot(c - a, e - b), x = (-(e - b) / l) * w, y = ((c - a) / l) * w; return [[a - x, b - y], [c - x, e - y], [c + x, e + y], [a + x, b + y]]; };
+  const ring = (building, r) => ({ building, outline: r.map((q) => spot(...q)) });
   return [
     ring(SCHOOL, box(-50, -18.3, -20.9, -4.4)), ring(HALL, [[-60.6, -9.25], [-49, -9.25], [-49, 32.4], [-54.6, 32.4], [-54.6, 31.8], [-69.2, 31.8], [-69.2, 24.7], [-60.6, 24.7]]),
     ring(SCHOOLHOUSE, [[21.1, -0.6], [23.2, -0.6], [23.2, -3.35], [33.6, -3.35], [33.6, -0.6], [35.8, -0.6], [35.8, 7.7], [21.1, 7.7]]), ring(SCHOOL, box(21.05, 24.7, -12.4, -6.8)), ring(SCHOOLHOUSE, box(21.1, 23.2, -3.45, -0.6)),
-    ...[[[23.6, -3.35], [23.6, -6.2]], [[23.6, -6.2], [30.6, -6.2]], [[30.6, -6.2], [30.6, -4.7]], [[30.6, -4.7], [35, -4.7]]].map((q) => ring(SCHOOLHOUSE, strip(...q, 0.12))),
     ring(SCHOOL, strip([WALL.u0, WALL.v - 0.2], [WALL.u1, WALL.v - 0.2])), ring(SCHOOL, strip([WALL.u1 + 0.2, WALL.v], [WALL.u1 + 0.2, WALL.end])),
-    ...[[[LANAI.e, LANAI.n], [LANAI.w, LANAI.n]], [[LANAI.w, LANAI.ramp.so], [LANAI.w, LANAI.so]], [[LANAI.w, LANAI.so], [LANAI.e, LANAI.so]]].map((q) => ring(SCHOOL, strip(...q, 0.12))),
-    ...FENCES.map((f) => ring(SCHOOL, strip(f.from, f.to))), ...WIRES.map(([a, b]) => ring(SCHOOL, strip(a, b))),
+    ...RAILS.map((q) => ring(q.building, strip(q.a, q.b))),
   ];
 }
 /** The deck in front of the schoolhouse, the lanai and their ramps, and the way to the entrance, for people who walk there. */
 function floors() {
   const line = [[36, -3.1, ground(36, -3.1)], [35, -3.1, ground(35, -3.1) + 0.08], [30.6, -3.1, 52.05], [29.4, -4.3, 52.05], [25, -4.3, 52.05]];
-  const { w, e, so, n, up, ramp } = LANAI, v = (ramp.so + ramp.n) / 2, u = (w + e) / 2, x = ENTRY, walk = (x.so + x.mid) / 2, slab = (x.mid + x.n) / 2;
+  const { w, e, so, n, up, ramp } = LANAI, v = (ramp.so + ramp.n) / 2, u = (w + e) / 2, old = (so + ramp.so) / 2, x = ENTRY, walk = (x.so + x.mid) / 2, slab = (x.mid + x.n) / 2;
   return [
     [2, line], [2, [[ramp.w - 0.8, v, ground(ramp.w - 0.8, v)], [ramp.w, v, ground(ramp.w, v) + 0.09], [w, v, up], [e, v, up]]], [2.6, [[u, n, up], [u, so, up]]],
+    // The old steps, flat with a short rise between them. A floor reaches 0.8 m past its width on both sides, and as far past its ends, so the first one starts under the ground.
+    [ramp.so - so - 1.8, [[w - 1.18, old, ground(w - 1.18, old) - 0.5], ...[3, 2, 1].flatMap((i) => [[w - 0.36 * i, old, up - 0.18 * i], [w - 0.36 * (i - 1) - 0.1, old, up - 0.18 * i]])]],
     [2, [[x.w, walk, x.low], [x.landing, walk, x.up], [e, walk, x.up]]], [2, [[x.w, slab, x.up], [e, slab, x.up]]], [2, [[x.landing + 0.8, n, x.up], [x.landing + 0.8, x.n, x.up]]],
   ].map(([wide, points]) => [wide, ...points.flatMap(([a, b, z]) => [...half(a, b).map((m) => round(m * 10) / 10), round(z * 200) / 100])]);
 }
@@ -401,7 +429,7 @@ const model = await addLandmark(folder, full, {
   notes: "Plans, roofs, fences and the freeway's wall are measured in the 2020 USGS laser scan. Colors, the front, the red schoolhouse, the cottage and the yard follow the photos on tradewinds.school/about/campus. Windows on the sides that no photo shows, and those of the hall next door, are typical ones.",
 }, console.log);
 rmSync(dir, { recursive: true });
-model.houses = outlines(); saveModel(folder, model);
+addRails(model); model.houses = outlines(); saveModel(folder, model);
 const now = addToScene(json("scene.json"), model, place.center), own = [half(30, -3), half(-53, -14)];
 save("scene.json", JSON.stringify({ ...now, floors: [...(now.floors ?? []).filter(([, x, y]) => own.every(([a, b]) => hypot(x - a, y - b) > 30)), ...floors()] }));
 // OpenStreetMap still calls the hall next door The Cole Academy, a school that has left.
