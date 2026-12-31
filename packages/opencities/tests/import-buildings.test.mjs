@@ -1,8 +1,8 @@
-// The scripts of the bring-in skill: other people's materials get our names, flags come off, and the search shows only what is new.
+// The scripts of the import-buildings skill: other people's materials get our names, flags come off, and the search shows only what is new.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { kindOf, rename } from "../../../.agents/skills/bring-in/materials.mjs";
-import { fresh, line, since } from "../../../.agents/skills/bring-in/search.mjs";
+import { kindOf, rename } from "../../../.agents/skills/import-buildings/materials.mjs";
+import { fresh, line, since } from "../../../.agents/skills/import-buildings/search.mjs";
 import { readGlb, surfaceOf } from "../src/builder/glb.mjs";
 
 /** A .glb with one triangle for each material, each in a mesh and a node of its own. */

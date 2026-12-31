@@ -1,5 +1,5 @@
 // Gets somebody else's openly licensed .glb ready for `npm run landmark`. Its shape and colors stay. Its materials get the names that pick our surfaces, and its flags come off, because the site never shows a country's.
-//   node .agents/skills/bring-in/materials.mjs in.glb out.glb [names.json]
+//   node .agents/skills/import-buildings/materials.mjs in.glb out.glb [names.json]
 // names.json decides by hand, by their name: { "facade_A": "brick", "cloth": null }. null leaves that part out.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -47,7 +47,7 @@ export function rename(b, own = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [, , from, to, names] = process.argv;
-  if (!from || !to) { console.error("node .agents/skills/bring-in/materials.mjs in.glb out.glb [names.json]"); process.exit(1); }
+  if (!from || !to) { console.error("node .agents/skills/import-buildings/materials.mjs in.glb out.glb [names.json]"); process.exit(1); }
   const { glb, said } = rename(readFileSync(from), names ? JSON.parse(readFileSync(names, "utf8")) : {});
   writeFileSync(to, glb);
   for (const [old, kind] of said) console.log(`${old || "(no name)"} -> ${kind ?? "left out"}`);

@@ -1,5 +1,5 @@
 // Lists GitHub projects that may have open 3D buildings and that you haven't seen yet. It only reads, and it contacts nobody.
-//   node .agents/skills/bring-in/search.mjs [--days 10] [--seen .cache/bring-in/seen.json] [--only 2]
+//   node .agents/skills/import-buildings/search.mjs [--days 10] [--seen .cache/import-buildings/seen.json] [--only 2]
 // The searches are in searches.txt. --only runs just the first few, to try it out. What it prints is added to the list of seen projects, so the next run shows only new ones.
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,7 +20,7 @@ export const line = (r) => `${r.full_name} | ${r.license?.spdx_id ?? "no license
 export const since = (last, days, now = Date.now()) => isoDay(last ? Date.parse(last) - 3 * DAY : now - days * DAY);
 
 async function main() {
-  const { values } = parseArgs({ options: { days: { type: "string", default: "3650" }, seen: { type: "string", default: ".cache/bring-in/seen.json" }, only: { type: "string" } } });
+  const { values } = parseArgs({ options: { days: { type: "string", default: "3650" }, seen: { type: "string", default: ".cache/import-buildings/seen.json" }, only: { type: "string" } } });
   const had = existsSync(values.seen) ? JSON.parse(readFileSync(values.seen, "utf8")) : { last: null, names: [] };
   const from = since(had.last, Number(values.days)), all = readFileSync(join(import.meta.dirname, "searches.txt"), "utf8").split("\n").map((q) => q.trim()).filter(Boolean), list = values.only ? all.slice(0, Number(values.only)) : all;
   const found = [], failed = [], call = promisify(execFile);
