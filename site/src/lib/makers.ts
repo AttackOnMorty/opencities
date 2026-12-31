@@ -1,10 +1,11 @@
 import type { Did } from "./contributors";
+import type { Listed } from "./brand.ts";
 import type { Works } from "./pull.ts";
 
 /** Someone who helped build a place: what they did, and their most detailed work by name. */
 export type Maker = { user: string; did: Did; names: string[] };
 /** Everyone who built one place, and whose shape each building has, by its map id. */
-export type Makers = { people: Maker[]; shapes: Record<string, string> };
+export type Makers = { people: Maker[]; shapes: Record<string, string>; /** The parts of this city with a map of their own, and who built each. They are credited there, never for the whole city. */ parts?: { id: string; name: string; names?: Listed["names"]; users: string[] }[] };
 
 const NAMES = 3, USER = /^[a-z\d][a-z\d-]{0,38}$/i;
 
