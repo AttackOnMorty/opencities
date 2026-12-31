@@ -49,4 +49,4 @@ export function homesFound(said, ids) {
 }
 
 /** Adds what the names said to the review's own answer. A name can only make a pass a doubt: whether somebody lives there is for a person to decide. */
-export const withHomes = (answer, found) => (found.length ? { ...answer, verdict: answer.verdict === "pass" ? "unsure" : answer.verdict, findings: [...found, ...answer.findings] } : answer);
+export const withHomes = (answer, found) => (found.length ? { ...answer, verdict: answer.verdict === "pass" ? "unsure" : answer.verdict, findings: [...found, ...answer.findings], ...(answer.card && { card: { ...answer.card, recommend: "Not yet", why: "Some new names may say who lives in a home. The author reads them first, and takes out those that do." } }) } : answer);

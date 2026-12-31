@@ -119,9 +119,14 @@ export function shorter(json) {
   if (twice(json)) throw new Error("It has the same key twice");
   return JSON.stringify(short(all));
 }
+/** The code that git gives to an empty file. */
+const EMPTY = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+/** Whether GitHub left out what is in a file. In a large pull request it says "0 changes" for the last files, new ones too, so that number proves nothing. For one that was deleted it does. */
+const leftOut = ({ patch, changes, status, sha }) => patch === undefined && sha !== EMPTY && (status !== "removed" || !!changes);
 /** What Claude reads of a file, after a note of ours where it needs one. GitHub leaves out the changes of a large one, and then `whole` is the new version of all of it. Undefined when there is nothing to read. */
-function shown({ filename, patch, changes, whole }) {
-  if (patch !== undefined || !changes) return theirs(patch ?? "");
+function shown(file) {
+  const { filename, patch, whole } = file;
+  if (!leftOut(file)) return theirs(patch ?? "");
   if (whole === undefined) return undefined;
   if (!filename.endsWith(".json")) return `(GitHub doesn't show what changed, so this is the whole new file)\n${theirs(whole)}`;
   try { return `(GitHub doesn't show what changed, so this is the whole new file, with long lists of numbers left out. Only our notes are in ⟦ ⟧)\n${theirs(shorter(whole))}`; } catch { return undefined; }
@@ -163,7 +168,7 @@ export function inParts(text, most = PART) {
     left = left.slice(at);
     before = `${head}${file ? `\n\n=== The rest of a file that began in the part before: its name, then what is in it\n${file.slice(0, 1000)}\n${inside ? "| " : ""}` : ""}`;
   }
-  return parts.map((part, i) => `=== Part ${i + 1} of ${parts.length} of this pull request. The others are read by themselves, so nothing is missing because you don't see it here\n${part}`);
+  return parts.map((part, i) => `=== Part ${i + 1} of ${parts.length} of this pull request. The others are read by themselves, so nothing is missing because you don't see it here. Whoever reads your answer doesn't know about parts, so never mention them, or a file that you don't see\n${part}`);
 }
 /** One answer from those of all parts. The strictest one speaks for all, so it passes only when every part does, and its findings come first. */
 export function together(answers) {
@@ -240,6 +245,10 @@ export function answerIn(text) {
 const CARD = "<!-- opencities:claude-card v1\n";
 /** At most `most` letters of a text. A longer one ends after a whole word, with three dots, so nobody reads half a word. */
 const endsAt = (text, most) => (text.length <= most ? text : `${text.slice(0, most - 1).replace(/\s+\S*$/u, "")}…`);
+/** What is true of every card: that Claude only reads, and that it reads in parts. Nobody can decide anything by it. */
+const ALWAYS_SO = [/^I (?:could|can|ca|did|have)(?: ?not|n['’]t) (?:open|run|see|view|look|walk|visit|test|check|verif|measure|confirm)/i, /\b(?:this|the other|another|other) parts? of (?:the|this) (?:diff|change|pull request)|\bin (?:the other|another) part\b/i];
+/** Claude's words without the sentences that are true of every card, or `none` when nothing else is left. */
+export const telling = (text, none) => text.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((s) => !ALWAYS_SO.some((x) => x.test(s))).join(" ").trim() || none;
 /**
  * Claude's card for /dev/queue, at the end of its comment, where GitHub doesn't show it. Empty when a part is missing: a card never changes or stops a review.
  * It names the commit and the review it belongs to. What Claude found and couldn't read comes from the review, not from more questions.
@@ -248,15 +257,15 @@ const endsAt = (text, most) => (text.length <= most ? text : `${text.slice(0, mo
 export function cardIn(answer, { unread, sha, review, number }) {
   const c = answer.card ?? {}, cut = (v, most) => endsAt(String(v).trim(), most);
   if (!["does", "risk", "why"].every((k) => typeof c[k] === "string" && c[k].trim())) return "";
-  const stopped = answer.verdict === "stop";
+  const stopped = answer.verdict === "stop", later = answer.verdict === "pass" ? ", for the author to correct now or later" : "";
   const card = {
     sha, review, summary: cut(c.does, 600),
-    evidence: [...(unread.length ? [cut(`Claude couldn't read ${unread.join(", ")}`, 300)] : []), ...answer.findings.slice(0, 5).map((f) => cut(`Claude found in ${f.file}: ${f.problem}`, 300))],
+    evidence: [...(unread.length ? [cut(`Claude couldn't read ${unread.join(", ")}`, 300)] : []), ...answer.findings.slice(0, 5).map((f) => cut(`Claude found in ${f.file}${later}: ${f.problem}`, 300))],
     questions: (Array.isArray(c.questions) ? c.questions : []).filter((q) => typeof q === "string" && q.trim()).slice(0, 3).map((q) => cut(q, 300)),
-    risk: cut(c.risk, 400), ...(typeof c.glance === "string" && c.glance.trim() && { glance: cut(c.glance.replace(/\s+/g, " "), 90) }),
+    risk: cut(telling(c.risk, "Claude saw none in the text."), 400), ...(typeof c.glance === "string" && c.glance.trim() && { glance: cut(c.glance.replace(/\s+/g, " "), 90) }),
     first: [stopped && "Go means that Claude is wrong here, so say why in a comment.", (stopped || unread.length) && `No train takes it, so a person merges it with npm run finish -- ${number}.`].filter(Boolean).join(" "),
     // It can't be for what it stopped or hasn't read in full.
-    recommendation: c.recommend === "Go" && (stopped || unread.length) ? "" : c.recommend, why: cut(c.why, 400), draft: typeof c.draft === "string" ? cut(c.draft, 800) : "",
+    recommendation: c.recommend === "Go" && (stopped || unread.length) ? "" : c.recommend, why: cut(telling(c.why, c.why), 400), draft: typeof c.draft === "string" ? cut(c.draft, 800) : "",
   };
   // These letters as codes, so no word of a pull request can end the hidden part, call anyone or name another pull request.
   return `${CARD}${JSON.stringify(card).replace(/[<>&@#`]/g, (x) => `\\u00${x.charCodeAt(0).toString(16)}`)}\n-->`;
@@ -459,7 +468,7 @@ const passed = (s, number) => s?.state === "success" && s.creator?.login === "gi
 /** The pull request as `textOf` writes it, from what `filesOf` listed. */
 async function textFor(pull, { files, all }, blob) {
   // As data only: the text is never run. A file that was deleted has nothing to read.
-  for (const f of files) if (f.patch === undefined && f.changes && f.status !== "removed" && !MADE.test(f.filename)) f.whole = await blob(f.sha).catch(() => undefined);
+  for (const f of files) if (leftOut(f) && f.status !== "removed" && !MADE.test(f.filename)) f.whole = await blob(f.sha).catch(() => undefined);
   const { text, unread } = textOf({ title: pull.title, body: pull.body, files });
   if (!all) unread.push("more files than GitHub lists");
   return { text, unread };
