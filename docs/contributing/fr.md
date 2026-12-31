@@ -7,14 +7,12 @@ Le plus simple est de laisser votre IA tout préparer. Copiez un prompt sur [ope
 ## Nos six principes
 
 1. **Ouverture.** N'ajoutez rien d'illégal ni de privé. N'ajoutez que ce que tout le monde peut utiliser : votre propre travail, ou des sources sous licence ouverte, en les citant. Ne copiez jamais Google, Apple ou d'autres cartes fermées. En cas de doute sur les droits, laissez-le de côté.
-   - **[Ne montrez jamais un pays](../../AGENTS.md#name-places-without-a-country)** sur le site : ni son nom, ni son code, ni son drapeau, ni sa frontière, seulement la ville et son État ou sa province.
+   - **[Ne montrez jamais un pays](../../AGENTS.md#name-places-without-a-country)** sur le site : ni son nom, ni son code, ni son drapeau, ni sa frontière, seulement la ville et son État ou sa province, ou [la ville dont le lieu fait partie](../../AGENTS.md#is-it-part-of-a-city).
 2. **Ça marche et ça ne casse rien.** Toutes les vérifications passent, la visite fonctionne et les autres lieux restent tels quels.
 3. **Rapidité.** Chaque lieu respecte nos [limites de vitesse](../../README.md#keep-every-place-fast), y compris sur un téléphone. Il n'a pas besoin d'être le plus rapide possible.
 4. **Fidélité au lieu réel.** Ne montrez rien de manifestement faux et ne trompez personne volontairement. Les petites erreurs ne sont pas graves, car on peut les corriger plus tard.
 5. **Simplicité.** Le changement ne surcharge pas l'écran.
 6. **Plaisir.** Une fois les cinq premiers respectés, offrez autant de plaisir que les sources disponibles le permettent : aux développeurs, et aux joueurs qui veulent simplement profiter du lieu, surtout en l'explorant avec un avatar.
-
-**N'ajoutez pas de musique, s'il vous plaît.** Le site n'en a pas.
 
 ## Ce que devient votre pull request
 
