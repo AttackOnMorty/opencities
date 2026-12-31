@@ -59,6 +59,15 @@ export const USUAL = {
   in: ["zigzag", "zigzag"],
   // Government price lists count sidewalks in these tiles, linked above.
   th: ["squares", "squares"],
+  // Guesses that no page here backs up. A likely kind is closer to the real place than the same slabs everywhere, so replace one as soon as you find a source (Andy, December 31, 2026).
+  at: ["asphalt", "asphalt"], ch: ["asphalt", "asphalt"], fi: ["asphalt", "asphalt"], hu: ["asphalt", "asphalt"], it: ["asphalt", "asphalt"], nz: ["asphalt", "asphalt"], sk: ["asphalt", "asphalt"],
+  au: ["concrete", "concrete"], bb: ["concrete", "concrete"], cu: ["concrete", "concrete"], ie: ["concrete", "concrete"], mf: ["concrete", "concrete"], mx: ["concrete", "concrete"], ph: ["concrete", "concrete"], sg: ["concrete", "concrete"], to: ["concrete", "concrete"],
+  be: ["tiles", "tiles"], de: ["tiles", "tiles"], eg: ["tiles", "tiles"], es: ["tiles", "tiles"], jo: ["tiles", "tiles"], ma: ["tiles", "tiles"], vn: ["tiles", "tiles"],
+  ae: ["blocks", "blocks"], cn: ["blocks", "blocks"], et: ["blocks", "blocks"], hk: ["blocks", "blocks"], id: ["blocks", "blocks"], il: ["blocks", "blocks"], iq: ["blocks", "blocks"], ir: ["blocks", "blocks"], kz: ["blocks", "blocks"], my: ["blocks", "blocks"], ng: ["blocks", "blocks"], qa: ["blocks", "blocks"], rw: ["blocks", "blocks"], tr: ["blocks", "blocks"], uz: ["blocks", "blocks"], za: ["blocks", "blocks"], ee: ["blocks", "blocks"], lt: ["blocks", "blocks"], lv: ["blocks", "blocks"],
+  np: ["zigzag", "zigzag"], pk: ["zigzag", "zigzag"],
+  cl: ["grooves", "grooves"],
+  br: ["mosaic", "mosaic"],
+  pl: ["tiles", "blocks"], se: ["tiles", "asphalt"],
 };
 
 /** What a place's wide streets and its other streets are paved with. `sidewalks` in place.json comes first.
