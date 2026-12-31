@@ -93,6 +93,7 @@
   "qualifies": "Yeouido has about 33,011 people.",
   "osm": "relation/3879672",
   "wikidata": "Q27336892",
+  "within": { "city": "Seoul", "wikidata": "Q8684", "source": "https://en.wikipedia.org/wiki/Yeouido", "checked": "2026-12-31" },
   "style": "city",
   "maintainers": [
     "andyszy"
