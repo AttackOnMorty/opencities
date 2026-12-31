@@ -25,12 +25,12 @@ const MIDDLE: [number, number] = [26, 0.6], HEIGHTS = heights(MIDDLE);
 const PassportIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f3c56b" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.500" y="2.500" width="15" height="19" rx="2.200" /><circle cx="12" cy="10" r="4" /><path d="M8 10h8M12 6c-2 2.400-2 5.600 0 8M12 6c2 2.400 2 5.600 0 8M9 18h6" /></svg>;
 
 /** The parts of a city that have a map of their own, under its picture. */
-function Parts({ parts, onPick, onHover }: { parts: Listed[]; onPick: (p: Listed) => void; onHover: (id: string | null) => void }) {
+function Parts({ parts, current, onPick, onHover }: { parts: Listed[]; current: string; onPick: (p: Listed) => void; onHover: (id: string | null) => void }) {
   const { t } = useText(), [all, setAll] = useState(false), few = all || parts.length <= FEW + 1 ? parts : parts.slice(0, FEW), link = "inline-flex min-h-9 items-center text-start text-link underline underline-offset-2";
   return (
     <p className="flex flex-wrap items-center gap-x-2.5 px-1 text-[15px] leading-tight">
       <span className="text-muted">{t("explore.also")}</span>
-      {few.map((p) => <button key={p.id} onClick={() => onPick(p)} onPointerEnter={() => onHover(p.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(p.id)} className={link}>{p.name}</button>)}
+      {few.map((p) => <button key={p.id} onClick={() => onPick(p)} onPointerEnter={() => onHover(p.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(p.id)} aria-current={p.id === current || undefined} className={`${link} aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:no-underline`}>{p.name}</button>)}
       {few.length < parts.length && <button onClick={() => setAll(true)} aria-expanded={false} className={link}>+{parts.length - few.length}</button>}
     </p>
   );
@@ -97,7 +97,7 @@ export function Explore({ places, current, here, onPick, onFind, onNear, onAdd, 
           {missing && <AddCity name={typed} onBuild={onAdd} className="mb-3 rounded-lg border border-line" />}
           <p className={shown.length === total || !shown.length ? "sr-only" : "label mb-3 text-muted"} role="status">{count("places", shown.length)}</p>
           <div className="grid grid-cols-2 gap-3 sm:max-lg:grid-cols-3">{shown.slice(page * PAGE, (page + 1) * PAGE).map((p) => { const inside = searched ? undefined : parts.get(p.id); return (
-            <div key={p.id}><PlaceCard place={p} current={p.id === current.id} lit={p.id === hover || Boolean(inside?.some((x) => x.id === hover))} onPick={pick} onHover={setHover} />{inside && <Parts parts={inside} onPick={pick} onHover={setHover} />}</div>
+            <div key={p.id}><PlaceCard place={p} current={p.id === current.id} lit={p.id === hover || Boolean(inside?.some((x) => x.id === hover))} onPick={pick} onHover={setHover} />{inside && <Parts parts={inside} current={current.id} onPick={pick} onHover={setHover} />}</div>
           ); })}</div>
           <Pages page={page} count={Math.ceil(shown.length / PAGE)} onPage={turn} />
           {!missing && <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4 lg:hidden">{add}</div>}
