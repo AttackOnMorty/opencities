@@ -12,6 +12,7 @@ import { textBetween } from "./only-text.mjs";
 import { thank } from "./thank.mjs";
 import { isMain, mainChecks, newestFirst } from "./release.mjs";
 import { blame, fullFor, mends, noteOf, standing } from "./take-back.mjs";
+import { failsAlone } from "./alone.mjs";
 import { alsoChanged, confirm, git, historyOf, isBack, joinCars, joinsAs, keyOf, laneOf, LANES, makeTrain, nameOf, readTrain, MOST, waitsFor } from "./train.mjs";
 
 /** The lane whose train this is. The two never wait for each other. */
@@ -145,7 +146,18 @@ async function compose(cwd) {
   const waits = LANE === "slow" && ready.length ? waitsFor(ready, before) : null;
   if (waits) { for (const { number } of ready) later.push({ number, why: "the slow lane waits for more" }); return say(`No train leaves the slow lane yet: ${waits}.`); }
   // What a person cleared is held to the files that git, not GitHub, lists for it, and those may only become ordinary files or programs, or go.
-  const { train, out } = await makeTrain(cwd, { base, ready: ready.map(({ number, sha, title, from, files, cleared, back }) => ({ number, sha, title, from, ...(cleared ? { cleared } : { files, back }) })), history: before, at: Math.floor(Date.now() / 1000) });
+  const make = (cars) => makeTrain(cwd, { base, ready: cars.map(({ number, sha, title, from, files, cleared, back }) => ({ number, sha, title, from, ...(cleared ? { cleared } : { files, back }) })), history: before, at: Math.floor(Date.now() / 1000) });
+  const alone = new Map(), tried = new Set();
+  let made = await make(ready);
+  // Each is checked once by itself, on the main that the train starts from, so one that a new rule stops doesn't take the others with it.
+  for (let fresh; (fresh = (made.train?.cars ?? []).filter((c) => !tried.has(c.number))).length;) {
+    for (const c of fresh) tried.add(c.number);
+    const bad = await failsAlone(cwd, base, fresh, say);
+    if (!bad.size) break;
+    for (const [number, why] of bad) alone.set(number, why);
+    made = await make(ready.filter((p) => !alone.has(p.number)));
+  }
+  const { train } = made, out = new Map([...alone, ...made.out]);
   for (const [number, why] of out) staysOut(number, why, "stays out of this train");
   if (!train) return say("Nothing is left, so no train leaves.");
   for (const { number } of ready) if (!out.has(number) && !train.cars.some((c) => c.number === number)) later.push({ number, why: train.cars.length >= MOST ? "the train is full" : "it goes in a train of its own group, because one of them failed" });

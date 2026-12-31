@@ -60,7 +60,7 @@ export async function joinsAs(cwd, base, number) {
   await git(cwd, "fetch", "-q", "--no-tags", "--no-recurse-submodules", "origin", `refs/pull/${number}/head`);
   const sha = await git(cwd, "rev-parse", "FETCH_HEAD"), r = await run("git", args(["merge-tree", "--write-tree", base, sha]), { cwd, env: PLAIN }), tree = r.said.split("\n")[0];
   const fits = r.ok ? tree : await solved(cwd, base, sha);
-  return { sha, changed: SHA.test(fits ?? "") ? await changes(cwd, base, fits) : null };
+  return { sha, tree: SHA.test(fits ?? "") ? fits : null, changed: SHA.test(fits ?? "") ? await changes(cwd, base, fits) : null };
 }
 
 /** Why what a pull request really changes isn't what the rules looked at, or null: only ordinary files that GitHub lists for it. One that a person `cleared` may also delete files, make them programs, or link one of our skills, because they looked. A pull request that takes a change `back` may only delete one, because taking back a merge that added a file deletes it.
