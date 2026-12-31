@@ -5,7 +5,7 @@
  "shapeSources": [
   "https://www.openstreetmap.org/way/166198046"
  ],
- "notes": "A few simple shapes on purpose, because the design is recent: see Kazakhstan in BUILDING.md. The outlines and the heights of the wings, the middle, the dome and the spire are OpenStreetMap's. How the dome and the spire taper, and the colors, are estimated.",
+ "notes": "A few simple shapes on purpose, because the design is recent: see Kazakhstan in BUILDING.md. The outlines and the heights of the wings, the middle, the dome and the spire are from OpenStreetMap contributors (ODbL 1.0). The tip of the spire is at 80 m, with its pointed part included. How the dome and the spire taper, and the colors, are estimated.",
  "sections": [
   {
    "outline": [
