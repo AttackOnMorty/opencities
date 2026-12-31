@@ -57,8 +57,7 @@ The order matters: when two of them pull against each other, the higher one wins
 - [ ] A city that changes nothing shared needs no speed test of your own, however big it is. Take the contributor's own numbers as they are. A slow city slows nobody else down, and anyone can make it faster later
   - If the numbers are missing, or one is over a limit, ask the contributor to measure or to make the place lighter
   - If it also changes something shared, such as the engine or the builder, the next point counts
-  - Find the sizes under **Sizes** in the pull request's checks. They only inform you and never block a merge. GitHub's computers have no graphics card, so they can't say how fast a place opens or whether it freezes
-  - If GitHub measured nothing, for example because the place is too big for it or the check still waits for an approval, the contributor's table is enough
+  - The check `places` says how large each changed place is, how much of that the change adds, and what is allowed. It fails when a place is over a limit. GitHub's computers have no graphics card, so they can't say how fast a place opens or whether it freezes. That comes from the contributor's table
 - [ ] A change to the whole site always gets a speed test of our own on a Mac, because a mistake there slows every city down. The contributor's numbers aren't enough. It covers a first visit too:
   - **No extra runs.** Of the two runs before, one is a normal visit and one a first visit, with `FIRST=1` in front of `npm run speed`. The same goes for the two runs after, in the same order
   - **Compare like with like:** the first visit before with the first visit after, and the normal one with the normal one. A first visit usually freezes for longer, so comparing it with a normal one says nothing. Measure before and after in one session on the Mac, one right after the other, because the same version can differ a lot from one hour to the next
