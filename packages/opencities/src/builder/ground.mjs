@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { bareGround, levelWater } from "./bare.mjs";
 import { BAVARIA_PHOTO } from "./bavaria.mjs";
+import { BERN_PHOTO } from "./bern.mjs";
 import { BERLIN_PHOTO } from "./berlin.mjs";
 import { BRUSSELS_PHOTO } from "./brussels.mjs";
 import { MUNICH_PHOTO } from "./munich.mjs";
@@ -291,6 +292,8 @@ export const PHOTOS = {
   be: BRUSSELS_PHOTO,
   // Only around Munich, from the same survey, one square of it at a time.
   munich: MUNICH_PHOTO,
+  // Only around Bern.
+  bern: BERN_PHOTO,
   // Only around Berlin, whose own photos were taken in summer.
   berlin: BERLIN_PHOTO,
   // Only Vienna's own.
