@@ -2,6 +2,7 @@
 // This file holds only the rules. It starts nothing by itself, writes nothing on GitHub and never pushes.
 // It handles commits as data: `merge-tree` and `commit-tree` write no files, so nothing from a pull request runs here.
 // The ideas come from Andy's own Merge Marshal: a train is bound to exact versions, an unclear answer is never a pass, and a pull request stays out only after failing alone.
+import { decides } from "./kinds.mjs";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -102,8 +103,6 @@ export async function everChanged(cwd, sha, main, changed) {
   }
 }
 
-/** The guides that many pull requests add a line to. Nothing runs or builds from them. The pages that say who may merge and how, in `docs` and `.agents`, aren't among them. */
-const GUIDES = ["AGENTS.md", "BUILDING.md", "STYLE.md"];
 /** The lines that a file gains and loses between two commits, in order and without their numbers, or null when git gives none. */
 async function linesOf(cwd, from, to, path) {
   // `--text`, because a repository's own settings can call a file binary, and then git would show no line at all.
@@ -112,10 +111,10 @@ async function linesOf(cwd, from, to, path) {
 }
 /** Those of `paths` in which a person who read pull request `sha` joined with main `read` would find nothing new on `main`:
  *  - `main` now holds the very file that the pull request holds, and the joined file is the one they read.
- *  - It is one of the GUIDES, both versions join cleanly, and the pull request still adds and takes away exactly the lines they read.
+ *  - Main changed another part of the file: both versions join cleanly, and the pull request still adds and takes away exactly the lines they read (Andy, December 31, 2026). Files that decide what lands and who may land it don't count, see `decides`.
  *  Everything else is left out, so it is read again. */
 export async function stillRead(cwd, read, main, sha, paths) {
-  const all = [...new Set(paths)], moved = new Set((await changes(cwd, read, main)).map((c) => c.path)), asked = all.filter((p) => GUIDES.includes(p) || moved.has(p)), held = new Set();
+  const names = (await git(cwd, "log", "-m", "--no-renames", "--name-only", "--format=", "-z", `${read}..${main}`)).split(/[\0\n]+/), touched = new Set(names), asked = [...new Set(paths)].filter((p) => touched.has(p)), held = new Set();
   if (!asked.length || read === main) return held;
   const trees = [];
   for (const on of [read, main]) { const r = await run("git", args(["merge-tree", "--write-tree", on, sha]), { cwd, env: PLAIN }), tree = r.said.split("\n")[0]; if (!r.ok || !SHA.test(tree)) return held; trees.push(tree); }
@@ -123,7 +122,7 @@ export async function stillRead(cwd, read, main, sha, paths) {
   for (const path of asked) {
     const [own, there, before, after] = await Promise.all([sha, main, was, now].map((at) => entry(at, path)));
     if (own && own === there && before === after && own === after) { held.add(path); continue; }
-    if (!GUIDES.includes(path) || ![own, there, before, after].every((e) => e.startsWith("100644 blob "))) continue;
+    if (decides(path) || ![own, there, before, after].every((e) => e.startsWith("100644 blob "))) continue;
     const [then, today] = await Promise.all([linesOf(cwd, read, was, path), linesOf(cwd, main, now, path)]);
     if (then !== null && then === today) held.add(path);
   }
