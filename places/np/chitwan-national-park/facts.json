@@ -15,11 +15,10 @@
   },
   "w343643539": {
     "name": "Nikunj Safari Guest House Sauraha",
-    "use": "hotel",
-    "website": "https://www.google.com/search?gs_ssp=eJzj4tVP1zc0zDMvzk4xKY83YLRSNagwtrQ0SU0zS0oxsjAxMks2tjKoMEk2SrFINrRMTkxJtDQ1NfSSzMvMLs3LUihOTEssylRIL00tLlHIyC8tTgUAwPAZKQ&q=nikunj+safari+guest+house&oq=niku&gs_lcrp=EgZjaHJvbWUqEwgBEC4YrwEYxwEYgAQYmAUYmQUyDggAEEUYORh"
+    "use": "hotel"
   },
   "w345094329": {
-    "name": "Khoresor Wildlife Watchtower",
+    "name": "Tower for Guards and locals",
     "use": "tower"
   },
   "w345094331": {
@@ -49,8 +48,16 @@
     "name": "Tharu Cultural Museum",
     "use": "museum"
   },
-  "w618337884": {
-    "name": "Sauraha",
-    "use": "village"
+  "w1011992806": {
+    "name": "Chitwan National Park Visitor Center",
+    "use": "visitor_centre"
+  },
+  "w44696492": {
+    "name": "Elephant Breeding Centre",
+    "use": "attraction"
+  },
+  "n11208871337": {
+    "name": "Wildlife Museum",
+    "use": "museum"
   }
 }

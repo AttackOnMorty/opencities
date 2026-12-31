@@ -75,10 +75,59 @@
     "rise": 0.35
   },
   "landmarks": [
-    {"id":"w345094331","name":"Gharial Tower at Khoresor"},
-    {"id":"w345309235","name":"Tharu Cultural Museum"},
-    {"id":"w618337884","name":"Sauraha","wikidata":"Q1023697","names":{"zh":"索拉哈","es":"Sauraha","fr":"Sauraha","de":"Sauraha","pt":"Sauraha","pl":"Sauraha","ru":"Саураха","ne":"सौराहा"}},
-    {"id":"w345094329","name":"Khoresor Wildlife Watchtower"},
-    {"id":"w1096508795","name":"Chitwan National Park Safari Hub"}
+    {
+      "id": "w345094331",
+      "name": "Gharial Tower at Khoresor"
+    },
+    {
+      "id": "w345309235",
+      "name": "Tharu Cultural Museum"
+    },
+    {
+      "id": "w1011992806",
+      "name": "Chitwan National Park Visitor Center"
+    },
+    {
+      "id": "w44696492",
+      "name": "Elephant Breeding Centre",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.58195,
+              84.46304
+            ],
+            [
+              27.58217,
+              84.46304
+            ]
+          ],
+          "width": 16,
+          "low": 19,
+          "high": 27
+        }
+      ]
+    },
+    {
+      "id": "n11208871337",
+      "name": "Wildlife Museum",
+      "shape": [
+        {
+          "ends": [
+            [
+              27.57418,
+              84.49909
+            ],
+            [
+              27.57436,
+              84.49909
+            ]
+          ],
+          "width": 14,
+          "low": 23,
+          "high": 33
+        }
+      ]
+    }
   ]
 }
