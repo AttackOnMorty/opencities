@@ -788,7 +788,6 @@
   "dev.decisions.nopicture": "Brak obrazka.",
   "dev.decisions.risk": "Ryzyko:",
   "dev.decisions.first": "Najpierw:",
-  "dev.decisions.asks": "Pytanie od: {who}",
   "dev.decisions.draft": "Szkic komentarza do autora. Nikt go nie wysłał.",
   "dev.decisions.recommendation": "Rekomendacja:",
   "dev.decisions.recommended": "zalecane",

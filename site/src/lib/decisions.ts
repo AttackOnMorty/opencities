@@ -284,7 +284,7 @@ export const optionsOf = (i: Item): string[] => i.card?.options ?? [...PLAIN];
 const cutAt = (s: string, most: number) => (s.length <= most ? s : `${s.slice(0, most - 1).replace(/\s+\S*$/u, "")}…`);
 const firstOf = (text: string, most: number) => cutAt(text.split(/(?<=[.!?])\s+(?=\p{Lu})/u)[0].trim(), most);
 /** What the front of a card says when somebody has to answer something first. `asks` is empty when Claude isn't sure but its card has no question, and then `fact` says what it is about. */
-export type Front = { who: string; asks: string; /** How many questions there are. */ of: number; fact: string };
+export type Front = { asks: string; /** How many questions there are. */ of: number; fact: string };
 /**
  * The question of a card and what the answer hangs on, so that nobody has to open it to find them. Null when nothing is in question.
  * Cards from before December 31, 2026 have no `fact`. The start of the risk says it best there, because what Claude found is often cut in the middle of a quote.
@@ -293,7 +293,15 @@ export function frontOf(i: Pick<Item, "card" | "claude">): Front | null {
   const c = i.card, asks = c?.questions[0] ?? "";
   if (!c || !(asks || (c.claude && i.claude === "unsure"))) return null;
   const fact = c.fact || firstOf(c.risk, 200);
-  return asks || fact ? { who: c.claude ? "Claude" : c.by, asks, of: c.questions.length, fact } : null;
+  return asks || fact ? { asks, of: c.questions.length, fact } : null;
+}
+/**
+ * What the author would read when the card suggests sending it back, for the button on its front that does so. Null when it suggests something else, and an empty note when it has no words for the author.
+ * `short` leaves out a first sentence that only says thanks, so that the few lines on a phone say what is asked. The whole note goes out.
+ */
+export function backOf(i: Pick<Item, "card">): { note: string; short: string } | null {
+  const c = i.card, note = c?.draft ?? "", said = (c?.recommendation ?? "").toLowerCase(), [first, ...rest] = note.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+  return said === "not yet" ? { note, short: rest.length && !first.includes("?") ? `… ${rest.join(" ")}` : note } : null;
 }
 /**
  * One line that says what it changes or what is in question, for a row or a swipe. A question always comes before a summary, so that nobody says Go past one.

@@ -762,7 +762,6 @@
   "dev.decisions.nopicture": "No picture.",
   "dev.decisions.risk": "Risk:",
   "dev.decisions.first": "First:",
-  "dev.decisions.asks": "{who} asks:",
   "dev.decisions.draft": "A draft of a comment to the author. Nobody has sent it.",
   "dev.decisions.recommendation": "Recommendation:",
   "dev.decisions.recommended": "recommended",

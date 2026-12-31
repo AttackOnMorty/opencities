@@ -762,7 +762,6 @@
   "dev.decisions.nopicture": "तस्बिर छैन।",
   "dev.decisions.risk": "जोखिम:",
   "dev.decisions.first": "पहिले:",
-  "dev.decisions.asks": "{who} को प्रश्न:",
   "dev.decisions.draft": "लेखकका लागि टिप्पणीको मस्यौदा। यो कसैले पठाएको छैन।",
   "dev.decisions.recommendation": "सिफारिस:",
   "dev.decisions.recommended": "सिफारिस गरिएको",

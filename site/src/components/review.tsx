@@ -10,7 +10,7 @@ import { T, useText } from "@/components/text";
 import { alone } from "@/lib/ask";
 import { REPO } from "@/lib/brand";
 import { aged, closedSince, doesOf, goOf, isSent, saidOf, withoutGo, type Answer, type No } from "@/lib/decide";
-import { answers, barred, cardKeyOf, clashes, copied, frontOf, glanceOf, keptOf, optionsOf, PLAIN, pointsOf, refreshed, restore, SECTIONS, shaOf, withPoint, type Choice, type Item, type Review } from "@/lib/decisions";
+import { answers, barred, cardKeyOf, clashes, backOf, copied, frontOf, glanceOf, keptOf, optionsOf, PLAIN, pointsOf, refreshed, restore, SECTIONS, shaOf, withPoint, type Choice, type Item, type Review } from "@/lib/decisions";
 import { addressIn, type Key } from "@/lib/language";
 import { GITHUB } from "@/lib/logos";
 import { type LiveAnswer, type Merged, type Tab, TABS, type Why } from "@/lib/queue";
@@ -143,11 +143,10 @@ const toAuthor = (choice = "") => ["not yet", "no"].includes(doesOf(choice) ?? "
 const noteFor = (i: Item, choice: string, note: string) => (toAuthor(choice) ? (note.trim() ? note : i.card?.draft ?? "") : note === i.card?.draft ? "" : note);
 /** What somebody has to answer first, with what the answer hangs on: the question on the front of a card, and all of them at the top of an open one. */
 function Question({ i, all }: { i: Item; all?: boolean }) {
-  const f = frontOf(i), more = !!f && f.of > 1;
+  const f = frontOf(i);
   return f && (
-    <div className="grid gap-1.5 border-s-4 border-unsure ps-3.5">
-      <p className="text-base font-medium text-muted">{f.asks ? <T k="dev.decisions.asks" values={{ who: f.who }} /> : <T k="dev.status.unsure" />}{more && !all && <span dir="ltr"> 1/{f.of}</span>}</p>
-      {f.asks && (all ? i.card!.questions : [f.asks]).map((q, n) => <p key={n} className="text-xl leading-snug font-semibold" dir="auto">{q}</p>)}
+    <div className="grid gap-1.5">
+      {f.asks && (all ? i.card!.questions : [f.asks]).map((q, n) => <p key={n} className="text-xl leading-snug font-semibold" dir="auto">{q}{!all && f.of > 1 && <span className="text-base font-normal text-muted" dir="ltr"> 1/{f.of}</span>}</p>)}
       {f.fact && <p className={f.asks ? "text-base" : "text-xl leading-snug font-semibold"} dir="auto">{f.fact}</p>}
     </div>
   );
@@ -513,7 +512,7 @@ export function ReviewQueue({ b }: { b: Review }) {
   const box = "rounded-xl border border-line bg-surface px-5 py-2", itself = landed.filter((m) => m.how === "itself"), asked = landed.filter((m) => m.how !== "itself"), listed = how === "itself" ? itself : how === "asked" ? asked : landed;
   const swipes = {
     order: deck, find: (n: number) => items.find((i) => i.number === n), choices, can: (i: Item) => (no(i) ? "no" as const : goOf(i) ? "yes" as const : "which" as const), set: mark, back,
-    line: (i: Item) => { const x = no(i); return x ? <><Spot tone="unsure" /> <NoGo no={x} /></> : frontOf(i) ? null : <Line i={i} now={rulesNow} />; }, word: (i: Item) => (frontOf(i) && i.card?.recommendation ? <Suggests i={i} /> : <Voice i={i} />), asks: (i: Item) => (frontOf(i) ? <Question i={i} /> : null), mark: (i: Item) => (decided(i) ? <Chosen o={choices[i.number].choice} /> : null),
+    line: (i: Item) => { const x = no(i); return x ? <><Spot tone="unsure" /> <NoGo no={x} /></> : frontOf(i) ? null : <Line i={i} now={rulesNow} />; }, word: (i: Item) => (frontOf(i) && i.card?.recommendation ? <Suggests i={i} /> : <Voice i={i} />), asks: (i: Item) => (frontOf(i) ? <Question i={i} /> : null), tells: (i: Item) => (may ? backOf(i) : null), mark: (i: Item) => (decided(i) ? <Chosen o={choices[i.number].choice} /> : null),
     sheet: (i: Item, all: boolean, next: () => void) => <>{all && <><Facts i={i} at={at} /><Why i={i} now={rulesNow} /></>}<Body {...oneProps(i)} no={no(i)} next={next} brief={!all} />{all && <p><a className={LINK} href={`${REPO}/pull/${i.number}`} target="_blank" rel="noopener noreferrer">{t("dev.submit.see")}</a></p>}</>,
   };
   return (

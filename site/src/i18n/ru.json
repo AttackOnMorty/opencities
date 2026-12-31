@@ -788,7 +788,6 @@
   "dev.decisions.nopicture": "Картинки нет.",
   "dev.decisions.risk": "Риск:",
   "dev.decisions.first": "Сначала:",
-  "dev.decisions.asks": "Вопрос от {who}:",
   "dev.decisions.draft": "Черновик комментария автору. Его никто не отправлял.",
   "dev.decisions.recommendation": "Рекомендация:",
   "dev.decisions.recommended": "рекомендуется",

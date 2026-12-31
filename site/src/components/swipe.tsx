@@ -29,8 +29,19 @@ function Way({ right, calls, off, does, children }: { right: boolean; /** It mov
   );
 }
 
-type Shows = { i: Item; /** The question that has to be answered first. It takes the place of the line, and the picture gets smaller for it. */ asks: ReactNode; line: ReactNode; word: ReactNode; mark: ReactNode; moved: boolean };
-function Face({ i, asks, line, word, mark, moved }: Shows) {
+/** Sends one back to its author with the note that is on the button, as the card suggests. */
+type Back = { note: string; short: string; does: () => void } | null;
+type Shows = { i: Item; back: Back; /** The question that has to be answered first. It takes the place of the line, and the picture gets smaller for it. */ asks: ReactNode; line: ReactNode; word: ReactNode; mark: ReactNode; moved: boolean };
+/** One press accepts it, or opens the note when the card has none. It shows what the author will read, most of it on a phone and all of it on a computer. */
+function Accept({ back, off, wide }: { back: NonNullable<Back>; off: boolean; wide?: boolean }) {
+  return (
+    <button type="button" data-back disabled={off} aria-keyshortcuts={wide ? "n" : undefined} onClick={back.does} className="grid w-full cursor-pointer gap-1 rounded-xl border border-line bg-page px-4 py-3 text-start hover:border-link disabled:cursor-default disabled:opacity-40">
+      <span className="flex items-center justify-between gap-2 text-lg font-semibold text-link"><T k="dev.decisions.choice.notyet" />{wide ? <Key k="N" /> : <span aria-hidden="true">↩</span>}</span>
+      {back.note && <span className={`text-[15px] leading-snug text-muted ${wide ? "" : "line-clamp-3"}`} dir="auto">{wide ? back.note : back.short}</span>}
+    </button>
+  );
+}
+function Face({ i, back, asks, line, word, mark, moved }: Shows) {
   const { t } = useText(), picture = i.pictures[0], [broken, setBroken] = useState(false);
   return (
     <>
@@ -41,19 +52,20 @@ function Face({ i, asks, line, word, mark, moved }: Shows) {
         <h2 className={`pb-0.5 ${asks ? "line-clamp-2 text-[1.375rem] leading-tight" : "line-clamp-3 text-[1.75rem] leading-[1.15]"}`} dir="auto">{i.title || t(`dev.kind.${i.kind}`)}</h2>
         {asks}
         {line && <p className="line-clamp-3 text-lg" dir="auto">{line}</p>}
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium">{word}{mark}</p>
+        {back ? <Accept back={back} off={moved} /> : <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium">{word}{mark}</p>}
         {moved && <p role="status" className="rounded-lg border border-unsure px-3 py-2 text-base">{t("dev.decisions.moved")}</p>}
       </div>
     </>
   );
 }
 
+const Key = ({ k }: { k: string }) => <kbd aria-hidden="true" className="rounded-md border border-current px-1.5 font-sans text-xs leading-5 font-medium opacity-60">{k}</kbd>;
 /** A button of the stack, with the key that does the same. */
 function Act({ k, name, off, does, className, children }: { k: string; /** What `aria-keyshortcuts` calls it. */ name: string; off?: boolean; does: () => void; className: string; children: ReactNode }) {
-  return <button type="button" disabled={off} aria-keyshortcuts={name} onClick={does} className={`flex cursor-pointer items-center justify-center gap-2.5 rounded-xl font-semibold transition-[filter,background-color] disabled:cursor-default disabled:opacity-40 ${className}`}>{children}<kbd aria-hidden="true" className="rounded-md border border-current px-1.5 font-sans text-xs leading-5 font-medium opacity-60">{k}</kbd></button>;
+  return <button type="button" disabled={off} aria-keyshortcuts={name} onClick={does} className={`flex cursor-pointer items-center justify-center gap-2.5 rounded-xl font-semibold transition-[filter,background-color] disabled:cursor-default disabled:opacity-40 ${className}`}>{children}<Key k={k} /></button>;
 }
 /** The same for a computer: large pictures on one side, and the words and the buttons on the other. Every card has its buttons in the same spot. */
-function Wide({ i, asks, line, word, mark, moved, about, says, top, acts }: Shows & { /** How far along, and Undo. */ top: ReactNode; about: ReactNode; /** Fills the place of the pictures where there are none. */ says: ReactNode; acts: ReactNode }) {
+function Wide({ i, back, asks, line, word, mark, moved, about, says, top, acts }: Shows & { /** How far along, and Undo. */ top: ReactNode; about: ReactNode; /** Fills the place of the pictures where there are none. */ says: ReactNode; acts: ReactNode }) {
   const { t } = useText(), [n, setN] = useState(0), [broken, setBroken] = useState<string[]>([]), pictures = i.pictures.filter((p) => !broken.includes(p.url)), picture = pictures[Math.min(n, pictures.length - 1)];
   return (
     <>
@@ -68,7 +80,7 @@ function Wide({ i, asks, line, word, mark, moved, about, says, top, acts }: Show
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-6 pt-1 pb-5 *:shrink-0">
           <h2 className="text-2xl leading-tight font-semibold" dir="auto">{i.title || t(`dev.kind.${i.kind}`)}</h2>
           {asks}
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium">{word}{mark}</p>
+          {back ? <Accept back={back} off={moved} wide /> : <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium">{word}{mark}</p>}
           {line && <p className={asks ? "text-base" : "text-lg"} dir="auto">{line}</p>}
           {moved && <p role="status" className="rounded-lg border border-unsure px-3 py-2 text-base">{t("dev.decisions.moved")}</p>}
           {about}
@@ -79,10 +91,10 @@ function Wide({ i, asks, line, word, mark, moved, about, says, top, acts }: Show
   );
 }
 
-export function Swipe({ order, find, choices, can, asks, line, word, mark, set, back, sheet, send, close, wide }: {
+export function Swipe({ order, find, choices, can, asks, tells, line, word, mark, set, back, sheet, send, close, wide }: {
   /** What is there to go through, the easy ones first. */ order: Item[]; /** One that is open, wherever it is in the list by now. */ find: (n: number) => Item | undefined; choices: Record<number, Choice>;
   /** Whether a Go can be marked, or its card has more than one, so somebody has to read which. */ can: (i: Item) => "yes" | "which" | "no";
-  /** What somebody has to answer first, or null. */ asks: (i: Item) => ReactNode; /** The line under the title, or null where the question says enough. */ line: (i: Item) => ReactNode; word: (i: Item) => ReactNode; mark: (i: Item) => ReactNode;
+  /** The note to the author when the card suggests sending it back, or null. */ tells: (i: Item) => { note: string; short: string } | null; /** What somebody has to answer first, or null. */ asks: (i: Item) => ReactNode; /** The line under the title, or null where the question says enough. */ line: (i: Item) => ReactNode; word: (i: Item) => ReactNode; mark: (i: Item) => ReactNode;
   set: (i: Item, choice: string) => void; /** Puts back what was chosen before. */ back: (n: number, before: Choice | undefined) => void;
   /** Everything about one, to read or to answer. `next` goes on after an answer that needs nothing more. */ sheet: (i: Item, all: boolean, next: () => void) => ReactNode;
   /** The button that sends them or signs in, across the bottom, or null where neither works. */ send: ReactNode; close: () => void;
@@ -131,6 +143,15 @@ export function Swipe({ order, find, choices, can, asks, line, word, mark, set, 
     if (el && wait) { stamps(right ? 90 : -90); el.style.transition = `transform ${wait}ms ease-in`; el.style.transform = `translateX(${right ? 130 : -130}%) rotate(${right ? 14 : -14}deg)`; }
     setTimeout(() => { if (right) set(i, goOf(i)!); go(i); rested(); }, wait);
   };
+  /** Sends it back with the note that the card shows. The card leaves upwards, so it doesn't look like a Go or a Skip. */
+  const accept = (x: Item, o: string) => {
+    if (busy || moved || x !== i) return;
+    setBusy(true);
+    const el = top.current, wait = still() ? 0 : flies;
+    if (el && wait) { el.style.transition = `transform ${wait}ms ease-in`; el.style.transform = "translateY(-120%)"; }
+    setTimeout(() => { set(x, o); go(x); rested(); }, wait);
+  };
+  const backs = (x: Item): Back => { const o = option(x, "not yet"), says = tells(x); return says && o && !choices[x.number]?.note.trim() ? { ...says, does: () => (says.note ? accept(x, o) : sendBack(o)) } : null; };
   const undo = () => {
     const last = past.at(-1), x = last && find(last.n);
     if (!last || busy) return;
@@ -158,7 +179,8 @@ export function Swipe({ order, find, choices, can, asks, line, word, mark, set, 
     const w = top.current?.clientWidth ?? 1, much = Math.abs(d.dx) > w * FAR || (Math.abs(d.dx) > 50 && Math.abs(d.dx) / Math.max(1, e.timeStamp - d.at) > FAST);
     if (d.moved && much) return fly(d.dx > 0);
     settle();
-    if (!d.moved) setMore("all");
+    // A tap on its button is for the button.
+    if (!d.moved && !(e.target as Element).closest("button")) setMore("all");
   };
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -168,7 +190,7 @@ export function Swipe({ order, find, choices, can, asks, line, word, mark, set, 
         if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || !seat || seat.top > innerHeight / 2 || seat.bottom < (i ? innerHeight / 2 : 0) || document.querySelector("dialog[open]") || at?.closest("input, textarea, select, [contenteditable]")) return;
         // The letters are where they are on the keyboard when it types another alphabet.
         const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : e.key;
-        const does = { n: () => sendBack(i && option(i, "not yet")), x: () => sendBack(i && option(i, "no")), z: undo, " ": () => { if (i && !busy) setMore("all"); } }[k];
+        const does = { n: () => { const b = i && backs(i); if (b) b.does(); else sendBack(i && option(i, "not yet")); }, x: () => sendBack(i && option(i, "no")), z: undo, " ": () => { if (i && !busy) setMore("all"); } }[k];
         if (does && !(k === " " && at?.closest("button, a, summary"))) { e.preventDefault(); if (!e.repeat) does(); return; }
       }
       if (more || !["ArrowRight", "ArrowLeft"].includes(e.key)) return; e.preventDefault(); if (!e.repeat) fly(e.key === "ArrowRight");
@@ -198,19 +220,19 @@ export function Swipe({ order, find, choices, can, asks, line, word, mark, set, 
   const card = "absolute inset-0 grid grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-3xl border border-line bg-surface text-ink", all = past.length + rest.length + (held ? 1 : 0);
   const undoes = past.length > 0 && <button type="button" aria-keyshortcuts="z" className="flex cursor-pointer items-center gap-2 font-medium text-link" onClick={undo}><T k="dev.swipe.undo" /><kbd aria-hidden="true" className="rounded-md border border-current px-1.5 font-sans text-xs leading-5 opacity-60">Z</kbd></button>;
   const stack = (x: Item, m: boolean) => (
-    <Wide i={x} asks={asks(x)} line={wide!.line(x)} word={word(x)} mark={mark(x)} moved={m} about={wide!.about(x)} says={wide!.says(x)} top={<><span dir="ltr">{`${past.length + 1} / ${all}`}</span>{undoes}</>} acts={(
+    <Wide i={x} back={backs(x)} asks={asks(x)} line={wide!.line(x)} word={word(x)} mark={mark(x)} moved={m} about={wide!.about(x)} says={wide!.says(x)} top={<><span dir="ltr">{`${past.length + 1} / ${all}`}</span>{undoes}</>} acts={(
       <div dir="ltr" className="grid grid-cols-[2fr_3fr] gap-2.5 border-t border-line p-4 max-xl:grid-cols-2">
         <Act k="←" name="ArrowLeft" does={() => fly(false)} className="min-h-16 bg-line/50 px-2 text-lg hover:bg-line max-xl:text-base"><T k="dev.swipe.skip" /></Act>
         <Act k="→" name="ArrowRight" off={m || can(x) === "no"} does={() => fly(true)} className="min-h-16 bg-good text-xl text-page hover:brightness-110"><T k="dev.decisions.choice.go" /></Act>
         <div className="col-span-2 grid grid-flow-col gap-2.5 text-[15px] leading-tight max-xl:text-sm">
-          {option(x, "not yet") && <Act k="N" name="n" off={m} does={() => sendBack(option(x, "not yet"))} className="min-h-11 border border-line px-2 hover:bg-line/50"><T k="dev.decisions.choice.notyet" /></Act>}
+          {option(x, "not yet") && !backs(x) && <Act k="N" name="n" off={m} does={() => sendBack(option(x, "not yet"))} className="min-h-11 border border-line px-2 hover:bg-line/50"><T k="dev.decisions.choice.notyet" /></Act>}
           {option(x, "no") && <Act k="X" name="x" off={m} does={() => sendBack(option(x, "no"))} className="min-h-11 border border-line px-2 hover:bg-line/50"><T k="dev.decisions.choice.no" /></Act>}
           <Act k="␣" name="Space" does={() => { if (!busy) setMore("all"); }} className="min-h-11 border border-line px-2 hover:bg-line/50"><T k="dev.decisions.more" /></Act>
         </div>
       </div>
     )} />
   );
-  const leave = () => inner.current?.close(), face = (x: Item, m: boolean) => <Face i={x} asks={asks(x)} line={line(x)} word={word(x)} mark={mark(x)} moved={m} />;
+  const leave = () => inner.current?.close(), face = (x: Item, m: boolean) => <Face i={x} back={backs(x)} asks={asks(x)} line={line(x)} word={word(x)} mark={mark(x)} moved={m} />;
   const sheets = i && more && (
     <dialog ref={inner} onClose={(e) => { e.stopPropagation(); setMore(""); unsend(i); if (held && moved) look(i, on?.before); }} onClick={(e) => { if (e.target === inner.current) leave(); }} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && chosen(i)) { e.preventDefault(); go(i); } }} aria-label={i.title || `#${i.number}`} className={`max-h-[90dvh] w-full overflow-y-auto overscroll-contain border ${wide ? "ph-no-capture m-auto max-w-2xl rounded-3xl" : "mx-auto mt-auto mb-0 max-w-lg rounded-t-3xl"} border-line bg-page p-0 text-ink backdrop:bg-black/50`}>
       <div className="grid grid-cols-1 gap-3 p-5 pb-0 text-lg wrap-anywhere">
@@ -253,7 +275,7 @@ export function Swipe({ order, find, choices, can, asks, line, word, mark, set, 
         {i ? (
           <>
             <div className="relative">
-              {under && <article key={under.number} aria-hidden="true" className={`${card} translate-y-2.5 scale-[.96]`}>{face(under, false)}</article>}
+              {under && <article key={under.number} inert aria-hidden="true" className={`${card} translate-y-2.5 scale-[.96]`}>{face(under, false)}</article>}
               <article key={i.number} ref={top} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; settle(); }} className={`${card} cursor-grab touch-pan-y shadow-xl select-none will-change-transform`}>
                 {face(i, moved)}
                 <span aria-hidden="true" data-stamp="go" style={{ opacity: 0 }} className="absolute top-6 left-5 rounded-xl bg-good px-4 py-1.5 text-3xl font-semibold text-page"><T k="dev.decisions.choice.go" /></span>

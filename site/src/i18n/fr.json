@@ -762,7 +762,6 @@
   "dev.decisions.nopicture": "Pas d’image.",
   "dev.decisions.risk": "Risque :",
   "dev.decisions.first": "D’abord :",
-  "dev.decisions.asks": "{who} demande :",
   "dev.decisions.draft": "Brouillon d’un commentaire pour l’auteur. Personne ne l’a envoyé.",
   "dev.decisions.recommendation": "Recommandation :",
   "dev.decisions.recommended": "recommandé",
