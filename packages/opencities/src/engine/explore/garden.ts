@@ -194,7 +194,8 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
         const ring = (a: number, up: number, out: number) => [px + Math.cos(a) * r * out, y + high * up, pz + Math.sin(a) * r * out, Math.cos(a), up, Math.sin(a), c] as const;
         for (let k = 0; k < 6; k++) { const a = k * 1.0472, b = a + 1.0472, [a0, b0, a1, b1, tip] = [ring(a, -0.05, 0.55), ring(b, -0.05, 0.55), ring(a, 0.5, 0.75), ring(b, 0.5, 0.75), ring(a, 0.85, 0)]; for (const v of [a0, b0, b1, a0, b1, a1, a1, b1, tip]) corner(...v); }
         for (let k = Math.ceil((wide ? 95 * Math.min(1.4, wide * Math.max(0.5, high)) : 230 * Math.min(1, high)) * part); k > 0; k--) { const a = roll() * 6.283, v = roll() * 1.05 - 0.05, c = Math.sqrt(1 - v * v), d = 0.7 + 0.32 * roll(), nx = Math.cos(a) * c, nz = Math.sin(a) * c; card(px + nx * r * d, y + high * (0.1 + 0.85 * Math.max(0, v) * d), pz + nz * r * d, (0.3 + 0.14 * roll()) * Math.min(1.3, wide ? 1.3 * Math.max(0.6, high) : high) * Math.min(1.8, grow), nx, v + 0.15, nz, tone(), roll() * 2 | 0, 0.25 + 0.7 * Math.max(0, v) * d); if (p.bloom && v > 0.25 && roll() < 0.45) card(px + nx * r, y + high * (0.18 + 0.84 * v), pz + nz * r, (0.065 + 0.04 * roll()) * Math.min(1.5, grow), nx, v + 0.4, nz, p.bloom, FLOWER, 0.9); }
-        stand(px, pz, Math.min(q, 1.5), high * 0.9);
+        // People wade through the low plants on a slope beside stairs. They stand so close that whoever left the steps would be stuck between them.
+        if (p.y === undefined) stand(px, pz, Math.min(q, 1.5), high * 0.9);
       }
       yield;
     } else if (p.kind === "hedge") {
