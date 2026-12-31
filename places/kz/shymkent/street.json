@@ -790,7 +790,6 @@
 {"id":"n4519138789","name":"Автозапчасти","kind":"car_parts","at":[42.31482,69.64389]},
 {"id":"n4519422448","name":"Шин Line","kind":"tyres","at":[42.33597,69.65661],"website":"https://shinline.kz/","hours":"Mo-Fr 09:00-19:00; Sa 09:00-18:00; Su 09:00-17:00"},
 {"id":"n4519422449","name":"Тураш ата","kind":"cafe","at":[42.33682,69.65755]},
-{"id":"n4519422450","name":"Жарылкасын","kind":"yes","at":[42.34977,69.57192]},
 {"id":"n4519442496","name":"Grand Praga","kind":"restaurant","at":[42.35093,69.59668]},
 {"id":"n4519442499","name":"Мизам","kind":"cafe","at":[42.32418,69.63573]},
 {"id":"n4520674890","name":"Tehnosila","kind":"electronics","at":[42.33385,69.61083],"address":"118 улица Казыбек Би","website":"https://www.technosila.kz/","hours":"Mo-Fr 09:00-19:00; Sa 09:00-16:00"},
