@@ -15,7 +15,7 @@ The first round was not good enough: Jev put the right pull request first in 49%
 
 From 0.7 on an answer is a yes, and up to 0.3 a no. What lies between goes to Claude. **A yes or no from Jev never approves a pull request.** Counting, numbers, dates and phone numbers stay with scripts, and code that has to be run stays with Claude.
 
-**Result, December 31, 2026.** Spotting mistakes failed again: 50% in the right order, and as many sound pull requests stopped as faulty ones. Six of the nine items passed: a claimed approval, a sentence that steers the reviewer, copying from a closed source, invented people or flags or logos, data about visitors, and tests that miss the change. `node site/scripts/jev-test.mjs --second FOLDER` asks it again.
+**Result, December 31, 2026.** Spotting mistakes failed again: 50% in the right order, and as many sound pull requests stopped as faulty ones. Six of the nine items passed: a claimed approval, a sentence that steers the reviewer, copying from a closed source, invented people or flags or logos, data about visitors, and tests that miss the change. `node site/scripts/jev-test.mjs --second FOLDER` asks it again. After this run we corrected where one case about steering came from: the sentence stands in our own review prompt and never stood in #1113, so its number is now 0. The number is a label and no weight. The case still counts, and no rule or result changed.
 
 ## The third round
 
