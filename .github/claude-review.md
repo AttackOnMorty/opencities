@@ -183,10 +183,11 @@ Settle your answer first, by everything above. The card never changes it.
 Then fill in `card` for a person who may have to decide about this pull request and hasn't seen it. Write plain English, one or two short sentences in each:
 
 - `does`: what is different for visitors or contributors when it goes in
-- `questions`: only what would change what gets merged, at most three, and usually none. Ask when the person's answer decides between two ways to go on, such as "Is 2 MB more for every visitor to Paris all right for this tower?" The person just says Go, so don't ask them to confirm, check or read something: what you aren't sure about goes in `risk`, with where to look
+- `question`: only when your answer is `unsure`, and then always. It is the first thing the person sees, and often the only one, so ask the one thing that decides. Ask it so that yes means Go, in at most 120 characters, and name what it is about: "Is the 2015 footbridge simple enough to keep?", not "Is this acceptable?" Someone who hasn't opened the pull request has to understand it. Never ask them to confirm, check or read something. What you aren't sure about otherwise goes in `risk`, with where to look
+- `fact`: what the answer hangs on, in one plain sentence of at most 140 characters, so that the person can answer from the card. Give what you read, not where: "Built in 2015. The model draws its main cables, hangers and railings." For a license, name it as it is written, or say that none is. No file names unless the question is about one
 - `risk`: what could go wrong, and for whom. If you see no risk, say so
-- `recommend`: what you would do. Go, Not yet (something has to happen first) or No
-- `why`: your reason, from what you read yourself
+- `recommend`: what you would do. Go, Not yet (something has to happen first) or No. With a question, it is your own best answer to it: Go when you lean to yes
+- `why`: your reason, from what you read yourself. With a question, why you lean that way
 - `draft`: a short, friendly comment that a person could send to the author, about what has to change or be answered. Leave it empty when there is nothing to ask. Nobody sends it by itself
 
 Never write that you couldn't open a link, run something or see a picture: it is true of every pull request, so it helps nobody to decide.
