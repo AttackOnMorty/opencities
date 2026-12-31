@@ -6,7 +6,8 @@ name: Deploy prebuilt
 #   1. Make a Vercel token (Account Settings, Tokens) and keep it as the secret VERCEL_TOKEN of the GitHub environment "deploy".
 #      Put R2_ENDPOINT, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY there too: they are Sensitive in Vercel, so `vercel pull` can't bring them.
 #   2. Set the repository variables VERCEL_ORG_ID and VERCEL_PROJECT_ID (team_iUVhcKW1KCXbSNIIffIsDObP and prj_vTKcRke3rJmuTscYZXXq7dz1Ol2l).
-#   3. Start this workflow once by hand with "Run workflow", and look at the site and at /api/version.
+#   3. Start this workflow once by hand with "Run workflow". It makes a preview address and leaves the live site alone. Look at that address.
+#      Tick "production" only when that looks right. Without the R2 values the build can read the places that are already kept, but can't keep new ones.
 #   4. Set PREBUILT to "on", and in site/vercel.json turn off the builds of "slim" ("**": false), or every release builds twice.
 # To go back, set PREBUILT to "off" and turn the builds of "slim" on again.
 #
@@ -17,6 +18,11 @@ on:
   push:
     branches: [release] # Where "Release" puts the newest version whose checks passed
   workflow_dispatch:
+    inputs:
+      production:
+        description: Put the result on the live site. Left off, it makes a preview address that only you see, so a test can't change the live site.
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency: deploy-prebuilt # One at a time, and the newest goes last
@@ -31,6 +37,8 @@ jobs:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # A release always goes live. A run by hand goes live only when asked.
+      TARGET: ${{ (github.event_name == 'push' || inputs.production) && 'production' || 'preview' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,17 +54,17 @@ jobs:
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - name: Bring Vercel's settings and the variables that aren't Sensitive
-        run: npx --yes vercel@63 pull --yes --environment=production --token "$VERCEL_TOKEN"
+        run: npx --yes vercel@63 pull --yes --environment="$TARGET" --token "$VERCEL_TOKEN"
       - name: Leave out the Sensitive ones that came empty, so the real ones below are used
         run: |
-          file=.vercel/.env.production.local
+          file=".vercel/.env.$TARGET.local"
           [ -f "$file" ] && sed -i '/^\(R2_ENDPOINT\|R2_ACCESS_KEY_ID\|R2_SECRET_ACCESS_KEY\|GITHUB_TOKEN\)=/d' "$file" || true
       - name: Build
-        run: npx --yes vercel@63 build --prod --token "$VERCEL_TOKEN"
+        run: npx --yes vercel@63 build ${{ env.TARGET == 'production' && '--prod' || '' }} --token "$VERCEL_TOKEN"
         env:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           GITHUB_TOKEN: ${{ github.token }} # Only reads public repositories
       - name: Give Vercel the finished build
-        run: npx --yes vercel@63 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+        run: npx --yes vercel@63 deploy --prebuilt ${{ env.TARGET == 'production' && '--prod' || '' }} --token "$VERCEL_TOKEN"
