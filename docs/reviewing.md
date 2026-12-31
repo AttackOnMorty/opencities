@@ -202,7 +202,7 @@ The report starts with what needs a person:
 - **Data lane:** the pull request changes only places and documents. Read the report, look at its pictures, and merge.
 - **Code lane:** it changes something that can run. The command stops before running anything and lists the files. Read them, then run it again with the `--read` it prints, which names the pull request's commit and the `main` you were shown. If `main` changed one of its files since, it shows them again and prints a new one. If the code would be useful without the place, suggest a pull request of its own next time.
 
-**Compare the map with main:** `node site/scripts/scene-check.mjs 31` reads the place's `scene.json` at the pull request's commit and on main, and lists buildings that are gone, drawn twice, in the air, in the ground, in water or on a road, models that never reached the map, and heights it doesn't draw. It needs no worktree and runs nothing from the pull request. Look at each error and warning on the map before you send one back. It can't see how a place looks, a floor less than 1 m off the ground, or the detailed models in `near/`, so nothing found doesn't mean nothing is wrong. For a merged pull request, add `--main` with the commit before the merge.
+**Compare the map with main:** `node site/scripts/scene-check.mjs 31` reads the place's `scene.json` at the pull request's commit and on main, and lists buildings that are gone, drawn twice, in the air, in the ground, in water or on a road, models that never reached the map, heights it doesn't draw, landmarks under the ground and bridges beside their road. It needs no worktree and runs nothing from the pull request. Look at each error and warning on the map before you send one back. It can't see how a place looks, a floor less than 1 m off the ground, or the detailed models in `near/`, so nothing found doesn't mean nothing is wrong. For a merged pull request, add `--main` with the commit before the merge.
 
 **Keep what the contributor chose.** If the checks pass and nothing is wrong on the map, merge it as it is. Don't add optional extras, such as a missing Wikidata number, and don't hold a merge for them.
 
@@ -399,6 +399,8 @@ When the checks of `main` fail, a job looks for the merge that broke it and take
 ## Claude reads every pull request
 
 Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads all of them, to keep the cost low. It only gives a first direction on changes to the whole site, because those also get a full review on William's Mac or by Andy.
+
+**The map of a new place is looked at too,** by `site/scripts/scene-check.mjs`, which costs nothing. What is most likely a fault, such as a landmark under the ground or a crane in the air, stops the pull request and goes back to the contributor. Its warnings stand in the same comment under "For the reviewer", because many good places have some. On the 75 places that merged from December 29 to 31, 2026, it found no such fault and gave warnings on about half. If it couldn't run, the comment says so, and you start it yourself.
 
 A second, deeper reader that also runs the code is a trial, and it is off. It changes nothing on GitHub. See [deep-reader.md](deep-reader.md).
 

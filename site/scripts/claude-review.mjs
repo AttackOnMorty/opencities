@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { mergersOf, UNSURE } from "./clearing.mjs";
 import { couldBe, headlineMark, headlineOf, nameOk } from "./headline.mjs";
 import { CHOICES, kindsOf, readRules } from "./kinds.mjs";
+import { mapRead, withMap } from "./map-read.mjs";
 import { holdsNames, homesFound, NAMES_SCHEMA, newNames, withHomes } from "./names-read.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 
@@ -546,10 +547,11 @@ async function main(number, look, dry = false, tools, again = true) {
   const kind = kindOf(pathsOf(files)), card = dry || process.env.DECISION_CARDS === "on", rules = rulesFor(kind, rulesPage(), card, await said());
   if (look) return console.log(JSON.stringify({ number: pull.number, kind, model: MODELS[kind].model, files: files.length, characters: rules.length + text.length, parts: inParts(text).length, unread }));
   const onMain = (path) => readMain(path).catch((e) => { if (/ answered 404 /.test(e.message)) return null; throw e; });
-  let answer;
+  let answer, seen;
   try {
-    const [reviewed, homes] = await Promise.all([Promise.all(inParts(text).map((part) => askClaude(kind, rules, part, card))).then(together), namesRead(files, { all: listed.all, now: (f) => blob(f.sha), main: onMain })]);
-    answer = withHomes(reviewed, homes);
+    const [reviewed, homes, map] = await Promise.all([Promise.all(inParts(text).map((part) => askClaude(kind, rules, part, card))).then(together), namesRead(files, { all: listed.all, now: (f) => blob(f.sha), main: onMain }), mapRead(number, sha, files, listed.all)]);
+    seen = map;
+    answer = withMap(withHomes(reviewed, homes), map);
   } catch (e) {
     if (!dry) await say("error", "Claude couldn't review it, so a person decides");
     throw e;
@@ -577,7 +579,7 @@ async function main(number, look, dry = false, tools, again = true) {
   if (!await last(mine)) return console.log("Another review of this version started later, so this answer doesn't count");
   const { state, says } = resultOf(answer, unread);
   // The headline is hidden, for the certificate, which checks it again with what the merged pull request shows. Claude's card stays last.
-  const body = [MARK, headline && headlineMark(headline), `**${says}.** ${plain(answer.summary)}`, findingsOf(answer), order.line, "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._", hidden].filter(Boolean).join("\n\n");
+  const body = [MARK, headline && headlineMark(headline), `**${says}.** ${plain(answer.summary)}`, findingsOf(answer), seen.notes.length && `**For the reviewer:**\n${seen.notes.map((n) => `- ${plain(n)}`).join("\n")}`, order.line, "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._", hidden].filter(Boolean).join("\n\n");
   // Also when all is well, so everybody sees that Claude was here (William, December 27, 2026). A newer version changes the same comment, which sends no new email.
   await comment(api, number, MARK, body);
   if (!await say(state, says)) return console.log("Another review of this version started later, so this answer doesn't count");
