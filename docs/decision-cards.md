@@ -96,7 +96,7 @@ Under "Needs a person" the rows come in four parts, in this order. `sectionOf` i
 | Part | What is there |
 | --- | --- |
 | **Reviewed and ready** | A maintainer read the newest commit and says that it may go in: a card that recommends Go, an approval, or a comment that starts with `@name`, says "ready for one of you" and gives the whole commit |
-| **Claude says go** | Claude's review found nothing, and Claude's own card, if there is one, recommends Go |
+| **Claude says approve** | Claude's review found nothing, and Claude's own card, if there is one, recommends Go |
 | **Needs a decision** | Everything else |
 | **Already answered** | A maintainer wrote about the newest commit, and the author has done nothing since |
 
@@ -105,7 +105,7 @@ Under "Needs a person" the rows come in four parts, in this order. `sectionOf` i
 - **Submit counts only what can be sent.** Beside it stands how many aren't ready, which opens the first of them, such as one that still needs a note to its author. Nobody has to write a note to themselves.
 - **The question comes first.** When something is in question, the front of the card has the question in full, with the `fact` under it and what the card suggests. The picture gets smaller for it (Andy, December 31, 2026). Nobody should have to open a card to learn what they are deciding. `frontOf` in `site/src/lib/decisions.ts` chooses the words.
 - **One press sends it back.** When the card suggests "Not yet" and has a `draft`, its front has a button that does so, with that note on it. A phone shows the first lines without the thanks, and the question before Submit shows all of it. "More" is the way to change the words first. On a computer the N key presses the same button.
-- **On a computer the same ones lie in a stack above the list.** Go and Skip are in the same spot on every card, so the next one lands under the pointer. The keys are → for Go, ← for Skip, N to send one back, X to close it, Z for Undo and the space bar to read everything. Closing opens the note first, and so does sending back without a note on the card, and Escape there takes the choice back. The keys rest while somebody writes or has scrolled down to the list. A press only marks, as a swipe does.
+- **On a computer the same ones lie in a stack above the list.** Approve and Skip are in the same spot on every card, so the next one lands under the pointer. The keys are → for Approve, ← for Skip, N to send one back, X to close it, Z for Undo and the space bar to read everything. Closing opens the note first, and so does sending back without a note on the card, and Escape there takes the choice back. The keys rest while somebody writes or has scrolled down to the list. A press only marks, as a swipe does.
 - **On a phone you can swipe.** The page opens with them one at a time, the easy ones first, while there is one to answer. The × shows the list, where "Swipe through" brings them back. `/dev/queue#person` opens the list at once, and `/dev/queue#swipe` the swiping. To the right marks a Go. To the left leaves one untouched in the queue. A tap shows everything, and "More" sends one back or closes it. A swipe only marks, so nothing goes to GitHub before Submit, and Undo takes the last one back. One that can't take a Go springs back and says why. When somebody pushes while you look, you have to read it again first.
 - **After Go or Close the next row opens.** "Send back to author" stays open, with Claude's draft in the note, and one tap adds each thing that a card found or asks.
 - **The page says "Send back to author" and "Close" for Not yet and No.** A card's `options` and the copied JSON keep the old words.
@@ -124,9 +124,11 @@ Without a `GITHUB_TOKEN` the page says it can't show anything.
 
 Someone in "Who can merge" can sign in with GitHub at the top of the page, answer the cards and press **Submit**. The page first shows what it will do and the exact words it will post, and asks GitHub again. Everything is then written on GitHub by that person's own account, so nobody can do more here than they can on GitHub, and who may clear what stays as [reviewing.md](reviewing.md#clear-one-for-a-train) says.
 
+The button says Approve. In a card, in the copied JSON and in the commands the same choice is written `Go`, and these pages call it a Go.
+
 | Answer | What GitHub gets |
 | --- | --- |
-| **Go** | The same mark that `npm run finish -- 31 --train` sets: that exact commit is cleared for the next merge train. A note is posted as a comment first. The train then asks everything again before it lands |
+| **Approve** | The same mark that `npm run finish -- 31 --train` sets: that exact commit is cleared for the next merge train. A note is posted as a comment first. The train then asks everything again before it lands |
 | **Send back to author**, with a note | A review that asks for changes, or a comment on one's own pull request, where the note may be empty. A mark on that commit keeps it off every train, stops it from merging by itself as a small change, and moves the card to "With the author". It ends with the next commit |
 | **Close**, with a note | A comment, and the pull request is closed. "Open it again" opens it |
 

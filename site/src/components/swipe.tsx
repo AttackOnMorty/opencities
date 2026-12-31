@@ -19,10 +19,10 @@ const STILL = 140;
 /** An arrow that says which way to swipe. It is a button too, for whoever can't swipe, but it doesn't look like one. */
 function Way({ right, calls, off, does, children }: { right: boolean; /** It moves a little, to show what to do. */ calls: boolean; off: boolean; does: () => void; children: ReactNode }) {
   return (
-    <button type="button" disabled={off} onClick={does} className={`flex min-h-14 cursor-pointer items-center gap-3 px-2 text-xl font-semibold disabled:cursor-default disabled:opacity-35 ${right ? "justify-end text-good" : "text-muted"}`}>
+    <button type="button" disabled={off} onClick={does} className={`flex min-h-14 cursor-pointer items-center gap-2 px-1 text-xl whitespace-nowrap font-semibold disabled:cursor-default disabled:opacity-35 ${right ? "justify-end text-good" : "text-muted"}`}>
       {right && children}
       <span data-way={right ? "go" : "skip"} aria-hidden="true" className={right ? "" : "order-first -scale-x-100"}>
-        <svg width="56" height="28" viewBox="0 0 56 28" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className={calls && !off ? "motion-safe:animate-[way_1.1s_ease-in-out_3]" : ""}><path d="M3 14h49M41 3l11 11-11 11" /></svg>
+        <svg width="38" height="28" viewBox="0 0 38 28" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className={calls && !off ? "motion-safe:animate-[way_1.1s_ease-in-out_3]" : ""}><path d="M3 14h31M23 3l11 11-11 11" /></svg>
       </span>
       {!right && children}
     </button>
@@ -284,7 +284,7 @@ export function Swipe({ order, find, choices, can, asks, tells, line, word, mark
               <p role="status" className="sr-only">{i.title}</p>
             </div>
             {/* The arrows point where the finger goes, in every language. */}
-            <footer dir="ltr" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <footer dir="ltr" className="grid grid-cols-[auto_1fr_auto] items-center">
               <Way right={false} calls={!past.length} off={false} does={() => fly(false)}><T k="dev.swipe.skip" /></Way>
               <button type="button" className="min-h-14 px-3 text-base font-medium text-link" onClick={() => { if (!busy) setMore("answer"); }}><T k="dev.decisions.more" /></button>
               <Way right calls={!past.length} off={may === "no"} does={() => fly(true)}><T k="dev.decisions.choice.go" /></Way>
