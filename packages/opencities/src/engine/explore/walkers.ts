@@ -5,7 +5,7 @@ import { rollOf } from "../facades.ts";
 import type { Ground } from "../hills.ts";
 import type { Body } from "../traffic.ts";
 import { LIMIT, loadCrowd } from "./crowd.ts";
-import { footpaths, type Path } from "./footpaths.ts";
+import { footpaths, type Path } from "./walks.ts";
 import type { Roads } from "./roads.ts";
 import type { Paths } from "./streets.ts";
 

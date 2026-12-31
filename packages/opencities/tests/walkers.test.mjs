@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { footpaths } from "../src/engine/explore/footpaths.ts";
+import { footpaths } from "../src/engine/explore/walks.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { advance, residents, withinRings } from "../src/engine/explore/walkers.ts";
 
