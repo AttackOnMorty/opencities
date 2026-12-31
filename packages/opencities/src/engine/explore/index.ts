@@ -893,7 +893,7 @@ export async function explorer({ mappedSidewalks, cobbles, fineGround, furniture
       fenced?.follow(at.x, at.z, contact);
       names?.follow(renderer, at.x, at.z, contact);
       items?.follow(at.x, at.z, contact);
-      if (ready()) animals?.follow(dt, at, swift, camera);
+      if (ready()) animals?.follow(dt, at, swift, camera, others?.around(130));
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);

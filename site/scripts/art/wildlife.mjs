@@ -1,7 +1,7 @@
 // Chooses the birds and squirrels of every city from real sightings, and writes explore/wildlife-places.json.
 // node --experimental-strip-types site/scripts/art/wildlife.mjs sightings.json
 // sightings.json comes from sightings.mjs beside this file, which counts open records in GBIF around each city's middle.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { LOOKS } from "../../../packages/opencities/src/engine/explore/bird-looks.ts";
 import { NAMES } from "../../../packages/opencities/src/engine/explore/bird-names.ts";
 
@@ -29,8 +29,13 @@ for (const [place, { birds, squirrels }] of Object.entries(places)) {
   const [key, n] = (squirrels?.species ?? []).find(([k]) => SQUIRRELS[names[k]?.toLowerCase()]) ?? [];
   out[place] = { birds: kept.join(" "), ...(n >= 5 && { squirrel: SQUIRRELS[names[key].toLowerCase()] }) };
 }
+// A place without enough records, or one that is newer than the count, takes the birds of the nearest place that has them, within 100 km.
+const root = new URL("../../../places/", import.meta.url), every = readdirSync(root, { withFileTypes: true }).filter((c) => c.isDirectory()).flatMap((c) => readdirSync(new URL(`${c.name}/`, root)).map((p) => `${c.name}/${p}`)).filter((p) => existsSync(new URL(`${p}/place.json`, root)));
+// The maps that carry a city on, such as San Francisco's Ocean Beach, lie elsewhere.
+const links = JSON.parse(readFileSync(new URL("../examples/links.json", root), "utf8")), folder = (p) => (links[p] ? new URL(`../${links[p]}/`, root) : new URL(`${p}/`, root));
+every.push(...Object.keys(links));
 // Owls are heard more than seen, so a city without records of one takes the owls of the nearest place that has some, within 300 km.
-const at = Object.fromEntries(Object.keys(places).map((p) => { const { center: c } = JSON.parse(readFileSync(new URL(`../../../places/${p}/place.json`, import.meta.url), "utf8")); return [p, c.map((d) => (d * Math.PI) / 180)]; }));
+const at = Object.fromEntries([...new Set([...every, ...Object.keys(places)])].map((p) => { const { center: c } = JSON.parse(readFileSync(new URL("place.json", folder(p)), "utf8")); return [p, c.map((d) => (d * Math.PI) / 180)]; }));
 const away = (a, b) => 6371 * Math.acos(Math.min(1, Math.sin(a[0]) * Math.sin(b[0]) + Math.cos(a[0]) * Math.cos(b[0]) * Math.cos(a[1] - b[1])));
 const owls = Object.fromEntries(Object.entries(out).map(([p, { birds }]) => [p, birds.split(" ").filter((b) => wayOf(b.split(":")[0]) === "owl")])), hooting = Object.keys(owls).filter((p) => owls[p].length);
 for (const p of Object.keys(out)) if (!owls[p].length) {
@@ -38,7 +43,12 @@ for (const p of Object.keys(out)) if (!owls[p].length) {
   const more = ALSO[p] ?? (near && near[1] < 300 ? owls[near[0]] : []);
   if (more.length) out[p].birds += ` ${more.join(" ")}`;
 }
+const counted = Object.keys(out), without = [];
+for (const p of every) if (!counted.includes(p)) {
+  const [near] = counted.map((q) => [q, away(at[p], at[q])]).sort((a, b) => a[1] - b[1]);
+  if (near[1] < 100) { out[p] = out[near[0]]; console.log(`${p} takes the birds of ${near[0]}, ${Math.round(near[1])} km away`); } else without.push(p);
+}
 const file = new URL("../../../packages/opencities/src/engine/explore/wildlife-places.json", import.meta.url);
 writeFileSync(file, `{\n${Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)).map(([p, v]) => `  ${JSON.stringify(p)}: ${JSON.stringify(v)}`).join(",\n")}\n}\n`);
-console.log(`${Object.keys(out).length} of ${Object.keys(places).length} places, from ${source}, ${checked}`);
+console.log(`${Object.keys(out).length} of ${every.length} places, without ${without.join(", ") || "none"}, from ${source}, ${checked}`);
 console.log("Common birds without a shape:", [...missing].sort((a, b) => b[1].length - a[1].length).slice(0, 60).map(([n, p]) => `${n} (${p.length}: ${p.slice(0, 2)})`).join("; ") || "none");
