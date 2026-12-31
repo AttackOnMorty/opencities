@@ -193,7 +193,7 @@ const words = (description) => ({ type: "string", description });
 /** The same answer with a few words more, for the card on /dev/queue. They come last, so Claude has given its verdict before it writes them. */
 export const WITH_CARD = {
   ...SCHEMA, required: [...SCHEMA.required, "card"],
-  properties: { ...SCHEMA.properties, card: { type: "object", additionalProperties: false, required: ["does", "glance", "questions", "risk", "recommend", "why", "draft"], properties: { does: words("What changes when it goes in"), glance: words("The same for a glance on a phone: what changes, in plain words, in one line of at most 90 characters. Leave out what the title says already"), questions: { type: "array", items: words("One question whose answer changes what gets merged") }, risk: words("What could go wrong"), recommend: { type: "string", enum: ["Go", "Not yet", "No"] }, why: words("Why you recommend that"), draft: words("A draft of a comment to the author, or nothing") } } },
+  properties: { ...SCHEMA.properties, card: { type: "object", additionalProperties: false, required: ["does", "glance", "question", "fact", "risk", "recommend", "why", "draft"], properties: { does: words("What changes when it goes in"), glance: words("The same for a glance on a phone: what changes, in plain words, in one line of at most 90 characters. Leave out what the title says already"), question: words("When your verdict is unsure, the one question that a person has to answer, in at most 120 characters, so that yes means Go. Empty otherwise"), fact: words("What the answer hangs on, as you read it, in one plain sentence of at most 140 characters. Empty without a question"), risk: words("What could go wrong"), recommend: { type: "string", enum: ["Go", "Not yet", "No"] }, why: words("Why you recommend that"), draft: words("A draft of a comment to the author, or nothing") } } },
 };
 /** Changes to the whole site also get a turn, for the order in which people review them. It comes after the verdict, so it can't change it. */
 const ORDER = { type: "object", additionalProperties: false, required: ["turn", "why"], properties: { turn: { type: "string", enum: ["first", "normal", "later", "skip"] }, why: words("One short sentence for the contributor") } };
@@ -250,6 +250,18 @@ const ALWAYS_SO = [/^I (?:could|can|ca|did|have)(?: ?not|n['’]t) (?:open|run|s
 /** Claude's words without the sentences that are true of every card, or `none` when nothing else is left. */
 export const telling = (text, none) => text.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((s) => !ALWAYS_SO.some((x) => x.test(s))).join(" ").trim() || none;
 /**
+ * What a person has to answer before this can go in, most important first, and what the first answer hangs on. Nothing when Claude passed or stopped it.
+ * It never comes back empty for a doubt: without a question of its own, the first finding is what to decide about. `ask` is one that a script adds, such as `withHomes`.
+ */
+function openIn(answer, unread, line) {
+  const { question, fact } = answer.card, doubt = answer.verdict === "unsure", asks = [];
+  if (doubt && answer.ask) asks.push(answer.ask);
+  if (doubt && line(question)) asks.push({ question, fact });
+  if (unread.length) asks.push({ question: `Is what's in the ${unread.length === 1 ? "file" : `${unread.length} files`} that Claude couldn't read all right?`, fact: `Not read: ${unread.join(", ")}` });
+  if (doubt && !asks.length) asks.push({ question: "Is it all right as it is?", fact: answer.findings[0]?.problem ?? answer.summary });
+  return { questions: asks.map((a) => line(a.question)), fact: line(asks[0]?.fact, 160) };
+}
+/**
  * Claude's card for /dev/queue, at the end of its comment, where GitHub doesn't show it. Empty when a part is missing: a card never changes or stops a review.
  * It names the commit and the review it belongs to. What Claude found and couldn't read comes from the review, not from more questions.
  * Every line of Claude's starts with "Claude found" or "Claude couldn't read", so none can pass for one that the page adds from GitHub. The draft is for a person to send: nothing here does.
@@ -257,11 +269,12 @@ export const telling = (text, none) => text.split(/(?<=[.!?])\s+(?=[A-Z])/).filt
 export function cardIn(answer, { unread, sha, review, number }) {
   const c = answer.card ?? {}, cut = (v, most) => endsAt(String(v).trim(), most);
   if (!["does", "risk", "why"].every((k) => typeof c[k] === "string" && c[k].trim())) return "";
+  const { questions, fact } = openIn({ ...answer, card: c }, unread, (v, most = 140) => (typeof v === "string" ? cut(v.replace(/\s+/g, " "), most) : ""));
   const stopped = answer.verdict === "stop", later = answer.verdict === "pass" ? ", for the author to correct now or later" : "";
   const card = {
     sha, review, summary: cut(c.does, 600),
     evidence: [...(unread.length ? [cut(`Claude couldn't read ${unread.join(", ")}`, 300)] : []), ...answer.findings.slice(0, 5).map((f) => cut(`Claude found in ${f.file}${later}: ${f.problem}`, 300))],
-    questions: (Array.isArray(c.questions) ? c.questions : []).filter((q) => typeof q === "string" && q.trim()).slice(0, 3).map((q) => cut(q, 300)),
+    questions, ...(fact && { fact }),
     risk: cut(telling(c.risk, "Claude saw none in the text."), 400), ...(typeof c.glance === "string" && c.glance.trim() && { glance: cut(c.glance.replace(/\s+/g, " "), 90) }),
     first: [stopped && "Go means that Claude is wrong here, so say why in a comment.", (stopped || unread.length) && `No train takes it, so a person merges it with npm run finish -- ${number}.`].filter(Boolean).join(" "),
     // It can't be for what it stopped or hasn't read in full.

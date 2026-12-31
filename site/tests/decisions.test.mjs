@@ -233,7 +233,7 @@ test("only a plain Go without a note, to the commit that was shown, is a go", ()
 });
 
 // What the review job leaves on a pull request: its comment with the hidden card, and its check on the newest commit.
-const JOB = { __typename: "Bot", login: "github-actions" }, ANSWER = { verdict: "unsure", summary: "Hm.", findings: [{ file: "a.ts", problem: "Slow.", change: "Cache it." }], card: { does: "Adds a tram.", questions: ["Is it worth 2 MB?", "Is the photo free?"], draft: "Thank you!", risk: "Slower phones.", recommend: "Go", why: "The speed is measured." } };
+const JOB = { __typename: "Bot", login: "github-actions" }, ANSWER = { verdict: "unsure", summary: "Hm.", findings: [{ file: "a.ts", problem: "Slow.", change: "Cache it." }], ask: { question: "Is it worth 2 MB?" }, card: { does: "Adds a tram.", question: "Is the photo free?", draft: "Thank you!", risk: "Slower phones.", recommend: "Go", why: "The speed is measured." } };
 const review = (answer = {}, { unread = [], sha = HEAD, id = "r1", number = 7, ...more } = {}) => comment(`<!-- claude-review -->\n\n**Words.**\n\n${cardIn({ ...ANSWER, ...answer }, { unread, sha, review: id, number })}`, { author: JOB, authorAssociation: "CONTRIBUTOR", ...more });
 const read = (number, comments, { oid = HEAD, id = "r1", creator = JOB, state = "PENDING", ...more } = {}) => raw(number, comments, { commits: { nodes: [{ commit: { oid, status: { context: { state, targetUrl: `${PR}/${number}#review-${id}`, creator } } } }] }, ...more });
 
