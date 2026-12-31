@@ -35,5 +35,8 @@ test("one that a newer rule on main stops is named, and only main's code runs", 
     // Without the packages nobody can tell, so nobody stays out for it.
     assert.equal((await failsAlone(here, base, cars, (m) => said.push(m), async () => ({ ok: false }))).size, 0);
     assert.match(said[0], /only the train itself checks them/);
+    // When the time is over, nobody waits and nobody stays out for it.
+    assert.equal((await failsAlone(here, base, cars, (m) => said.push(m), async () => ({ ok: true }), 0)).size, 0);
+    assert.match(said.at(-1), /the time was over/);
   } finally { rmSync(at, { recursive: true, force: true }); }
 });

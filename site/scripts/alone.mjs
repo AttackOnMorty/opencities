@@ -23,8 +23,9 @@ export function placesOf(paths) {
 /** Why each of these pull requests fails the check of places on `base` by itself. One that couldn't be checked isn't in it, because the train still checks everything.
  *  @param {string} cwd @param {string} base @param {{ number: number }[]} cars @param {(line: string) => void} [say]
  *  @param {(at: string) => Promise<any>} [install] @returns {Promise<Map<number, string>>} */
-export async function failsAlone(cwd, base, cars, say = console.log, install = (at) => run("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: at, bare: true, timeout: 120_000 })) {
-  const bad = new Map(), jobs = [];
+export async function failsAlone(cwd, base, cars, say = console.log, install = (at) => run("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: at, bare: true, timeout: 120_000 }), minutes = 4) {
+  // The job that joins the train has ten minutes for everything. What is left when these are over goes unchecked, because the train still checks it.
+  const bad = new Map(), jobs = [], end = Date.now() + minutes * 60_000;
   for (const { number } of cars) {
     const { tree, changed } = await joinsAs(cwd, base, number), places = placesOf((changed ?? []).map((c) => c.path));
     if (places.length) jobs.push({ number, tree, places });
@@ -38,6 +39,8 @@ export async function failsAlone(cwd, base, cars, say = console.log, install = (
     const ready = await install(at);
     if (!ready.ok) { say("The places couldn't be checked before the train leaves, so only the train itself checks them."); return bad; }
     for (const { number, tree, places } of jobs) {
+      const time = end - Date.now();
+      if (time <= 0) { say(`#${number} wasn't checked by itself, because the time was over, so the train does it.`); continue; }
       // Only its places come from the pull request. Everything that runs stays as it is on main.
       const kept = [];
       for (const p of places) {
@@ -46,7 +49,7 @@ export async function failsAlone(cwd, base, cars, say = console.log, install = (
         await git(at, "restore", "--ignore-skip-worktree-bits", `--source=${tree}`, "--worktree", "--", p);
         kept.push(p);
       }
-      const r = await run("node", ["--input-type=module", "-e", ASK, "alone", at, ...kept], { cwd: at, bare: true, timeout: 120_000 });
+      const r = await run("node", ["--input-type=module", "-e", ASK, "alone", at, ...kept], { cwd: at, bare: true, timeout: Math.min(time, 120_000) });
       let said = null; try { said = JSON.parse(r.said.split("\n").at(-1)); } catch { /* It broke off, which says nothing about the pull request. */ }
       if (r.ok && Array.isArray(said) && said.length) bad.set(number, `its places fail the check on the newest main: ${said[0]}${said.length > 1 ? `, and ${said.length - 1} more` : ""}`);
       else if (!r.ok || !Array.isArray(said)) say(`#${number} couldn't be checked by itself, so the train does it.`);
