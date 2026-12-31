@@ -9,9 +9,9 @@ The map's data sources are in `place.json`. Heights, roofs, ground, trees and ae
 | Used for | Source | License |
 | --- | --- | --- |
 | Outlines and heights of the building, and the land | swissSURFACE3D Raster (2023) and swissALTI3D, Bundesamt für Landestopografie swisstopo | Free for any use, with the source named |
-| Outlines of the walks, lawns, beds, walls, hedges, benches and parking | [OpenStreetMap contributors](https://www.openstreetmap.org/way/44773615) | ODbL 1.0 |
+| Outlines of the walks, lawns, beds, walls, hedges and parking | [OpenStreetMap contributors](https://www.openstreetmap.org/way/44773615) | ODbL 1.0 |
 
-Photos on Wikimedia Commons, for the terrace, walls, tubs, lamps and planting of the grounds:
+The temple and its grounds are simple shapes, because their designers may still hold rights. Photos on Wikimedia Commons, for the colors of the walls and paving of the grounds:
 
 | Photo | Author | License |
 | --- | --- | --- |

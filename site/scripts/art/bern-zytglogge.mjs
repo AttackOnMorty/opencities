@@ -45,7 +45,7 @@ great(up[1], U, 17.3, 3.25); great(up[3], U, 17.3, 3.25, "paint #4a4d4e", "paint
 { // garlands under the east dial, with a head between them
   const w = up[1]; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const p = (t) => w.p(U + s * (0.35 + 3 * t), 13.0 + 1.5 * (2 * t - 0.75) ** 2 + 0.35 * t, 0.2); k.bar(TRIM, p(i / 9), p((i + 1) / 9), 0.3, 0.26); } const [x, y] = w.p(U, 0, 0.12).slice(0, 2); k.lathe(TRIM, x, y, [[0.02, 12.45], [0.34, 12.6], [0.45, 12.95], [0.34, 13.35], [0.02, 13.5]], 12);
 }
-{ // the astronomical dial, and the bay of the moving figures beside it
+{ // the astronomical dial, and the bay beside it, drawn without its moving figures
   const w = east, u = H, z = 7.75, r = 1.95; w.block("paint #55596a", H - 2.7, H + 2.7, 5.35, 10.6, 0.06); w.block(TRIM, H - 2.85, H - 2.65, 5.25, 10.75, 0.14); w.block(TRIM, H + 2.65, H + 2.85, 5.25, 10.75, 0.14); w.block(TRIM, H - 2.85, H + 2.85, 10.6, 10.8, 0.2); disc(w, RED, u, z, 0, r, 0.1); rim(w, GOLD, u, z, r, 0.12, 0.09); rim(w, GOLD, u, z, r * 0.78, 0.12, 0.05);
   for (let i = 0; i < 24; i++) ray(w, GOLD, u, z, (i / 24) * TAU, r * 0.82, r * 0.94, 0.13, 0.05); disc(w, "paint #6f8fa6", u, z, 0, r * 0.72, 0.115); disc(w, BLACK, u + 0.1, z - 0.42, 0, r * 0.44, 0.125, 32); disc(w, "paint #d8d3c3", u - 0.06, z + 0.22, r * 0.36, r * 0.5, 0.14, 36); for (let i = 0; i < 12; i++) ray(w, GOLD, u - 0.06, z + 0.22, (i / 12) * TAU, r * 0.37, r * 0.49, 0.15, 0.03); ray(w, GOLD, u, z, 0.7, -r * 0.3, r * 0.9, 0.18, 0.06); star(w, u + r * 0.52, z + r * 0.44, 0.26, 0.19); star(w, u, z, 0.3, 0.19);
   const c = w.p(H + 3.55, 0, 0.35).slice(0, 2), g = (q) => gon(...c, q, 8); k.skin(TRIM, [[g(0.1), 5.7], [g(0.5), 6.4], [g(0.78), 6.7], [g(0.78), 6.95]]); k.skin("paint #5b4636", [[g(0.6), 6.95], [g(0.6), 9.1]]); for (const p of gon(...c, 0.72, 8)) k.box(GOLD, ...p, 0.09, 0.09, 6.95, 9.1); k.skin(TRIM, [[g(0.82), 9.1], [g(0.82), 9.3], [g(0.5), 9.75], [g(0.12), 10.5]]);
@@ -53,7 +53,7 @@ great(up[1], U, 17.3, 3.25); great(up[3], U, 17.3, 3.25, "paint #4a4d4e", "paint
 // The round stair on the southeast corner.
 { const g = (r) => gon(H + 0.35, -H + 0.35, r, 10); k.skin(STONE, [[g(1.6), -1.5], [g(1.6), 9.6]]); k.skin(TRIM, [[g(1.6), 9.5], [g(1.82), 9.75], [g(1.82), 9.95]]); k.skin("slate #56585a", [[g(1.95), 9.9], [g(1.1), 11.1], [g(0.4), 12.2], [g(0.02), 13.2]]); for (const z of [2.4, 5.2, 8]) k.box(GLASS, H + 0.35 + 1.53, -H + 0.35, 0.1, 0.3, z, z + 1.1); }
 
-// ---- The roof: a wide bell of tiles, dormers, the belfry with its golden bell ringer, the copper spire ----
+// ---- The roof: a wide bell of tiles, dormers, the belfry with the golden bell striker of the old clock, the copper spire ----
 k.skin("paint #8d8474", [sq(6.0, 25.45), sq(7.1, 25.75), sq(7.1, 25.9)]); k.skin(TILE, [sq(7.12, 25.86), sq(5.9, 26.7), sq(4.7, 28.1), sq(3.6, 30.2), sq(2.7, 32.6), sq(1.75, 35.4)]);
 for (let q = 0; q < 4; q++) { const a = (q * PI) / 2, c = cos(a), s = sin(a), f = (d, e) => [d * c - e * s, d * s + e * c], b = (m, d0, d1, e, z0, z1) => k.prism(m, [f(d0, -e), f(d1, -e), f(d1, e), f(d0, e)], z0, z1, { base: true }); b(PLASTER, 2.6, 5.1, 0.85, 27.6, 29.5); b(GLASS, 5.0, 5.13, 0.4, 28.1, 29.4); b(TRIM, 2.4, 5.25, 1, 29.5, 29.7); b(TRIM, 2.4, 5.2, 0.6, 29.7, 30.1); }
 k.skin("paint #5d4a3a", [sq(1.75, 35.3), sq(1.75, 36.9)]); k.skin(TRIM, [sq(1.95, 36.85), sq(1.95, 37.05)], { base: true }); for (const [x, y] of corners(1.5)) k.box("paint #5d4a3a", x, y, 0.32, 0.32, 37, 39.7); k.skin("paint #5d4a3a", [sq(1.75, 39.6), sq(2.15, 39.9), sq(2.15, 40.1)], { base: true });

@@ -143,7 +143,30 @@
     "facing": 262,
     "rise": -0.12
   },
-  "private": ["w37964692", "w40347111", "w41575467", "w42256184", "w42927904", "w211253775", "w47975999", "w95697175", "w291640674", "w39022174", "w105068311", "w253514053", "w317333509", "w53844723", "w97728368", "w205361740", "w46932502", "w105578405", "w105578412", "w912354909", "w109922408", "w205217315"],
+  "private": [
+    "w37964692",
+    "w40347111",
+    "w41575467",
+    "w42256184",
+    "w42927904",
+    "w211253775",
+    "w47975999",
+    "w95697175",
+    "w291640674",
+    "w39022174",
+    "w105068311",
+    "w253514053",
+    "w317333509",
+    "w53844723",
+    "w97728368",
+    "w205361740",
+    "w46932502",
+    "w105578405",
+    "w105578412",
+    "w912354909",
+    "w109922408",
+    "w205217315"
+  ],
   "landmarks": [
     {
       "id": "w39374439",
@@ -273,6 +296,12 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/bern-zytglogge.mjs",
       "used": "Shape of Zytglogge"
+    },
+    {
+      "name": "Photographers on Wikimedia Commons",
+      "license": "CC BY-SA and public domain, listed for each photo",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/places/ch/bern/SOURCES.md",
+      "used": "Photos that the Zytglogge is drawn after, and the colors of the walls and paving at the Bern Temple"
     }
   ]
 }
