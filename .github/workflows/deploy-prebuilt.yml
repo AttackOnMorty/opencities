@@ -1,0 +1,62 @@
+name: Deploy prebuilt
+# DRAFT. Builds the live site here, where minutes are free for a public repository, and gives Vercel only the finished output.
+# Vercel then bills no build minutes. It runs only while the repository variable PREBUILT is "on", so merging this changes nothing.
+#
+# To switch it on, a maintainer does this once:
+#   1. Make a Vercel token (Account Settings, Tokens) and keep it as the secret VERCEL_TOKEN of the GitHub environment "deploy".
+#      Put R2_ENDPOINT, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY there too: they are Sensitive in Vercel, so `vercel pull` can't bring them.
+#   2. Set the repository variables VERCEL_ORG_ID and VERCEL_PROJECT_ID (team_iUVhcKW1KCXbSNIIffIsDObP and prj_vTKcRke3rJmuTscYZXXq7dz1Ol2l).
+#   3. Start this workflow once by hand with "Run workflow", and look at the site and at /api/version.
+#   4. Set PREBUILT to "on", and in site/vercel.json turn off the builds of "slim" ("**": false), or every release builds twice.
+# To go back, set PREBUILT to "off" and turn the builds of "slim" on again.
+#
+# What the build needs from Vercel's variables: the ones that aren't Sensitive come with `vercel pull` (MAPS_URL, MAPS_ONLY and every NEXT_PUBLIC_*).
+# The Sensitive ones that functions read when they run (RESEND_API_KEY, EXA_API_KEY, GITHUB_APP_SECRET) stay in Vercel.
+# If the first run says that the build needed another one, such as POSTHOG_READ_KEY, add it to the environment "deploy" and to `env` below.
+on:
+  push:
+    branches: [release] # Where "Release" puts the newest version whose checks passed
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy-prebuilt # One at a time, and the newest goes last
+jobs:
+  deploy:
+    # Forks have no Vercel project of ours, and pull requests never run this, so they never reach the token.
+    if: github.repository == 'william-wei-zhu/opencities' && (github.ref == 'refs/heads/release' || github.ref == 'refs/heads/main') && (vars.PREBUILT == 'on' || github.event_name == 'workflow_dispatch')
+    environment: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && 'release' || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26 # The same as on Vercel
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: site/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Bring Vercel's settings and the variables that aren't Sensitive
+        run: npx --yes vercel@63 pull --yes --environment=production --token "$VERCEL_TOKEN"
+      - name: Leave out the Sensitive ones that came empty, so the real ones below are used
+        run: |
+          file=.vercel/.env.production.local
+          [ -f "$file" ] && sed -i '/^\(R2_ENDPOINT\|R2_ACCESS_KEY_ID\|R2_SECRET_ACCESS_KEY\|GITHUB_TOKEN\)=/d' "$file" || true
+      - name: Build
+        run: npx --yes vercel@63 build --prod --token "$VERCEL_TOKEN"
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          GITHUB_TOKEN: ${{ github.token }} # Only reads public repositories
+      - name: Give Vercel the finished build
+        run: npx --yes vercel@63 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
