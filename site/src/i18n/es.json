@@ -650,6 +650,8 @@
   "dev.toast.approved": "Aprobado",
   "dev.toast.view": "Ver en la cola de fusión",
   "dev.toast.again": "Reintentar",
+  "dev.toast.stuck": "Sin deshacer:",
+  "dev.toast.stands": "Tu respuesta sigue en pie.",
   "dev.rules": "Cuándo preguntar a una persona",
   "dev.rules.about": "Qué pull requests preguntan a una persona antes de poder entrar.",
   "dev.rules.note": "«Por sí solo» sigue necesitando todas las comprobaciones y el sí de Claude.",

@@ -650,6 +650,8 @@
   "dev.toast.approved": "स्वीकृत",
   "dev.toast.view": "मर्ज लाइनमा हेर्नुहोस्",
   "dev.toast.again": "फेरि प्रयास गर्नुहोस्",
+  "dev.toast.stuck": "फिर्ता भएन:",
+  "dev.toast.stands": "तपाईंको जवाफ अझै लागू छ।",
   "dev.rules": "मान्छेलाई कहिले सोध्ने",
   "dev.rules.about": "कुन pull request merge हुनुअघि मान्छेलाई सोधिन्छ।",
   "dev.rules.note": "“आफैँ” का लागि पनि सबै जाँच र Claude को सहमति चाहिन्छ।",

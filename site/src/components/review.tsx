@@ -7,7 +7,7 @@ import { distinctRules, kindsText, undoRule, useRules, type RulePlan, type RuleR
 import { Because, Confirm, decide, First, MAIN, Name, SECOND, UndoIt, type One as Decided, type Sent } from "@/components/submit";
 import { Swipe } from "@/components/swipe";
 import { T, useText } from "@/components/text";
-import { NotSent, Toast } from "@/components/toast";
+import { NotSent, NotUndone, Toast } from "@/components/toast";
 import { alone, undo } from "@/lib/ask";
 import { REPO } from "@/lib/brand";
 import { aged, doesOf, goOf, isSent, saidOf, withoutGo, type Answer, type No } from "@/lib/decide";
@@ -270,14 +270,15 @@ export function ReviewQueue({ b, first }: { b: Review; first: Trains | null }) {
     return () => removeEventListener("storage", other);
   }, [b.items]);
 
+  const undoing = !!toast?.undoing;
   useEffect(() => {
-    if (!sending) return;
+    if (!sending && !undoing) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
-  }, [sending]);
+  }, [sending, undoing]);
 
-  const all = useMemo(() => b.items.filter((i) => !live?.pulls[i.number]?.landing && !live?.pulls[i.number]?.closed).map((i) => againTab(rulesTab(refreshed(i, live?.pulls[i.number]), rulesNow, Date.parse(live?.at ?? b.queue.at)), trains)), [b.items, b.queue.at, live, rulesNow, trains]);
+  const all = useMemo(() => b.items.filter((i) => !live?.pulls[i.number]?.landing && !live?.pulls[i.number]?.closed).map((i) => againTab(rulesTab(refreshed(i, live?.pulls[i.number]), rulesNow, Date.parse(live?.at ?? b.queue.at)), trains, b.queue.at)), [b.items, b.queue.at, live, rulesNow, trains]);
   // One that is being sent, or was a moment ago, is in the merge queue and not a question again.
   const items = useMemo(() => all.filter((i) => {
     const s = sent.find((x) => x.said.number === i.number), a = s?.answer;
@@ -416,21 +417,27 @@ export function ReviewQueue({ b, first }: { b: Review; first: Trains | null }) {
   };
   // Everything that this Submit did and that can still be taken back: a Go, a closed one, and what it saved as a rule. A note that went to an author stays.
   const undos = (o: { pulls: number[]; rules: string[] }) => ({ pulls: sent.filter((s) => o.pulls.includes(s.said.number) && !!s.answer && "ok" in s.answer && (s.answer.ok === "train" || s.answer.ok === "closed")), rules: ruleSent.filter((r) => o.rules.includes(r.key) && !r.undone && rulesChanged(r.answer)) });
+  /** What became of an Undo. When it fails, what was sent still stands, so its answer stays too. */
+  const undoneOne = (s: Sent, a: Answer) => {
+    setSent((old) => old.map((x) => (x.said.number !== s.said.number ? x : "why" in a ? { ...x, stuck: a } : { ...x, answer: a, stuck: undefined, at: Date.now() })));
+    undone(a);
+  };
   const undoAll = async (o: { pulls: number[]; rules: string[] }) => {
     setToast({ ...o, undoing: true });
     const { pulls, rules } = undos(o);
     for (const s of pulls) {
+      // It goes on to the end when somebody leaves for another page, because half an Undo is worse than none.
       const a = await undo({ number: s.said.number, sha: s.said.sha, what: s.answer && "ok" in s.answer && s.answer.ok === "closed" ? "open" : "back" });
-      if (!alive.current) return;
-      setSent((old) => old.map((x) => (x.said.number === s.said.number ? { ...x, answer: a, at: Date.now() } : x)));
-      undone(a);
+      if (alive.current) undoneOne(s, a);
     }
     for (const r of rules) await undoRuleResult(r);
-    if (alive.current) setToast(o);
+    if (!alive.current) return;
+    setToast(o);
     again();
   };
   // Those that GitHub or our own server refused stay on the page until somebody does something about them or closes the box. One that has landed since has nothing left to say.
-  const refused = sent.filter((s) => !!s.answer && "why" in s.answer && !landed.some((m) => m.number === s.said.number)), badRules = ruleSent.filter((r) => (!!r.answer && !rulesChanged(r.answer)) || r.error);
+  const refused = sent.filter((s) => !!s.answer && "why" in s.answer && !landed.some((m) => m.number === s.said.number)), badRules = ruleSent.filter((r) => !!r.answer && !rulesChanged(r.answer));
+  const unmade = sent.filter((s) => s.stuck && !landed.some((m) => m.number === s.said.number)), stuckRules = ruleSent.filter((r) => r.error && !r.undone);
   const retry = (s: Sent) => { const i = all.find((x) => x.number === s.said.number); if (i && answers(choices[i.number], i)) setAsking([sentOf(i)]); };
   const laneOf = (s: Sent) => { const i = b.items.find((x) => x.number === s.said.number); return i ? placeOf({ ...i, cleared: { who: "", at: "~" } }, null)?.lane ?? null : null; };
   const writes = mayChoose(account?.who, rulesNow, false), rulesAllowed = mayChoose(account?.who, rulesNow) && !!account?.who?.may;
@@ -446,7 +453,8 @@ export function ReviewQueue({ b, first }: { b: Review; first: Trains | null }) {
   };
   return (
     <div className="ph-no-capture grid grid-cols-1 gap-5">
-      {(refused.length > 0 || badRules.length > 0) && <NotSent sent={refused} rules={badRules} head={(n) => all.find((x) => x.number === n)?.head} saw={(s) => saw(s.said.number, s.heard)} retry={retry} undone={(s, a) => { setSent((old) => old.map((x) => (x === s ? { ...x, answer: a, at: Date.now() } : x))); undone(a); again(); }} close={() => { setSent((old) => old.filter((s) => !refused.includes(s))); setRuleSent((old) => old.filter((r) => !badRules.includes(r))); }} />}
+      {(refused.length > 0 || badRules.length > 0) && <NotSent sent={refused} rules={badRules} head={(n) => all.find((x) => x.number === n)?.head} saw={(s) => saw(s.said.number, s.heard)} retry={retry} undone={(s, a) => { undoneOne(s, a); again(); }} close={() => { setSent((old) => old.filter((s) => !refused.includes(s))); setRuleSent((old) => old.filter((r) => !badRules.includes(r))); }} />}
+      {(unmade.length > 0 || stuckRules.length > 0) && <NotUndone sent={unmade} rules={stuckRules} undone={(s, a) => { undoneOne(s, a); again(); }} undoRule={(r) => void undoRuleResult(r)} close={() => { setSent((old) => old.map((s) => (s.stuck ? { ...s, stuck: undefined } : s))); setRuleSent((old) => old.map((r) => (r.error ? { ...r, error: "" } : r))); }} />}
       {toast && <Toast key={toast.pulls.join()} sent={sent.filter((s) => toast.pulls.includes(s.said.number))} rules={ruleSent.filter((r) => toast.rules.includes(r.key))} busy={sending || !!toast.undoing} lane={laneOf} can={undos(toast).pulls.length + undos(toast).rules.length > 0} undo={() => void undoAll(toast)} close={() => setToast(null)} />}
       {asking && account?.who && <Confirm list={asking} me={account.who.login} now={rulesNow} needs={inTab("person")} close={() => setAsking(null)} saw={(d, at) => saw(d.number, at)} told={(a) => told(a, asking)} undone={undone} send={(list, asked) => void send(list, asked)} />}
       {tab === "person" && !wide && left > 0 && <a href="#swipe" onClick={swipe} className={`flex min-h-14 items-center justify-center text-lg no-underline ${MAIN}`}>{t("dev.swipe", { n: number(language, left) })}</a>}
@@ -454,7 +462,7 @@ export function ReviewQueue({ b, first }: { b: Review; first: Trains | null }) {
         {SHOWN.map((x) => <a key={x} href={`#${x}`} aria-current={x === tab} className={PILL} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); history.pushState(null, "", `#${x}`); show(x); }}>{t(`dev.tab.${x}`)} <b className="font-normal opacity-70">{number(language, counts[x])}</b></a>)}
       </nav>
       {swiping ? <Swipe {...swipes} close={stop}
-        send={main === "submit" ? <button type="button" className={`min-h-14 w-full text-lg ${MAIN}`} disabled={!ready || sending} onClick={() => { stop(); ask(); }}>{count("dev.submit", ready)}</button> : main === "signin" ? <SignIn className={`flex min-h-14 items-center justify-center text-lg no-underline ${MAIN}`}>{t("dev.submit.signin")}</SignIn> : null} />
+        send={main === "submit" ? <button type="button" className={`min-h-14 w-full text-lg ${MAIN}`} disabled={!ready || sending || undoing} onClick={() => { stop(); ask(); }}>{count("dev.submit", ready)}</button> : main === "signin" ? <SignIn className={`flex min-h-14 items-center justify-center text-lg no-underline ${MAIN}`}>{t("dev.submit.signin")}</SignIn> : null} />
         : wide && tab === "person" && deck.length > 0 && (
           <div className="mx-[calc(50%-50vw)] overflow-x-clip px-[max(2rem,calc(50vw-44rem))]">
             <Swipe key={filter} {...swipes} send={null} close={() => {}} wide={{ line: (i) => { const words = i.pictures.length ? i.card?.summary : ""; return !no(i) && words ? <span className="line-clamp-6" dir="auto">{words}</span> : swipes.line(i); }, about: (i) => <Facts i={i} at={at} />, says: (i) => <Says i={i} /> }} />
@@ -503,7 +511,7 @@ export function ReviewQueue({ b, first }: { b: Review; first: Trains | null }) {
           </div>
           {stuck.length > 0 && <button type="button" className="min-h-11 px-2 text-ink underline max-sm:px-0" onClick={() => { const [first] = stuck; hold(first); setPicked("person"); setOpen(first.number); setTimeout(() => (document.querySelector(`#pr-${first.number} textarea`) ?? document.getElementById(`pr-${first.number}`))?.scrollIntoView({ block: "center" }), 50); }}>{t("dev.submit.stuck", { n: number(language, stuck.length) })}</button>}
           <div className="flex items-center gap-1">
-            {main === "submit" ? <button type="button" className={`min-h-11 ${MAIN}`} disabled={!ready || sending} onClick={ask}>{count("dev.submit", ready)}</button>
+            {main === "submit" ? <button type="button" className={`min-h-11 ${MAIN}`} disabled={!ready || sending || undoing} onClick={ask}>{count("dev.submit", ready)}</button>
               : main === "signin" ? <SignIn className={`flex min-h-11 items-center gap-2 no-underline ${MAIN}`}><svg className="max-sm:hidden" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d={GITHUB} /></svg>{t("dev.submit.signin")}</SignIn>
               : <button type="button" className={`min-h-11 ${MAIN}`} onClick={copy}><T k="dev.decisions.copy" /></button>}
             <button type="button" aria-expanded={more} aria-label={t("dev.decisions.more")} title={t("dev.decisions.more")} className="flex size-11 items-center justify-center text-xl text-muted sm:hidden" onClick={() => setMore(!more)}>⋯</button>

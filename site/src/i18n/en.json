@@ -650,6 +650,8 @@
   "dev.toast.approved": "Approved",
   "dev.toast.view": "View in merge queue",
   "dev.toast.again": "Try again",
+  "dev.toast.stuck": "Not undone:",
+  "dev.toast.stands": "Your answer still stands.",
   "dev.rules": "When to ask a person",
   "dev.rules.about": "Which pull requests ask a person before they can land.",
   "dev.rules.note": "“By itself” still needs every check and Claude's yes.",

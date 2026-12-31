@@ -27,6 +27,16 @@ test("a train whose check failed is over, and says which of the others were stop
   assert.deepEqual([t.state, t.parts.map((p) => p.state), t.landed], ["done", ["fail", "pass", "off"], []], "one that landed much later came with another train");
 });
 
+test("what somebody merged by hand while a train ran isn't its doing", () => {
+  const by = (land) => trainOf(run("a", [check("compose", 0, 1), ...three([3, 4], 1), land], { conclusion: "FAILURE" }), cars(car(3, at(5)), car(4))).landed;
+  assert.deepEqual([by(check("land", 11, 12, "FAILURE")), by(check("land", 11, 12))], [[], []]);
+});
+
+test("an approval that came while a train was reading answers what the train says", () => {
+  const t = shapeTrains([run("a", [check("compose", 20, 24, "SUCCESS", notice({ out: [{ number: 1, why: "main has changed site/a.ts since someone read it" }] }))])], [], [], [], at(60)), p = (m) => ({ number: 1, state: "train", why: [], reach: "site", cleared: { who: "andyszy", at: at(m) } });
+  assert.deepEqual([placeOf(p(10), t).part, placeOf(p(22), t).part], ["again", "next"]);
+});
+
 test("the jobs of a lane count under the workflow that called them", () => {
   const t = trainOf(run("a", [check("train / compose", 0, 1), ...three([3], 1).map((c) => ({ ...c, name: `train / ${c.name}` })), check("land", 11, 12)], { file: "fast-lane" }), cars(car(3, at(12))));
   assert.deepEqual([t.lane, t.landed, t.parts.length], ["fast", [3], 3]);
@@ -56,7 +66,7 @@ test("what came into main without a train is listed by the minute, also a push w
 });
 
 test("where an approved one stands: riding, next, or stuck and why", () => {
-  const p = (number, more = {}) => ({ number, state: "train", why: [], reach: "site", cleared: { who: "andyszy", at: at(10) }, ...more }), word = (why, later = false, m = 20) => ({ why, later, lane: "slow", at: at(m) });
+  const p = (number, more = {}) => ({ number, state: "train", why: [], reach: "site", cleared: { who: "andyszy", at: at(10) }, ...more }), word = (why, later = false, m = 20) => ({ why, later, lane: "slow", at: at(m), said: at(m + 1) });
   const t = (words = {}, now = []) => ({ now, words }), changed = word("main has changed site/a.ts since someone read it");
   assert.equal(placeOf(p(1, { cleared: null }), t()), null, "nobody approved it");
   assert.deepEqual([placeOf(p(1), null).part, placeOf(p(1), null).lane, placeOf(p(1, { reach: "places" }), null).lane], ["next", "slow", "fast"]);
@@ -69,10 +79,11 @@ test("where an approved one stands: riding, next, or stuck and why", () => {
   assert.equal(placeOf(p(1), t({ 1: word("it is a draft") })).part, "out");
   assert.equal(placeOf(p(1, { state: "author" }), t()).part, "out");
   assert.equal(placeOf(p(1, { reach: "github" }), t()).part, "out", "trains never take a workflow");
-  const item = { ...p(1), tab: "auto", section: "go", ask: { k: "ready", who: "x" } }, again = againTab(item, t({ 1: changed }));
+  const item = { ...p(1), tab: "auto", section: "go", ask: { k: "ready", who: "x" } }, again = againTab(item, t({ 1: changed }), at(25));
   assert.deepEqual([again.tab, again.section, again.ask], ["person", "again", { k: "changed", file: "site/a.ts" }], "it asks a person again");
-  assert.equal(againTab(item, t()), item);
-  assert.equal(againTab(item, null), item);
+  assert.equal(againTab(item, t({ 1: changed }), at(20)), item, "not before the page knows that newer main, or approving again would count for nothing");
+  assert.equal(againTab(item, t(), at(25)), item);
+  assert.equal(againTab(item, null, at(25)), item);
 });
 
 test("a finished train says why one stayed behind only when it wrote that down", () => {

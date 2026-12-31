@@ -650,6 +650,8 @@
   "dev.toast.approved": "อนุมัติแล้ว",
   "dev.toast.view": "ดูในคิวรวมโค้ด",
   "dev.toast.again": "ลองอีกครั้ง",
+  "dev.toast.stuck": "ยังไม่ได้เลิกทำ:",
+  "dev.toast.stands": "คำตอบของคุณยังมีผลอยู่",
   "dev.rules": "เมื่อไรต้องถามคน",
   "dev.rules.about": "pull request ใดบ้างที่ต้องถามคนก่อนจึงจะรวมได้",
   "dev.rules.note": "“รวมเอง” ก็ยังต้องผ่านการตรวจสอบทุกรายการและได้รับความเห็นชอบจาก Claude",

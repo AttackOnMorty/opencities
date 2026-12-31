@@ -650,6 +650,8 @@
   "dev.toast.approved": "Approvata",
   "dev.toast.view": "Vedi nella coda di merge",
   "dev.toast.again": "Riprova",
+  "dev.toast.stuck": "Non annullato:",
+  "dev.toast.stands": "La tua risposta resta valida.",
   "dev.rules": "Quando chiedere a una persona",
   "dev.rules.about": "Quali pull request chiedono a una persona prima di poter entrare.",
   "dev.rules.note": "“Da sola” richiede comunque tutti i controlli e il sì di Claude.",

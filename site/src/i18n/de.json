@@ -650,6 +650,8 @@
   "dev.toast.approved": "Freigegeben",
   "dev.toast.view": "In der Merge-Warteschlange ansehen",
   "dev.toast.again": "Erneut versuchen",
+  "dev.toast.stuck": "Nicht rückgängig gemacht:",
+  "dev.toast.stands": "Ihre Antwort gilt weiterhin.",
   "dev.rules": "Wann ein Mensch gefragt wird",
   "dev.rules.about": "Welche Pull Requests einen Menschen fragen, bevor sie landen dürfen.",
   "dev.rules.note": "„Von selbst“ braucht trotzdem alle Prüfungen und Claudes Ja.",

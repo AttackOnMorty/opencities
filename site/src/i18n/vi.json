@@ -650,6 +650,8 @@
   "dev.toast.approved": "Đã duyệt",
   "dev.toast.view": "Xem trong hàng đợi gộp",
   "dev.toast.again": "Thử lại",
+  "dev.toast.stuck": "Chưa hoàn tác:",
+  "dev.toast.stands": "Câu trả lời của bạn vẫn có hiệu lực.",
   "dev.rules": "Khi nào hỏi người",
   "dev.rules.about": "Những pull request nào phải hỏi người trước khi được gộp.",
   "dev.rules.note": "“Tự động” vẫn cần qua mọi bước kiểm tra và được Claude đồng ý.",

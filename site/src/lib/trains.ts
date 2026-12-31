@@ -16,7 +16,7 @@ export type Part = { name: (typeof PARTS)[number]; /** `off` is one that was sto
 export type Said = { number: number; why: string };
 export type Train = { id: string; lane: Lane | null; state: "choosing" | "waits" | "checks" | "lands" | "done"; from: string; to: string | null; url: string; parts: Part[]; cars: number[]; landed: number[]; notes: string[]; out: Said[]; later: Said[] };
 /** The newest word of a train about a pull request, and when it was said. */
-export type Word = { why: string; later: boolean; lane: Lane | null; at: string };
+export type Word = { why: string; later: boolean; lane: Lane | null; /** When that job began. An approval since then answers it, also when the job was still busy with the older one. */ at: string; /** When it said so. */ said: string };
 export type Trains = {
   at: string; now: Train[]; /** Finished ones, the newest first. */ recent: Train[]; /** Whether there are two lanes yet. */ lanes: boolean; words: Record<number, Word>;
   /** The titles and authors of every pull request named here. */ pulls: Record<number, { title: string; author: string | null }>;
@@ -64,7 +64,8 @@ export function trainOf(r: Read, cars: Map<number, Car>): Train | null {
   if (!compose || compose.status !== "COMPLETED" ? over || compose?.status !== "IN_PROGRESS" : !numbers.length) return null;
   const parts = PARTS.flatMap((name) => { const c = r.checks.find((x) => jobOf(x).startsWith(`${name} of `)); return c ? [partOf(name, c)] : []; });
   const said = [compose, land].flatMap((c) => (c && noticeOf(c)) ?? []), from = compose!.startedAt ?? r.createdAt, ends = r.checks.flatMap((c) => (c.completedAt && c.conclusion !== "SKIPPED" ? [c.completedAt] : [])).sort(), to = over ? ends.at(-1) ?? null : null;
-  const landed = numbers.filter((n) => { const at = cars.get(n)?.mergedAt; return !!at && at >= from && (!to || Date.parse(at) <= Date.parse(to) + LATE); });
+  // Only its last job puts anything on main. What somebody merged by hand while the train ran isn't its doing.
+  const lands = land?.startedAt && (land.status !== "COMPLETED" || land.conclusion === "SUCCESS") ? land : null, landed = numbers.filter((n) => { const at = cars.get(n)?.mergedAt; return !!lands && !!at && at >= lands.startedAt! && (!lands.completedAt || Date.parse(at) <= Date.parse(lands.completedAt) + LATE); });
   const done = over || (!!land && land.status === "COMPLETED") || parts.some((p) => p.state === "fail");
   return {
     id: r.checkSuite!.id, lane: FILES[r.file], from, to: to ?? (done ? ends.at(-1) ?? null : null), url: r.url, parts, cars: numbers, landed, notes: said.flatMap((n) => n.notes), out: said.flatMap((n) => n.out), later: said.flatMap((n) => n.later),
@@ -89,13 +90,13 @@ export function shapeTrains(reads: Read[], cars: Car[], merged: Merged[], histor
   for (const t of trains) if (t.state !== "done" && !now.some((x) => x.lane === t.lane)) now.push(t);
   const recent = trains.filter((t) => t.state === "done").slice(0, RECENT), words: Trains["words"] = {}, says = new Map<Lane | null, { note: string; at: string }>();
   // Also runs that took nobody along say why, and only the newest word about each one counts.
-  const notices = reads.flatMap((r) => r.checks.flatMap((c) => { const n = /^(?:compose|land)$/.test(jobOf(c)) && c.completedAt ? noticeOf(c) : null; return n ? [{ ...n, lane: n.lane ?? FILES[r.file], at: c.completedAt! }] : []; })).sort((a, b) => a.at.localeCompare(b.at));
+  const notices = reads.flatMap((r) => r.checks.flatMap((c) => { const n = /^(?:compose|land)$/.test(jobOf(c)) && c.completedAt ? noticeOf(c) : null; return n ? [{ ...n, lane: n.lane ?? FILES[r.file], at: c.startedAt ?? c.completedAt!, said: c.completedAt! }] : []; })).sort((a, b) => a.said.localeCompare(b.said));
   for (const n of notices) {
-    for (const [some, later] of [[n.later, true], [n.out, false]] as const) for (const s of some) words[s.number] = { why: s.why, later, lane: n.lane, at: n.at };
-    if (n.notes.length) says.set(n.lane, { note: n.notes.at(-1)!, at: n.at });
+    for (const [some, later] of [[n.later, true], [n.out, false]] as const) for (const s of some) words[s.number] = { why: s.why, later, lane: n.lane, at: n.at, said: n.said };
+    if (n.notes.length) says.set(n.lane, { note: n.notes.at(-1)!, at: n.said });
   }
   // One that rides now, or rode since, has left that reason behind.
-  for (const t of trains) for (const n of t.cars) if (words[n] && words[n].at < t.from) delete words[n];
+  for (const t of trains) for (const n of t.cars) if (words[n] && words[n].said < t.from) delete words[n];
   const pulls: Trains["pulls"] = Object.fromEntries(merged.map((m) => [m.number, { title: m.title, author: m.author }]));
   for (const c of cars) { const paths = (c.files?.nodes ?? []).map((f) => f.path), ids = [...new Set(paths.flatMap((p) => /^places\/([a-z]{2}\/[a-z0-9-]+)\//.exec(p)?.[1] ?? []))]; pulls[c.number] = { title: titled(c.title, ids, places, (c.files?.totalCount ?? 0) <= paths.length), author: c.author?.login ?? null }; }
   const oldest = recent.at(-1)?.from ?? now.at(-1)?.from ?? at, hand = handOf(oldest, trains, merged, history, places), shown = new Set([...now, ...recent].flatMap((t) => t.cars).concat(hand.flatMap((h) => h.pulls)));
@@ -156,10 +157,10 @@ export function placeOf(p: Pick<QueuePull, "number" | "state" | "why" | "reach" 
   // One that clashed only with the others goes with the next train.
   return { lane, part: word && !word.later && !CLASH.test(word.why) ? "out" : "next", word };
 }
-/** One whose approval no longer counts, because main has changed one of its files, asks a person again at once. A new approval answers that. */
-export function againTab<I extends Item>(i: I, trains: Trains | null): I {
+/** One whose approval no longer counts, because main has changed one of its files, asks a person again at once. A new approval answers that, and says that its reader saw main as the page has it. So it asks only once the page's own list, read at `listed`, is newer than what the train said: with an older main the new approval would count for nothing. */
+export function againTab<I extends Item>(i: I, trains: Trains | null, listed: string): I {
   const place = i.state === "train" ? placeOf(i, trains) : null;
-  return place?.part === "again" ? { ...i, tab: "person", section: "again", ask: { k: "changed", file: place.file! } } : i;
+  return place?.part === "again" && listed >= place.word!.said ? { ...i, tab: "person", section: "again", ask: { k: "changed", file: place.file! } } : i;
 }
 export const CLASH = /^it doesn't join main and the others cleanly$/;
 /** What a finished train says about one of its own that didn't land, or null. */

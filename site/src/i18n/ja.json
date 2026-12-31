@@ -650,6 +650,8 @@
   "dev.toast.approved": "承認済み",
   "dev.toast.view": "マージキューで見る",
   "dev.toast.again": "再試行",
+  "dev.toast.stuck": "取り消せなかったもの：",
+  "dev.toast.stands": "あなたの回答は有効なままです。",
   "dev.rules": "人に確認するとき",
   "dev.rules.about": "どの pull request が、取り込む前に人に確認するかを決めます。",
   "dev.rules.note": "「自動」でも、すべてのチェックの合格と Claude の承認が必要です。",

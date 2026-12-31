@@ -670,6 +670,8 @@
   "dev.toast.approved": "Zatwierdzone",
   "dev.toast.view": "Zobacz w kolejce scalania",
   "dev.toast.again": "Spróbuj ponownie",
+  "dev.toast.stuck": "Nie cofnięto:",
+  "dev.toast.stands": "Twoja odpowiedź nadal obowiązuje.",
   "dev.rules": "Kiedy pytać człowieka",
   "dev.rules.about": "Które pull requesty przed scaleniem wymagają decyzji człowieka.",
   "dev.rules.note": "„Samo” i tak wymaga zaliczenia wszystkich sprawdzeń i zgody Claude'a.",

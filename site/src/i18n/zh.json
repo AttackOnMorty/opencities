@@ -650,6 +650,8 @@
   "dev.toast.approved": "已批准",
   "dev.toast.view": "在合并队列中查看",
   "dev.toast.again": "重试",
+  "dev.toast.stuck": "未能撤销：",
+  "dev.toast.stands": "你的决定仍然有效。",
   "dev.rules": "什么时候问人",
   "dev.rules.about": "哪些 pull request 要先问过人才能合并。",
   "dev.rules.note": "“自动合并”仍需通过所有检查，并得到 Claude 同意。",

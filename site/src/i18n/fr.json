@@ -650,6 +650,8 @@
   "dev.toast.approved": "Approuvée",
   "dev.toast.view": "Voir dans la file de fusion",
   "dev.toast.again": "Réessayer",
+  "dev.toast.stuck": "Non annulé :",
+  "dev.toast.stands": "Votre réponse reste valable.",
   "dev.rules": "Quand demander à une personne",
   "dev.rules.about": "Quelles pull requests demandent à une personne avant de pouvoir passer.",
   "dev.rules.note": "« Toute seule » exige quand même toutes les vérifications et le oui de Claude.",

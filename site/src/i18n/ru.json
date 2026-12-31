@@ -670,6 +670,8 @@
   "dev.toast.approved": "Одобрено",
   "dev.toast.view": "Открыть в очереди слияния",
   "dev.toast.again": "Повторить",
+  "dev.toast.stuck": "Не отменено:",
+  "dev.toast.stands": "Ваш ответ остаётся в силе.",
   "dev.rules": "Когда спрашивать человека",
   "dev.rules.about": "Какие pull requests перед слиянием требуют решения человека.",
   "dev.rules.note": "Для «Само» всё равно нужны все проверки и согласие Claude.",

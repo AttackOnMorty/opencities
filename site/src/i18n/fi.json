@@ -650,6 +650,8 @@
   "dev.toast.approved": "Hyväksytty",
   "dev.toast.view": "Näytä yhdistämisjonossa",
   "dev.toast.again": "Yritä uudelleen",
+  "dev.toast.stuck": "Ei kumottu:",
+  "dev.toast.stands": "Vastauksesi on yhä voimassa.",
   "dev.rules": "Milloin ihmiseltä kysytään",
   "dev.rules.about": "Mistä pull requesteista kysytään ihmiseltä ennen kuin ne voidaan yhdistää.",
   "dev.rules.note": "”Itsestään” vaatii silti kaikki tarkistukset ja Clauden hyväksynnän.",

@@ -1,5 +1,5 @@
 "use client";
-import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "@/components/account";
 import { LINK, number } from "@/components/dev";
 import { Dot, Fresh, Main, Pull, Status, useClock, useLive, useTrains } from "@/components/pulls";
@@ -120,15 +120,28 @@ export function MergeQueue({ q, first }: { q: Queue; first: Trains | null }) {
   const names: Names = (n) => trains?.pulls[n] ?? q.pulls.find((p) => p.number === n), run = (l: Lane | null) => trains?.now.find((x) => x.lane === l), both = run(null), split = !!trains?.lanes;
   // Those that the last train had no room for go first, in the order it gave them, and then the oldest.
   const some = (l: Lane) => all.filter((i) => i.place.lane === l && i.place.part !== "rides").sort((a, b) => +!a.place.word?.later - +!b.place.word?.later || a.number - b.number), counts = (l: Lane) => some(l).length + (run(l)?.cars.length ?? 0);
-  // #pr-123 opens the lane where that pull request is.
+  // #pr-123 opens the lane where that pull request is. One that was approved a moment ago comes only with a later answer from GitHub, so it is looked for until it is found or somebody chooses a lane.
+  const wanted = useRef(""), [found, setFound] = useState<{ id: string } | null>(null);
   const find = (h: string) => { const n = +(/^#pr-(\d+)$/.exec(h)?.[1] ?? 0); return trains?.now.find((x) => x.lane && x.cars.includes(n))?.lane ?? all.find((i) => i.number === n)?.place.lane; };
+  const look = () => {
+    const l = wanted.current && find(wanted.current);
+    if (!l) return;
+    const id = wanted.current.slice(1);
+    wanted.current = "";
+    setLane(l);
+    setFound({ id });
+  };
   useEffect(() => {
-    const go = () => { const l = find(location.hash); if (l) { setLane(l); setTimeout(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "center" })); } };
+    const go = () => { wanted.current = location.hash; look(); };
     go();
     addEventListener("hashchange", go);
     return () => removeEventListener("hashchange", go);
   }, []);
-  const keys = (e: KeyboardEvent) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const to: Lane = lane === "fast" ? "slow" : "fast"; setLane(to); document.getElementById(`tab-${to}`)?.focus(); };
+  useEffect(look, [all, trains]);
+  // Its lane is on the screen by now.
+  useEffect(() => { if (found) document.getElementById(found.id)?.scrollIntoView({ block: "center" }); }, [found]);
+  const pick = (l: Lane) => { wanted.current = ""; setLane(l); };
+  const keys = (e: KeyboardEvent) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const to: Lane = lane === "fast" ? "slow" : "fast"; pick(to); document.getElementById(`tab-${to}`)?.focus(); };
   return (
     <div className="grid grid-cols-1 gap-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-[15px] text-muted"><Main q={q} /><Fresh at={at} since={now} on={!!live && !down && !!trains && !late} /></div>
@@ -136,7 +149,7 @@ export function MergeQueue({ q, first }: { q: Queue; first: Trains | null }) {
       {trains && (both || !split) && <Current x={both} trains={trains} lane={null} now={now} names={names} />}
       <div>
         <div role="tablist" aria-label={t("dev.merge-queue")} onKeyDown={keys} className="flex items-end gap-1 border-b border-line px-2 lg:hidden">
-          {LANES.map((l) => <button key={l} id={`tab-${l}`} type="button" role="tab" aria-selected={lane === l} aria-controls={`lane-${l}`} tabIndex={lane === l ? 0 : -1} onClick={() => setLane(l)}
+          {LANES.map((l) => <button key={l} id={`tab-${l}`} type="button" role="tab" aria-selected={lane === l} aria-controls={`lane-${l}`} tabIndex={lane === l ? 0 : -1} onClick={() => pick(l)}
             className="-mb-px min-h-11 flex-1 cursor-pointer rounded-t-xl border border-line border-t-[3px] bg-surface px-3 pt-1 text-base text-muted aria-selected:min-h-13 aria-selected:border-t-ink aria-selected:border-b-page aria-selected:bg-page aria-selected:font-semibold aria-selected:text-ink">{t(`dev.lane.${l}`)} <span className="font-normal opacity-70">{number(language, counts(l))}</span></button>)}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-12">

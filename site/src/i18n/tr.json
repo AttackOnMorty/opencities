@@ -650,6 +650,8 @@
   "dev.toast.approved": "Onaylandı",
   "dev.toast.view": "Birleştirme kuyruğunda gör",
   "dev.toast.again": "Yeniden dene",
+  "dev.toast.stuck": "Geri alınamadı:",
+  "dev.toast.stands": "Yanıtınız hâlâ geçerli.",
   "dev.rules": "Ne zaman bir kişiye sorulur",
   "dev.rules.about": "Hangi pull request'ler için birleştirilmeden önce bir kişiye sorulur.",
   "dev.rules.note": "“Kendiliğinden” için de tüm kontroller ve Claude'un onayı gerekir.",

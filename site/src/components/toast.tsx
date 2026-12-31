@@ -27,31 +27,46 @@ export function Toast({ sent, rules, busy, lane, can, undo, close }: { sent: Sen
       <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-ink py-2.5 ps-4 pe-2.5 text-base text-page shadow-2xl">
         <p role="status">{busy ? t("dev.submit.sending") : <>{one && <><bdi>#{sent[0].said.number}</bdi> </>}{words.join(" · ")}</>}</p>
         {!busy && (train.length > 0 || can) && (
-          <span className="flex flex-wrap gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             {train.length > 0 && <a className="flex min-h-11 items-center rounded-lg bg-page px-3.5 font-medium text-ink no-underline" href={`${addressIn(language, "/dev/merge-queue")}${train.length === 1 ? `#pr-${train[0].said.number}` : ""}`}>{t("dev.toast.view")}</a>}
-            {can && <button type="button" className="min-h-11 cursor-pointer rounded-lg border border-current/40 px-3.5 font-medium" onClick={undo}>{t("dev.swipe.undo")}</button>}
+            {can && <button type="button" className="min-h-11 cursor-pointer rounded-lg border border-current/40 px-3.5 font-medium" onClick={() => { setHeld(false); undo(); }}>{t("dev.swipe.undo")}</button>}
           </span>
         )}
+        {!busy && <button type="button" aria-label={t("walk.close")} className="-ms-2 size-11 cursor-pointer rounded-lg text-xl leading-none" onClick={close}><span aria-hidden="true">×</span></button>}
       </div>
     </div>
   );
 }
 
+/** One row of the boxes below. */
+const row = (key: string | number, name: ReactNode, why: ReactNode, buttons?: ReactNode) => <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3 first:border-0"><div className="grid min-w-60 flex-1 gap-0.5"><p className="text-base font-medium">{name}</p><p className="text-sm text-muted">{why}</p></div>{buttons && <div className="flex flex-wrap items-center gap-2">{buttons}</div>}</li>;
+const ruleName = (r: RuleResult, text: ReturnType<typeof useText>) => <span dir="auto">{"kind" in r.change ? kindsText([r.change.kind], text) : "known" in r.change ? text.t("dev.rules.learns", { words: r.change.words ?? "" }) : ""}</span>;
+function Box({ title, n, close, children }: { title: string; n: number; close: () => void; children: ReactNode }) {
+  const { t, language } = useText();
+  return <section role="alert" className="grid grid-cols-1 gap-1 rounded-xl border border-bad bg-surface p-5"><div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold text-bad">{title} {number(language, n)}</h2><button type="button" className="min-h-11 px-2 text-base text-muted underline" onClick={close}>{t("walk.close")}</button></div><ul>{children}</ul></section>;
+}
+/** What Undo couldn't take back, so it still counts on GitHub. */
+export function NotUndone({ sent, rules, undone, undoRule, close }: { sent: Sent[]; rules: RuleResult[]; undone: (s: Sent, a: Answer) => void; undoRule: (r: RuleResult) => void; close: () => void }) {
+  const text = useText(), { t } = text;
+  return (
+    <Box title={t("dev.toast.stuck")} n={sent.length + rules.length} close={close}>
+      {sent.map((s) => row(s.said.number, <Name o={s} />, <>{t("dev.toast.stands")}{s.stuck && s.stuck.why !== "down" && s.stuck.why !== "still" && s.stuck.why !== "signin" && <> <Because no={s.stuck} /></>}</>, <UndoIt u={{ number: s.said.number, sha: s.said.sha, what: s.answer && "ok" in s.answer && s.answer.ok === "closed" ? "open" : "back" }} done={(a) => { if ("ok" in a) undone(s, a); }} />))}
+      {rules.map((r) => row(r.key, ruleName(r, text), <>{t("dev.toast.stands")} {r.error}</>, <button type="button" className={`text-base ${SECOND}`} disabled={r.busy} onClick={() => undoRule(r)}>{t("dev.swipe.undo")}</button>))}
+    </Box>
+  );
+}
 /** Those that weren't sent, with why and what to do. */
 export function NotSent({ sent, rules, head, saw, retry, undone, close }: { sent: Sent[]; rules: RuleResult[]; head: (n: number) => string | undefined; saw: (s: Sent) => void; retry: (s: Sent) => void; undone: (s: Sent, a: Answer) => void; close: () => void }) {
-  const text = useText(), { t, language } = text, SMALL = `inline-flex min-h-11 items-center text-base ${SECOND}`, row = (key: string | number, name: ReactNode, why: ReactNode, buttons?: ReactNode) => <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3 first:border-0"><div className="grid min-w-60 flex-1 gap-0.5"><p className="text-base font-medium">{name}</p><p className="text-sm text-muted">{why}</p></div>{buttons && <div className="flex flex-wrap items-center gap-2">{buttons}</div>}</li>;
+  const text = useText(), { t } = text, SMALL = `inline-flex min-h-11 items-center text-base ${SECOND}`;
   return (
-    <section role="alert" className="grid grid-cols-1 gap-1 rounded-xl border border-bad bg-surface p-5">
-      <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold text-bad">{t("dev.submit.failed")} {number(language, sent.length + rules.length)}</h2><button type="button" className="min-h-11 px-2 text-base text-muted underline" onClick={close}>{t("walk.close")}</button></div>
-      <ul>
+    <Box title={t("dev.submit.failed")} n={sent.length + rules.length} close={close}>
         {sent.map((s) => {
           const a = s.answer;
           if (!a || !("why" in a)) return null;
           const see = <a className={`${SMALL} no-underline`} href={whereTo(s.said, a, head(s.said.number))} target="_blank" rel="noopener noreferrer" onClick={() => saw(s)}>{t(a.why === "moved" ? "dev.submit.changed" : "dev.submit.see")}</a>;
           return row(s.said.number, <Name o={s} />, <Because no={a} />, a.why === "still" ? <>{see}<UndoIt u={{ number: s.said.number, sha: s.said.sha, what: "back" }} done={(x) => { if ("ok" in x) undone(s, x); }} /></> : a.why === "down" || a.why === "signin" ? a.why === "down" && <button type="button" className={`text-base ${MAIN}`} onClick={() => retry(s)}>{t("dev.toast.again")}</button> : see);
         })}
-        {rules.map((r) => row(r.key, <span dir="auto">{"kind" in r.change ? kindsText([r.change.kind], text) : "known" in r.change ? t("dev.rules.learns", { words: r.change.words ?? "" }) : ""}</span>, r.error || (r.answer && "why" in r.answer && r.answer.why === "role" ? t("dev.cannot.role") : t("dev.rules.failed"))))}
-      </ul>
-    </section>
+        {rules.map((r) => row(r.key, ruleName(r, text), (r.answer && "why" in r.answer && r.answer.why === "role" ? t("dev.cannot.role") : t("dev.rules.failed"))))}
+    </Box>
   );
 }

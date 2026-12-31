@@ -690,6 +690,8 @@
   "dev.toast.approved": "تمت الموافقة",
   "dev.toast.view": "عرض في قائمة الدمج",
   "dev.toast.again": "إعادة المحاولة",
+  "dev.toast.stuck": "لم يُتراجع عنه:",
+  "dev.toast.stands": "ما زالت إجابتك سارية.",
   "dev.rules": "متى نسأل شخصًا",
   "dev.rules.about": "طلبات السحب التي يُسأل عنها شخص قبل دمجها.",
   "dev.rules.note": "حتى مع «تلقائيًا» يلزم نجاح كل الفحوصات وموافقة Claude.",

@@ -650,6 +650,8 @@
   "dev.toast.approved": "승인됨",
   "dev.toast.view": "병합 대기열에서 보기",
   "dev.toast.again": "다시 시도",
+  "dev.toast.stuck": "취소되지 않음:",
+  "dev.toast.stands": "선택하신 답이 그대로 유효합니다.",
   "dev.rules": "사람에게 물어보는 경우",
   "dev.rules.about": "병합하기 전에 사람에게 묻는 pull request를 정합니다.",
   "dev.rules.note": "‘저절로’여도 모든 검사를 통과하고 Claude의 승인을 받아야 합니다.",

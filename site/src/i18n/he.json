@@ -660,6 +660,8 @@
   "dev.toast.approved": "אושר",
   "dev.toast.view": "הצגה בתור המיזוג",
   "dev.toast.again": "ניסיון חוזר",
+  "dev.toast.stuck": "לא בוטל:",
+  "dev.toast.stands": "התשובה שלך עדיין בתוקף.",
   "dev.rules": "מתי לשאול אדם",
   "dev.rules.about": "על אילו pull requests שואלים אדם לפני שהם מתמזגים.",
   "dev.rules.note": "גם ״מעצמו״ עדיין דורש את כל הבדיקות ואת האישור של Claude.",

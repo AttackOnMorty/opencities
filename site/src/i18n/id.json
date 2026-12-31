@@ -650,6 +650,8 @@
   "dev.toast.approved": "Disetujui",
   "dev.toast.view": "Lihat di antrean penggabungan",
   "dev.toast.again": "Coba lagi",
+  "dev.toast.stuck": "Belum dibatalkan:",
+  "dev.toast.stands": "Jawaban Anda masih berlaku.",
   "dev.rules": "Kapan bertanya ke manusia",
   "dev.rules.about": "Pull request mana yang bertanya ke manusia sebelum bisa digabung.",
   "dev.rules.note": "“Otomatis” tetap perlu lolos semua pemeriksaan dan disetujui Claude.",

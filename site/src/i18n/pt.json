@@ -650,6 +650,8 @@
   "dev.toast.approved": "Aprovado",
   "dev.toast.view": "Ver na fila de merge",
   "dev.toast.again": "Tentar de novo",
+  "dev.toast.stuck": "Não desfeito:",
+  "dev.toast.stands": "Sua resposta continua valendo.",
   "dev.rules": "Quando perguntar a uma pessoa",
   "dev.rules.about": "Quais pull requests perguntam a uma pessoa antes de poder entrar.",
   "dev.rules.note": "“Sozinho” ainda exige todas as verificações e o sim do Claude.",
