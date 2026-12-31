@@ -241,8 +241,8 @@ test("Claude's card gets from the review to the page, marked as Claude's", () =>
   const c = claudeCardOf(read(7, [review()]));
   assert.deepEqual([c.claude, c.by, c.sha, c.summary, c.evidence, c.questions, c.risk, c.recommendation, c.why, c.draft, c.options], [true, CLAUDE, HEAD, "Adds a tram.", ["Claude found in a.ts: Slow."], ["Is it worth 2 MB?", "Is the photo free?"], "Slower phones.", "Go", "The speed is measured.", "Thank you!", ["Go", "Not yet", "No"]]);
   assert.doesNotMatch(CLAUDE, /^[a-z\d-]+$/i, "nobody can have it as a login");
-  const timing = comment(`<!-- butter-timing -->\n\n**Ready 0.2 s sooner.** For head \`${HEAD}\``, { author: JOB });
-  assert.equal(claudeCardOf(read(7, [review(), timing])).evidence.at(-1), "Timing: Ready 0.2 s sooner.");
+  const timing = comment(`<!-- speed-test -->\n\n**Ready 0.2 s sooner.** For head \`${HEAD}\``, { author: JOB });
+  assert.equal(claudeCardOf(read(7, [review(), timing])).evidence.at(-1), "Speed test: Ready 0.2 s sooner.");
   assert.equal(claudeCardOf(read(7, [review(), { ...timing, author: { __typename: "User", login: "mallory" } }])).evidence.length, 1, "only from the job");
 });
 
