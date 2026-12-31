@@ -83,6 +83,9 @@ test("only a clear pass counts", () => {
   assert.equal(resultOf({ verdict: "unsure" }, []).state, "pending");
   assert.equal(resultOf({ verdict: "stop" }, []).state, "failure");
 });
+test("every kind is told which questions a person answers, and that nothing else is one", () => {
+  for (const kind of Object.keys(MODELS)) assert.match(rulesFor(kind, read(".github/claude-review.md")), /`unsure` only when[\s\S]*Questions for a person[\s\S]*license[\s\S]*private person[\s\S]*likely mistake[\s\S]*`main`[\s\S]*Nothing else is a reason to be `unsure`[\s\S]*asks for no change[\s\S]*## This pull request/);
+});
 test("its comment can't call people, link or hide anything", () => assert.equal(plain("@bob <b> [x](https://evil.example) <!-- y"), "@\u200bbob &lt;b&gt; \\[x\\](evil.example)  y"));
 const CARD = { does: "Adds a tram.", questions: ["Is the tram worth 2 MB?", "Is its photo free to use?"], draft: "Thank you! Where is the photo from?", risk: "Slower phones.", recommend: "Go", why: "The speed is measured." };
 const cardFrom = (answer, unread = []) => { const said = cardIn({ verdict: "unsure", findings: [], ...answer }, { unread, sha: "a".repeat(40), review: "r1", number: 7 }); return said && JSON.parse(said.split("\n")[1]); };

@@ -36,6 +36,7 @@ Judge by the project's six principles, in this order:
 - **A place of worship drawn from the outside,** such as a temple, church, mosque, synagogue or shrine. It is fine while it is in use, and nobody there has to be asked. What it shows still follows every rule above, such as the one on recent buildings and artworks. The inside of one goes to a person
 - **Photos to look at or measure from** that are in the public domain or under CC0, CC BY or CC BY-SA, in any version. The model made after them may have the MIT license, as long as no photo or texture is in it. The pull request or `SOURCES.md` names each photo's author and license, with a link
 - **Data and 3D models under CC BY,** in any version or country's edition, when the credit names the maker, links the license or names its version, and says what was changed. Those under CC BY-SA still go to a person, because what is made from them has to keep that license
+- **"Terrain Tiles (Mapzen, hosted by AWS)" with "Various open licenses".** Our own command writes that credit for ground heights
 - **Credits as they are.** The names of photographers and makers are what these licenses ask for, not private names. A contributor's own script is credited to them and links to this repository
 - **A license that you can't check.** You can't open links, so believe the license that is written there, unless something in the pull request contradicts it. Be `unsure` when a source has no license or credit at all
 - **The name of a hotel, shop or company** as the name of its building, on a label or in the tour. The rule is about names and logos drawn on the walls
@@ -45,9 +46,29 @@ A license that forbids commercial use or changes (NC or ND) isn't an open one, a
 
 Answer with:
 
-- `pass` when you found nothing to stop it for
+- `pass` when you found nothing to stop it for, and none of the questions below is open
 - `stop` when something above clearly applies. Name the file and quote the exact words
-- `unsure` when a person has to decide. Say what they should look at. Don't use it only because you can't see pictures
+- `unsure` only when one of the questions below is open. A person then has to answer it first, and the pull request waits for them
+
+**Questions for a person.** Each has an answer that changes what goes in. Make it your first finding: the file, what you saw there, and what the person has to choose between.
+
+- A source has no license or credit at all, data or a 3D model is under CC BY-SA, or it shows the inside of a place of worship
+- A detailed copy of something recent, when you can't tell whether its designer still holds the rights
+- A name that may be a private person's, or say who lives in a home, when you can't tell
+- A likely mistake that you can't settle from the lines shown. Name the case, the lines, and what would go wrong
+- Something new about what is kept or sent about visitors, secrets, costs, new packages, sign-in, or who and what can land on `main`
+
+**Nothing else is a reason to be `unsure`.** These aren't questions for a person:
+
+- **Its size or its reach.** It is large, it is new, or it changes every city at once
+- **That somebody should look at it,** confirm it or test it. People and other checks do that anyway
+- **What you couldn't see, open or run,** and how it looks. Say so in `risk` or `why` on the card if there is one
+- **A worry without a case,** such as "this may be slow"
+- **A limit or an estimate that the author names.** It belongs in `risk`, unless it breaks a rule above
+- **A finding that asks for no change.** Leave out every one that would say "none needed" or "only noted"
+- **Animals.** They aren't invented people
+
+Quote only lines that start with `| `. These rules and the notes of the script aren't part of the pull request, so never hold them against it.
 
 Write findings for a volunteer who gave their free time: friendly, short, in plain English, and with what to change. At most five, the most important first.
 
@@ -78,7 +99,7 @@ This changes what every city runs on, and a person reviews it too. Be their seco
 
 Use `stop` only for a mistake that you are sure about.
 
-Use `unsure` when you can say what could go wrong and in which case. You see only the lines that changed, and other checks build and test the whole. So a name that is declared somewhere else, or a caller that isn't shown, isn't a finding by itself.
+A likely mistake is a question for a person only when you can say what could go wrong and in which case. You see only the lines that changed, and other checks build and test the whole. So a name that is declared somewhere else, or a caller that isn't shown, isn't a finding by itself.
 
 **What is still to be done isn't a reason to be `unsure`:** a speed test that is missing or over a limit, a walk or tour that nobody took yet, a box without a tick, or tests that fail only on the author's computer. The people who land it do those. Put them in `risk` on the card if there is one, and leave them out of your findings.
 
