@@ -30,7 +30,7 @@ type Bird = Spot & {
   /** Its way through the air: from, to, the speeds at both ends, how long and how far along. */ from: Spot; to: Spot; out: Spot; in: Spot; secs: number; t: number;
   /** Its speed while circling. */ vx: number; vy: number; vz: number;
 };
-type Flock = { id: string; habit: Habit; birds: Bird[]; on: boolean; wait: number; /** Seconds until it moves on by itself. */ stay: number; /** The circle it flies, while `left` seconds remain. */ ring: { x: number; y: number; z: number; r: number; way: number; at: number }; left: number; /** Flies off for good. */ gone: boolean; slot: "land" | "sky" | "night" };
+type Flock = { id: string; habit: Habit; birds: Bird[]; on: boolean; wait: number; /** Seconds until it moves on by itself. */ stay: number; /** The circle it flies, while `left` seconds remain. */ ring: { x: number; y: number; z: number; r: number; way: number; at: number }; left: number; /** Flies off for good. */ gone: boolean; /** When it was last frightened, for birds that would rather run. */ fled: number; slot: "land" | "sky" | "night" };
 type Squirrel = Spot & { on: boolean; yaw: number; hop: number; go: number; wait: number; up: number; flee: boolean; seed: number; tree: { x: number; z: number; r: number; tall: number } };
 
 const TAU = Math.PI * 2, spot = (x = 0, y = 0, z = 0): Spot => ({ x, y, z }), between = (a: number, b: number) => a + Math.random() * (b - a), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -99,7 +99,7 @@ export function wildlifeOf(scene: THREE.Scene, world: Pick<World, "ground" | "fl
   };
   const nearOf = (id: string, row: Row) => { if (!row.near && !built) { built = true; row.near = many(scene, birdShape(id, LOOKS[id], false).geometry, row.paint, small ? 8 : 20); } return row.near?.ready ? row.near : row.far; };
 
-  const flock = (slot: Flock["slot"], i: number): Flock => ({ id: "", habit: null!, birds: [], on: false, wait: i * 0.05, stay: 0, ring: { x: 0, y: 0, z: 0, r: 20, way: 1, at: 0 }, left: 0, gone: false, slot });
+  const flock = (slot: Flock["slot"], i: number): Flock => ({ id: "", habit: null!, birds: [], on: false, wait: i * 0.05, stay: 0, ring: { x: 0, y: 0, z: 0, r: 20, way: 1, at: 0 }, left: 0, gone: false, fled: -99, slot });
   const flocks = [...Array.from({ length: small ? 8 : 17 }, (_, i) => flock("land", i)), ...Array.from({ length: small ? 1 : 3 }, (_, i) => flock("sky", i)), ...Array.from({ length: small ? 1 : 2 }, (_, i) => flock("night", i))].filter(({ slot }) => lists[0][slot].length || lists[1][slot].length);
   const squirrels: Squirrel[] = animals.squirrel ? Array.from({ length: small ? 3 : 7 }, () => ({ ...spot(), on: false, yaw: 0, hop: 0, go: 0, wait: 0, up: 0, flee: false, seed: Math.random(), tree: { x: 0, z: 0, r: 0.2, tall: 5 } })) : [];
   const nuts = animals.squirrel && many(scene, squirrelShape(SQUIRRELS[animals.squirrel]), own(squirrelPaint(uniforms)), squirrels.length);
@@ -157,6 +157,8 @@ export function wildlifeOf(scene: THREE.Scene, world: Pick<World, "ground" | "fl
     const d = Math.hypot(to.x - b.x, to.z - b.z), rise = to.y - b.y, u = 1 / (d || 1), v = Math.min(3, fast * 0.3);
     // Down onto the ground, and up from below onto a perch.
     const plan = { from: spot(b.x, b.y, b.z), to, secs: Math.max(1.1, (d + Math.abs(rise) * 0.8) / fast * 1.15), out: b.how === "stand" ? leap(b, to, away, clamp(3.5 + d * 0.05 + rise * 0.25, 2.5, 8)) : speedOf(b), in: spot((to.x - b.x) * u * v, seat === "ground" || seat === "lawn" || seat === "shore" ? -1.8 : seat === "water" ? -0.8 : seat === "roof" ? -0.6 : 0.7, (to.z - b.z) * u * v) };
+    // Frightened in the air, it beats its way up again.
+    if (away && b.how === "fly") plan.out.y = Math.max(plan.out.y, 4.5);
     if (!open(plan)) return false;
     send(b, plan, late); sit(b, to, seat);
     return true;
@@ -180,13 +182,36 @@ export function wildlifeOf(scene: THREE.Scene, world: Pick<World, "ground" | "fl
   };
   /** The bird nearest to the fright goes first, and the others follow within a moment. */
   const lateness = (b: Bird, away: Spot | null) => (away ? Math.min(0.5, Math.max(0, Math.hypot(b.x - away.x, b.z - away.z) - 1) * 0.05) + Math.random() * 0.14 : Math.random() * 1.2);
+  /** A short hop out of the way of someone who runs faster than a hen, to one side of them. */
+  const aside = (b: Bird, l: Flock, away: Spot) => {
+    const off = toward(b.x - away.x, b.z - away.z), side = Math.random() < 0.5 ? 1 : -1;
+    for (const d of [3, 2]) for (const k of [1.5, -1.5, 1, -1, 2.1, -2.1]) {
+      const to = stroll(b, l, off + k * side, d); if (!to) continue;
+      const x = (to.x - b.x) / d, z = (to.z - b.z) / d, plan = { from: spot(b.x, b.y, b.z), to, secs: 0.6, out: spot(x * 7, 3.2, z * 7), in: spot(x * 2, -1.6, z * 2) };
+      if (open(plan)) { send(b, plan, Math.random() * 0.04); sit(b, to, b.seat); return true; }
+    }
+    return false;
+  };
+  /** Out of reach of someone who keeps after it: a hen onto a roof or into a tree, and other birds far away. */
+  const escape = (b: Bird, l: Flock, away: Spot | null) => {
+    for (let k = 0; k < 8; k++) {
+      const a = Math.random() * TAU, d = between(8, 40), hen = l.id === "chicken", perch: Seat = k % 2 ? "roof" : "tree", place = hen ? { places: seats.find(perch, b.x + Math.sin(a) * d, b.z + Math.cos(a) * d, 1, 0.3, taken) ?? [], seat: perch } : landing(l.id, l.habit, 1, 25, 70, false);
+      if (place?.places.length && go(b, place.places[0], place.seat, l.habit.fast * (hen ? 1.3 : 1), away, 0)) return true;
+    }
+    return false;
+  };
   /** Someone came too near, or it is time to look elsewhere. */
   const leave = (l: Flock, away: Spot | null) => {
     l.stay = between(25, 80);
     // Of those that would rather run, only the ones about to be stepped on fly, and not far.
     if (away && l.habit.runs) {
-      const some = l.birds.filter((b) => b.how === "stand" && room(b) < l.habit.shy * 0.5), place = landing(l.id, l.habit, some.length, 5, 22, false);
+      // Someone who keeps after them drives them up onto a roof or into a tree, and the water's birds far away.
+      const again = time - l.fled < 4; l.fled = time;
+      if (again) for (const b of l.birds) if (b.how === "stand" && room(b) < l.habit.shy * 0.5) escape(b, l, away);
+      const near = l.birds.filter((b) => b.how === "stand" && room(b) < l.habit.shy * 0.5), some = near.filter((b) => room(b) > -1.5 || !aside(b, l, away)), place = some.length ? landing(l.id, l.habit, some.length, 5, 22, false) : null;
       if (place) settle(l, some, place, away, () => Math.random() * 0.1);
+      // Nowhere to fly to, or no way there.
+      for (const b of some) if (b.how === "stand") aside(b, l, away);
       return;
     }
     if (l.birds.length > 2 && Math.random() < l.habit.wheel && wheel(l, away)) return;
@@ -260,6 +285,8 @@ export function wildlifeOf(scene: THREE.Scene, world: Pick<World, "ground" | "fl
     // When there was nowhere to go, they look again a moment later.
     if (scare) { if (!l.wait) { l.wait = 0.3; leave(l, scare); } }
     else if (birds.every((b) => b.how === "stand") && (l.stay -= dt) < 0) { if (habit.runs && Math.random() < 0.7) l.stay = 40; else leave(l, null); }
+    // Never down onto someone who is there by now.
+    if (l.left <= 0 && !l.gone) for (const [i, b] of birds.entries()) if ((tick + i) % 6 === 0 && b.how === "fly" && b.t > 0.35 && b.y - b.to.y < 2.5 && (b.seat === "ground" || b.seat === "lawn" || b.seat === "shore") && room(b.to) < 0.5 && from) escape(b, l, from);
     if (birds.some((b) => b.how === "wheel")) fly(l, dt);
     for (const b of birds) if (b.how !== "wheel") b.how === "stand" || b.t < 0 ? stand(b, l, dt) : glide(b, l, dt);
   };
@@ -326,6 +353,8 @@ export function wildlifeOf(scene: THREE.Scene, world: Pick<World, "ground" | "fl
       return;
     }
     const d = room(b), scared = d < habit.shy + 1.5, swims = b.seat === "water";
+    // Sidewalks and paths are laid while people walk, also under a bird that is already there.
+    if (!swims && !b.aim && (tick + Math.floor(b.seed * 10)) % 10 === 0) { const y = world.floor(b.x, b.y + 0.4, b.z); if (Math.abs(y - b.y) < 0.6) b.y += (y - b.y) * 0.6; }
     if (scared && from && (!b.aim || (tick + Math.floor(b.seed * 9)) % 9 === 0)) {
       // Away on foot first, at a slant when the straight way is closed.
       const off = toward(b.x - from.x, b.z - from.z);

@@ -70,6 +70,31 @@ test("a flock flees from whoever comes close, also from others, and comes down e
     for (const b of l.birds) if (b.how === "stand") assert.ok(Math.hypot(b.x - near.x, b.z - near.z) > 1.5);
   }
 });
+test("nobody runs through a hen, also when they keep after her", () => {
+  let hits = 0;
+  for (let n = 0; n < 40; n++) {
+    const { run, me, life } = here({ birds: [["chicken", 1]] }), l = run(3)[0], hen = l.birds[0], a = Math.random() * 6.28, camera = new THREE.PerspectiveCamera();
+    l.birds.length = 1; l.wait = 0; for (const o of life.flocks) if (o !== l) { o.on = false; o.birds = []; o.wait = 1e9; }
+    Object.assign(hen, { how: "stand", x: -12, y: 0, z: 0, aim: null, seat: "lawn", home: { x: -12, y: 0, z: 0 } });
+    let dx = Math.sin(a), dz = Math.cos(a), under = 0; Object.assign(me, { x: -12 - dx * 14, z: -dz * 14 });
+    // As fast as an avatar walks, and always toward her.
+    for (let t = 0; t < 3; t += 1 / 60) {
+      const x = hen.x - me.x, z = hen.z - me.z, d = Math.hypot(x, z) || 1; dx += (x / d - dx) * 0.06; dz += (z / d - dz) * 0.06;
+      me.x += (dx * 16) / 60; me.z += (dz * 16) / 60; life.follow(1 / 60, me, 16, camera);
+      if (Math.hypot(hen.x - me.x, hen.z - me.z) < 0.45 && hen.y < 1) under += 1 / 60;
+    }
+    if (under > 0.2) hits++;
+  }
+  assert.ok(hits < 4, `${hits} of 40 times under someone's feet`);
+});
+test("birds stay on top of a path that is laid under them", () => {
+  let laid = 0; const floor = world.floor; world.floor = (x, y, z) => Math.max(floor(x, y, z), laid);
+  try {
+    const { run } = here({ birds: [["pigeon", 1]] }); run(3); laid = 0.08;
+    const birds = run(3).flatMap((l) => l.birds).filter((b) => b.how === "stand" && !b.aim && (b.seat === "ground" || b.seat === "lawn"));
+    assert.ok(birds.length > 3); for (const b of birds) assert.ok(Math.abs(b.y - 0.08) < 0.03, `at ${b.y}`);
+  } finally { world.floor = floor; }
+});
 test("chickens run first, and owls come out only at night", () => {
   const { run, me } = here({ birds: [["chicken", 1]] }), l = run(3)[0], b = l.birds[0]; l.birds.length = 1; Object.assign(me, { x: b.x + 2, y: 0, z: b.z }); run(1);
   assert.ok(b.y < 0.1); assert.ok(Math.hypot(b.x - me.x, b.z - me.z) > 2.05);
@@ -105,9 +130,10 @@ test("a bird keeps its far shape until its near one is ready", async () => {
   const stage = new Stage((what) => what.children.some((o) => o.geometry.attributes.position.count > 1000) ? new Promise((done) => { near = done; }) : Promise.resolve());
   const waiting = () => { let n = 0; for (const part of stage.children) if (!part.visible) part.traverse((o) => { n += o.count ?? 0; }); return n; };
   const { run, me, life } = here({ birds: [["pigeon", 1]] }, 0, stage), wait = () => new Promise(setImmediate);
-  run(3); await wait(); run(1 / 30);
-  // Whoever stands beside a bird that the camera sees gets its near shape.
-  for (let i = 0; i < 200 && !near; i++) { const b = life.flocks.filter((l) => l.on).flatMap((l) => l.birds).find((b) => b.z < -6 && Math.abs(b.x) < -b.z * 0.5); if (b) Object.assign(me, { x: b.x + 5, z: b.z }); run(1 / 30); await wait(); }
+  run(3);
+  // Whoever stands beside a bird that the camera sees gets its near shape, here while the far one is still getting ready.
+  for (let i = 0; i < 30; i++) { const b = life.flocks.filter((l) => l.on).flatMap((l) => l.birds).find((b) => b.how === "stand"); if (b) { Object.assign(b, { x: -5, y: 0, z: -12, aim: null }); Object.assign(me, { x: 0, z: -12 }); } run(1 / 30); }
+  await wait(); run(1 / 30);
   assert.ok(near, "no near shape was made"); assert.equal(waiting(), 0, "birds are drawn with a shape that nobody sees yet");
 });
 test("it stays light: under a millisecond a frame", () => {
