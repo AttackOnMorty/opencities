@@ -14,7 +14,7 @@
   "https://www.skyscrapercenter.com/building/westward-ho/51714",
   "https://www.openstreetmap.org/way/37057962"
  ],
- "notes": "A plain shape. The steps were read from the USGS laser scan AZ_MaricopaPinal_1_2020. The height is to the tip of the mast on the roof, which is drawn as a plain pole. The building itself is 63.4 m tall, as the same page says. Windows and colors are typical.",
+ "notes": "142.7 m is the height to the tip of the mast on the roof, not of the building, which is 63.4 m tall. Both are on the same page. The mast is drawn as a plain pole. The steps were read from the USGS laser scan AZ_MaricopaPinal_1_2020. Windows and colors are typical.",
  "sections": [
   {
    "outline": [

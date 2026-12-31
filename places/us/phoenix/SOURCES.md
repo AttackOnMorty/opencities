@@ -16,11 +16,11 @@ Original geometry, drawn by `site/scripts/art/phoenix-landmarks.mjs` from OpenSt
 
 ## Photos the landmarks were compared with
 
-Looked at on December 29, 2026.
+Looked at on December 29, 2026. The author and license of each were read again on its page on December 30, 2026.
 
 - **Arizona Capitol Museum:** [AZ State Capitol Building 80635.JPG](https://commons.wikimedia.org/wiki/File:AZ_State_Capitol_Building_80635.JPG), by [Wars](https://commons.wikimedia.org/wiki/User:Wars), [CC BY 2.5](https://creativecommons.org/licenses/by/2.5). Used for the colors, windows, portico, pediment, parapet and dome.
-- **St. Mary's Basilica:** [2021 St. Mary's Basilica, 231 North 3rd Street, Phoenix.jpg](https://commons.wikimedia.org/wiki/File:2021_St._Mary%27s_Basilica,_231_North_3rd_Street,_Phoenix.jpg) by Beyond My Ken, CC BY-SA 4.0. Used for the colors, gable, towers, doors, balcony, terrace and stairs.
-- **Orpheum Theatre:** [Orpheum Theater-1.jpg](https://commons.wikimedia.org/wiki/File:Orpheum_Theater-1.jpg) by Visitor7, CC BY-SA 3.0. Used for the colors, corner tower, marquee, windows and ornament.
+- **St. Mary's Basilica:** [2021 St. Mary's Basilica, 231 North 3rd Street, Phoenix.jpg](https://commons.wikimedia.org/wiki/File:2021_St._Mary%27s_Basilica,_231_North_3rd_Street,_Phoenix.jpg), by [Beyond My Ken](https://commons.wikimedia.org/wiki/User:Beyond_My_Ken), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Used for the colors, gable, towers, doors, balcony, terrace and stairs.
+- **Orpheum Theatre:** [Orpheum Theater-1.jpg](https://commons.wikimedia.org/wiki/File:Orpheum_Theater-1.jpg), by [Visitor7](https://commons.wikimedia.org/wiki/User:Visitor7), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Used for the colors, corner tower, marquee, windows and ornament.
 
 ## Tower heights
 
