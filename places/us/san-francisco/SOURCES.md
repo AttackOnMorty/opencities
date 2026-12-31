@@ -55,3 +55,11 @@ For the Four Seasons houses also the [city's landmark report](https://commission
 ## De Young Museum and California Academy of Sciences
 
 `site/scripts/art/san-francisco-new-museums.mjs`, by andyszy, MIT, writes both files in `buildings/`. They are simple blocks with plain colors, because both buildings are newer than December 1, 1990 (see "1990" in `BUILDING.md`). Shape and heights: the same USGS scan. Colors and roofs: photos of the [de Young's roof](https://commons.wikimedia.org/wiki/File:De_Young_Museum_roof_from_Hamon_Observation_Tower_01.jpg) and the [Academy's roof](https://commons.wikimedia.org/wiki/File:California_Academy_of_Sciences_from_Hamon_Observation_Tower_01.jpg) (Joe Mabel, 2017, CC BY 4.0), the [tower](https://commons.wikimedia.org/wiki/File:Hamon_Tower,_De_Young_Museum_2.JPG) (BrokenSphere, 2009, CC BY-SA 3.0), and the Academy [from the air](https://commons.wikimedia.org/wiki/File:California_Academy_of_Sciences_aerial_view.jpg) (Alfred Twu, 2021, CC0) and [from the front](https://commons.wikimedia.org/wiki/File:California_Academy_of_Sciences_pano.jpg) (WolfmanSF, 2010, CC BY-SA 3.0).
+
+## The rainbow crosswalks in the Castro
+
+`site/scripts/art/castro-rainbow-crosswalks.mjs` draws them.
+
+- **What and where:** "modern rainbow stripes" on the four crosswalks at Castro and 18th Street, paid for by the neighborhood's Community Benefits District, says [San Francisco Public Works](https://sfpublicworks.org/node/34549).
+- **The colors, their order and the number of stripes** are from photos on Wikimedia Commons: [2014](https://commons.wikimedia.org/wiki/File:Castro_Street_Crossing_in_Rainbow_Flag_Colour_Strips.JPG) (CC BY-SA 4.0), [2015](https://commons.wikimedia.org/wiki/File:Rainbow_intersection_(39613001104).jpg) (CC BY 2.0) and [2017](https://commons.wikimedia.org/wiki/File:San_Francisco_(40993493642).jpg) (CC BY-SA 2.0). [One of March 2026](https://commons.wikimedia.org/wiki/File:Castro_and_18th_at_night,_March_2026.jpg) (CC BY-SA 4.0) shows that they are still there. Nothing is copied from them.
+- **Every size** is estimated from these photos. The crosswalks are as long as the map's streets are wide, 9 m, which is less than in reality.
