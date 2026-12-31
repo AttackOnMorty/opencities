@@ -91,6 +91,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run fences -- places/us/boston` | Read its fences and walls again. `npm run new` already does this. See "Fences and walls" |
 | `npm run furniture -- places/us/boston` | Read a city's fire hydrants, litter bins, benches and planters again. `npm run new` already does this |
 | `npm run signs -- places/us/san-francisco` | Read the street names at corners again. `npm run new` already does this for cities without street plates. Paris, London, Amsterdam and New York use `npm run road-facts` instead |
+| `npm run years -- places/us/new-york` | Read again when buildings were built, from the city's open records. For now only in New York. `npm run new` already does this |
 | `npm run about -- places/us/boston` | Read what the building panel says again: addresses, opening hours, websites and official records. `npm run new` already does this |
 | `npm run sights -- places/us/yosemite` | Read the pages of a park's peaks, waterfalls and other named spots again. `npm run new` already does this for parks |
 | `npm run tree-shapes -- places/us/new-york` | Give trees the shape of their species from a survey, the city's own list or OpenStreetMap. It keeps their positions and heights. Run it again after `npm run measure`, including in Honolulu |
@@ -136,6 +137,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `packages/opencities/src/engine/fence-kinds.mjs` | Every kind of fence and wall, and the usual one of each country. See "Fences and walls" |
 | `places/<country>/<place>/furniture.json` | Street furniture from OpenStreetMap and which kinds the viewer may fill in near crossings. Made by `npm run furniture`, so never edit it by hand |
 | `places/<country>/<place>/houses.json` | **Contributed house styles:** which neighborhoods have brownstones, half-timbered houses or shophouses. Written by hand. See "Give a neighborhood its house style" |
+| `places/<country>/<place>/years.json` | When buildings were built and what the fronts of listed houses are made of, from the city's open records. It picks house styles, and the panel shows the year. Made by `npm run years`, so never edit it by hand. It never says anything about an owner |
 | `places/<country>/<place>/signs.json` | Street names and the directions of the streets at each corner. Made by `npm run signs`, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
 | `places/<country>/<place>/sights.json` | The pages of a park's named peaks and waterfalls, by OpenStreetMap node such as `n6256710614`. Made by a command. To correct one, fix it on OpenStreetMap or Wikidata and run the command again |
@@ -208,7 +210,8 @@ When someone opens a building, Exa finds its history, facts and what to see insi
 
 | What | Where it comes from |
 | --- | --- |
-| Year, architect, style, history, stories, what is inside | **Exa only.** Never add them to a place, by hand or with a script |
+| Architect, style, history, stories, what is inside | **Exa only.** Never add them to a place, by hand or with a script |
+| Year | A city's own open records, where `npm run years` knows them, shown with a link to the record. Everywhere else, Exa only. Never add a year by hand |
 | Name, kind of building, address, opening hours, website, shops inside | OpenStreetMap, read by `npm run new`. Exa needs the name and address to find the right building. To fix one, fix it on OpenStreetMap |
 | The shape and its height | You, with sources. See "Add a building, or improve one" |
 | Names in other languages | Only the place itself and its five landmarks, fetched by a command |
@@ -353,6 +356,7 @@ Ordinary houses can have the look of their neighborhood, such as `brownstone`, `
 ```
 
 - **The first rule that fits a house decides.** `area` is a list of [latitude, longitude] corners, `height` is in meters and `size` in square meters. `share` dresses only a part of the houses, such as 0.85. `"skip": true` in place of a style leaves houses as they are. `streets` lists the names of the streets that the houses stand on, as `road-facts.json` writes them, and is more exact than an area. Pedestrian lanes aren't in that file, so draw an `area` for them. `walls` and `roofs` are lists of local colors, such as slate roofs in Rennes.
+- **Where the place has a `years.json`,** `"years": [1840, 1910]` picks houses by when they were built, and `"front": "brownstone"` by what the city lists as their front. A house without a record never fits either. `places/us/new-york` is the example.
 - **`source` is a page that says such houses stand there.** It is needed for each style. Say in `about` what is estimated. Never add anything about owners or residents.
 - **Landmarks, contributed buildings, churches, schools and offices keep their own look.** So does a house whose street we can't find. A measured house keeps its shape and roof.
 - **To add a style,** give it colors and a roof in `HOUSES` in `engine/houses.ts`, draw its front in a file of its own in `engine/fronts/`, and list it in `FRONTS` in `engine/house-fronts.ts`. Pieces that several styles share, such as steps, are in `fronts/parts.ts`. Use open photos, and look at it from the air, on foot and at night.
