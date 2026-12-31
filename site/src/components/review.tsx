@@ -1,33 +1,36 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { SignIn, useAccount } from "@/components/account";
 import { ago, LINK, MARK, number, TONE, user } from "@/components/dev";
+import { Dot, Fresh, landedLive, Main, Pull, Spot, Status, useClock, useLive, useTrains } from "@/components/pulls";
 import { distinctRules, kindsText, undoRule, useRules, type RulePlan, type RuleResult } from "@/components/rules";
-import { Because, Confirm, decide, First, MAIN, Name, SECOND, UndoIt, whereTo, type One as Decided, type Sent } from "@/components/submit";
+import { Because, Confirm, decide, First, MAIN, Name, SECOND, UndoIt, type One as Decided, type Sent } from "@/components/submit";
 import { Swipe } from "@/components/swipe";
 import { T, useText } from "@/components/text";
-import { alone } from "@/lib/ask";
+import { NotSent, Toast } from "@/components/toast";
+import { alone, undo } from "@/lib/ask";
 import { REPO } from "@/lib/brand";
-import { aged, closedSince, doesOf, goOf, isSent, saidOf, withoutGo, type Answer, type No } from "@/lib/decide";
+import { aged, doesOf, goOf, isSent, saidOf, withoutGo, type Answer, type No } from "@/lib/decide";
 import { answers, barred, cardKeyOf, clashes, backOf, copied, frontOf, glanceOf, keptOf, optionsOf, PLAIN, pointsOf, refreshed, restore, SECTIONS, shaOf, withPoint, type Choice, type Item, type Review } from "@/lib/decisions";
 import { addressIn, type Key } from "@/lib/language";
 import { GITHUB } from "@/lib/logos";
-import { type LiveAnswer, type Merged, type Tab, TABS, type Why } from "@/lib/queue";
+import { type Merged, type Tab, TABS } from "@/lib/queue";
 import { FIXED, kindsBy, mayChoose, offers, offersRule, rulesTab, standsNow, type Changed, type Choice as RuleChoice, type RuleItem, type RulesNow } from "@/lib/rules";
+import { againTab, placeOf, type Trains } from "@/lib/trains";
 
-// The list of /dev/queue: what needs a person as short rows in four parts, each of which opens to its card, and everything else as rows that fold open to one. While the page is open, it asks /api/queue where each one stands now.
+// The list of /dev/approvals-queue: what needs a person as short rows in five parts, each of which opens to its card, and everything else as rows that fold open to one. While the page is open, it asks /api/queue where each one stands now, and /api/trains which approvals no longer count.
 // Everything a card says came from a comment on GitHub, so it is shown as plain text, never as Markdown or HTML, and in the language its agent wrote it in.
 // The choices and notes stay in this browser's storage until the reader submits or forgets them. Somebody who is signed in and in "Who can merge" can submit them (submit.tsx), and everybody can copy them.
 // The whole list is `ph-no-capture`, and analytics.ts doesn't start on this page at all.
 
-const KEY = "opencities.decisions", WHO = "opencities.decisions.who", OLD = "opencities.decisions.answered", EVERY = 30_000;
+const KEY = "opencities.decisions", WHO = "opencities.decisions.who", OLD = "opencities.decisions.answered";
 const CHIP = "rounded-md border border-line px-1.5 py-0.5 font-mono text-xs uppercase tracking-wide text-muted", PILL = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-base font-medium text-ink no-underline aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-page";
 const WORD: Record<(typeof PLAIN)[number], Key> = { "Go": "dev.decisions.choice.go", "Not yet": "dev.decisions.choice.notyet", "No": "dev.decisions.choice.no" };
 const read = <V,>(key: string, or: V): V => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? or; } catch { return or; } };
 const keep = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is blocked */ } };
-type Shown = Tab | "all";
-type Now = LiveAnswer & { at: string };
+/** The tabs that the page shows. What lands by itself and what landed are under "All", and /dev/merge-queue has the rest. */
+const SHOWN = ["person", "author", "all"] as const;
+type Shown = (typeof SHOWN)[number];
 type RulePick = { checked: boolean; mode: "known" | "kinds"; words: string };
 /** What the box beside a Go needs. */
 type Rulable = { now: RulesNow | null; rulesAllowed: boolean; rule: RulePick | undefined; setRule: (pick: RulePick) => void };
@@ -35,58 +38,6 @@ type RuleAction = { busy?: boolean; error?: string; done?: boolean };
 const rulePickKey = (i: Pick<Item, "number" | "head">) => `${i.number}@${i.head}`;
 const rulesChanged = (answer: Changed | null): answer is RulesNow => !!answer && "rules" in answer;
 
-/** Where every pull request stands now, asked again every 30 seconds while somebody looks at the page, and at once when they come back to it or `again` is called. `down` says that the last try got no answer. */
-function useLive(b: Review): { live: Now | null; down: boolean; again: () => void } {
-  const again = useRef(() => {}), router = useRouter(), [live, setLive] = useState<Now | null>(null), [down, setDown] = useState(false), older = b.queue.at < b.at ? b.queue.at : b.at, list = useRef(older);
-  useEffect(() => { if (older > list.current) list.current = older; }, [older]);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined, asking = false, over = false;
-    const ask = async () => {
-      if (asking || document.hidden) return;
-      clearTimeout(timer);
-      asking = true;
-      try {
-        const r = await fetch("/api/queue");
-        if (!r.ok) throw new Error(String(r.status));
-        const now = await r.json() as Now;
-        if (over) return;
-        // What landed or closed leaves the server's next list before this page has it, so it is remembered until then.
-        setLive((was) => ({ ...now, pulls: { ...Object.fromEntries(Object.entries(was?.pulls ?? {}).filter(([, p]) => p.landing || p.closed)), ...now.pulls } })); setDown(false);
-        // The server has read the whole list again, with new pull requests and cards. Each such reading is fetched once.
-        if (now.read > list.current) { list.current = now.read; router.refresh(); }
-      } catch { if (!over) setDown(true); }
-      asking = false;
-      if (!over) timer = setTimeout(ask, EVERY);
-    };
-    again.current = () => void ask();
-    void ask();
-    document.addEventListener("visibilitychange", ask);
-    return () => { over = true; clearTimeout(timer); document.removeEventListener("visibilitychange", ask); };
-  }, [router]);
-  return { live: live && live.at > b.queue.at ? live : null, down, again: () => again.current() };
-}
-
-function WhyIs({ why }: { why: Why }) {
-  const { t } = useText();
-  return "who" in why ? <T k={`dev.why.${why.k}`} values={{ who: why.who }} /> : <>{t(`dev.why.${why.k}` as Key, "name" in why ? { name: `\u2068${t(`dev.check.${why.name}` as Key)}\u2069` } : {})}</>;
-}
-const DOT = { good: "text-good", bad: "text-bad", unsure: "text-unsure", go: "text-link", off: "text-muted" };
-/** Only the dot has the color. Words in orange were hard to read. */
-const Spot = ({ tone }: { tone: keyof typeof DOT }) => <span aria-hidden="true" className={`inline-block size-[9px] shrink-0 rounded-full bg-current ${DOT[tone]}`} />;
-function Dot({ tone, children }: { tone: keyof typeof DOT; children: ReactNode }) {
-  return <span className="flex items-baseline gap-2 text-[15px] font-medium text-ink"><Spot tone={tone} /><span>{children}</span></span>;
-}
-/** Where an open pull request stands, in a few words beside a dot. */
-function Status({ i }: { i: Item }) {
-  const { t } = useText();
-  if (i.state === "hold") return <Dot tone="off">{t("dev.state.hold")}</Dot>;
-  if (i.state === "author") return <Dot tone="bad">{i.why.map((w, n) => <span key={n}>{n > 0 && " · "}<WhyIs why={w} /></span>)}</Dot>;
-  if (i.state === "train") return <Dot tone="go">{i.why.map((w, n) => <span key={n}>{n > 0 && " · "}<WhyIs why={w} /></span>)}</Dot>;
-  if (i.slow) return <Dot tone="unsure">{t("dev.status.slow")}</Dot>;
-  if (i.checks.some((c) => c.name !== "sizes" && c.result !== "pass")) return <Dot tone="go">{t("dev.status.checks")}</Dot>;
-  if (i.claude === "unsure") return <Dot tone="unsure">{t("dev.status.unsure")}</Dot>;
-  return i.claude === "pass" ? <Dot tone="good">{t("dev.status.ready")}</Dot> : <Dot tone="go">{t("dev.status.claude")}</Dot>;
-}
 /** Who made it, when, and what the checks say. */
 function Facts({ i, at }: { i: Item; at: string }) {
   const { t, language } = useText();
@@ -104,7 +55,7 @@ const ASKS = { card: "dev.decisions.why.card", approved: "dev.why.approved", sta
 function Asks({ i, now }: { i: RuleItem; now: RulesNow | null }) {
   const text = useText(), { t } = text, a = i.ask;
   if (a && i.ruleAsk && now) return <>{i.ruleAsk === "kinds" ? t("dev.rules.reason", { kinds: kindsText(kindsBy(i, now), text) }) : t(`dev.rules.${i.ruleAsk}.reason`)}</>;
-  return !a ? null : "who" in a ? <T k={ASKS[a.k]} values={{ who: a.who }} /> : <>{t(a.k === "kind" ? clashes(i) ? "dev.why.conflicts" : `dev.here.${i.kind}` : a.k === "slow" ? "dev.status.slow" : "dev.decisions.why.unsure")}</>;
+  return !a ? null : a.k === "changed" ? <T k="dev.train.changed" values={{ file: a.file }} /> : "who" in a ? <T k={ASKS[a.k]} values={{ who: a.who }} /> : <>{t(a.k === "kind" ? clashes(i) ? "dev.why.conflicts" : `dev.here.${i.kind}` : a.k === "slow" ? "dev.status.slow" : "dev.decisions.why.unsure")}</>;
 }
 function Why({ i, now }: { i: RuleItem; now: RulesNow | null }) {
   const { t } = useText();
@@ -228,10 +179,9 @@ function Says({ i }: { i: Item }) {
   return <><span className={`justify-self-start ${CHIP}`} dir="auto">{card?.kind || t(`dev.kind.${i.kind}`)}</span><p dir="auto">{card ? card.summary : t("dev.decisions.nocard")}</p>{card?.risk && <p className="text-lg"><b>{t("dev.decisions.risk")}</b> <span dir="auto">{card.risk}</span></p>}</>;
 }
 type One = Rulable & { i: RuleItem; at: string; c: Choice | undefined; set: (c: Choice) => void; writes: boolean };
-const Pull = ({ n }: { n: number }) => <a className="text-link no-underline hover:underline" href={`${REPO}/pull/${n}`} target="_blank" rel="noopener noreferrer" dir="ltr">#{n}</a>;
 const VOICE = { pass: "good", unsure: "unsure", fail: "bad", reading: "go", none: "off" } as const;
 /** What is in question or what changes, or else why a person is asked. */
-const Line = ({ i, now }: { i: RuleItem; now: RulesNow | null }) => { const says = i.section === "answered" ? "" : glanceOf(i); return says ? <span dir="auto">{says}</span> : <Asks i={i} now={now} />; };
+const Line = ({ i, now }: { i: RuleItem; now: RulesNow | null }) => { const says = i.section === "answered" || i.section === "again" ? "" : glanceOf(i); return says ? <span dir="auto">{says}</span> : <Asks i={i} now={now} />; };
 const Voice = ({ i }: { i: Item }) => { const { t } = useText(); return <span className="text-ink"><Spot tone={VOICE[i.claude]} /> {t("dev.claude")} {t(`dev.claude.${i.claude}`)}</span>; };
 const Chosen = ({ o }: { o: string }) => <span className="max-w-full truncate rounded-full border border-link px-2.5 font-medium text-link"><Label o={o} /></span>;
 /** One that needs a person: a short row with its picture, who made it, what Claude says and one reason, which opens to its card. */
@@ -297,59 +247,18 @@ function Done({ m, at, live, now, writes, action, next }: { m: Merged; at: strin
     </li>
   );
 }
-/** main's newest checks and how far the release is behind it. */
-function Main({ q }: { q: Review["queue"] }) {
-  const { t, count } = useText();
-  return <p className="text-[15px] text-muted">{q.main ? <><span className={TONE[q.main.result]}>{MARK[q.main.result]}</span> {t(`dev.main.${q.main.result === "none" ? "wait" : q.main.result}`)} <a className={LINK} href={`${REPO}/commit/${q.main.sha}`} target="_blank" rel="noopener noreferrer" dir="ltr">{q.main.sha.slice(0, 7)}</a></> : t("dev.main.none")}{q.running && <> · {t("dev.main.running")}</>}{q.behind !== null && <> · {count("dev.behind", q.behind)}</>}</p>;
-}
-
 /** For this long after an answer, it says more than GitHub's own lists, which come a little later. */
 const NEW = 90_000;
-/** What became of every decision that was submitted here. `all` are the open pull requests, and `landed` those that landed. */
-function Happened({ sent, rules, all, landed, live, clock, saw, undone, undoRuleResult, close }: { sent: Sent[]; rules: RuleResult[]; all: Item[]; landed: Merged[]; live: Now | null; clock: number; saw: (s: Sent) => void; undone: (s: Sent, a: Sent["answer"]) => void; undoRuleResult: (rule: RuleResult) => void; close: () => void }) {
-  const text = useText(), { t } = text, SMALL = "rounded-lg border border-line px-3 py-1.5 text-base font-medium text-link no-underline";
-  return (
-    <section role="status" className="grid gap-1 rounded-xl border border-line bg-surface p-5">
-      <div className="flex items-center justify-between gap-3"><h2 className="text-2xl font-semibold">{t("dev.submit.done")}</h2>{sent.every((s) => s.answer) && rules.every((r) => r.answer) && <button type="button" className="px-2 py-1 text-base text-muted underline" onClick={close}>{t("walk.close")}</button>}</div>
-      <ul>
-        {sent.map((s) => {
-          const n = s.said.number, a = s.answer, i = all.find((x) => x.number === n), m = landed.find((x) => x.number === n), recent = clock - s.at < NEW;
-          const see = (href: string, k: Key = "dev.submit.see") => <a className={SMALL} href={href} target="_blank" rel="noopener noreferrer" onClick={() => saw(s)}>{t(k)}</a>, undo = (what: "back" | "open") => <UndoIt u={{ number: n, sha: s.said.sha, what }} done={(x) => { if ("ok" in x) undone(s, x); }} />;
-          const [state, more, buttons]: [ReactNode, ReactNode?, ReactNode?] = !a ? [<Dot key="s" tone="go">{t("dev.submit.sending")}</Dot>]
-            : m && (!("why" in a) || a.why === "still") ? [<Dot key="s" tone={landedLive(m, live) ? "good" : "go"}>{t(landedLive(m, live) ? "dev.landed.live" : "dev.tab.landed")}</Dot>]
-            : "why" in a ? [a.why === "down" || a.why === "still" ? <Dot key="s" tone="unsure"><Because no={a} /></Dot> : <Dot key="s" tone="bad">{t("dev.submit.failed")} <Because no={a} /></Dot>, null, a.why === "still" ? <>{see(whereTo(s.said, a, i?.head))}{undo("back")}</> : a.why === "down" || a.why === "signin" ? null : see(whereTo(s.said, a, i?.head), a.why === "moved" ? "dev.submit.changed" : undefined)]
-            : a.ok === "back" || a.ok === "open" ? [<Dot key="s" tone="off">{t(a.ok === "back" ? "dev.submit.taken" : "dev.submit.reopened")}</Dot>]
-            : closedSince(a, live?.pulls[n]) ? [<Dot key="s" tone="off">{t("dev.submit.closed")}</Dot>, null, see(whereTo(s.said, { why: "closed" }))]
-            // Later GitHub's own word counts, as when somebody pushed, or took it off the train.
-            : !recent && i && i.state !== (a.ok === "closed" ? "" : a.ok) ? [<Status key="s" i={i} />]
-            : a.ok === "train" ? [<Dot key="s" tone="go">{t("dev.submit.waiting")}</Dot>, t(a.conflicts ? "dev.conflicts.go" : "dev.submit.usually"), undo("back")]
-            : a.ok === "author" ? [<Dot key="s" tone="unsure">{t("dev.tab.author")}</Dot>, null, a.url && see(a.url)]
-            : [<Dot key="s" tone="off">{t("dev.submit.closed")}</Dot>, null, <>{a.url && see(a.url)}{undo("open")}</>];
-          return (
-            <li key={n} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3 first:border-0">
-              <div className="grid min-w-60 flex-1 gap-0.5"><p className="text-base font-medium"><Name o={s} /></p>{state}{more && <p className="text-sm text-muted">{more}</p>}</div>
-              {buttons && <div className="flex flex-wrap items-center gap-2">{buttons}</div>}
-            </li>
-          );
-        })}
-      </ul>
-      {rules.length > 0 && <ul className="border-t border-line">{rules.map((rule) => {
-        const answer = rule.answer, okay = rulesChanged(answer), name = "kind" in rule.change ? kindsText([rule.change.kind], text) : "known" in rule.change ? t("dev.rules.learns", { words: rule.change.words ?? "" }) : "", state = !answer ? <Dot tone="go">{t("dev.submit.sending")}</Dot> : okay ? <Dot tone={rule.undone ? "off" : "good"}>{t(rule.undone ? ("known" in rule.change ? "dev.rules.removed" : "dev.rules.undone") : "known" in rule.change ? "dev.rules.known" : "dev.rules.saved")}</Dot> : <Dot tone="bad">{answer && "why" in answer && answer.why === "role" ? t("dev.cannot.role") : t("dev.rules.failed")}</Dot>;
-        return <li key={rule.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3"><div className="grid min-w-60 flex-1 gap-0.5"><p className="text-base font-medium" dir="auto">{name}</p>{state}{rule.error && <p role="alert" className="text-sm text-bad">{rule.error}</p>}</div>{okay && !rule.undone && <button type="button" disabled={rule.busy} onClick={() => undoRuleResult(rule)} className={SMALL}>{t("dev.rules.undo")}</button>}</li>;
-      })}</ul>}
-    </section>
-  );
-}
-const landedLive = (m: Merged, live: Now | null) => !!m.commit && !!live?.waiting && !live.waiting.includes(m.commit);
 
-export function ReviewQueue({ b }: { b: Review }) {
-  const { t, count, language } = useText(), { live, down, again } = useLive(b), account = useAccount(), { now: rulesNow, off: rulesOff, set: setRule } = useRules(), may = !!account?.who?.may && !!b.queue.tip;
+export function ReviewQueue({ b, first }: { b: Review; first: Trains | null }) {
+  const { t, count, language } = useText(), { live, down, again } = useLive(b.queue.at, b.queue.at < b.at ? b.queue.at : b.at), { trains } = useTrains(first), account = useAccount(), { now: rulesNow, off: rulesOff, set: setRule } = useRules(), may = !!account?.who?.may && !!b.queue.tip;
   const [asking, setAsking] = useState<Decided[] | null>(null), [sent, setSent] = useState<Sent[]>([]);
   const [choices, setChoices] = useState<Record<number, Choice>>({}), [who, setWho] = useState(""), [old, setOld] = useState(false), [said, setSaid] = useState<"" | "copied" | "manual">(""), [text, setText] = useState("");
-  const [picked, setPicked] = useState<Shown | "">("person"), [open, setOpen] = useState(0), [stay, setStay] = useState<Record<number, Tab>>({}), [how, setHow] = useState<"" | "itself" | "asked">(""), [clock, setClock] = useState(0);
+  const [picked, setPicked] = useState<Shown | "">("person"), [open, setOpen] = useState(0), [stay, setStay] = useState<Record<number, Tab>>({}), [toast, setToast] = useState<{ pulls: number[]; rules: string[]; undoing?: boolean } | null>(null);
+  const at = live?.at ?? b.queue.at, since = useClock(at), clock = Date.parse(since);
   const [rulePicks, setRulePicks] = useState<Record<string, RulePick>>({}), [ruleSent, setRuleSent] = useState<RuleResult[]>([]), [ruleActions, setRuleActions] = useState<Record<string, RuleAction>>({}), alive = useRef(true);
   const sending = sent.some((s) => !s.answer) || ruleSent.some((r) => !r.answer);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   // What this browser kept. Read after the first paint, so the server's page and the browser's agree. Where storage is blocked, a new reading of the list keeps what is on the page.
   useEffect(() => { setChoices((all) => aged(restore(b.items, { ...all, ...read(KEY, {}) }), b.at)); setWho(String(read(WHO, ""))); setOld(read<unknown>(OLD, false) === true); }, [b.items]);
   // A computer gets the stack above the list. Only after what this browser kept is read, or the first card could be one that is answered already.
@@ -360,7 +269,6 @@ export function ReviewQueue({ b }: { b: Review }) {
     addEventListener("storage", other);
     return () => removeEventListener("storage", other);
   }, [b.items]);
-  useEffect(() => { const tick = () => setClock(Date.now()), timer = setInterval(tick, 5000); tick(); return () => clearInterval(timer); }, [live]);
 
   useEffect(() => {
     if (!sending) return;
@@ -369,8 +277,8 @@ export function ReviewQueue({ b }: { b: Review }) {
     return () => removeEventListener("beforeunload", warn);
   }, [sending]);
 
-  const all = useMemo(() => b.items.filter((i) => !live?.pulls[i.number]?.landing && !live?.pulls[i.number]?.closed).map((i) => rulesTab(refreshed(i, live?.pulls[i.number]), rulesNow, Date.parse(live?.at ?? b.queue.at))), [b.items, b.queue.at, live, rulesNow]);
-  // One that is being sent, or was a moment ago, shows under "What happened" and not as a question again.
+  const all = useMemo(() => b.items.filter((i) => !live?.pulls[i.number]?.landing && !live?.pulls[i.number]?.closed).map((i) => againTab(rulesTab(refreshed(i, live?.pulls[i.number]), rulesNow, Date.parse(live?.at ?? b.queue.at)), trains)), [b.items, b.queue.at, live, rulesNow, trains]);
+  // One that is being sent, or was a moment ago, is in the merge queue and not a question again.
   const items = useMemo(() => all.filter((i) => {
     const s = sent.find((x) => x.said.number === i.number), a = s?.answer;
     return !s || (!!a && ("why" in a || a.ok === "back" || a.ok === "open" || i.tab !== "person" || i.head !== s.said.head || clock - s.at >= NEW));
@@ -381,11 +289,11 @@ export function ReviewQueue({ b }: { b: Review }) {
   }, [b, live]);
   // Somebody's answer brings a pull request to Needs a person, also when a new commit sends it elsewhere. One that they opened or answered stays where it is until they change the tab, so that it doesn't vanish from under their hands.
   const answered = (i: Item) => !!(choices[i.number]?.choice || choices[i.number]?.note), home = (i: Item): Tab => stay[i.number] ?? (answered(i) ? "person" : i.tab);
-  // The open tab is in the address, as in #landed, and #pr-123 opens the tab where that pull request is, whoever is chosen under "Show".
+  // The open tab is in the address, as in #author, and #pr-123 opens the tab where that pull request is, whoever is chosen under "Show".
   // #swipe opens them one at a time, and going back closes that.
   const [swiping, setSwiping] = useState(false), [wide, setWide] = useState(false), [more, setMore] = useState(false), show = (to: Shown | "", n = 0) => { setPicked(to); setOpen(n); setStay({}); };
   useEffect(() => {
-    const go = () => { const h = location.hash.slice(1); setSwiping(h === "swipe"); const n = +(/^pr-(\d+)$/.exec(h)?.[1] ?? 0); if (n) show("", n); else show(h === "all" || (TABS as readonly string[]).includes(h) ? h as Shown : "person"); };
+    const go = () => { const h = location.hash.slice(1); setSwiping(h === "swipe"); const n = +(/^pr-(\d+)$/.exec(h)?.[1] ?? 0); if (n) show("", n); else if (h === "landed") location.replace(addressIn(language, "/dev/merge-queue")); else show(h === "auto" ? "all" : (SHOWN as readonly string[]).includes(h) ? h as Shown : "person"); };
     // A phone starts with them one at a time, while there is one to answer. Any other address, and closing it, shows the list.
     const kept = restore(b.items, read(KEY, {}));
     if (!location.hash && matchMedia("(max-width: 40rem)").matches && b.items.some((i) => i.tab === "person" && i.section !== "answered" && !(answers(kept[i.number], i) && kept[i.number].choice))) history.replaceState(null, "", "#swipe");
@@ -393,7 +301,7 @@ export function ReviewQueue({ b }: { b: Review }) {
     addEventListener("hashchange", go);
     return () => removeEventListener("hashchange", go);
   }, []);
-  const target = items.find((i) => i.number === open), tab: Shown = picked || (target ? home(target) : "landed"), theirs = (i: Item) => i.assigned.some((a) => a.toLowerCase() === who), filter = who && target && !theirs(target) ? "" : who;
+  const target = items.find((i) => i.number === open), homeOf = (i: Item): Shown => { const x = home(i); return x === "person" || x === "author" ? x : "all"; }, tab: Shown = picked || (target ? homeOf(target) : "all"), theirs = (i: Item) => i.assigned.some((a) => a.toLowerCase() === who), filter = who && target && !theirs(target) ? "" : who;
   // The card above it closes when another one opens, so the page goes to where that one is now. One that opens in full view stays put.
   useEffect(() => {
     const row = open ? document.getElementById(`pr-${open}`) : null, top = row?.getBoundingClientRect().top ?? 0;
@@ -448,7 +356,7 @@ export function ReviewQueue({ b }: { b: Review }) {
     };
     setSent((old) => [...list.map((o) => ({ ...o, answer: null, at: 0, heard: 0 })), ...old.filter((s) => !numbers.has(s.said.number))]);
     setSaid(""); setText("");
-    scrollTo({ top: 0 });
+    setToast({ pulls: [...numbers], rules: distinctRules(list.flatMap((o) => o.rules)).map((r) => r.key) });
     await alone(work);
     again();
   };
@@ -491,8 +399,7 @@ export function ReviewQueue({ b }: { b: Review }) {
   const forget = () => { try { localStorage.removeItem(KEY); } catch { /* storage is blocked */ } setChoices({}); setRulePicks({}); setText(""); setSaid(""); };
   const main = may ? "submit" : account?.on && !account.who && b.queue.tip ? "signin" : "copy";
   const people = [...new Set([...b.trusted, ...b.items.flatMap((i) => i.assigned.map((a) => a.toLowerCase()))])].sort();
-  const at = live?.at ?? b.queue.at, since = clock ? new Date(Math.max(clock, Date.parse(at))).toISOString() : at;
-  const extra = landed.length - b.queue.merged.length, counts: Record<Shown, number> = { person: persons.length, auto: inTab("auto").length, author: inTab("author").length, landed: b.queue.mergedCount + extra, all: shown.length + b.queue.mergedCount + extra };
+  const extra = landed.length - b.queue.merged.length, counts: Record<Tab | "all", number> = { person: persons.length, auto: inTab("auto").length, author: inTab("author").length, landed: b.queue.mergedCount + extra, all: shown.length + b.queue.mergedCount + extra };
   const runRules = async (key: string, changes: Parameters<typeof setRule>[0][]) => {
     setRuleActions((all) => ({ ...all, [key]: { busy: true } }));
     let failed = false, refused: Changed | null = null;
@@ -507,12 +414,31 @@ export function ReviewQueue({ b }: { b: Review }) {
     if (!alive.current) return;
     setRuleSent((all) => all.map((r) => r.key !== rule.key ? r : rulesChanged(answer) ? { ...r, busy: false, undone: true } : { ...r, busy: false, error: answer && "why" in answer && answer.why === "role" ? t("dev.cannot.role") : t("dev.rules.failed") }));
   };
+  // Everything that this Submit did and that can still be taken back: a Go, a closed one, and what it saved as a rule. A note that went to an author stays.
+  const undos = (o: { pulls: number[]; rules: string[] }) => ({ pulls: sent.filter((s) => o.pulls.includes(s.said.number) && !!s.answer && "ok" in s.answer && (s.answer.ok === "train" || s.answer.ok === "closed")), rules: ruleSent.filter((r) => o.rules.includes(r.key) && !r.undone && rulesChanged(r.answer)) });
+  const undoAll = async (o: { pulls: number[]; rules: string[] }) => {
+    setToast({ ...o, undoing: true });
+    const { pulls, rules } = undos(o);
+    for (const s of pulls) {
+      const a = await undo({ number: s.said.number, sha: s.said.sha, what: s.answer && "ok" in s.answer && s.answer.ok === "closed" ? "open" : "back" });
+      if (!alive.current) return;
+      setSent((old) => old.map((x) => (x.said.number === s.said.number ? { ...x, answer: a, at: Date.now() } : x)));
+      undone(a);
+    }
+    for (const r of rules) await undoRuleResult(r);
+    if (alive.current) setToast(o);
+    again();
+  };
+  // Those that GitHub or our own server refused stay on the page until somebody does something about them or closes the box. One that has landed since has nothing left to say.
+  const refused = sent.filter((s) => !!s.answer && "why" in s.answer && !landed.some((m) => m.number === s.said.number)), badRules = ruleSent.filter((r) => (!!r.answer && !rulesChanged(r.answer)) || r.error);
+  const retry = (s: Sent) => { const i = all.find((x) => x.number === s.said.number); if (i && answers(choices[i.number], i)) setAsking([sentOf(i)]); };
+  const laneOf = (s: Sent) => { const i = b.items.find((x) => x.number === s.said.number); return i ? placeOf({ ...i, cleared: { who: "", at: "~" } }, null)?.lane ?? null : null; };
   const writes = mayChoose(account?.who, rulesNow, false), rulesAllowed = mayChoose(account?.who, rulesNow) && !!account?.who?.may;
   const oneProps = (i: RuleItem) => ({ i, at, c: choices[i.number], set: (c: Choice) => change(i, c), now: rulesNow, writes, rulesAllowed, rule: rulePicks[rulePickKey(i)], setRule: (pick: RulePick) => setRulePicks((all) => ({ ...all, [rulePickKey(i)]: pick })) });
   const rows = (some: RuleItem[], automatic = false) => <ul>{some.map((i) => <Row key={i.number} {...oneProps(i)} open={open === i.number} stay={() => hold(i)} undone={undone} automatic={automatic} action={ruleActions[`first:${i.number}`]} first={() => void runRules(`first:${i.number}`, [{ first: i.number, on: true }]).then((moved) => { if (moved) setStay((all) => forgetOne(all, i.number)); })} />)}</ul>;
   const landedRows = (some: Merged[]) => <ul>{some.map((m) => <Done key={m.number} m={m} at={at} live={landedLive(m, live)} now={rulesNow} writes={writes} action={ruleActions[`next:${m.number}`]} next={(kinds) => void runRules(`next:${m.number}`, kinds.map((kind) => ({ kind, on: false })))} />)}</ul>;
   const nothing = <p className="rounded-xl border border-line bg-surface p-5 text-base">{t(tab === "person" ? "dev.decisions.none" : "dev.empty")}</p>;
-  const box = "rounded-xl border border-line bg-surface px-5 py-2", itself = landed.filter((m) => m.how === "itself"), asked = landed.filter((m) => m.how !== "itself"), listed = how === "itself" ? itself : how === "asked" ? asked : landed;
+  const box = "rounded-xl border border-line bg-surface px-5 py-2";
   const swipes = {
     order: deck, find: (n: number) => items.find((i) => i.number === n), choices, can: (i: Item) => (no(i) ? "no" as const : goOf(i) ? "yes" as const : "which" as const), set: mark, back,
     line: (i: Item) => { const x = no(i); return x ? <><Spot tone="unsure" /> <NoGo no={x} /></> : frontOf(i) ? null : <Line i={i} now={rulesNow} />; }, word: (i: Item) => (frontOf(i) && i.card?.recommendation ? <Suggests i={i} /> : <Voice i={i} />), asks: (i: Item) => (frontOf(i) ? <Question i={i} /> : null), tells: (i: Item) => (may ? backOf(i) : null), mark: (i: Item) => (decided(i) ? <Chosen o={choices[i.number].choice} /> : null),
@@ -520,11 +446,12 @@ export function ReviewQueue({ b }: { b: Review }) {
   };
   return (
     <div className="ph-no-capture grid grid-cols-1 gap-5">
-      {(sent.length > 0 || ruleSent.length > 0) && <Happened sent={sent} rules={ruleSent} all={all} landed={landed} live={live} clock={clock} saw={(s) => saw(s.said.number, s.heard)} undone={(s, a) => { setSent((old) => old.map((x) => (x === s ? { ...x, answer: a, at: Date.now() } : x))); if (a) undone(a); again(); }} undoRuleResult={(rule) => void undoRuleResult(rule)} close={() => { setSent([]); setRuleSent([]); }} />}
+      {(refused.length > 0 || badRules.length > 0) && <NotSent sent={refused} rules={badRules} head={(n) => all.find((x) => x.number === n)?.head} saw={(s) => saw(s.said.number, s.heard)} retry={retry} undone={(s, a) => { setSent((old) => old.map((x) => (x === s ? { ...x, answer: a, at: Date.now() } : x))); undone(a); again(); }} close={() => { setSent((old) => old.filter((s) => !refused.includes(s))); setRuleSent((old) => old.filter((r) => !badRules.includes(r))); }} />}
+      {toast && <Toast key={toast.pulls.join()} sent={sent.filter((s) => toast.pulls.includes(s.said.number))} rules={ruleSent.filter((r) => toast.rules.includes(r.key))} busy={sending || !!toast.undoing} lane={laneOf} can={undos(toast).pulls.length + undos(toast).rules.length > 0} undo={() => void undoAll(toast)} close={() => setToast(null)} />}
       {asking && account?.who && <Confirm list={asking} me={account.who.login} now={rulesNow} needs={inTab("person")} close={() => setAsking(null)} saw={(d, at) => saw(d.number, at)} told={(a) => told(a, asking)} undone={undone} send={(list, asked) => void send(list, asked)} />}
       {tab === "person" && !wide && left > 0 && <a href="#swipe" onClick={swipe} className={`flex min-h-14 items-center justify-center text-lg no-underline ${MAIN}`}>{t("dev.swipe", { n: number(language, left) })}</a>}
-      <nav aria-label={t("dev.queue")} className="flex flex-wrap gap-2">
-        {([...TABS, "all"] as const).map((x) => <a key={x} href={`#${x}`} aria-current={x === tab} className={PILL} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); history.pushState(null, "", `#${x}`); show(x); }}>{t(`dev.tab.${x}`)} <b className="font-normal opacity-70">{number(language, counts[x])}</b></a>)}
+      <nav aria-label={t("dev.approvals-queue")} className="flex flex-wrap gap-2">
+        {SHOWN.map((x) => <a key={x} href={`#${x}`} aria-current={x === tab} className={PILL} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); history.pushState(null, "", `#${x}`); show(x); }}>{t(`dev.tab.${x}`)} <b className="font-normal opacity-70">{number(language, counts[x])}</b></a>)}
       </nav>
       {swiping ? <Swipe {...swipes} close={stop}
         send={main === "submit" ? <button type="button" className={`min-h-14 w-full text-lg ${MAIN}`} disabled={!ready || sending} onClick={() => { stop(); ask(); }}>{count("dev.submit", ready)}</button> : main === "signin" ? <SignIn className={`flex min-h-14 items-center justify-center text-lg no-underline ${MAIN}`}>{t("dev.submit.signin")}</SignIn> : null} />
@@ -534,7 +461,7 @@ export function ReviewQueue({ b }: { b: Review }) {
           </div>
         )}
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[15px] text-muted">
-        <p className="flex items-baseline gap-2"><span aria-hidden="true" className={`size-[9px] shrink-0 rounded-full ${live && !down ? "bg-good" : "bg-muted"}`} />{t(live && !down ? "dev.live" : "dev.live.old", { ago: `\u2068${ago(language, at, since)}\u2069` })}</p>
+        <Fresh at={at} since={since} on={!!live && !down} />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <label className="flex flex-wrap items-center gap-2">
             <T k="dev.decisions.who" />
@@ -546,29 +473,21 @@ export function ReviewQueue({ b }: { b: Review }) {
           {tab === "person" && waits.length > 0 && <label className="flex min-h-9 cursor-pointer items-center gap-2"><input type="checkbox" className="size-4 accent-ink" checked={old} onChange={(e) => { setOld(e.target.checked); keep(OLD, e.target.checked); }} />{t("dev.part.answered")} {number(language, waits.length)}</label>}
         </div>
       </div>
-      {(rulesNow || (rulesOff && account?.who)) && <p className="-mt-3 text-base"><a className={LINK} href={addressIn(language, "/dev/queue/rules")}>{t("dev.rules")}</a>{rulesOff && <span className="text-muted"> · {t("dev.rules.off")}</span>}</p>}
+      {(rulesNow || (rulesOff && account?.who)) && <p className="-mt-3 text-base"><a className={LINK} href={addressIn(language, "/dev/approvals-queue/rules")}>{t("dev.rules")}</a>{rulesOff && <span className="text-muted"> · {t("dev.rules.off")}</span>}</p>}
       {b.cut && <p className="text-base text-muted"><T k="dev.decisions.cut" /></p>}
-      {(tab === "landed" || tab === "all") && <Main q={b.queue} />}
-      {tab === "auto" && inTab("auto").length > 0 && <p className="text-base text-muted">{t("dev.auto")}</p>}
+      {tab === "all" && <Main q={b.queue} />}
       {tab === "person" && (order.length ? parts.map(({ x, some }) => (
         <section key={x} className="grid grid-cols-1 gap-2">
           <h2 className="text-2xl font-semibold">{t(`dev.part.${x}`)} <span className="text-muted">{number(language, some.length)}</span></h2>
           <ul className="rounded-xl border border-line bg-surface px-5 max-sm:px-3">{some.map((i) => <Card key={i.number} {...oneProps(i)} open={open === i.number} turn={() => turn(i)} next={() => next(i)} no={no(i)} />)}</ul>
         </section>
       )) : nothing)}
-      {(tab === "auto" || tab === "author") && (inTab(tab).length ? <div className={box}>{rows(inTab(tab), tab === "auto")}</div> : nothing)}
-      {tab === "landed" && (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {([["itself", itself], ["asked", asked]] as const).map(([x, some]) => <button key={x} type="button" aria-current={how === x} className={`${PILL} cursor-pointer`} onClick={() => setHow(how === x ? "" : x)}>{t(`dev.landed.${x}`)} <b className="font-normal opacity-70">{number(language, some.length)}</b></button>)}
-          </div>
-          {b.queue.mergedCount > b.queue.merged.length && <p className="text-sm text-muted">{t("dev.newest", { count: number(language, b.queue.merged.length) })}</p>}
-          {listed.length ? <div className={box}>{landedRows(listed)}</div> : nothing}
-        </>
-      )}
+      {tab === "author" && (inTab(tab).length ? <div className={box}>{rows(inTab(tab))}</div> : nothing)}
       {tab === "all" && TABS.map((x) => (
         <section key={x} className="grid grid-cols-1 gap-3">
           <h2 className="text-2xl font-semibold">{t(`dev.tab.${x}`)} <span className="text-muted">{number(language, x === "person" ? inTab(x).length : counts[x])}</span></h2>
+          {x === "auto" && inTab(x).length > 0 && <p className="text-base text-muted">{t("dev.auto")}</p>}
+          {x === "landed" && b.queue.mergedCount > b.queue.merged.length && <p className="text-sm text-muted">{t("dev.newest", { count: number(language, b.queue.merged.length) })}</p>}
           {(x === "landed" ? landed : inTab(x)).length > 0 && <div className={box}>{x === "landed" ? landedRows(landed) : rows(inTab(x), x === "auto")}</div>}
         </section>
       ))}
