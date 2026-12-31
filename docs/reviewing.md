@@ -397,6 +397,8 @@ When the checks of `main` fail, a job looks for the merge that broke it and take
 
 Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads all of them, to keep the cost low. It only gives a first direction on changes to the whole site, because those also get a full review on William's Mac or by Andy.
 
+**The map of a new place is looked at too,** by `site/scripts/scene-check.mjs`, which costs nothing. What is most likely a fault, such as a landmark under the ground or a crane in the air, stops the pull request and goes back to the contributor. Its warnings stand in the same comment under "For the reviewer", because many good places have some. On the 75 places that merged from December 29 to 31, 2026, it found no such fault and gave warnings on about half. If it couldn't run, the comment says so, and you start it yourself.
+
 A second, deeper reader that also runs the code is a trial, and it is off. It changes nothing on GitHub. See [deep-reader.md](deep-reader.md).
 
 | What the check shows | What it means |
