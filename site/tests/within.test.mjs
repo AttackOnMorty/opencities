@@ -62,3 +62,9 @@ test("a city that comes later adopts its parts, and until then they stand in the
   const own = resolved([fake("xx/self", { wikidata: "Q1", within: { city: "Self", wikidata: "Q1" } })]);
   assert.equal(whole(own).length, 1);
 });
+test("a page that passes on only some of a place's fields keeps its city, or it would show and count it wrongly", () => {
+  const src = new URL("../src/", import.meta.url), files = readdirSync(src, { recursive: true }).filter((f) => /\.tsx?$/.test(f));
+  const copies = files.flatMap((f) => readFileSync(new URL(f, src), "utf8").split("\n").filter((l) => /\bregion\b/.test(l) && /\bcountry\b/.test(l) && /\bnames\b/.test(l) && /=> \(?\[?.*\{/.test(l)).map((l) => [f, l]));
+  assert.ok(copies.some(([f]) => f === "app/contributors/page.tsx") && copies.some(([f]) => f === "lib/dev.ts"));
+  for (const [f, l] of copies) assert.match(l, /\bwithin\b/, f);
+});
