@@ -155,7 +155,7 @@ async function visit(browser, site, place) {
       await settled();
       const times = [], counts = [], startAt = walker?.at.clone();
       if (!raf) queue = new Map();
-      let before = await frame();
+      let before = await frame(), waits = 0;
       for (let i = -WARM; i < STEPS; i++) {
         m.draws = m.triangles = 0;
         const start = performance.now();
@@ -163,8 +163,10 @@ async function visit(browser, site, place) {
         else city.setCamera(pose(Math.max(0, i) / STEPS));
         if (raf) {
           const now = await frame();
-          if (i >= 0) times.push(now - before);
-          before = now;
+          if (m.draws) {
+            if (i >= 0) times.push(now - before);
+            before = now;
+          }
         } else {
           const batch = queue;
           queue = new Map();
@@ -172,9 +174,17 @@ async function visit(browser, site, place) {
           for (const draw of batch.values()) draw(clock);
           // Reading one pixel makes Chrome wait for this picture, not just queue the work.
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-          if (i >= 0) times.push(performance.now() - start);
+          if (i >= 0 && m.draws) times.push(performance.now() - start);
         }
-        if (!m.draws || gl.isContextLost()) throw Error(`Missing frame: ${name} ${i}`);
+        if (gl.isContextLost()) throw Error(`The graphics chip gave up: ${name} ${i}`);
+        // The viewer leaves the last picture up while the chip takes in a photo, for 0.4 s at most, which is 12 steps here. So the same step comes again.
+        if (!m.draws) {
+          if (++waits > 40) throw Error(`Missing frame: ${name} ${i}`);
+          await new Promise((r) => setTimeout(r, 20));
+          i--;
+          continue;
+        }
+        waits = 0;
         if (i >= 0) counts.push([m.draws, m.triangles]);
       }
       if (queue) { const batch = queue; queue = null; for (const draw of batch.values()) requestAnimationFrame(draw); }
