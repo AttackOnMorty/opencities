@@ -118,71 +118,10 @@
     "rise": 0.28
   },
   "landmarks": [
-    {
-      "id": "w939578294",
-      "name": "Hongya Cave",
-      "wikidata": "Q32171478",
-      "names": {
-        "zh": "洪崖洞",
-        "es": "Cueva Hongya",
-        "fr": "Grotte Hongya",
-        "id": "Gua Hongya",
-        "th": "หงหยาต้ง"
-      }
-    },
-    {
-      "id": "w589752618",
-      "name": "People's Liberation Monument",
-      "wikidata": "Q6683399",
-      "names": {
-        "zh": "抗战胜利纪功碑暨人民解放纪念碑",
-        "fr": "Monument de la libération de Chongqing",
-        "ja": "抗戦勝利紀功碑暨人民解放記念碑"
-      }
-    },
-    {
-      "id": "w481835399",
-      "name": "Liziba Station",
-      "wikidata": "Q11095941",
-      "names": {
-        "zh": "李子坝站",
-        "es": "Liziba",
-        "fr": "Liziba",
-        "ja": "李子壩駅",
-        "de": "Station Liziba",
-        "ko": "리쯔바 역",
-        "ru": "Лизиба",
-        "id": "Stasiun Liziba",
-        "vi": "Ga Lý Tử Bá",
-        "th": "สถานีหลีจื่อป้า"
-      }
-    },
-    {
-      "id": "w486221629",
-      "name": "Chongqing Grand Theatre",
-      "wikidata": "Q5104654",
-      "names": {
-        "zh": "重庆大剧院",
-        "es": "Gran Teatro de Chongqing",
-        "ja": "重慶大劇院",
-        "de": "Chongqing Grand Theater"
-      }
-    },
-    {
-      "id": "w1307164454",
-      "name": "Raffles City Chongqing",
-      "wikidata": "Q55908607",
-      "names": {
-        "zh": "重庆来福士广场",
-        "es": "Raffles City Chongqing",
-        "fr": "Raffles City Chongqing",
-        "ja": "重慶来福士広場",
-        "de": "Raffles City Chongqing",
-        "pt": "Raffles City Chongqing",
-        "ko": "래플스 시티 충칭",
-        "ru": "Раффлз-Сити",
-        "he": "ראפלס סיטי צ'ונגצ'ינג"
-      }
-    }
+    {"id":"w939578294","name":"Hongya Cave","wikidata":"Q32171478","names":{"zh":"洪崖洞","es":"Cueva Hongya","fr":"Grotte Hongya","id":"Gua Hongya","th":"หงหยาต้ง"}},
+    {"id":"w589752618","name":"People's Liberation Monument","wikidata":"Q6683399","names":{"zh":"抗战胜利纪功碑暨人民解放纪念碑","fr":"Monument de la libération de Chongqing","ja":"抗戦勝利紀功碑暨人民解放記念碑"}},
+    {"id":"w481835399","name":"Liziba Station","wikidata":"Q11095941","names":{"zh":"李子坝站","es":"Liziba","fr":"Liziba","ja":"李子壩駅","de":"Station Liziba","ko":"리쯔바 역","ru":"Лизиба","id":"Stasiun Liziba","vi":"Ga Lý Tử Bá","th":"สถานีหลีจื่อป้า"}},
+    {"id":"w486221629","name":"Chongqing Grand Theatre","wikidata":"Q5104654","names":{"zh":"重庆大剧院","es":"Gran Teatro de Chongqing","ja":"重慶大劇院","de":"Chongqing Grand Theater"}},
+    {"id":"w1307164454","name":"Raffles City Chongqing","wikidata":"Q55908607","names":{"zh":"重庆来福士广场","es":"Raffles City Chongqing","fr":"Raffles City Chongqing","ja":"重慶来福士広場","de":"Raffles City Chongqing","pt":"Raffles City Chongqing","ko":"래플스 시티 충칭","ru":"Раффлз-Сити","he":"ראפלס סיטי צ'ונגצ'ינג"}}
   ]
 }
