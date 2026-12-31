@@ -31,6 +31,7 @@ import type { BoatFile, buildBoats } from "./boats.ts";
 import type { buildFootpaths, FootpathFile } from "./footpaths.ts";
 import type { buildPiers, PierFile } from "./piers.ts";
 import type { buildRails, Rails } from "./rails.ts";
+import type { PoolFile, Pools } from "./pools.ts";
 import { FREEWAY, type Walks } from "./freeways.ts";
 import type { Lifts } from "./gondolas.ts";
 import type { Gate } from "./gates.ts";
@@ -325,12 +326,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let pendingRoof:ReturnType<typeof dressRoofs>|undefined;
   let fronts: ReturnType<typeof import("./house-fronts.ts").frontsOf> | undefined, dressmaker: Promise<void> | undefined;
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
+  let railClock = 0;
   /** Tells the light from windows that a building came or went. */
   let spilling = () => {};
   let paveWalks: (is: ((road: number[]) => boolean) | null) => void = () => {};
   /** Tells which streets are only for walking, once the footpaths are there. */
   const walkways = new Promise<((road: number[]) => boolean) | null>((done) => { paveWalks = done; });
-  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null, footpaths: Awaited<ReturnType<typeof buildFootpaths>> | null = null;
+  let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null, piers: Awaited<ReturnType<typeof buildPiers>> | null = null, boats: ReturnType<typeof buildBoats> | null = null, footpaths: Awaited<ReturnType<typeof buildFootpaths>> | null = null, pools: Pools | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing).filter((s) => !held.has(s)).map((s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms }, dark = darkens(light.uniforms);
@@ -339,7 +341,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const flat = (geometry: THREE.BufferGeometry, color: string, order: number, water = 0, lamp = 0, edge?: string) => {
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.ShaderMaterial({ defines: { ...extra.defines, ...(edge && { EDGE: edge }), ...(color === LIGHT.sand && { SAND: 1 }), ...(data.hills?.level && { LEVEL: 1 }), ...(data.hills?.pits?.length && { SUNKEN: 1 }), ...(detail.small && { FEW_WAVES: 1 }) }, vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { ...(data.hills?.level && sun), ...extra.uniforms, ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uLamp: { value: lamp }, uColor: { value: new THREE.Color(color) }, uWater: { value: water }, uTime: time }, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.ShaderMaterial({ defines: { ...extra.defines, ...(edge && { EDGE: edge }), ...(color === LIGHT.sand && { SAND: 1 }), ...(data.hills?.level && { LEVEL: 1 }), ...(detail.small && { FEW_WAVES: 1 }) }, vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { ...(data.hills?.level && sun), ...extra.uniforms, ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uLamp: { value: lamp }, uColor: { value: new THREE.Color(color) }, uWater: { value: water }, uTime: time }, depthWrite: false, side: THREE.DoubleSide }),
     );
     mesh.renderOrder = order;
     mesh.frustumCulled = false;
@@ -820,6 +822,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       flakes.o.visible = flakes.level.value > 0.01 && (snow.value > 0.01 || top > frost.x - MELT);
       traffic.visible = distance < 3500;
       rails?.follow(distance);
+      pools?.look(target.x, target.z, distance);
       piers?.follow(distance);
       if (footpaths?.follow(target.x, target.z, distance)) nudge();
       boats?.follow(distance, eye);
@@ -827,10 +830,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     terrainStatus: () => hills?.status() ?? null,
     /** Adds the tracks, trains and aerial lifts of a place that has them. They come after the first view, in a file of their own. */
     async addRails(data: Rails | null, lifts: Lifts | null, center: [lat: number, lon: number], rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
-      const { buildRails, withLifts } = await import("./rails.ts"), made = await buildRails(withLifts(data, lifts, center), ground, this.skin, rest);
+      const { buildRails, withLifts } = await import("./rails.ts"), made = await buildRails(withLifts(data, lifts, center), ground, this.skin, rest, extras.country, { color: look.ground, paint: hills?.paint });
       if (!closed) await ready(made.group);
       if (closed || rails) return made.dispose();
       rails = made;
+      if (railClock) made.clock(railClock);
       scene.add(made.group);
       // Cars wait where a street crosses the tracks.
       const streets: { points: THREE.Vector2[]; heights?: number[] }[] = [];
@@ -871,6 +875,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     docks: () => piers?.top ?? null,
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
+    /** Adds the splash pools of a place that has them. They come after the first view, in a file of their own. */
+    async addPools(file: PoolFile, spot: (a: [number, number]) => [number, number], still: boolean, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildPools } = await import("./pools.ts");
+      if (closed || pools) return;
+      const made = buildPools(file, spot, ground, this.skin, detail.small, still);
+      await ready(made.group);
+      if (closed || pools) return made.dispose();
+      pools = made;
+      scene.add(made.group);
+    },
+    /** The splash pools, or null where there are none or before they are there. */
+    pools: () => pools,
     /** The light on people and cars. */
     lamp,
     /** Gets the graphics chip ready for the cars that `close` shows. */
@@ -1069,6 +1085,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Makes everything again that the graphics chip lost, as when a phone took its memory back. */
     restore(renderer: THREE.WebGLRenderer, done: () => void) {
+      // The page kept no copy of the tracks, so they are read and laid again.
+      if (rails) { railClock = rails.clock(); rails.dispose(); rails = null; }
       for (const s of standing) {
         const geometry = letGo(compactOf(s.make()));
         s.solid.geometry.dispose();
@@ -1157,6 +1175,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       time.value += dt;
       drive(dt);
       rails?.update(dt);
+      pools?.update(dt);
     },
     dispose() {
       if (closed) return;
@@ -1165,6 +1184,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       surfaces.dispose();
       rails?.dispose();
       footpaths?.dispose();
+      pools?.dispose();
       piers?.dispose();
       boats?.dispose();
       for (const unload of mounted) unload();
