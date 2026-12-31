@@ -114,10 +114,10 @@ function shown({ filename, patch, changes, whole }) {
   try { return `(GitHub doesn't show what changed, so this is the whole new file, with long lists of numbers left out. Only our notes are in ⟦ ⟧)\n${theirs(shorter(whole))}`; } catch { return undefined; }
 }
 /** The pull request as text. `unread` lists the files that Claude should have seen and couldn't. */
-export function textOf({ title, body, files }) {
+export function textOf({ title, body, files }, most = MOST) {
   const made = files.filter((f) => MADE.test(f.filename)), unread = [];
   const names = (list) => theirs(list.map((f) => JSON.stringify(f)).join("\n").slice(0, 20_000));
-  let text = `=== Title and description\n${theirs(JSON.stringify({ title, description: body ?? "" }))}`, room = MOST - text.length;
+  let text = `=== Title and description\n${theirs(JSON.stringify({ title, description: body ?? "" }))}`, room = most - text.length;
   // Code first, so data is what gets left out when it is too much.
   for (const f of [...files].sort((a, b) => a.filename.startsWith("places/") - b.filename.startsWith("places/"))) {
     if (made.includes(f)) continue;
