@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { LOOKS } from "./bird-looks.ts";
-import { birdPaint, squirrelPaint } from "./bird-paint.ts";
+import { birdPaint, LOW, squirrelPaint } from "./bird-paint.ts";
 import { type Grass, type Land, type Place, seatsOf, type Spot, type Things } from "./bird-seats.ts";
 import { birdShape, type Measures } from "./bird-shape.ts";
 import { type Habit, habitOf, membersOf, pick, type Seat } from "./bird-ways.ts";
@@ -408,8 +408,8 @@ export function wildlifeOf(scene: THREE.Scene, world: Pick<World, "ground" | "fl
       b.lift += (Math.max(0, high * 0.9 - belly) - b.lift) * Math.min(1, dt * 6);
       const hops = stands && b.hop > 0 && (l.habit.step === "hop" || (tip < 0.13 && l.habit.step === "walk")) ? Math.sin(b.hop * Math.PI) * tip * 0.35 : 0;
       // A swimmer sits in the water up to a third of its body, and rocks with it.
-      pose.position.set(b.x, b.y + b.lift + hops - b.sits * belly * 0.85 - (swims ? belly + tip * (0.04 + 0.06 * tip) - Math.sin(time * 1.7 + b.seed * 30) * 0.012 : 0), b.z); pose.rotation.set(b.pitch, b.yaw, b.bank); pose.scale.setScalar(0.95 + 0.1 * ((b.seed * 13.7) % 1)); pose.updateMatrix(); pose.scale.setScalar(1);
-      (away < CLOSE * (0.7 + tip) ? nearOf(b.id, row) : row.far).add(pose.matrix, b.fold, b.beat, b.look, b.down);
+      pose.position.set(b.x, b.y + b.lift + hops - b.sits * belly * LOW - (swims ? belly + tip * (0.04 + 0.06 * tip) - Math.sin(time * 1.7 + b.seed * 30) * 0.012 : 0), b.z); pose.rotation.set(b.pitch, b.yaw, b.bank); pose.scale.setScalar(0.95 + 0.1 * ((b.seed * 13.7) % 1)); pose.updateMatrix(); pose.scale.setScalar(1);
+      (away < CLOSE * (0.7 + tip) ? nearOf(b.id, row) : row.far).add(pose.matrix, b.fold + b.sits, b.beat, b.look, b.down);
     }
     for (const { near, far } of rows.values()) { near?.done(); far.done(); }
     if (nuts) {

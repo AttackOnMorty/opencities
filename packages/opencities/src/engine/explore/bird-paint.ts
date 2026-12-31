@@ -3,8 +3,10 @@ import * as THREE from "three";
 import type { Look } from "./bird-looks.ts";
 import type { Measures } from "./bird-shape.ts";
 
-// The graphics card folds and beats the wings, turns the heads and bends birds down to eat. aGo.x is 1 with folded wings and 0 in the air, y is how the wings beat or -1 for gliding, z is where the head turns, and w how far the head is down (above 0) or pushed forward (below 0).
+// The graphics card folds and beats the wings, turns the heads and bends birds down to eat. aGo.x is 1 with folded wings, 0 in the air and up to 2 for a bird that rests on its belly, y is how the wings beat or -1 for gliding, z is where the head turns, and w how far the head is down (above 0) or pushed forward (below 0).
 
+/** How far a bird that rests comes down, of the height of its belly. */
+export const LOW = 0.85;
 /** Lit like the posts and benches around them. See posts.ts. */
 const FRAGMENT = /* glsl */ `
   uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar; uniform vec2 uMarks;
@@ -35,11 +37,11 @@ const TAIL = /* glsl */ `
     vDist = -mv.z; gl_Position = projectionMatrix * mv;`;
 
 export function birdPaint(look: Look, m: Measures, uniforms: Record<string, THREE.IUniform>) {
-  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...uniforms, uWing: { value: new THREE.Vector4(m.shoulder, m.wrist, m.high, m.tip) }, uNeck: { value: new THREE.Vector4(m.neck[0], m.neck[1], m.hip[0], m.hip[1]) }, uBend: { value: new THREE.Vector2(...m.bend) }, uMarks: { value: new THREE.Vector2(look.grain ?? 0, look.spots ?? 0) } }, fragmentShader: FRAGMENT, vertexShader: /* glsl */ `
-  attribute vec3 aOpen, aFan, aAt; attribute float aBend; uniform vec4 uWing, uNeck; uniform vec2 uBend;
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...uniforms, uBelly: { value: m.belly * LOW }, uWing: { value: new THREE.Vector4(m.shoulder, m.wrist, m.high, m.tip) }, uNeck: { value: new THREE.Vector4(m.neck[0], m.neck[1], m.hip[0], m.hip[1]) }, uBend: { value: new THREE.Vector2(...m.bend) }, uMarks: { value: new THREE.Vector2(look.grain ?? 0, look.spots ?? 0) } }, fragmentShader: FRAGMENT, vertexShader: /* glsl */ `
+  attribute vec3 aOpen, aFan, aAt; attribute float aBend; uniform vec4 uWing, uNeck; uniform vec2 uBend; uniform float uBelly;
   ${HEAD}
   void main() {
-    float fold = aGo.x; vec3 q = position, n = normal, o = aOpen, on = aFan;
+    float fold = min(1.0, aGo.x); vec3 q = position, n = normal, o = aOpen, on = aFan;
     if (aLimb > 0.5 && aLimb < 1.5) {
       // A beat starts at the shoulder and the hand follows late, so the wing bends on its way up.
       float e = sign(o.x), beat = step(0.0, aGo.y), d = max(0.0, abs(o.x) - uWing.x), hand = max(0.0, abs(o.x) - uWing.y), a = d - hand;
@@ -56,6 +58,8 @@ export function birdPaint(look: Look, m: Measures, uniforms: Record<string, THRE
       p.z += min(0.0, aGo.w) * fold * aBend;
       swing(p, n, c, -max(0.0, aGo.w) * uBend.x * aBend * fold);
     }
+    // It rests on its belly, and its feet stay where they are.
+    if (aLimb > 3.5) p.y += max(0.0, aGo.x - 1.0) * uBelly;
     // Down to the ground: the body tips over its legs, and the neck reaches farther.
     if (aLimb < 3.5 && aGo.w > 0.0) swing(p, n, vec3(0.0, uNeck.z, uNeck.w), -aGo.w * uBend.y * fold);
     vAt = vec4(aAt, aLimb < 3.5 ? 1.0 : 0.0);${TAIL}

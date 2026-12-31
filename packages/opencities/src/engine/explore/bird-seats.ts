@@ -89,12 +89,17 @@ export function seatsOf(world: Pick<World, "ground" | "floor" | "push" | "bridge
     const s = ez * dx - ex * dz > 0 ? 1 : -1, ox = -s * ez, oz = s * ex, out: Place[] = [];
     // Its feet stay on the wall, also when it leans out.
     const inward = Math.min(0.18, 0.04 + gap * 0.32);
-    for (const at of spacing(count, gap)) {
+    let more = 0, last = 0;
+    for (const step of spacing(count, gap)) {
+      // Most look out over the street, some along the edge, and a few the other way. One that sits along the edge is longer, and needs more room.
+      const look = Math.random() < 0.6 ? between(-0.6, 0.6) : Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * between(0.8, 1.5) : Math.PI + between(-0.6, 0.6), long = Math.abs(Math.sin(look));
+      if (step) more += gap * 0.7 * (long + last);
+      last = long;
+      const at = step + more;
       const back = inward * between(0.7, 1.1), px = one.x + ex * at - ox * back, pz = one.z + ez * at - oz * back, y = world.floor(px, one.y + 0.5, pz);
       // The wall turns a corner here.
       if (Math.abs(y - one.y) > 0.35 || world.floor(px + ox * 0.6, one.y + 0.5, pz + oz * 0.6) > one.y - 1.5) break;
-      out.push({ x: px, y: world.brim(px, y, pz), z: pz, // Most look out over the street, some along the edge, and a few the other way.
-        yaw: Math.atan2(-ox, -oz) + (Math.random() < 0.55 ? between(-0.6, 0.6) : Math.random() < 0.7 ? (Math.random() < 0.5 ? -1 : 1) * between(0.8, 1.6) : Math.PI + between(-0.7, 0.7)) });
+      out.push({ x: px, y: world.brim(px, y, pz), z: pz, yaw: Math.atan2(-ox, -oz) + look });
     }
     return out.length ? out : null;
   };
