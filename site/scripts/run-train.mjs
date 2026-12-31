@@ -6,6 +6,7 @@
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { TRAIN, OWNER, ask, askAll, broken, forTrain, label, mergers, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { rulesOnce } from "./by-rule.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { textBetween } from "./only-text.mjs";
 import { thank } from "./thank.mjs";
@@ -23,7 +24,7 @@ const newest = async (cwd) => { await git(cwd, "fetch", "-q", "--no-tags", "orig
 
 /** Whether main's own workflow ran it. A pull request that changes the workflow can start one of the same name. */
 export const ours = (r) => r.checkSuite?.branch?.name === "main" && ["push", "schedule", "workflow_run", "workflow_dispatch"].includes(r.checkSuite.workflowRun?.event);
-/** What the trains of the last day did, newest first. Only runs with a train have more than five jobs, so only those are read in full, because every answer counts toward GitHub's limit. */
+/** What the trains of the last day did, newest first. Only runs with a train have more than five jobs, so only those are read in full, because every answer counts toward GitHub's limit. Ten at a time: GitHub gives up on a question after about 10 seconds, and 29 trains at once took longer. */
 async function history() {
   const trains = [], runs = [], day = Date.now() - 86_400_000;
   for (let after = "null", left = 50; after && left; left--) {
@@ -33,8 +34,8 @@ async function history() {
     trains.push(...recent.filter((r) => ours(r) && r.checkSuite.checkRuns.totalCount > 5));
     after = recent.length === resource.runs.nodes.length && resource.runs.pageInfo.hasNextPage ? JSON.stringify(resource.runs.pageInfo.endCursor) : null;
   }
-  for (let i = 0; i < trains.length; i += 50) {
-    const some = trains.slice(i, i + 50), { nodes } = await askAll(`nodes(ids: ${JSON.stringify(some.map((r) => r.checkSuite.id))}) { ... on CheckSuite { checkRuns(first: 20) { nodes { name conclusion steps(first: 12) { nodes { name conclusion } } } } } }`);
+  for (let i = 0; i < trains.length; i += 10) {
+    const some = trains.slice(i, i + 10), { nodes } = await askAll(`nodes(ids: ${JSON.stringify(some.map((r) => r.checkSuite.id))}) { ... on CheckSuite { checkRuns(first: 20) { nodes { name conclusion steps(first: 12) { nodes { name conclusion } } } } } }`);
     runs.push(...some.map((r, n) => ({ at: Date.parse(r.updatedAt), checks: (nodes[n]?.checkRuns.nodes ?? []).map((c) => ({ ...c, steps: c.steps?.nodes })) })));
   }
   return historyOf(runs);
@@ -103,11 +104,12 @@ async function compose(cwd) {
   give({ cars: "" });
   // Who may clear comes from the main that this train starts from, and again from the one it lands on.
   let ready = [];
-  const base = await newest(cwd), table = () => mergers(base, cwd);
-  for (const number of await smallOnes({ trains: true })) {
+  const base = await newest(cwd), table = () => mergers(base, cwd), rules = rulesOnce(table, ask);
+  for (const number of await smallOnes({ trains: true, rules })) {
     // Who cleared it may clear exactly what joining it changes, from git, as landing asks. GitHub lists at most 60 files, and never where a renamed one was.
-    const p = await readOne(number, async (n) => { const { sha, changed } = await joinsAs(cwd, base, n), r = await forTrain(n, table, changed, { main: base, cwd }); return r.sha === sha ? r : { ...r, why: "it has just changed" }; });
+    const p = await readOne(number, async (n) => { const { sha, changed } = await joinsAs(cwd, base, n), r = await forTrain(n, table, changed, { main: base, cwd, rules }); return r.sha === sha ? r : { ...r, why: "it has just changed" }; });
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
+    if (p.kinds && !p.why) say(`- #${number} is ready by itself, because people chose that for its kind: ${p.kinds.join(", ")}`);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
   let stops = await mainStops(cwd, ready);
@@ -131,8 +133,9 @@ async function compose(cwd) {
  *  When main moved, the same versions join the newest main and land if they still fit (Andy, December 28, 2026). That exact mix is checked on main afterwards, not before, and no train lands while those checks fail.
  *  But when the same file changed on main too, nobody has checked those two edits together, so the next train checks it.
  *  `why` asks about one car, with what joining it changes on main and "Who can merge" as it is on the main that the push goes onto, and `before`, the train up to that car, so a car that a person read waits once an earlier one changed its files.
+ *  It also gets `rules`, what people chose for each kind, which every try asks anew and once for all cars.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, why = (c, changed, main, before, alone) => still(c, changed, (n, files) => forTrain(n, () => mergers(main, cwd), files, { main: before, cwd }), alone), warm = async (_) => {}, stops = mainStops, last = stands, tell = say } = {}) {
+export async function land(cwd, train, { go = false, why = (c, changed, main, before, alone, rules) => still(c, changed, (n, files) => forTrain(n, () => mergers(main, cwd), files, { main: before, cwd, rules }), alone), warm = async (_) => {}, stops = mainStops, last = stands, tell = say } = {}) {
   const first = await confirm(cwd, train);
   const list = train.cars.map((c) => `#${c.number}`).join(", "), later = (reason) => { tell(`Nothing landed: ${reason}. The next train tries again.`); return null; };
   // The files are read first, so that the questions right before the push take a moment.
@@ -153,7 +156,8 @@ export async function land(cwd, train, { go = false, why = (c, changed, main, be
     const grant = {}, halt = await stops(cwd, train.cars, { moved: main !== train.base || joined.train.tip !== train.tip, base: main, grant });
     if (halt) return later(halt);
     const steps = [main, ...(await git(cwd, "rev-list", "--first-parent", "--reverse", `${main}..${joined.train.tip}`)).split("\n")];
-    const reasons = (await Promise.all(train.cars.map(async (c, i) => [c.number, await why(c, joined.changed.get(c.number), main, steps[i], train.cars.length === 1)]))).filter(([, r]) => r);
+    const rules = rulesOnce(() => mergers(main, cwd), ask);
+    const reasons = (await Promise.all(train.cars.map(async (c, i) => [c.number, await why(c, joined.changed.get(c.number), main, steps[i], train.cars.length === 1, rules)]))).filter(([, r]) => r);
     if (reasons.length) return later(reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", "));
     const gone = await last(train.cars, { grant: grant.number ? grant : null, base: main });
     if (gone) return later(gone);
@@ -169,7 +173,7 @@ export async function land(cwd, train, { go = false, why = (c, changed, main, be
 }
 
 async function finish(cwd, go) {
-  const train = readTrain(process.env.TRAIN), merged = await land(cwd, train, { go, warm: (c) => readOne(c.number, (n) => readPull(n, { quick: true })) });
+  const train = readTrain(process.env.TRAIN), rules = rulesOnce(() => mergers("HEAD", cwd), ask), merged = await land(cwd, train, { go, warm: (c) => readOne(c.number, (n) => readPull(n, { quick: true, rules, cwd })) });
   if (!merged) return;
   say(`A train landed ${train.cars.map((c) => `#${c.number}`).join(", ")} on main with one push.`);
   const note = `${TRAIN} ${HERE}`.trim();

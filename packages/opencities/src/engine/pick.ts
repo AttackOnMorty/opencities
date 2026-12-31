@@ -6,9 +6,10 @@ import { CONTRIBUTED, type Landmark } from "./data.ts";
 import { ROOF, type Part } from "./parts.ts";
 import type { Rows } from "./squares.ts";
 import { footing, type Ground } from "./hills.ts";
+import { type Yard, yardOf } from "./yard.ts";
 
 /** An upright solid standing in for a building, for finding what someone tapped. */
-export type Solid = { contributed?: boolean; id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** Original rows for street trim on ordinary buildings only. */ flat?: Rows["b"][number]; mansard?: { part: Part; group: RoofGroup }; /** A construction site, or its fence at street level. */ site?: boolean; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** It only dresses the buildings right behind it, such as a row of drawn fronts, so those get the tap. */ front?: boolean; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
+export type Solid = { contributed?: boolean; id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** Original rows for street trim on ordinary buildings only. */ flat?: Rows["b"][number]; mansard?: { part: Part; group: RoofGroup }; /** A construction site, or its fence at street level. */ site?: boolean; /** The dirt behind the fence, on one piece of each site's fence. */ yard?: Yard; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** It only dresses the buildings right behind it, such as a row of drawn fronts, so those get the tap. */ front?: boolean; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
 type RoofGroup = { foot: number; sum: number; count: number; height: number };
 /** A straight way through a building, in meters: from a to b, half its width, and the height of its ceiling. */
 export type Gate = { ax: number; az: number; bx: number; bz: number; half: number; top: number };
@@ -31,6 +32,12 @@ const hull = (points: THREE.Vector2[]) => {
   const p = [...points].sort((a, b) => a.x - b.x || a.y - b.y), turn = (o: THREE.Vector2, a: THREE.Vector2, b: THREE.Vector2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
   const half = (list: THREE.Vector2[]) => list.reduce<THREE.Vector2[]>((h, q) => { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); return h; }, []);
   return [...half(p).slice(0, -1), ...half([...p].reverse()).slice(0, -1)];
+};
+
+/** The buildings of a square with one of these map ids. */
+export const only = (rows: Rows, ids: Set<string>): Rows => {
+  const has = (id: string | 0 | undefined) => Boolean(id) && ids.has(id as string);
+  return { b: rows.b.filter((r) => has(r[1])), p: rows.p.filter((p) => has(p[9])), t: rows.t.filter((p) => has(p[9])), m: rows.m?.filter(([, m]) => has(m.id) || m.houses?.some(([id]) => has(id))) };
 };
 
 /** Only buildings with a map id can be tapped. `all` adds the others, which still stop people who walk. */
@@ -70,12 +77,14 @@ export function solidsOf(data: SceneData, ground: Ground, all = false, street?: 
   }
   for (const m of data.models ?? []) {
     if (all && m.site) {
+      let yard: Yard | undefined = yardOf(m);
       for (const { count, at, gate } of fenceOf(m.site.map(([x, y]) => [x / 2, y / 2]))) {
         for (const [from, to] of gate < 0 ? [[0, count]] : [[0, gate], [gate + 1, count]]) {
           const a = new THREE.Vector2(...at(from)), b = new THREE.Vector2(...at(to)), side = new THREE.Vector2(a.y - b.y, b.x - a.x).setLength(0.25);
           const levels: number[] = [];
           for (let j = from * 10; j <= to * 10; j++) { const [x, y] = at(j / 10); levels.push(ground(x, -y)); }
-          add(m.id ?? 0, [a.clone().sub(side), b.clone().sub(side), b.add(side), a.add(side)], Math.min(...levels), Math.max(...levels) + FENCE_HEIGHT, undefined, undefined, undefined, undefined, true);
+          const fence = add(m.id ?? 0, [a.clone().sub(side), b.clone().sub(side), b.add(side), a.add(side)], Math.min(...levels), Math.max(...levels) + FENCE_HEIGHT, undefined, undefined, undefined, undefined, true);
+          if (fence && yard) { fence.yard = yard; yard = undefined; }
         }
       }
       continue;
