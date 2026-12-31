@@ -36,6 +36,7 @@ The order matters: when two of them pull against each other, the higher one wins
 - [ ] A model with a real copyright doubt is a simple shape. See "Copyright and names" below
 - [ ] The credit matches the author of the pull request: their GitHub username is in `by`, and in `maintainers` for a new place
 - [ ] The site [never shows a country](../AGENTS.md#name-places-without-a-country): no name, code, flag or border, only the city and its state or province
+- [ ] A place that is [part of a city](../AGENTS.md#is-it-part-of-a-city) says so in `within`. On a borderline case, decide by the rule there. If it stays unclear, the place stands alone
 
 ### 2. It works and breaks nothing
 
@@ -400,7 +401,7 @@ A second, deeper reader that also runs the code is a trial, and it is off. It ch
 | --- | --- |
 | Green tick | Claude found nothing to stop it |
 | Red cross, "Claude found something to change" | The contributor changes it, or answers that Claude is wrong |
-| Yellow dot, "Claude isn't sure, so a person decides" | A person decides. Don't wait for the dot to change, because it stays until there is a new version |
+| Yellow dot, "Claude isn't sure, so a person decides" | A person answers the question in its first finding, such as a source without a license or a name that may be private. Size, a walk that nobody took yet or "somebody should look" is no such question. Don't wait for the dot to change, because it stays until there is a new version |
 | Yellow dot, "Claude is reading it" | Wait a few minutes |
 | Yellow dot, "Two reviews answered at once, so Claude reads it again" | Wait for the next round. Nobody has to start it |
 | Red cross, "Claude couldn't …" | Claude couldn't read some files or gave no answer, so a person decides. Clearing it for a train doesn't count then: a person merges it with `npm run finish -- 31` |
@@ -408,6 +409,7 @@ A second, deeper reader that also runs the code is a trial, and it is off. It ch
 - **Small changes to one place** go live by themselves only when it passes
 - **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this
 - **When it passes or isn't sure, it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
+- **It reads a long pull request in parts,** of about 85,000 tokens at most, because above 100,000 every token costs five times as much. It passes only when every part does. A mistake that shows only when two parts are read together can slip through, so look for those yourself
 - **It reads text only,** so it never replaces a look at the map
 - **It also says which app-level pull requests go first.** See [the order of app-level pull requests](#the-order-of-app-level-pull-requests)
 - **It can write a decision card too,** for pull requests that a person decides about, while the repository variable `DECISION_CARDS` is `on`. The card is marked as Claude's on `/dev/queue` and changes nothing about the check or what may merge. See [decision-cards.md](decision-cards.md#cards-by-claude)
