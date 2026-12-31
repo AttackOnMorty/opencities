@@ -12,7 +12,7 @@ import { glb, shape } from "./tools.mjs";
 
 const PLACE = join(dirname(fileURLToPath(import.meta.url)), "../../../places/fr/longwy"), OUT = join(PLACE, "buildings"), BY = "HackTechDev", { PI, cos, sin, atan2, hypot, min, max, round, sqrt } = Math;
 const SCAN = "https://www.data.gouv.fr/datasets/mns-lidar-hd", ORTHO = "https://geoservices.ign.fr/bdortho", photo = (name) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name.replaceAll(" ", "_"))}`;
-const OCHER = "#cdb685", PALE = "#d9c9a2", DARK = "#3f4247", SLATE = "#5d6269", ZINC = "#8b9096", TILE = "#b36a4b", WHITE = "#e3e0d8", PINK = "#d8a68e", GRASS = "#6f8050";
+const OCHER = "#cdb685", PALE = "#d9c9a2", DARK = "#3f4247", SLATE = "#5d6269", ZINC = "#8b9096", TILE = "#b36a4b", WHITE = "#e3e0d8", GRASS = "#6f8050";
 
 async function scan(model, [x, y], r) {
   const n = r * 4, b = Buffer.from(await (await fetch(`https://data.geopf.fr/wms-r?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: `IGNF_LIDAR-HD_${model}_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`, STYLES: "", CRS: "EPSG:2154", BBOX: [x - r, y - r, x + r, y + r].join(), WIDTH: n, HEIGHT: n, FORMAT: "image/x-bil;bits=32" })}`)).arrayBuffer());
@@ -162,14 +162,10 @@ let gate;
   gate = d;
 }
 
-{ // The town hall in the lower town, around a court that opens onto the square, toward larger v.
-  const d = drawing([49.51448, 5.76857], [-8.1, 1.25], 62), white = { wall: WHITE, roof: "#4c4f55", deck: ZINC, windows: "separate" }, eave = 12.2;
-  d.box(-19.5, 10, -19.4, -7, 8.9, { wall: WHITE, roof: ZINC, windows: "separate" }); d.hip(-19.5, 10, -19.4, -7.4, 8.8, 10.2, 0, 0, { wall: WHITE, roof: ZINC });
-  const wing = (u0, u1, v0, v1, top, wall) => { d.box(u0, u1, v0, v1, eave, { ...white, wall }); d.box(u0 - 0.25, u1 + 0.25, v0 - 0.25, v1 + 0.25, eave + 0.1, { base: eave - 0.4, wall: WHITE, roof: WHITE }); d.mansard(u0, u1, v0, v1, eave, top, 1.2, white); };
-  wing(-10, 10, -7, 3.2, 15.5, PINK); wing(-20.6, -9.6, -8, 12.5, 15.9, WHITE); wing(9.6, 20.6, -31, 12.5, 16.1, WHITE); d.mansard(11, 19.6, -19, -10, 16, 17.7, 0.8, white);
-  for (const u of [-15.1, 15.1]) { d.gable(u - 5.6, u + 5.6, 9.5, 12.9, 12.3, 15.6, { base: 12, wall: WHITE, roof: "#4c4f55" }); d.pane(["v", 12.9, 1], u, 1.2, 12.9, 14); }
-  for (const u of [-7.4, -3.7, 0, 3.7, 7.4]) { d.box(u - 0.75, u + 0.75, 0.8, 3.1, 14.6, { base: 12.2, wall: WHITE, roof: ZINC }); d.pane(["v", 3.1, 1], u, 0.9, 12.8, 14.2); }
-  done.push(["w81539677", "Hôtel de Ville", d, 256.1, 40, ["Longwy (Meurthe-et-M.) Hôtel de Ville.JPG"], `${NOTE} The words on the front and the flags are left out.`]);
+{ // The town hall in the lower town, around a court that opens onto the square, toward larger v. Nobody found who designed it, so it may still be protected by copyright and stays a simple shape: the wings at their measured heights under plain flat roofs.
+  const d = drawing([49.51448, 5.76857], [-8.1, 1.25], 62), plain = { wall: WHITE, roof: ZINC, windows: "separate" };
+  d.box(-19.5, 10, -19.4, -7, 9.6, plain); d.box(-10, 10, -7, 3.2, 15.5, plain); d.box(-20.6, -9.6, -8, 12.5, 15.9, plain); d.box(9.6, 20.6, -31, 12.5, 16.1, plain);
+  done.push(["w81539677", "Hôtel de Ville", d, 256.1, 40, ["Longwy (Meurthe-et-M.) Hôtel de Ville.JPG"], "A simple shape on purpose, because its architect isn't known and the design may be protected. The outline of the wings and their heights were measured in IGN's laser scan, and the wall color is estimated from a photo."]);
 }
 
 { // The station. u runs north along the tracks, and the square is on the side of larger v.
