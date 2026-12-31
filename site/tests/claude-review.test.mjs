@@ -233,7 +233,7 @@ test("Claude reads a pull request's code as it was written, on every page", asyn
 const SHA = "a".repeat(40), LINK = `https://github.com/${REPO}/pull/7#review-one`, JOB = { login: "github-actions[bot]", id: 41898282 };
 const MERGERS = "## Who can merge\n\n| **A** (`Ann`) | Everything |\n| **B** (`bo`) | Cities and parks |\n", PEOPLE = new Map([["ann", "all"], ["bo", "places"]]);
 const READS = "Claude is reading it", PASS = "Claude found nothing to stop it", DOUBT = "Claude isn't sure, so a person decides";
-const APP = "packages/opencities/src/engine/cars.ts", file = (filename, status = "modified", more = {}) => ({ filename, status, changes: 1, patch: "+x", ...more });
+const APP = "packages/opencities/src/builder/roads.mjs", file = (filename, status = "modified", more = {}) => ({ filename, status, changes: 1, patch: "+x", ...more });
 /** Runs a second read of pull request 7 against a made-up GitHub, where Claude's first review passed. `before` are statuses the commit has already, newest first, and `heads` its newest commits, in the order they are asked for. */
 async function second({ pull = {}, files = [file(APP)], first = {}, before = [], reply = "pass", findings = [], heads = [SHA], ...tools } = {}) {
   const calls = [], comments = [], statuses = [...before, { id: 1, context: "claude-review", state: "success", target_url: LINK, creator: JOB, ...first }];
@@ -283,7 +283,7 @@ test("a second read passes only with nothing found", async () => {
   const passed = await second();
   assert.deepEqual([passed.gave, passed.said], [true, [["pending", READS], ["success", PASS]]]);
   assert.match(passed.comments[0], /^<!-- claude-second-read -->\n\n\*\*Second read: Claude found nothing/);
-  assert.match(passed.asked.text, /"packages\/opencities\/src\/engine\/cars\.ts"\n\| \+x$/);
+  assert.match(passed.asked.text, /"packages\/opencities\/src\/builder\/roads\.mjs"\n\| \+x$/);
   const page = read(".github/claude-review.md");
   assert.ok(passed.asked.rules.startsWith(rulesFor("app", page)), "the same rules");
   assert.match(passed.asked.rules, /## The second read\n\n[\s\S]*missed something[\s\S]*## What always asks a person\n\n[\s\S]*`unsure`[\s\S]*Licenses[\s\S]*Sign-in[\s\S]*without a person[\s\S]*can change this part/);
