@@ -47,10 +47,12 @@ export function poolsFrom(elements, { center, reach }) {
   return [...out.values()].sort((a, b) => (a.id[0] === b.id[0] ? Number(a.id.slice(1)) - Number(b.id.slice(1)) : a.id[0] < b.id[0] ? -1 : 1));
 }
 
-/** Trees that would stand in the water or on the stones of a pool. `rows` is what `trees.bin` holds: east, south and kind, in half meters. */
+/** Takes out trees that would stand in the water or on the stones of a pool. Those on a flat lawn stay, also where paving lies around it. `rows` is what `trees.bin` holds: east, north and kind, in half meters. */
 export function dryTrees(rows, pools, center) {
-  const { to } = project(center), rings = pools.flatMap((p) => [...p.basins, ...(p.stones ?? [])].map((b) => b.ring.map(([lat, lon]) => to({ lat, lon })))).map((ring) => ({ ring, box: boxOf(ring) })), out = [];
-  for (let i = 0; i < rows.length; i += 3) { const [x, y] = [rows[i], rows[i + 1]]; if (!rings.some(({ ring, box: [a, b, c, d] }) => x >= a && y >= b && x <= c && y <= d && inside([x, y], ring))) out.push(rows[i], rows[i + 1], rows[i + 2]); }
+  const { to } = project(center), out = [], rings = (list) => list.map((b) => b.ring.map(([lat, lon]) => to({ lat, lon }))).map((ring) => ({ ring, box: boxOf(ring) }));
+  const all = pools.flatMap((p) => [...p.basins, ...(p.stones ?? [])]), isLawn = (s) => s.grass && !Array.isArray(s.top), lawns = rings(all.filter(isLawn)), hard = rings(all.filter((s) => !isLawn(s)));
+  const on = (list, x, y) => list.some(({ ring, box: [a, b, c, d] }) => x >= a && y >= b && x <= c && y <= d && inside([x, y], ring));
+  for (let i = 0; i < rows.length; i += 3) { const [x, y] = [rows[i], rows[i + 1]]; if (!on(hard, x, y) || on(lawns, x, y)) out.push(rows[i], rows[i + 1], rows[i + 2]); }
   return Int16Array.from(out);
 }
 /** Takes the trees out of the pools of a place that was already built. */

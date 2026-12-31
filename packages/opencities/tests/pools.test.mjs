@@ -77,7 +77,10 @@ test("a jet rises as high and lands as far away as it says", () => {
   near(j.y * top - 4.9 * top * top, 2, 1e-6); near(j.x * j.time, 3, 1e-6); near(j.z, 0, 1e-6);
   const down = thrown(2, 3, 90, 1); near(down.y * down.time - 4.9 * down.time ** 2, -1, 1e-6);
 });
-test("steps and landings move the water, and throw up drops that fall back", () => {
+/** Makes chance the same in every run of a test, because the jets throw their drops at random. Node puts the real one back after the test. */
+const sameChance = (t, seed = 1) => { let n = seed; t.mock.method(Math, "random", () => { n = (n * 48271) % 2147483647; return n / 2147483647; }); };
+test("steps and landings move the water, and throw up drops that fall back", (t) => {
+  sameChance(t);
   const skin = { defines: {}, uniforms: {} }, pools = buildPools({ source: "", read: "", pools: [pool] }, spot, flat, skin, false), me = { id: "me", x: -12, y: pools.laid[0].level, z: 4, r: 0.35, tall: 1.8, air: false };
   const go = (n, move) => { for (let i = 0; i < n; i++) { move?.(i); pools.wade([{ ...me }], 1 / 60); pools.update(1 / 60); } }, drops = () => { let n = 0; for (let i = 3; i < pools.drops.length; i += 4) if (pools.drops[i]) n++; return n; }, loud = () => pools.water.high.reduce((s, h) => Math.max(s, Math.abs(h)), 0);
   go(30, () => { me.x += 5 / 60; });
@@ -121,4 +124,10 @@ test("no tree stands in a pool", () => {
   const rows = Int16Array.from([8, -8, 5, 8, 8, 5, -40, 0, 7]), left = dryTrees(rows, [{ basins: [basin] }], center);
   assert.equal(left.length, 6);
   assert.deepEqual([...left.slice(3)], [-40, 0, 7]);
+});
+test("a tree on a lawn between paving stays, and one on the paving or a grass bank goes", () => {
+  const center = place.center, ground = { ring: box(-20, -20, 20, 20), top: 0.07 }, lawn = { ring: box(0, 0, 10, 10), top: 0.16, grass: true }, bank = { ring: box(30, 0, 40, 10), top: [0, 0, 1, 1], grass: true };
+  // In half meters east and north: on the lawn, on the paving, and on the bank.
+  const rows = Int16Array.from([10, 10, 1, -20, -20, 2, 70, 10, 3]);
+  assert.deepEqual([...dryTrees(rows, [{ basins: [], stones: [ground, lawn, bank] }], center)], [10, 10, 1]);
 });
