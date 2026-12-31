@@ -6,7 +6,7 @@ import { github } from "./github.ts";
 import { filesOf, isGood, keep, listToSave, type Pull, SAVED } from "./merged.ts";
 import { pathOf } from "./language.ts";
 import { partsOf } from "./find.ts";
-import { type Makers, makersOf } from "./makers.ts";
+import { type Makers, makersOf, withParts } from "./makers.ts";
 import { allPlaces } from "./places";
 import { type Changed, ownOf, plain, type Shows, tell, type Works } from "./pull";
 
@@ -118,8 +118,7 @@ export async function makers(id: string): Promise<Makers | null> {
   const [credits, works, places] = await Promise.all([published("credits.json") as Promise<Credit[]>, published("works.json") as Promise<Works>, allPlaces()]);
   if (!places.some((p) => p.id === id)) return null;
   const of = (one: string) => makersOf(one, { added: credits.filter((c) => c.places[one]?.added).map((c) => c.user), works });
-  const parts = (partsOf(places).get(id) ?? []).map((p) => ({ id: p.id, name: p.name, names: p.names, users: of(p.id).people.map((m) => m.user) })).filter((p) => p.users.length);
-  return { ...of(id), ...(parts.length && { parts }) };
+  return withParts(of(id), partsOf(places).get(id) ?? [], of);
 }
 
 /** The general certificates to offer: only for work that no pull request of theirs already has one for. */

@@ -11,6 +11,7 @@ const raw = names(root).flatMap((c) => names(new URL(`${c}/`, root)).map((p) => 
 /** The lines of prepare.mjs that make the list, run on any places. */
 const code = readFileSync(new URL("../scripts/prepare.mjs", import.meta.url), "utf8"), from = code.indexOf("const cityOf = new Map("), lines = code.slice(from, code.indexOf("const first = [", from));
 assert.ok(from > 0 && lines.includes("p.within"));
+assert.match(code, /list\.push\(\{[^\n]* within: place\.within \?\? undefined,/, "the list of the site has what place.json says");
 const resolved = (places) => { const list = places.map(({ id, name, region, country, names, kind, center, population, within }) => ({ id, name, region, country, names, kind, center, population, within: within ?? undefined })); new Function("known", "list", lines)(places, list); return list; };
 const list = resolved(raw), by = (id, all = list) => all.find((p) => p.id === id), fake = (id, more) => ({ id, name: id, region: "Region", country: "Country", kind: "city", center: [0, 0], ...more });
 
@@ -36,15 +37,26 @@ test("every place is in the list or under its city, and a city with its parts co
   assert.deepEqual(destinations(list, "  ").cards, cards);
 });
 test("a search still finds a part by its own name, its city and its state, and the city comes first", () => {
-  for (const l of ["en", "zh", "ar"]) { const shown = list.map((p) => placeIn(p, l)); for (const [q, id] of [["Flatbush", "us/flatbush"], ["Wilanow", "pl/wilanow"], ["wilanow warsaw", "pl/wilanow"], ["Masovian", "pl/wilanow"], ["송파", "kr/songpa"]]) assert.ok(destinations(shown, q).cards.some((p) => p.id === id), `${q} in ${l}`); }
+  for (const l of ["en", "zh", "ar", "de"]) { const shown = list.map((p) => placeIn(p, l)); for (const [q, id] of [["Flatbush", "us/flatbush"], ["Wilanow", "pl/wilanow"], ["wilanow warsaw", "pl/wilanow"], ["Masovian", "pl/wilanow"], ["Masovian Voivodeship", "pl/wilanow"], ["송파", "kr/songpa"]]) assert.ok(destinations(shown, q).cards.some((p) => p.id === id), `${q} in ${l}`); }
   assert.equal(search(list, "new york")[0].id, "us/new-york"); assert.equal(search(list, "seoul")[0].id, "kr/seoul");
 });
 test("a city that comes later adopts its parts, and until then they stand in the list themselves", () => {
   const part = fake("xx/part", { wikidata: "Q2", within: { city: "City", wikidata: "Q1" } }), city = fake("xx/city", { name: "City", wikidata: "Q1", names: { de: { name: "Stadt" } } });
   const [alone] = resolved([part]);
   assert.deepEqual([fullName(alone), alone.within.id, whole([alone]).length], ["xx/part, City", undefined, 1]);
+  // Its region is no city, so it never stands in for one. In some languages it could be a country.
+  const names = { de: { name: "Didsbury", region: "England" }, fr: { name: "Didsbury", region: "Angleterre" }, zh: { name: "Didsbury", region: "英格兰" } };
+  const [far] = resolved([fake("gb/didsbury", { name: "Didsbury", region: "England", country: "United Kingdom", within: { city: "Manchester", wikidata: "Q9" }, names })]);
+  for (const l of ["en", "de", "fr", "zh"]) assert.equal(fullName(placeIn(far, l)), "Didsbury, Manchester", l);
+  // But a region that is the city has its name in this language.
+  const [near] = resolved([fake("xx/near", { name: "Near", region: "City", within: { city: "City", wikidata: "Q9" }, names: { de: { name: "Nah", region: "Stadt" } } })]);
+  assert.equal(fullName(placeIn(near, "de")), "Nah, Stadt");
   const both = resolved([part, city]);
   assert.deepEqual([whole(both).map((p) => p.id), fullName(placeIn(both[0], "de"))], [["xx/city"], "xx/part, Stadt"]);
+  // The name on our map wins over the one in the part's file.
+  assert.equal(resolved([part, { ...city, name: "Our City" }])[0].within.city, "Our City");
+  const park = fake("xx/park", { kind: "park", wikidata: "Q3", within: part.within });
+  assert.deepEqual(whole(resolved([park, city])).length, 2, "a park keeps its card, for its own filter");
   // A build with fewer places can miss the city.
   assert.deepEqual(whole([both[0]]).map((p) => p.id), ["xx/part"]);
   const own = resolved([fake("xx/self", { wikidata: "Q1", within: { city: "Self", wikidata: "Q1" } })]);

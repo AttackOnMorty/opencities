@@ -26,12 +26,14 @@ const PassportIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill=
 
 /** The parts of a city that have a map of their own, under its picture. */
 function Parts({ parts, current, onPick, onHover }: { parts: Listed[]; current: string; onPick: (p: Listed) => void; onHover: (id: string | null) => void }) {
-  const { t } = useText(), [all, setAll] = useState(false), few = all || parts.length <= FEW + 1 ? parts : parts.slice(0, FEW), link = "inline-flex min-h-9 items-center text-start text-link underline underline-offset-2";
+  const { t, count } = useText(), [all, setAll] = useState(false), next = useRef<HTMLButtonElement>(null), few = all || parts.length <= FEW + 1 ? parts : parts.slice(0, FEW), link = "inline-flex min-h-9 items-center text-start text-link underline underline-offset-2";
+  // The button that unfolds them goes away, so the focus moves to the first one that it showed.
+  useEffect(() => { if (all) next.current?.focus(); }, [all]);
   return (
     <p className="flex flex-wrap items-center gap-x-2.5 px-1 text-[15px] leading-tight">
       <span className="text-muted">{t("explore.also")}</span>
-      {few.map((p) => <button key={p.id} onClick={() => onPick(p)} onPointerEnter={() => onHover(p.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(p.id)} aria-current={p.id === current || undefined} className={`${link} aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:no-underline`}>{p.name}</button>)}
-      {few.length < parts.length && <button onClick={() => setAll(true)} aria-expanded={false} className={link}>+{parts.length - few.length}</button>}
+      {few.map((p, i) => <button key={p.id} ref={i === FEW ? next : undefined} onClick={() => onPick(p)} onPointerEnter={() => onHover(p.id)} onPointerLeave={() => onHover(null)} onFocus={() => onHover(p.id)} aria-current={p.id === current || undefined} className={`${link} aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:no-underline`}>{p.name}</button>)}
+      {few.length < parts.length && <button onClick={() => setAll(true)} aria-label={`+ ${count("places", parts.length - few.length)}`} className={link}><bdi dir="ltr">+{parts.length - few.length}</bdi></button>}
     </p>
   );
 }

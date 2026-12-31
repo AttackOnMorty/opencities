@@ -31,3 +31,9 @@ export function makersOf(id: string, { added, works }: { /** Who added the place
     shapes: Object.fromEntries([...best].map(([k, { user }]) => [k, user])),
   };
 }
+
+/** The same, with who built each part of this city. `of` says who built a place. */
+export function withParts(city: Makers, parts: Listed[], of: (id: string) => Makers): Makers {
+  const built = parts.map((p) => ({ id: p.id, name: p.name, names: p.names, users: of(p.id).people.map((m) => m.user) })).filter((p) => p.users.length);
+  return built.length ? { ...city, parts: built } : city;
+}
