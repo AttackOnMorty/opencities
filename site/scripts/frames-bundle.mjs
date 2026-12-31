@@ -16,6 +16,9 @@ const VIEWER = [
   /^site\/package\.json$/,
   /^site\/scripts\/(kept|place|prepare|scenery|shared-decks)\.mjs$/,
   /^site\/public\/drive\//,
+  // A change to the counting tries itself out, or nobody would see that it broke until the next change to a map.
+  /^site\/scripts\/(frames|frames-bundle|frame-stats|frame-sandbox|new-shaders)\.mjs$/,
+  /^\.github\/workflows\/frames\.yml$/,
 ];
 
 /** At most this many places are counted, two in a job. A change to every city once started 97 jobs, and every merge waited behind them. */

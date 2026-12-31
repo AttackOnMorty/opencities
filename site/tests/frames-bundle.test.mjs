@@ -26,7 +26,8 @@ test("counts the changed places and where the drawing code is seen, two in a job
   assert.deepEqual(count(["packages/opencities/src/engine/view.ts"]), ["fr/paris gb/london"]);
   assert.deepEqual(count(["packages/opencities/src/engine/rails.ts", ...changed]), ["pl/warsaw us/a", "us/b us/c"]);
   assert.deepEqual(count(["site/scripts/prepare.mjs"]), ["fr/paris gb/london"], "prepared files are counted, not guessed");
-  assert.deepEqual(count(["site/scripts/frames.mjs", ".github/workflows/frames.yml"]), []);
+  for (const file of ["site/scripts/frames.mjs", ".github/workflows/frames.yml"]) assert.deepEqual(count([file]), ["fr/paris gb/london"], "a change to the counting tries itself out");
+  assert.deepEqual(count(["site/scripts/release.mjs", "docs/reviewing.md"]), []);
   const many = count(big.map((n) => `places/us/${n}/scene.json`)).flatMap((g) => g.split(" "));
   assert.equal(many.length, 8); assert.equal(new Set(many).size, 8);
 });
