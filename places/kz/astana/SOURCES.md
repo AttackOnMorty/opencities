@@ -1,6 +1,6 @@
 # Sources for Astana
 
-- **3D model:** [Ak Orda Presidential Palace](https://github.com/Talentless-Studio/astana-3d/blob/main/landmarks/models/ak_orda.py). Made by [Talentless Studio](https://github.com/Talentless-Studio) for [Astana 3D](https://github.com/Talentless-Studio/astana-3d), under the MIT License below. Its outline comes from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0. We renamed its materials, left out its flag, simplified it and placed it on our ground.
+- **3D model:** [Ak Orda Presidential Palace](https://github.com/Talentless-Studio/astana-3d/blob/b8c2a42ca3b1bd3599140b97c69c839bbe487447/landmarks/models/ak_orda.py), as of December 28, 2026. Made by [Talentless Studio](https://github.com/Talentless-Studio) for [Astana 3D](https://github.com/Talentless-Studio/astana-3d), under the MIT License below. Its outline comes from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0. We renamed its materials, left out its flag, simplified it and placed it on our ground.
 
 ## Astana 3D (github.com/Talentless-Studio/astana-3d)
 
