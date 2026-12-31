@@ -416,6 +416,7 @@ test("when main moved, the same ones join the newest main, and nothing is forced
   const moved = onMain({ "package.json": "{}" }), merged = await go();
   assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), moved);
   assert.equal(main(), merged.get(2));
+  assert.equal(git(here, "log", "-1", "--format=%B", main()).trim().split("\n").at(-1), LATER, "nobody checked this mix, so main does");
   assert.deepEqual(train.cars.map((c) => git(here, "rev-parse", `${merged.get(c.number)}^2`)), train.cars.map((c) => c.sha));
   assert.match(said.at(-1), /checks on main will say/);
 }));
