@@ -762,7 +762,7 @@
   "dev.decisions.nopicture": "사진이 없습니다.",
   "dev.decisions.risk": "위험:",
   "dev.decisions.first": "먼저:",
-  "dev.decisions.questions": "선택하기 전에 알아 둘 점:",
+  "dev.decisions.asks": "{who}의 질문:",
   "dev.decisions.draft": "작성자에게 보낼 댓글 초안입니다. 아직 아무도 보내지 않았습니다.",
   "dev.decisions.recommendation": "추천:",
   "dev.decisions.recommended": "추천",

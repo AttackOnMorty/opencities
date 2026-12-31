@@ -29,16 +29,18 @@ function Way({ right, calls, off, does, children }: { right: boolean; /** It mov
   );
 }
 
-type Shows = { i: Item; line: ReactNode; word: ReactNode; mark: ReactNode; moved: boolean };
-function Face({ i, line, word, mark, moved }: Shows) {
+type Shows = { i: Item; /** The question that has to be answered first. It takes the place of the line, and the picture gets smaller for it. */ asks: ReactNode; line: ReactNode; word: ReactNode; mark: ReactNode; moved: boolean };
+function Face({ i, asks, line, word, mark, moved }: Shows) {
   const { t } = useText(), picture = i.pictures[0], [broken, setBroken] = useState(false);
   return (
     <>
-      {picture && !broken ? <img src={picture.url} alt="" draggable={false} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="pointer-events-none block h-full min-h-0 w-full object-cover" /> : <span aria-hidden="true" className="grid place-items-center bg-line/40 text-2xl text-muted">{t(`dev.kind.${i.kind}`)}</span>}
+      {picture && !broken ? <img src={picture.url} alt="" draggable={false} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="pointer-events-none block h-full min-h-0 w-full object-cover" /> : asks && i.card ? <div className="grid min-h-0 content-center overflow-hidden bg-line/25 px-5 py-3"><p className="line-clamp-6 text-base text-muted" dir="auto">{i.card.summary}</p></div> : <span aria-hidden="true" className="grid place-items-center bg-line/40 text-2xl text-muted">{t(`dev.kind.${i.kind}`)}</span>}
+      {/* Without a picture, what it changes takes that place when there is a question below. */}
       {/* It can scroll, so it needs the touch rule of its card too, or a swipe that starts on the words does nothing. */}
-      <div className="flex max-h-full flex-col gap-1.5 touch-pan-y overflow-y-auto p-5 *:shrink-0">
-        <h2 className="line-clamp-3 pb-0.5 text-[1.75rem] leading-[1.15]" dir="auto">{i.title || t(`dev.kind.${i.kind}`)}</h2>
-        <p className="line-clamp-3 text-lg" dir="auto">{line}</p>
+      <div className={`flex max-h-full flex-col touch-pan-y overflow-y-auto p-5 *:shrink-0 ${asks ? "gap-3" : "gap-1.5"}`}>
+        <h2 className={`pb-0.5 ${asks ? "line-clamp-2 text-[1.375rem] leading-tight" : "line-clamp-3 text-[1.75rem] leading-[1.15]"}`} dir="auto">{i.title || t(`dev.kind.${i.kind}`)}</h2>
+        {asks}
+        {line && <p className="line-clamp-3 text-lg" dir="auto">{line}</p>}
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium">{word}{mark}</p>
         {moved && <p role="status" className="rounded-lg border border-unsure px-3 py-2 text-base">{t("dev.decisions.moved")}</p>}
       </div>
@@ -51,7 +53,7 @@ function Act({ k, name, off, does, className, children }: { k: string; /** What 
   return <button type="button" disabled={off} aria-keyshortcuts={name} onClick={does} className={`flex cursor-pointer items-center justify-center gap-2.5 rounded-xl font-semibold transition-[filter,background-color] disabled:cursor-default disabled:opacity-40 ${className}`}>{children}<kbd aria-hidden="true" className="rounded-md border border-current px-1.5 font-sans text-xs leading-5 font-medium opacity-60">{k}</kbd></button>;
 }
 /** The same for a computer: large pictures on one side, and the words and the buttons on the other. Every card has its buttons in the same spot. */
-function Wide({ i, line, word, mark, moved, about, says, top, acts }: Shows & { /** How far along, and Undo. */ top: ReactNode; about: ReactNode; /** Fills the place of the pictures where there are none. */ says: ReactNode; acts: ReactNode }) {
+function Wide({ i, asks, line, word, mark, moved, about, says, top, acts }: Shows & { /** How far along, and Undo. */ top: ReactNode; about: ReactNode; /** Fills the place of the pictures where there are none. */ says: ReactNode; acts: ReactNode }) {
   const { t } = useText(), [n, setN] = useState(0), [broken, setBroken] = useState<string[]>([]), pictures = i.pictures.filter((p) => !broken.includes(p.url)), picture = pictures[Math.min(n, pictures.length - 1)];
   return (
     <>
@@ -65,8 +67,9 @@ function Wide({ i, line, word, mark, moved, about, says, top, acts }: Shows & { 
         <div className="flex min-h-12 items-center justify-between px-6 pt-3 text-base text-muted">{top}</div>
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-6 pt-1 pb-5 *:shrink-0">
           <h2 className="text-2xl leading-tight font-semibold" dir="auto">{i.title || t(`dev.kind.${i.kind}`)}</h2>
+          {asks}
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium">{word}{mark}</p>
-          <p className="text-lg" dir="auto">{line}</p>
+          {line && <p className={asks ? "text-base" : "text-lg"} dir="auto">{line}</p>}
           {moved && <p role="status" className="rounded-lg border border-unsure px-3 py-2 text-base">{t("dev.decisions.moved")}</p>}
           {about}
         </div>
@@ -76,10 +79,10 @@ function Wide({ i, line, word, mark, moved, about, says, top, acts }: Shows & { 
   );
 }
 
-export function Swipe({ order, find, choices, can, line, word, mark, set, back, sheet, send, close, wide }: {
+export function Swipe({ order, find, choices, can, asks, line, word, mark, set, back, sheet, send, close, wide }: {
   /** What is there to go through, the easy ones first. */ order: Item[]; /** One that is open, wherever it is in the list by now. */ find: (n: number) => Item | undefined; choices: Record<number, Choice>;
   /** Whether a Go can be marked, or its card has more than one, so somebody has to read which. */ can: (i: Item) => "yes" | "which" | "no";
-  line: (i: Item) => ReactNode; word: (i: Item) => ReactNode; mark: (i: Item) => ReactNode;
+  /** What somebody has to answer first, or null. */ asks: (i: Item) => ReactNode; /** The line under the title, or null where the question says enough. */ line: (i: Item) => ReactNode; word: (i: Item) => ReactNode; mark: (i: Item) => ReactNode;
   set: (i: Item, choice: string) => void; /** Puts back what was chosen before. */ back: (n: number, before: Choice | undefined) => void;
   /** Everything about one, to read or to answer. `next` goes on after an answer that needs nothing more. */ sheet: (i: Item, all: boolean, next: () => void) => ReactNode;
   /** The button that sends them or signs in, across the bottom, or null where neither works. */ send: ReactNode; close: () => void;
@@ -195,7 +198,7 @@ export function Swipe({ order, find, choices, can, line, word, mark, set, back, 
   const card = "absolute inset-0 grid grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-3xl border border-line bg-surface text-ink", all = past.length + rest.length + (held ? 1 : 0);
   const undoes = past.length > 0 && <button type="button" aria-keyshortcuts="z" className="flex cursor-pointer items-center gap-2 font-medium text-link" onClick={undo}><T k="dev.swipe.undo" /><kbd aria-hidden="true" className="rounded-md border border-current px-1.5 font-sans text-xs leading-5 opacity-60">Z</kbd></button>;
   const stack = (x: Item, m: boolean) => (
-    <Wide i={x} line={wide!.line(x)} word={word(x)} mark={mark(x)} moved={m} about={wide!.about(x)} says={wide!.says(x)} top={<><span dir="ltr">{`${past.length + 1} / ${all}`}</span>{undoes}</>} acts={(
+    <Wide i={x} asks={asks(x)} line={wide!.line(x)} word={word(x)} mark={mark(x)} moved={m} about={wide!.about(x)} says={wide!.says(x)} top={<><span dir="ltr">{`${past.length + 1} / ${all}`}</span>{undoes}</>} acts={(
       <div dir="ltr" className="grid grid-cols-[2fr_3fr] gap-2.5 border-t border-line p-4 max-xl:grid-cols-2">
         <Act k="←" name="ArrowLeft" does={() => fly(false)} className="min-h-16 bg-line/50 px-2 text-lg hover:bg-line max-xl:text-base"><T k="dev.swipe.skip" /></Act>
         <Act k="→" name="ArrowRight" off={m || can(x) === "no"} does={() => fly(true)} className="min-h-16 bg-good text-xl text-page hover:brightness-110"><T k="dev.decisions.choice.go" /></Act>
@@ -207,7 +210,7 @@ export function Swipe({ order, find, choices, can, line, word, mark, set, back, 
       </div>
     )} />
   );
-  const leave = () => inner.current?.close(), face = (x: Item, m: boolean) => <Face i={x} line={line(x)} word={word(x)} mark={mark(x)} moved={m} />;
+  const leave = () => inner.current?.close(), face = (x: Item, m: boolean) => <Face i={x} asks={asks(x)} line={line(x)} word={word(x)} mark={mark(x)} moved={m} />;
   const sheets = i && more && (
     <dialog ref={inner} onClose={(e) => { e.stopPropagation(); setMore(""); unsend(i); if (held && moved) look(i, on?.before); }} onClick={(e) => { if (e.target === inner.current) leave(); }} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && chosen(i)) { e.preventDefault(); go(i); } }} aria-label={i.title || `#${i.number}`} className={`max-h-[90dvh] w-full overflow-y-auto overscroll-contain border ${wide ? "ph-no-capture m-auto max-w-2xl rounded-3xl" : "mx-auto mt-auto mb-0 max-w-lg rounded-t-3xl"} border-line bg-page p-0 text-ink backdrop:bg-black/50`}>
       <div className="grid grid-cols-1 gap-3 p-5 pb-0 text-lg wrap-anywhere">
@@ -228,7 +231,7 @@ export function Swipe({ order, find, choices, can, line, word, mark, set, back, 
           {/* The furthest first. Each keeps its key on the way up, so it moves there on a spring. */}
           {[third, under, i].map((x, n) => x && (
             <article key={x.number} ref={x === i ? top : undefined} inert={x !== i} aria-hidden={x !== i} onPointerDown={x === i ? down : undefined} onPointerMove={x === i ? move : undefined} onPointerUp={x === i ? up : undefined} onPointerCancel={x === i ? () => { drag.current = null; settle(); } : undefined}
-              className={`absolute inset-0 grid origin-bottom grid-cols-[minmax(0,1fr)_24rem] overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-xl transition-[scale,translate] duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] select-none motion-reduce:transition-none xl:grid-cols-[minmax(0,1fr)_27rem] ${["translate-y-6 scale-[.95]", "translate-y-3 scale-[.975]", "translate-y-0 scale-100 cursor-grab"][n]}`}>
+              className={`absolute inset-0 grid origin-bottom grid-cols-[minmax(0,1fr)_24rem] overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-xl transition-[scale,translate] duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] select-none motion-reduce:transition-none xl:grid-cols-[minmax(0,1fr)_31rem] ${["translate-y-6 scale-[.95]", "translate-y-3 scale-[.975]", "translate-y-0 scale-100 cursor-grab"][n]}`}>
               {stack(x, x === i && moved)}
               {x === i && <><span aria-hidden="true" data-stamp="go" style={{ opacity: 0 }} className="absolute top-6 left-6 rounded-xl bg-good px-5 py-2 text-4xl font-semibold text-page"><T k="dev.decisions.choice.go" /></span><span aria-hidden="true" data-stamp="skip" style={{ opacity: 0 }} className="absolute top-6 left-6 rounded-xl bg-ink px-5 py-2 text-4xl font-semibold text-page"><T k="dev.swipe.skip" /></span></>}
             </article>

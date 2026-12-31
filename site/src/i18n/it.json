@@ -762,7 +762,7 @@
   "dev.decisions.nopicture": "Nessuna immagine.",
   "dev.decisions.risk": "Rischio:",
   "dev.decisions.first": "Prima:",
-  "dev.decisions.questions": "Da sapere prima di scegliere:",
+  "dev.decisions.asks": "{who} chiede:",
   "dev.decisions.draft": "Bozza di un commento per l’autore. Nessuno l’ha inviata.",
   "dev.decisions.recommendation": "Raccomandazione:",
   "dev.decisions.recommended": "consigliato",

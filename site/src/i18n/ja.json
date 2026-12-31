@@ -762,7 +762,7 @@
   "dev.decisions.nopicture": "画像はありません。",
   "dev.decisions.risk": "リスク：",
   "dev.decisions.first": "先にすること：",
-  "dev.decisions.questions": "選ぶ前に知っておきたいこと：",
+  "dev.decisions.asks": "{who} からの質問：",
   "dev.decisions.draft": "作者へのコメントの下書き。まだ誰も送っていません。",
   "dev.decisions.recommendation": "おすすめ：",
   "dev.decisions.recommended": "おすすめ",
