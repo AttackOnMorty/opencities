@@ -45,7 +45,7 @@ Then give its materials the names that pick our surfaces:
 node .agents/skills/bring-in/materials.mjs theirs.glb ours.glb
 ```
 
-It prints each name and what it became. Correct one with a third file, such as `{ "facade_A": "brick" }`. `null` leaves a part out. Flags and emblems come off by themselves when their material says so. Look for others yourself, because [the site never shows a country's flag](../../../AGENTS.md#name-places-without-a-country).
+It prints each name and what it became. Correct one with a third file, such as `{ "facade_A": "brick" }`. `null` leaves a part out. Flags and emblems come off by themselves when their material says so. In code they hide under other names, such as `banner`. Look for others yourself, in the code and in the pictures, because [the site never shows a country's flag](../../../AGENTS.md#name-places-without-a-country).
 
 ## 4. Put it on the map
 
