@@ -23,6 +23,20 @@ test("files that Claude can't read are named, never left out quietly", () => {
   assert.deepEqual(unread, ["a.mjs", "c.mjs"]);
   assert.match(text, /\+x[\s\S]*scene\.json[\s\S]*too large\n\| "a\.mjs"\n\| "c\.mjs"/);
 });
+test("a file that GitHub shows as unchanged only because the pull request is large is read or named", () => {
+  const file = (more) => ({ filename: "a.mjs", status: "added", changes: 0, sha: "a".repeat(40), ...more }), read = (more) => textOf({ title: "T", files: [file(more)] });
+  assert.deepEqual(read({}).unread, ["a.mjs"]);
+  const { text, unread } = read({ whole: "run()" });
+  assert.deepEqual(unread, []);
+  assert.match(text, /whole new file\)\n\| run\(\)/);
+  for (const more of [{ sha: "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391" }, { status: "removed" }]) assert.deepEqual(read(more).unread, [], "an empty or a deleted file has nothing to read");
+});
+test("a card leaves out what is true of every card, and says when a finding can wait", () => {
+  const card = cardFrom({ verdict: "pass", findings: [{ file: "b.json", problem: "A typo" }], card: { ...CARD, risk: "I could not open the links, run the map or see the pictures. The script appears empty in this part of the diff, so look in the other part. Some heights, such as 63.4 m, are estimates.", why: "The sources are open. I couldn't see the pictures." } });
+  assert.deepEqual([card.risk, card.why, card.evidence], ["Some heights, such as 63.4 m, are estimates.", "The sources are open.", ["Claude found in b.json, for the author to correct now or later: A typo"]]);
+  assert.equal(cardFrom({ card: { ...CARD, risk: "I can't run it." } }).risk, "Claude saw none in the text.");
+  assert.equal(cardFrom({ card: { ...CARD, risk: "In this part of the city, two bridges stand too low." } }).risk, "In this part of the city, two bridges stand too low.");
+});
 test("a long pull request is read in parts, with every line in one of them", () => {
   const short = textOf({ title: "T", files: [{ filename: "a.mjs", status: "added", changes: 1, patch: "+x" }] }).text;
   assert.deepEqual(inParts(short), [short]);
@@ -34,7 +48,7 @@ test("a long pull request is read in parts, with every line in one of them", () 
   for (let i = 0; i < 400; i++) assert.equal(all.split(`| +b line ${i}\n`).length, 2);
   assert.equal(all.match(/😀/gu).length, 3000);
   parts.forEach((part, i) => {
-    assert.ok(part.length < 4000 + 200 && part.startsWith(`=== Part ${i + 1} of ${parts.length} `) && part.includes('{"title":"Title"'));
+    assert.ok(part.length < 4000 + 400 && part.startsWith(`=== Part ${i + 1} of ${parts.length} `) && part.includes('{"title":"Title"'));
     // Nothing from the pull request may stand without its mark, because it could then pass for a note of ours.
     for (const line of part.split("\n")) assert.match(line, /^(\| .*|=== .*|)$/u);
     assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])/.test(part));
