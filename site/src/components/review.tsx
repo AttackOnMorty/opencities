@@ -71,8 +71,10 @@ function WhyIs({ why }: { why: Why }) {
   return "who" in why ? <T k={`dev.why.${why.k}`} values={{ who: why.who }} /> : <>{t(`dev.why.${why.k}` as Key, "name" in why ? { name: `\u2068${t(`dev.check.${why.name}` as Key)}\u2069` } : {})}</>;
 }
 const DOT = { good: "text-good", bad: "text-bad", unsure: "text-unsure", go: "text-link", off: "text-muted" };
+/** Only the dot has the color. Words in orange were hard to read. */
+const Spot = ({ tone }: { tone: keyof typeof DOT }) => <span aria-hidden="true" className={`inline-block size-[9px] shrink-0 rounded-full bg-current ${DOT[tone]}`} />;
 function Dot({ tone, children }: { tone: keyof typeof DOT; children: ReactNode }) {
-  return <span className={`flex items-baseline gap-2 text-[15px] font-medium ${DOT[tone]}`}><span aria-hidden="true" className="size-[9px] shrink-0 rounded-full bg-current" /><span>{children}</span></span>;
+  return <span className="flex items-baseline gap-2 text-[15px] font-medium text-ink"><Spot tone={tone} /><span>{children}</span></span>;
 }
 /** Where an open pull request stands, in a few words beside a dot. */
 function Status({ i }: { i: Item }) {
@@ -215,7 +217,7 @@ const Pull = ({ n }: { n: number }) => <a className="text-link no-underline hove
 const VOICE = { pass: "good", unsure: "unsure", fail: "bad", reading: "go", none: "off" } as const;
 /** What is in question or what changes, or else why a person is asked. */
 const Line = ({ i, now }: { i: RuleItem; now: RulesNow | null }) => { const says = i.section === "answered" ? "" : glanceOf(i); return says ? <span dir="auto">{says}</span> : <Asks i={i} now={now} />; };
-const Voice = ({ i }: { i: Item }) => { const { t } = useText(); return <span className={DOT[VOICE[i.claude]]}>{t("dev.claude")} {t(`dev.claude.${i.claude}`)}</span>; };
+const Voice = ({ i }: { i: Item }) => { const { t } = useText(); return <span className="text-ink"><Spot tone={VOICE[i.claude]} /> {t("dev.claude")} {t(`dev.claude.${i.claude}`)}</span>; };
 const Chosen = ({ o }: { o: string }) => <span className="max-w-full truncate rounded-full border border-link px-2.5 font-medium text-link"><Label o={o} /></span>;
 /** One that needs a person: a short row with its picture, who made it, what Claude says and one reason, which opens to its card. */
 function Card({ i, at, open, turn, next, no, ...body }: One & { open: boolean; turn: () => void; next: () => void; no: No | null }) {
@@ -228,7 +230,7 @@ function Card({ i, at, open, turn, next, no, ...body }: One & { open: boolean; t
           <span className="grid min-w-0 flex-1 gap-0.5">
             <span className={`text-base font-medium ${open ? "" : "line-clamp-2"}`}><span className="text-muted" dir="ltr">#{i.number}</span> <span dir="auto">{i.title || t(`dev.kind.${i.kind}`)}</span></span>
             <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm text-muted">{chosen && <Chosen o={chosen} />}{i.author && <span dir="ltr">{i.author}</span>}<Voice i={i} /></span>
-            {!open && <span className="truncate text-sm">{no ? <span className="text-unsure"><NoGo no={no} /></span> : <Line i={i} now={body.now} />}</span>}
+            {!open && <span className="truncate text-sm">{no ? <span className="text-ink"><Spot tone="unsure" /> <NoGo no={no} /></span> : <Line i={i} now={body.now} />}</span>}
           </span>
           <span aria-hidden="true" className={`mt-1 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
         </button>
@@ -492,7 +494,7 @@ export function ReviewQueue({ b }: { b: Review }) {
     <div className="ph-no-capture grid grid-cols-1 gap-5">
       {(sent.length > 0 || ruleSent.length > 0) && <Happened sent={sent} rules={ruleSent} all={all} landed={landed} live={live} clock={clock} saw={(s) => saw(s.said.number, s.heard)} undone={(s, a) => { setSent((old) => old.map((x) => (x === s ? { ...x, answer: a, at: Date.now() } : x))); if (a) undone(a); again(); }} undoRuleResult={(rule) => void undoRuleResult(rule)} close={() => { setSent([]); setRuleSent([]); }} />}
       {asking && account?.who && <Confirm list={asking} me={account.who.login} now={rulesNow} needs={inTab("person")} close={() => setAsking(null)} saw={(d, at) => saw(d.number, at)} told={(a) => told(a, asking)} undone={undone} send={(list, asked) => void send(list, asked)} />}
-      {tab === "person" && left > 0 && <a href="#swipe" onClick={swipe} className={`hidden min-h-14 items-center justify-center text-lg no-underline max-sm:flex pointer-coarse:flex ${MAIN}`}>{t("dev.swipe", { n: number(language, left) })}</a>}
+      {tab === "person" && left > 0 && <a href="#swipe" onClick={swipe} className={`flex min-h-14 items-center justify-center text-lg no-underline ${MAIN}`}>{t("dev.swipe", { n: number(language, left) })}</a>}
       <nav aria-label={t("dev.queue")} className="flex flex-wrap gap-2">
         {([...TABS, "all"] as const).map((x) => <a key={x} href={`#${x}`} aria-current={x === tab} className={PILL} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); history.pushState(null, "", `#${x}`); show(x); }}>{t(`dev.tab.${x}`)} <b className="font-normal opacity-70">{number(language, counts[x])}</b></a>)}
       </nav>
@@ -510,8 +512,9 @@ export function ReviewQueue({ b }: { b: Review }) {
       {b.cut && <p className="text-base text-muted"><T k="dev.decisions.cut" /></p>}
       {(tab === "landed" || tab === "all") && <Main q={b.queue} />}
       {tab === "auto" && inTab("auto").length > 0 && <p className="text-base text-muted">{t("dev.auto")}</p>}
-      {swiping && <Swipe order={deck} find={(n) => items.find((i) => i.number === n)} choices={choices} can={(i) => (no(i) ? "no" : goOf(i) ? "yes" : "which")} set={mark} back={back} done={ready} submit={may && !sending ? () => { stop(); ask(); } : null} close={stop}
-        line={(i) => { const x = no(i); return x ? <span className="text-unsure"><NoGo no={x} /></span> : <Line i={i} now={rulesNow} />; }} word={(i) => <Voice i={i} />} mark={(i) => (decided(i) ? <Chosen o={choices[i.number].choice} /> : null)}
+      {swiping && <Swipe order={deck} find={(n) => items.find((i) => i.number === n)} choices={choices} can={(i) => (no(i) ? "no" : goOf(i) ? "yes" : "which")} set={mark} back={back} close={stop}
+        send={main === "submit" ? <button type="button" className={`min-h-14 w-full text-lg ${MAIN}`} disabled={!ready || sending} onClick={() => { stop(); ask(); }}>{count("dev.submit", ready)}</button> : main === "signin" ? <SignIn className={`flex min-h-14 items-center justify-center text-lg no-underline ${MAIN}`}>{t("dev.submit.signin")}</SignIn> : null}
+        line={(i) => { const x = no(i); return x ? <><Spot tone="unsure" /> <NoGo no={x} /></> : <Line i={i} now={rulesNow} />; }} word={(i) => <Voice i={i} />} mark={(i) => (decided(i) ? <Chosen o={choices[i.number].choice} /> : null)}
         sheet={(i, all, next) => <>{all && <><Facts i={i} at={at} /><Why i={i} now={rulesNow} /></>}<Body {...oneProps(i)} no={no(i)} next={next} brief={!all} />{all && <p><a className={LINK} href={`${REPO}/pull/${i.number}`} target="_blank" rel="noopener noreferrer">{t("dev.submit.see")}</a></p>}</>} />}
       {tab === "person" && (order.length ? parts.map(({ x, some }) => (
         <section key={x} className="grid grid-cols-1 gap-2">
@@ -545,7 +548,7 @@ export function ReviewQueue({ b }: { b: Review }) {
             {main !== "copy" && <button type="button" className="order-3 min-h-11 px-2 text-muted underline max-sm:px-0" onClick={copy}><T k="dev.decisions.copy" /></button>}
             {Object.keys(choices).length > 0 && <button type="button" className="order-3 min-h-11 px-2 text-muted underline max-sm:px-0" onClick={forget}><T k="dev.decisions.forget" /></button>}
           </div>
-          {stuck.length > 0 && <button type="button" className="min-h-11 px-2 text-unsure underline max-sm:px-0" onClick={() => { const [first] = stuck; hold(first); setPicked("person"); setOpen(first.number); setTimeout(() => (document.querySelector(`#pr-${first.number} textarea`) ?? document.getElementById(`pr-${first.number}`))?.scrollIntoView({ block: "center" }), 50); }}>{t("dev.submit.stuck", { n: number(language, stuck.length) })}</button>}
+          {stuck.length > 0 && <button type="button" className="min-h-11 px-2 text-ink underline max-sm:px-0" onClick={() => { const [first] = stuck; hold(first); setPicked("person"); setOpen(first.number); setTimeout(() => (document.querySelector(`#pr-${first.number} textarea`) ?? document.getElementById(`pr-${first.number}`))?.scrollIntoView({ block: "center" }), 50); }}>{t("dev.submit.stuck", { n: number(language, stuck.length) })}</button>}
           <div className="flex items-center gap-1">
             {main === "submit" ? <button type="button" className={`min-h-11 ${MAIN}`} disabled={!ready || sending} onClick={ask}>{count("dev.submit", ready)}</button>
               : main === "signin" ? <SignIn className={`flex min-h-11 items-center gap-2 no-underline ${MAIN}`}><svg className="max-sm:hidden" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d={GITHUB} /></svg>{t("dev.submit.signin")}</SignIn>
