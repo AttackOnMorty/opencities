@@ -35,7 +35,7 @@ The order matters: when two of them pull against each other, the higher one wins
 - [ ] No business names or logos on buildings, except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says
 - [ ] A model with a real copyright doubt is a simple shape. See "Copyright and names" below
 - [ ] The credit matches the author of the pull request: their GitHub username is in `by`, and in `maintainers` for a new place
-- [ ] The site [never shows a country](../AGENTS.md#name-places-without-a-country): no name, code, flag or border, only the city and its state or province, or the city that it is part of
+- [ ] The site [never shows a country](../AGENTS.md#name-places-without-a-country): no name, code, flag or border, only the city and its state or province
 - [ ] A place that is [part of a city](../AGENTS.md#is-it-part-of-a-city) says so in `within`. On a borderline case, decide by the rule there. If it stays unclear, the place stands alone
 
 ### 2. It works and breaks nothing
@@ -269,8 +269,8 @@ While the repository variable `RULES` is `on`, more than small changes can land 
 | Tests and drawing scripts, by people who can merge everything | `tests/` and `site/scripts/art/`, except the tests of whatever decides what lands | Asks a person |
 | Detailed 3D models | `models/`, `near/` and `interiors/` of one live place | Asks a person |
 | A live place's map and facts | Its other files | Asks a person |
-| Site and map code, by people who can merge everything | `site/src/` and the viewer and builder in `packages/opencities/src/`. It also needs [the second read](#the-second-read) | Asks a person |
-| New places, guides, tests and code by everyone else, and whatever always asks | Licenses, privacy, secrets, costs, new packages, sign-in, and whatever decides what lands, such as this page and `site/scripts/` | Always asks a person |
+| Site and map code, by people who can merge everything | `site/src/` and the builder in `packages/opencities/src/`. It also needs [the second read](#the-second-read) | Asks a person |
+| New places, guides, tests and code by everyone else, and whatever always asks | Licenses, privacy, secrets, costs, new packages, sign-in, the viewer in `packages/opencities/src/engine/`, which needs a [speed test of our own](#3-speed), and whatever decides what lands, such as this page and `site/scripts/` | Always asks a person |
 
 - **The kind comes from the list of files,** never from the title or the description. One of several kinds needs all of them to land by themselves. One that deletes or renames a file or changes two places asks, and so does any file that `site/scripts/kinds.mjs` doesn't know
 - **Everything else stays as for small changes:** GitHub's checks, Claude's review, `hold`, and that no maintainer has written on it. Only the limit of 40 files doesn't count. `site/scripts/by-rule.mjs` also looks inside: a link to a closed map, a phone number, an email address, a private home, a name or other text that `main` doesn't have in that place, a place's `maintainers` or code that reads the computer's settings asks a person. The page doesn't read files, so such a pull request is under "Automatic" for an hour, and then under "Needs a person"

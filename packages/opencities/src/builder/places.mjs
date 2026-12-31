@@ -50,7 +50,7 @@ export async function lookUp(query, approved = false) {
   const a = hit.address ?? {}, city = a.city ?? a.municipality;
   // Only a hint: maps name the parts of a city differently from place to place.
   const around = PARTS.has(hit.addresstype) && city && slug(city) !== slug(hit.name) ? city : null;
-  return { name: hit.name, around, ...countryOf(a), center: [Number(hit.lat), Number(hit.lon)], kind, population, populationSource, wikidata, osm: `${hit.osm_type}/${hit.osm_id}` };
+  return { name: hit.name, around, district: PARTS.has(hit.addresstype) || hit.addresstype === "county", ...countryOf(a), center: [Number(hit.lat), Number(hit.lon)], kind, population, populationSource, wikidata, osm: `${hit.osm_type}/${hit.osm_id}` };
 }
 
 /** What other languages call a place and its region, from OpenStreetMap. The site has a file for each of these languages. */

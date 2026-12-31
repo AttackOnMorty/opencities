@@ -107,13 +107,10 @@ async function create(query) {
   const id = `${place.code}/${slug(place.name)}`, folder = join("places", id);
   const old = existsSync(join(folder, "place.json")) ? JSON.parse(readFileSync(join(folder, "place.json"), "utf8")) : null;
   // One rule for every place: its article says whether it is part of a city. Asked before the long work starts.
-  const { answerOf, introOf } = await import("../src/within.mjs"), { getJson } = await import("../src/builder/net.mjs");
-  let part = old?.within !== undefined ? { within: old.within, ...(old.alone && { alone: old.alone }) } : {};
-  if (place.kind === "city" && (values.within || !old)) {
-    const intro = await introOf(place.wikidata, getJson);
-    if (values.within) part = await answerOf(values.within, place, { find: lookUp, intro, today: new Date().toISOString().slice(0, 10) });
-    else say(`Is ${place.name} part of a city?${intro ? ` Its Wikipedia article starts: "${intro.text}" (${intro.source})` : " No Wikipedia article was found."}${place.around ? ` The map puts it in ${place.around}.` : ""}\nIf it is, stop here and run this again with --within "the city". If the city is unclear, or it is a town of its own, go on. See "Is it part of a city?" in AGENTS.md.`);
-  }
+  const { answerOf, introOf, placesIn } = await import("../src/within.mjs"), { getJson } = await import("../src/builder/net.mjs"), { placeFolders } = await import("../src/check.mjs");
+  const unasked = place.kind === "city" && !values.within && !old, intro = values.within || unasked ? await introOf(place.wikidata, getJson) : null;
+  const part = await answerOf(values.within, place, old, { find: lookUp, intro, today: new Date().toISOString().slice(0, 10), all: values.within ? placesIn(placeFolders()) : [] });
+  if (unasked) say(`Is ${place.name} part of a city?${intro ? ` Its Wikipedia article starts: "${intro.text}" (${intro.source})` : " No Wikipedia article was found."}${place.around ? ` The map puts it in ${place.around}.` : ""}\nIf it is, stop here and run this again with --within "the city". If the city is unclear, or it is a town of its own, go on. See "Is it part of a city?" in AGENTS.md.`);
   // Only places made by this command have a "built" date. The first four hold laser scan detail it can't make again.
   if (old && !old.built) throw new Error(`${place.name} was made with laser scans, and rebuilding it here would replace them with estimates. Improve its buildings instead, as described in AGENTS.md.`);
   const center = (values.at ? await spot(values.at) : place.center).map((n) => Math.round(n * 1e5) / 1e5);
@@ -200,7 +197,7 @@ async function create(query) {
   const about = {
     id, name: place.name, region: old?.region ?? place.region, country: place.country, ...(names && { names }), kind: place.kind, center, reach, ...(flat && { elevation: elevationOf(flat.up, flat, scene) }), ...(old?.completed && { completed: old.completed }),
     population: place.population, populationSource: place.populationSource, qualifies: rule.ok ? rule.why : `Approved in ${values.approved}`,
-    osm: place.osm, wikidata: place.wikidata, ...part, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.tallGrass && { tallGrass: old.tallGrass }), ...(old?.wildGrass && { wildGrass: old.wildGrass }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }), ...(old?.ownHouses && { ownHouses: old.ownHouses }),
+    osm: place.osm, wikidata: place.wikidata ?? old?.wikidata ?? null, ...part, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.mappedSidewalks && { mappedSidewalks: old.mappedSidewalks }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.tallGrass && { tallGrass: old.tallGrass }), ...(old?.wildGrass && { wildGrass: old.wildGrass }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }), ...(old?.ownHouses && { ownHouses: old.ownHouses }),
     sources: [
       { name: "OpenStreetMap contributors", license: "ODbL-1.0", url: "https://www.openstreetmap.org/copyright", used: "Buildings, streets, water, parks" },
       // A city whose own ground covers the whole map uses none of these, unless mountains stand around it.
