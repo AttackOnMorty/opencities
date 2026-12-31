@@ -50,11 +50,11 @@ It prints each name and what it became. Correct one with a third file, such as `
 ## 4. Put it on the map
 
 ```sh
-npm run landmark -- places/kz/astana ours.glb --building w166198046 --name "Ak Orda Presidential Palace" --at="51.1258,71.446384" --turn 103.75 --by your-github-username --source https://github.com/Talentless-Studio/astana-3d --license MIT --notes "Made by Talentless Studio for Astana 3D."
+npm run landmark -- places/kz/astana ours.glb --building w166198046 --name "Ak Orda Presidential Palace" --at="51.1258,71.446384" --turn 103.75 --by Talentless-Studio --source https://github.com/Talentless-Studio/astana-3d --license MIT --notes "Made by Talentless Studio for Astana 3D."
 ```
 
 - **`--turn` is clockwise.** Many projects store a rotation that runs the other way. Try both, and compare with the outline on the map.
-- **`--by` is the person who opens the pull request.** The maker goes in `--source`, `--notes` and the credits.
+- **`--by` is the maker,** never you: the GitHub username of whoever owns the repository in `--source`. It makes them a contributor. The building's page names them as the maker of its 3D model, and they are on the city's list of builders and on https://opencities.dev/contributors. You get the credit for the pull request. `npm run check` allows another person's name only when it owns that repository. If the project isn't on GitHub, use your own name and credit the maker in the next two places.
 - **In `sources` in `place.json`,** name the project and its maker the way they do. The command writes only the address. Keep the file's own layout, so the change shows just your lines.
 - **In `SOURCES.md` in the place's folder,** say who made it, link the commit, say what you changed, and copy the whole license text. MIT asks for that.
 - **Look for old blocks inside the new model.** The map can have towers without a name there, which the command leaves standing.
