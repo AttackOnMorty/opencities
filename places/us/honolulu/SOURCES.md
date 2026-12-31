@@ -2,6 +2,10 @@
 
 Some shapes on this map are under other terms than the rest of the city data. See [DATA-LICENSE.md](../../../DATA-LICENSE.md).
 
+## Tradewinds School
+
+Its plan, roofs, fences and ground are measured in the [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program)'s 2020 laser scan, in the public domain. Its colors, doors, windows and yard follow the photos on [the school's own website](https://tradewinds.school/about/campus). Nobody copied or traced those photos, and no part of one is on the map.
+
 ## The banyan at Tradewinds School
 
 Made with the [Tree Maker](https://github.com/andyszy/treemaker), under the MIT license, and fitted to the height and width in the USGS laser scan. Its leaves and bark come from [Jetpack City](https://github.com/dannomayernotabot/jetpack-city), also under the MIT license, and from [Poly Haven](https://polyhaven.com/) and [ambientCG](https://ambientcg.com/), under CC0.
