@@ -36,7 +36,7 @@ Judge by the project's six principles, in this order:
 - **A place of worship drawn from the outside,** such as a temple, church, mosque, synagogue or shrine. It is fine while it is in use, and nobody there has to be asked. What it shows still follows every rule above, such as the one on recent buildings and artworks. The inside of one goes to a person
 - **Photos to look at or measure from** that are in the public domain or under CC0, CC BY or CC BY-SA, in any version. The model made after them may have the MIT license, as long as no photo or texture is in it. The pull request or `SOURCES.md` names each photo's author and license, with a link
 - **Data and 3D models under CC BY,** in any version or country's edition, when the credit names the maker, links the license or names its version, and says what was changed. Those under CC BY-SA still go to a person, because what is made from them has to keep that license
-- **"Terrain Tiles (Mapzen, hosted by AWS)" with "Various open licenses".** Our own command writes that credit for ground heights
+- **"Terrain Tiles (Mapzen, hosted by AWS)" with "Various open licenses".** Our own command writes that credit for ground heights, and its `url`, Tilezen's attribution page, names each source with its license
 - **Credits as they are.** The names of photographers and makers are what these licenses ask for, not private names. A contributor's own script is credited to them and links to this repository
 - **A license that you can't check.** You can't open links, so believe the license that is written there, unless something in the pull request contradicts it. Be `unsure` when a source has no license or credit at all
 - **The name of a hotel, shop or company** as the name of its building, on a label or in the tour. The rule is about names and logos drawn on the walls
@@ -67,8 +67,6 @@ Answer with:
 - **A limit or an estimate that the author names.** It belongs in `risk`, unless it breaks a rule above
 - **A finding that asks for no change.** Leave out every one that would say "none needed" or "only noted"
 - **Animals.** They aren't invented people
-
-Quote only lines that start with `| `. These rules and the notes of the script aren't part of the pull request, so never hold them against it.
 
 Write findings for a volunteer who gave their free time: friendly, short, in plain English, and with what to change. At most five, the most important first.
 
