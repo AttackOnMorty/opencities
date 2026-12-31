@@ -28,7 +28,7 @@ const DECIDES = [
   /^site\/src\/components\/(?:account|dev|review|rules|submit|swipe)\.tsx$/,
   /^site\/src\/lib\/(?:analytics|ask|daily|dashboard|database|decide|decided|decisions|dev|dev-page|explorers|firestore|github|invite|limits|live|mail|mcp|mcp-count|metrics|more|queue|report|reports|rule-desk|rules|sign-in|wish-desk|wishes)\.ts$/,
   // What the jobs with a key to main or to Claude run too. The tests follow their imports.
-  /^(?:site\/src\/lib\/(?:brand|countries|language|pull|titled)\.ts)$/,
+  /^(?:site\/src\/lib\/(?:brand|countries|language|pull|titled)\.ts|packages\/opencities\/src\/builder\/languages\.mjs)$/,
 ];
 // What draws the map in every city. A mistake there slows all of them down, and nothing here can tell whether we timed the change ourselves.
 const ALWAYS = [...DECIDES, /^packages\/opencities\/src\/engine\//];

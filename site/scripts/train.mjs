@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { onlyPlaces } from "./clearing.mjs";
 import { must, run } from "./pull-request.mjs";
 
 /** The most pull requests in one train. Their numbers and versions have to fit in the name of a check. */
@@ -264,13 +265,26 @@ export const nameOf = (cars) => cars.map(keyOf).join(" ");
 /** What earlier trains did, newest first, from the names and answers of their checks on GitHub. Each run has its `checks` and the time it ended, `at`. Only a finished check that said no counts as failed, and only three that ran and said yes as passed. Everything else is unclear. */
 export function historyOf(runs) {
   return runs.flatMap(({ checks, at }) => {
-    const parts = checks.flatMap((c) => { const m = /^(\w+) of ((?:#\d+@[0-9a-f]{12} ?)+)$/.exec(c.name); return m && PARTS.includes(m[1]) ? [{ part: m[1], cars: m[2].trim(), c }] : []; });
+    const parts = checks.flatMap((c) => { const m = /^(?:train \/ )?(\w+) of ((?:#\d+@[0-9a-f]{12} ?)+)$/.exec(c.name); return m && PARTS.includes(m[1]) ? [{ part: m[1], cars: m[2].trim(), c }] : []; });
     if (!parts.length || parts.some((p) => p.cars !== parts[0].cars)) return [];
     const says = (c, answer) => c.conclusion === answer && c.steps?.some((s) => s.name === STEP && s.conclusion === answer);
     const failed = parts.some(({ c }) => says(c, "FAILURE"));
     const passed = PARTS.every((name) => { const all = parts.filter((p) => p.part === name); return all.length === 1 && says(all[0].c, "SUCCESS"); });
     return [{ cars: parts[0].cars.split(" "), result: failed ? "failed" : passed ? "passed" : "unclear", at }];
   });
+}
+
+export const LANES = ["fast", "slow"];
+/** The lane of a pull request, from what joining it changes, which git says. Only its own places, with their drawing scripts, take the fast lane, where only those are built. One that takes a change back takes the slow lane, because it mends a failing `main`.
+ *  @param {{ changed: { path: string }[] | null, back?: boolean }} pull @param {string[]} places */
+export const laneOf = ({ changed, back }, places) => (!back && changed && onlyPlaces(changed.map((c) => c.path), places) ? "fast" : "slow");
+/** How many fill a train of the slow lane, and how long one waits for the others, in minutes. */
+export const FULL = 3, LONGEST = 60;
+/** Why a train of the slow lane waits for more, or null. It leaves at once for one that takes a change back, that no person had to clear, or that a train checked before, because those have waited already. */
+export function waitsFor(ready, history, now = Date.now()) {
+  if (ready.length >= FULL || ready.some((p) => p.back || !p.clearedAt || history.some((t) => t.cars.includes(keyOf(p))))) return null;
+  const left = Math.ceil(LONGEST - (now - Math.min(...ready.map((p) => p.clearedAt))) / 60_000);
+  return left > 0 ? `${ready.length === 1 ? "one is" : `${ready.length} are`} ready, and it leaves with ${FULL} or in ${left} minutes` : null;
 }
 
 /** Who goes next. `ready` is in the order they came, and `history` is newest first.
@@ -285,8 +299,9 @@ export function nextTrain(ready, history, now = Date.now()) {
   // The last train that each was in. A pass clears it.
   const last = new Map(left.map((p) => [keyOf(p), history.find((t) => t.cars.includes(keyOf(p)))]));
   const suspect = (p) => { const t = last.get(keyOf(p)); return Boolean(t && t.result !== "passed"); };
-  // Those that passed but didn't land go after the ones that haven't had a train yet, so ten that keep missing it never hold up the rest.
-  const fresh = left.filter((p) => !suspect(p)).sort((a, b) => +Boolean(last.get(keyOf(a))) - +Boolean(last.get(keyOf(b)))), suspects = left.filter(suspect);
+  // Those that passed but didn't land get up to half of the seats, whoever missed it first, so a stream of new ones never leaves them behind, and ten that keep missing it never hold up the rest.
+  const missed = (p) => last.get(keyOf(p)), all = left.filter((p) => !suspect(p)), back = all.filter(missed).sort((a, b) => history.indexOf(missed(b)) - history.indexOf(missed(a))), first = all.filter((p) => !missed(p));
+  const half = Math.max(Math.floor(MOST / 2), MOST - first.length), fresh = [...back.slice(0, half), ...first, ...back.slice(half)], suspects = left.filter(suspect);
   // They take turns, so neither waits for the other forever. The last train was a second try when one in it had gone wrong before that.
   const again = history[0]?.cars.some((k) => { const before = history.slice(1).find((t) => t.cars.includes(k)); return before && before.result !== "passed"; });
   const turn = suspects.length && (!fresh.length || (!again && suspects.some((p) => !history[0]?.cars.includes(keyOf(p)))));

@@ -4,9 +4,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { laneOf, waitsFor } from "../scripts/train.mjs";
 import { bothAdded, CHECKED, everChanged, joinOf, MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, LATER, makeTrain, nameOf, nextTrain, readAs, readTrain, readWord, sinceRead, skillLink, stillRead } from "../scripts/train.mjs";
 import { joinMain } from "../scripts/auto-merge.mjs";
-import { byMain, land, mainSays, ours, stands, whileRed } from "../scripts/run-train.mjs";
+import { noticeOf, byMain, land, mainSays, ours, stands, whileRed } from "../scripts/run-train.mjs";
 import { bodyOf, standing, undo } from "../scripts/take-back.mjs";
 import { checkOf, decide } from "../scripts/release.mjs";
 // Taking back is switched on for these tests. One test switches it off.
@@ -561,9 +562,9 @@ test("no answer about main is never a pass", () => {
   assert.equal(mainSays([of(null), of("success"), of("failure")]), "success");
   assert.equal(mainSays([of("success", "pull_request"), of("success", "push", "other"), of("skipped")]), undefined);
 });
-test("ten that passed but keep missing their landing let the others go first", () => {
+test("ten that passed but keep missing their landing never keep a new one out", () => {
   const many = Array.from({ length: 11 }, (_, i) => ({ number: i + 1, sha: String(i).padStart(40, "a") })), before = [{ cars: many.slice(0, 10).map(keyOf), result: "passed", at: 0 }];
-  assert.equal(nextTrain(many, before).cars[0].number, 11);
+  assert.ok(nextTrain(many, before).cars.some((c) => c.number === 11));
 });
 
 /** What GitHub says of an open pull request that nobody has touched. */
@@ -754,4 +755,45 @@ test("both sides are kept only where both added something of their own", () => {
   assert.equal(bothAdded(said(["  a: {", "    source: S,", "  },"], [], ["  b: {", "    source: S,", "  },"])).split("\n").length, 9);
   assert.equal(bothAdded(said(['import { X } from "./x.mjs";'], [], ['import { X } from "./x.mjs";', "import y;"])), null);
   assert.equal(bothAdded(said(["export function dayFrom(a) {", "  return a;", "}"], [], ["export function dayFrom(b) {", "}"])), null);
+});
+
+test("places alone take the fast lane, and whatever else changes, or takes something back, the slow one", () => {
+  const places = ["us/boston", "pl/krakow"], lane = (files, more = {}) => laneOf({ changed: files.map((path) => ({ path })), ...more }, places);
+  assert.equal(lane(["places/us/boston/scene.json", "places/pl/krakow/place.json"]), "fast");
+  assert.equal(lane(["places/us/boston/scene.json", "site/scripts/art/boston-lights.mjs", "packages/opencities/src/builder/cities/us-boston.mjs"]), "fast");
+  for (const f of ["AGENTS.md", "site/src/lib/badge.ts", "packages/opencities/src/builder/scene.mjs", "site/scripts/art/krakow.mjs", ".github/workflows/check.yml"]) assert.equal(lane(["places/us/boston/scene.json", f]), "slow", f);
+  assert.equal(lane(["places/us/boston/scene.json"], { back: true }), "slow");
+  assert.equal(lane([]), "slow"); assert.equal(laneOf({ changed: null }, places), "slow");
+});
+test("the slow lane leaves with three, after an hour, or at once for one that waited already", () => {
+  const now = Date.parse("2027-01-01T12:00:00Z"), one = (number, minutes, more = {}) => ({ number, sha: String(number).repeat(40), clearedAt: now - minutes * 60_000, ...more }), says = (ready, history = []) => waitsFor(ready, history, now);
+  assert.match(says([one(1, 20)]), /^one is ready, and it leaves with 3 or in 40 minutes$/); assert.match(says([one(1, 20), one(2, 50)]), /^2 are ready.* 10 minutes$/);
+  assert.equal(says([one(1, 1), one(2, 1), one(3, 1)]), null); assert.equal(says([one(1, 1), one(2, 60)]), null);
+  assert.equal(says([one(1, 1, { back: true })]), null); assert.equal(says([one(1, 1, { clearedAt: undefined })]), null);
+  assert.equal(says([one(1, 1)], [{ cars: [keyOf(one(1, 1))], result: "unclear", at: now }]), null);
+});
+test("the checks of a lane count by the names that GitHub gives them", () => {
+  const car = keyOf({ number: 1, sha: "a".repeat(40) }), run = (before) => [{ at: 1, checks: PARTS.map((p) => ({ name: `${before}${p} of ${car}`, conclusion: "SUCCESS", steps: [{ name: STEP, conclusion: "SUCCESS" }] })) }];
+  for (const before of ["", "train / "]) assert.equal(historyOf(run(before))[0]?.result, "passed", before);
+  assert.deepEqual(historyOf(run("other / ")), []);
+});
+test("a job tells a page why each one stays out, in one line that no words of a pull request can break", () => {
+  const line = noticeOf({ job: "compose", lane: "slow", notes: ["a 50% try"], reasons: new Map([[7, "b\n::error::c"]]), later: [{ number: 8, why: "the train is full" }] });
+  assert.equal(line.split("\n").length, 1); assert.ok(line.startsWith("::notice title=Merge train::{"));
+  assert.deepEqual(JSON.parse(line.slice(line.indexOf("{")).replaceAll("%25", "%")), { v: 1, job: "compose", lane: "slow", notes: ["a 50% try"], out: [{ number: 7, why: "b ::error::c" }], later: [{ number: 8, why: "the train is full" }] });
+});
+test("those that passed without landing keep half of the seats, however many new ones come", () => {
+  const car = (number) => ({ number, sha: String(number).padStart(40, "0") }), old = Array.from({ length: 6 }, (_, i) => car(i + 1)), fresh = Array.from({ length: 12 }, (_, i) => car(i + 20)), passed = (cars, at) => ({ cars: cars.map(keyOf), result: "passed", at });
+  const says = (ready, history) => nextTrain(ready, history).cars.map((c) => c.number);
+  assert.deepEqual(says([...fresh, ...old], [passed(old, 1)]), [1, 2, 3, 4, 5, 20, 21, 22, 23, 24]);
+  assert.deepEqual(says([...fresh.slice(0, 2), ...old], [passed(old, 1)]), [1, 2, 3, 4, 5, 6, 20, 21]);
+  // Whoever missed it first goes first.
+  assert.deepEqual(says(old.slice(0, 2), [passed([old[0]], 2), passed([old[1]], 1)]), [2, 1]);
+});
+test("both lanes land in the same way, and what runs a pull request's code never sees a secret", () => {
+  const read = (f) => readFileSync(new URL(`../../.github/workflows/${f}.yml`, import.meta.url), "utf8"), [fast, slow, train] = ["fast-lane", "slow-lane", "train"].map(read), jobs = (y) => y.slice(y.indexOf("\njobs:"));
+  assert.equal(jobs(fast).replace(/(lane|LANE): fast/g, "$1: slow"), jobs(slow));
+  // GitHub hands no secret to a shared workflow, not even one of an environment that its job names, unless it is passed on. So the key stays with the lanes.
+  assert.ok(!/secrets\.|secrets:|environment:/.test(train));
+  for (const y of [fast, slow]) { assert.equal(y.match(/secrets/g).length, 1); assert.match(y, /needs\.train\.result == 'success' && needs\.train\.outputs\.cars != ''/); }
 });
