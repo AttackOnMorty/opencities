@@ -40,7 +40,7 @@ The rest of this file is about adding to OpenCities. If you are building somethi
 
 OpenCities takes no side on which country a place belongs to. The same rule holds for every place, so none is singled out.
 
-- **On the site,** show the city, and its state or province when it has one. A [part of a city](#is-it-part-of-a-city) shows that city instead, as in "Flatbush, New York". Never a country's name, code, flag or border. Use `where` and `fullName` in `site/src/lib/brand.ts`.
+- **On the site,** show the city, and its state or province when it has one. Never a country's name, code, flag or border. Use `where` and `fullName` in `site/src/lib/brand.ts`.
 - **In issues and pull request titles,** write "Add Portland, Maine". The contributors page shows those titles.
 - **Behind the scenes** a place still has its country, in its folder and in `country` in `place.json`. Search uses it, so "Japan" finds Tokyo, and so do the builder and the cars, which need the right side of the road.
 - **A page's address is the last part of the folder's name:** `places/us/boston` is at `/boston`, and `/boston/zh` in Chinese. It must be the only one, so a second Portland is `places/us/portland-maine`. `npm run check` says when an address is taken.
@@ -559,6 +559,7 @@ Boroughs, wards and districts work differently everywhere, so one question decid
 | "a city and municipality in the autonomous community of Catalonia" | L'Hospitalet stands alone, though it touches Barcelona |
 
 - **A metro area, a county, a state and a province are not cities,** so a town that is only in one of them stands alone.
+- **"In the city of" counts too,** as for a resort or a quarter that lies in one.
 - **Name the city, never a district in between:** Flatbush is part of New York, not of Brooklyn.
 - **When it is unclear, or sources disagree about which city, it stands alone.** That can change later, and no link breaks.
 - **It still gets a map, an address, a tour, a certificate and a maintainer of its own.** Credit follows whoever built the map, never the city around it.
@@ -573,7 +574,7 @@ Boroughs, wards and districts work differently everywhere, so one question decid
 "within": null, "alone": { "source": "https://en.wikipedia.org/wiki/...", "checked": "2026-12-30" }
 ```
 
-The city doesn't have to be on the map yet. `npm run check` asks for an answer only when a place lies inside the border of another one.
+The city doesn't have to be on the map yet. `npm run check` asks for an answer only when the middle of a place's map lies inside the border of a larger one.
 
 ## List its five landmarks
 
