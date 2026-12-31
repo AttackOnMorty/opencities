@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import { unpack, USUAL } from "../garden-kinds.mjs";
+import { TALL, unpack, USUAL } from "../garden-kinds.mjs";
 import type { World } from "./collide.ts";
 import type { Piece, Roads } from "./roads.ts";
 import type { Solid } from "../pick.ts";
 import type { Post } from "./things.ts";
 import { nearby } from "./nearby.ts";
 
-type Kind = "hedge" | "block" | "bed" | "shrub";
+type Kind = "hedge" | "block" | "bed" | "shrub" | "meadow" | "prairie" | "wild";
 /** `gardens.json`, which the builder writes. A height or width of 0 isn't on the map. */
-export type GardenFile = { plants: [id: string, kind: Kind, line: number[], high?: number, wide?: number][] };
+export type GardenFile = { /** Millimeters in an average year, for the color of wild grass. */ rain?: number; plants: [id: string, kind: Kind, line: number[], high?: number, wide?: number][] };
 /** East and south, in meters. */
 export type Spot = [x: number, z: number];
 export type Plant = { kind: Kind; line: Spot[]; high: number; wide: number; seed: number; box: [x0: number, z0: number, x1: number, z1: number] };
@@ -35,7 +35,8 @@ const turned = (r: Spot[]) => r.reduce((s, [x, z], i) => { const [a, b] = r[(i +
 
 /** Reads the file into meters. */
 export function plantsOf(file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number]): Plant[] {
-  return file.plants.map(([id, kind, steps, high, wide]) => {
+  // Tall grass is drawn by `meadow.ts`.
+  return file.plants.filter(([, kind]) => !TALL.includes(kind)).map(([id, kind, steps, high, wide]) => {
     let line = unpack(steps).map((p) => [...spot(p)] as Spot);
     // Outlines run so that the way out is always on the same side.
     if ((kind === "block" || kind === "bed") && turned(line) > 0) line = line.reverse();
@@ -312,7 +313,7 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
   };
 }
 
-/** Daylight, snow and haze for what stands beside a person. Hedges and fences share it. */
+/** Daylight, snow and haze on what stands at street level: plants, stairs and fences. */
 export const lit = /* glsl */ `
   uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar, uSnow;
   vec3 lit(vec3 c, vec3 n, float open) {
