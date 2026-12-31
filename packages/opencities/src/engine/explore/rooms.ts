@@ -155,8 +155,8 @@ export const ROOMS = /* glsl */ `
         PUT(b < .5 ? vec3(.82,.79,.72) : vec3(.55,.06,.035), slab_(q - vec2(0.,.075),vec2(.055 + .55 * q.y,.075),s) * step(0.,q.y));
         PUT(vec3(.95,.63,.22), oval_(q - vec2(0.,.15),vec2(.11,.022),s));
         // Steam rises from every pot.
-        float rise = clamp((f.y - .45) / .85,0.,1.), sway = sin(f.y * 9. + floor(n) * 2.) * .06 * rise;
-        o = mix(o, vec4(vec3(1.05),1.), .3 * step(.45,f.y) * (1. - rise) * exp(-pow((f.x - sway) / (.1 + .12 * rise),2.)));
+        float rise = clamp((f.y - .45) / .85,0.,1.), sway = sin(f.y * 9. + floor(n) * 2.) * .06 * rise, side = (f.x - sway) / (.1 + .12 * rise);
+        o = mix(o, vec4(vec3(1.05),1.), .3 * step(.45,f.y) * (1. - rise) * exp(-side * side));
         return o;
       }
       if (kind == 16.) {
@@ -217,7 +217,7 @@ export const ROOMS = /* glsl */ `
       // The reception desk of a hotel, with a line of light under its top.
       vec3 stone = a < .5 ? vec3(.52,.47,.4) : vec3(.12,.105,.1);
       if (y < 1.12) {
-        float vein = smoothstep(.06,0.,abs(fract(x * .55 + sin(y * 5. + x * 2.) * .16 + r) - .5) - .01);
+        float vein = (1. - smoothstep(0.,.06,abs(fract(x * .55 + sin(y * 5. + x * 2.) * .16 + r) - .5) - .01));
         return vec4(y > 1.05 ? wood * 1.5 : y > .99 ? vec3(3.,2.1,1.15) : (stone + .12 * vein) * (.45 + .75 * y), 1.);
       }
       vec2 q = vec2(abs(x) - halfW * .72,y - 1.12);
@@ -416,7 +416,7 @@ export const ROOMS = /* glsl */ `
       PUT(a < .5 ? WHITE * .8 : INK * 3., slab_(vec2(x,y - .27),vec2(.13 + .12 * y,.27),s));
       vec2 q = vec2(x,y - 1.05);
       float leaf = abs(sin(atan(q.x,q.y + .62) * 11. + k * 9.)), size = length(q * vec2(1.35,.95));
-      PUT(vec3(.05,.2,.05) * (.6 + 1.5 * leaf), smoothstep(.58,.54,size + .24 * (1. - leaf)));
+      PUT(vec3(.05,.2,.05) * (.6 + 1.5 * leaf), 1. - smoothstep(.54,.58,size + .24 * (1. - leaf)));
       return o;
     }
     vec3 cloth = a < .3 ? vec3(.07,.17,.16) : a < .6 ? vec3(.42,.2,.09) : a < .8 ? vec3(.5,.43,.33) : vec3(.09,.11,.2);
@@ -452,7 +452,7 @@ export const ROOMS = /* glsl */ `
       c = mix(c,vec3(.72,.74,.76),1. - smoothstep(-s,s,d - .285));
       vec2 turn = q - vec2(0.,.42);
       vec3 wash = mix(pack_(k),WHITE,.45 + .4 * step(.5,fract(d * 7. + atan(turn.y,turn.x) * .32 + k)));
-      vec3 drum = k < .3 ? vec3(.05,.06,.07) : mix(vec3(.06,.075,.09),wash * .6,smoothstep(.09,.0,turn.y - .05 * sin(turn.x * 14. + k * 9.)));
+      vec3 drum = k < .3 ? vec3(.05,.06,.07) : mix(vec3(.06,.075,.09),wash * .6,1. - smoothstep(0.,.09,turn.y - .05 * sin(turn.x * 14. + k * 9.)));
       c = mix(c,drum + .13 * step(.1,turn.y - turn.x) * step(turn.y - turn.x,.2),1. - smoothstep(-s,s,d - .222));
       return c;
     }
@@ -496,7 +496,7 @@ export const ROOMS = /* glsl */ `
       if (y < .8 || y > 2.35) return y > 2.35 ? vec3(.78,.62,.42) : wood * (.9 + .4 * step(.05,fract(p.x * 5.)));
       float row = floor((y - .8) / .388), n = p.x / .3 + row * .43, k = h21(vec2(floor(n),row + r * 31.));
       vec2 q = vec2((fract(n) - .5) * .3,mod(y - .8,.388) - .03);
-      vec3 c = vec3(.6,.38,.18) * (.55 + .5 * smoothstep(.4,0.,q.y));
+      vec3 c = vec3(.6,.38,.18) * (.55 + .5 * (1. - smoothstep(0.,.4,q.y)));
       vec4 loaf = loaf_(q,vec2(.13,.17 + .06 * k),k,s);
       if (k > .08) c = mix(c,loaf.rgb,loaf.a);
       return q.y < 0. ? wood * 1.7 : mix(c,vec3(.48,.27,.11),far_(s) * .7);
@@ -521,7 +521,7 @@ export const ROOMS = /* glsl */ `
       if (k < .55) {
         // A lit picture without any name.
         vec3 c = mix(vec3(.2,.55,1.5),vec3(1.6,.6,.95),smoothstep(-.6,.6,q.x + q.y * .8 + sin(q.x * 5. + k * 20.) * .22));
-        return mix(c,vec3(1.8,1.6,1.3),smoothstep(.24,.22,length(q - vec2(.2,.1))) * .7);
+        return mix(c,vec3(1.8,1.6,1.3),(1. - smoothstep(.22,.24,length(q - vec2(.2,.1)))) * .7);
       }
       vec2 t = fract(q / vec2(.155,.25)) - .5;
       return max(abs(t.x) - .3,abs(t.y) - .36) < 0. ? mix(pack_(h21(floor(q / vec2(.155,.25)) + k * 9.)),WHITE,.35) : wall * .82;

@@ -164,6 +164,12 @@ test("every room that a shop can get is drawn", () => {
   }
 });
 
+test("the rooms use nothing that a graphics chip may answer with a black spot", () => {
+  const source = readFileSync(new URL("../src/engine/explore/rooms.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /\bpow\(/, "pow of a negative number has no answer");
+  for (const [all, a, b] of source.matchAll(/smoothstep\((-?[\d.]+),(-?[\d.]+),/g)) assert.ok(Number(a) < Number(b), `${all} runs backward`);
+});
+
 test("a hotel's building gets one sign, on its own street wall, and never a contributed or rough shape", () => {
   const known = new Map(), of = (id) => id === "w1" || id === "w2" ? { name: "Grand Hotel" } : null;
   const one = hotelsIn([wall, { ...block(-3, 3), id: "w2" }, { ...block(-3, 3), id: "w3" }], of, known);
