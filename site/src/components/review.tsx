@@ -21,7 +21,7 @@ import { FIXED, kindsBy, mayChoose, offers, offersRule, rulesTab, standsNow, typ
 // The choices and notes stay in this browser's storage until the reader submits or forgets them. Somebody who is signed in and in "Who can merge" can submit them (submit.tsx), and everybody can copy them.
 // The whole list is `ph-no-capture`, and analytics.ts doesn't start on this page at all.
 
-const KEY = "opencities.decisions", WHO = "opencities.decisions.who", EVERY = 30_000;
+const KEY = "opencities.decisions", WHO = "opencities.decisions.who", OLD = "opencities.decisions.answered", EVERY = 30_000;
 const CHIP = "rounded-md border border-line px-1.5 py-0.5 font-mono text-xs uppercase tracking-wide text-muted", PILL = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3.5 text-base font-medium text-ink no-underline aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-page";
 const WORD: Record<(typeof PLAIN)[number], Key> = { "Go": "dev.decisions.choice.go", "Not yet": "dev.decisions.choice.notyet", "No": "dev.decisions.choice.no" };
 const read = <V,>(key: string, or: V): V => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? or; } catch { return or; } };
@@ -345,13 +345,13 @@ const landedLive = (m: Merged, live: Now | null) => !!m.commit && !!live?.waitin
 export function ReviewQueue({ b }: { b: Review }) {
   const { t, count, language } = useText(), { live, down, again } = useLive(b), account = useAccount(), { now: rulesNow, off: rulesOff, set: setRule } = useRules(), may = !!account?.who?.may && !!b.queue.tip;
   const [asking, setAsking] = useState<Decided[] | null>(null), [sent, setSent] = useState<Sent[]>([]);
-  const [choices, setChoices] = useState<Record<number, Choice>>({}), [who, setWho] = useState(""), [said, setSaid] = useState<"" | "copied" | "manual">(""), [text, setText] = useState("");
+  const [choices, setChoices] = useState<Record<number, Choice>>({}), [who, setWho] = useState(""), [old, setOld] = useState(false), [said, setSaid] = useState<"" | "copied" | "manual">(""), [text, setText] = useState("");
   const [picked, setPicked] = useState<Shown | "">("person"), [open, setOpen] = useState(0), [stay, setStay] = useState<Record<number, Tab>>({}), [how, setHow] = useState<"" | "itself" | "asked">(""), [clock, setClock] = useState(0);
   const [rulePicks, setRulePicks] = useState<Record<string, RulePick>>({}), [ruleSent, setRuleSent] = useState<RuleResult[]>([]), [ruleActions, setRuleActions] = useState<Record<string, RuleAction>>({}), alive = useRef(true);
   const sending = sent.some((s) => !s.answer) || ruleSent.some((r) => !r.answer);
   useEffect(() => () => { alive.current = false; }, []);
   // What this browser kept. Read after the first paint, so the server's page and the browser's agree. Where storage is blocked, a new reading of the list keeps what is on the page.
-  useEffect(() => { setChoices((all) => aged(restore(b.items, { ...all, ...read(KEY, {}) }), b.at)); setWho(String(read(WHO, ""))); }, [b.items]);
+  useEffect(() => { setChoices((all) => aged(restore(b.items, { ...all, ...read(KEY, {}) }), b.at)); setWho(String(read(WHO, ""))); setOld(read<unknown>(OLD, false) === true); }, [b.items]);
   // A computer gets the stack above the list. Only after what this browser kept is read, or the first card could be one that is answered already.
   useEffect(() => { const big = matchMedia("(min-width: 64rem)"), is = () => setWide(big.matches); is(); big.addEventListener("change", is); return () => big.removeEventListener("change", is); }, []);
   // What another tab keeps or takes back is so in this one too, and never comes back from here.
@@ -453,13 +453,16 @@ export function ReviewQueue({ b }: { b: Review }) {
     again();
   };
   const shown = items.filter((i) => !filter || theirs(i)), decided = (i: Item) => answers(choices[i.number], i) && !!choices[i.number].choice;
-  const inTab = (x: Tab) => shown.filter((i) => home(i) === x), mine = shown.filter((i) => home(i) === "person" || answered(i)), done = mine.filter(decided).length;
+  const inTab = (x: Tab) => shown.filter((i) => home(i) === x);
+  // Those that a maintainer has answered wait for their author, so they stay out of the list until somebody asks for them. One that is open, or has an answer from here, shows anyway.
+  const waits = inTab("person").filter((i) => i.section === "answered"), aside = (i: Item) => !old && waits.includes(i) && !answered(i) && !stay[i.number] && i.number !== open;
+  const persons = inTab("person").filter((i) => !aside(i)), mine = shown.filter((i) => (home(i) === "person" && !aside(i)) || answered(i)), done = mine.filter(decided).length;
   const me = may ? account!.who!.login : null, no = (i: Item) => barred(i, me, b.full), taken = (i: Item) => !!i.card?.recommendation && i.group === "decide" && !(doesOf(i.card.recommendation) === "go" && no(i));
   // What Submit can send now. The others still need a note to the author, or something that a Go can't get past.
   const sends = (i: Item) => { const does = doesOf(choices[i.number].choice); return does === "go" ? !no(i) : !toAuthor(choices[i.number].choice) || !!choices[i.number].note.trim() || i.author?.toLowerCase() === me?.toLowerCase(); }, stuck = may ? mine.filter((i) => decided(i) && !sends(i)) : [], ready = done - stuck.length;
   // What a Go can't land yet comes last in its part. One that somebody opened or answered doesn't move.
   const last = (i: Item) => +(!stay[i.number] && !!no(i));
-  const parts = SECTIONS.map((x) => ({ x, some: inTab("person").filter((i) => i.section === x).sort((a, b) => last(a) - last(b)) })).filter((p) => p.some.length), order = parts.flatMap((p) => p.some);
+  const parts = SECTIONS.map((x) => ({ x, some: persons.filter((i) => i.section === x).sort((a, b) => last(a) - last(b)) })).filter((p) => p.some.length), order = parts.flatMap((p) => p.some);
   const turn = (i: Item) => { hold(i); setPicked(tab); setOpen(open === i.number ? 0 : i.number); };
   // After a choice: the next one that still waits for one. Those that a maintainer has answered wait for their author, so the way doesn't lead into them.
   const next = (i: Item) => { setPicked(tab); setOpen(order.slice(order.indexOf(i) + 1).find((n) => !decided(n) && (n.section !== "answered" || i.section === "answered"))?.number ?? 0); };
@@ -489,7 +492,7 @@ export function ReviewQueue({ b }: { b: Review }) {
   const main = may ? "submit" : account?.on && !account.who && b.queue.tip ? "signin" : "copy";
   const people = [...new Set([...b.trusted, ...b.items.flatMap((i) => i.assigned.map((a) => a.toLowerCase()))])].sort();
   const at = live?.at ?? b.queue.at, since = clock ? new Date(Math.max(clock, Date.parse(at))).toISOString() : at;
-  const extra = landed.length - b.queue.merged.length, counts: Record<Shown, number> = { person: inTab("person").length, auto: inTab("auto").length, author: inTab("author").length, landed: b.queue.mergedCount + extra, all: shown.length + b.queue.mergedCount + extra };
+  const extra = landed.length - b.queue.merged.length, counts: Record<Shown, number> = { person: persons.length, auto: inTab("auto").length, author: inTab("author").length, landed: b.queue.mergedCount + extra, all: shown.length + b.queue.mergedCount + extra };
   const runRules = async (key: string, changes: Parameters<typeof setRule>[0][]) => {
     setRuleActions((all) => ({ ...all, [key]: { busy: true } }));
     let failed = false, refused: Changed | null = null;
@@ -532,13 +535,16 @@ export function ReviewQueue({ b }: { b: Review }) {
         )}
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-[15px] text-muted">
         <p className="flex items-baseline gap-2"><span aria-hidden="true" className={`size-[9px] shrink-0 rounded-full ${live && !down ? "bg-good" : "bg-muted"}`} />{t(live && !down ? "dev.live" : "dev.live.old", { ago: `\u2068${ago(language, at, since)}\u2069` })}</p>
-        <label className="flex flex-wrap items-center gap-2">
-          <T k="dev.decisions.who" />
-          <select className="rounded-lg border border-line bg-surface px-2 py-1 text-ink" value={filter} onChange={(e) => { setWho(e.target.value); setPicked(tab); setOpen(0); keep(WHO, e.target.value); }}>
-            <option value="">{t("dev.decisions.everyone")}</option>
-            {people.map((p) => <option key={p} value={p}>{t("dev.decisions.mine", { who: p })}</option>)}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <label className="flex flex-wrap items-center gap-2">
+            <T k="dev.decisions.who" />
+            <select className="rounded-lg border border-line bg-surface px-2 py-1 text-ink" value={filter} onChange={(e) => { setWho(e.target.value); setPicked(tab); setOpen(0); keep(WHO, e.target.value); }}>
+              <option value="">{t("dev.decisions.everyone")}</option>
+              {people.map((p) => <option key={p} value={p}>{t("dev.decisions.mine", { who: p })}</option>)}
+            </select>
+          </label>
+          {tab === "person" && waits.length > 0 && <label className="flex min-h-9 cursor-pointer items-center gap-2"><input type="checkbox" className="size-4 accent-ink" checked={old} onChange={(e) => { setOld(e.target.checked); keep(OLD, e.target.checked); }} />{t("dev.part.answered")} {number(language, waits.length)}</label>}
+        </div>
       </div>
       {(rulesNow || (rulesOff && account?.who)) && <p className="-mt-3 text-base"><a className={LINK} href={addressIn(language, "/dev/queue/rules")}>{t("dev.rules")}</a>{rulesOff && <span className="text-muted"> · {t("dev.rules.off")}</span>}</p>}
       {b.cut && <p className="text-base text-muted"><T k="dev.decisions.cut" /></p>}
@@ -562,8 +568,8 @@ export function ReviewQueue({ b }: { b: Review }) {
       )}
       {tab === "all" && TABS.map((x) => (
         <section key={x} className="grid grid-cols-1 gap-3">
-          <h2 className="text-2xl font-semibold">{t(`dev.tab.${x}`)} <span className="text-muted">{number(language, counts[x])}</span></h2>
-          {counts[x] > 0 && <div className={box}>{x === "landed" ? landedRows(landed) : rows(inTab(x), x === "auto")}</div>}
+          <h2 className="text-2xl font-semibold">{t(`dev.tab.${x}`)} <span className="text-muted">{number(language, x === "person" ? inTab(x).length : counts[x])}</span></h2>
+          {(x === "landed" ? landed : inTab(x)).length > 0 && <div className={box}>{x === "landed" ? landedRows(landed) : rows(inTab(x), x === "auto")}</div>}
         </section>
       ))}
       {said === "manual" && <textarea readOnly dir="ltr" className="h-64 w-full rounded-lg border border-line bg-surface p-3 font-mono text-sm" value={text} onFocus={(e) => e.target.select()} aria-label={t("dev.decisions.manual")} />}

@@ -98,7 +98,7 @@ Under "Needs a person" the rows come in four parts, in this order. `sectionOf` i
 | **Reviewed and ready** | A maintainer read the newest commit and says that it may go in: a card that recommends Go, an approval, or a comment that starts with `@name`, says "ready for one of you" and gives the whole commit |
 | **Claude says approve** | Claude's review found nothing, and Claude's own card, if there is one, recommends Go |
 | **Needs a decision** | Everything else |
-| **Already answered** | A maintainer wrote about the newest commit, and the author has done nothing since |
+| **Already answered** | A maintainer wrote about the newest commit, and the author has done nothing since. Hidden until somebody ticks the box beside "Show", which the browser remembers (Andy, December 31, 2026) |
 
 - **A row says early why a Go can't be sent yet:** `hold`, a failed check, a change to `.github/`, someone else it is assigned to, or a person who may not clear it. Those come last in their part. Submit still asks GitHub again.
 - **A conflict with `main` stops no Go** (Andy, December 30, 2026). The row says that there is one, and the [merge train](reviewing.md#when-a-cleared-one-conflicts) solves it or leaves it for a person. One that hasn't landed 2 hours after its Go is back under "Needs a person".
